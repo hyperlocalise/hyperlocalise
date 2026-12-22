@@ -245,8 +245,8 @@ export async function createBucket(bucket: string) {
 }
 
 /**
- * Saves a customer's S3 destination that points at Floci. Written to the database, because the app
- * refuses an address that is not public HTTPS.
+ * Saves a customer's S3 destination that points at Floci. Written to the database without a check, so
+ * the bucket can be missing. `own-bucket-fixture.ts` saves one through the app.
  */
 export async function seedDestination(
   project: NativeProjectFixture,

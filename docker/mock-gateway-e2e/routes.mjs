@@ -9,8 +9,11 @@ export const ROUTES = {
   "api.crowdin.com": "http://crowdin-mock:4051",
   // What tests save as a connection's base URL, so they never name the real service.
   "api.crowdin-mock.test": "http://crowdin-mock:4051",
+  "api.hubapi.com": "http://hubspot-mock:4061",
   // TURBOPUFFER_REGION is e2e.
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
+  // A customer's own S3-compatible storage: Floci, which checks the keys. Buckets go in the path.
+  "storage.customer-bucket.test": "http://floci:4566",
   "api.contentful.com": null,
   "upload.contentful.com": null,
   "gitlab.com": null,

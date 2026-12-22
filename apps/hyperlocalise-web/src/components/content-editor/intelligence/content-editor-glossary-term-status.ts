@@ -28,15 +28,15 @@ export function normalizedCatGlossaryTermStatus(
     if (normalized === "forbidden" || normalized === "not_recommended") {
       return "not_recommended";
     }
-    if (normalized === "preferred") {
-      return "preferred";
+    if (normalized === "obsolete") {
+      return "obsolete";
     }
-    if (normalized === "admitted" || normalized === "draft" || normalized === "obsolete") {
-      return normalized;
-    }
-
+    // An imported term can be both admitted and forbidden. The ban is what a translator needs.
     if (term.forbidden) {
       return "not_recommended";
+    }
+    if (normalized === "preferred" || normalized === "admitted" || normalized === "draft") {
+      return normalized;
     }
   }
 

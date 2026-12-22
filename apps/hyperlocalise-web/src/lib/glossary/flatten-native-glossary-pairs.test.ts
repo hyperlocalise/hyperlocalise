@@ -360,6 +360,37 @@ describe("flattenNativeConceptTermsToPairs", () => {
     expect(pairs.map((pair) => pair.targetTerm)).toEqual(["paiement", "caisse"]);
   });
 
+  it("uses the other term and bans an admitted term that is marked forbidden", () => {
+    const pairs = flattenNativeConceptTermsToPairs({
+      concepts: [
+        {
+          conceptId: "concept-1",
+          glossaryId: "glossary-1",
+          glossaryName: "Commerce",
+          translatable: true,
+          terms: [
+            baseTerm({ id: "source-1", locale: "en", term: "cart", status: "preferred" }),
+            baseTerm({
+              id: "target-banned",
+              locale: "fr",
+              term: "chariot",
+              status: "admitted",
+              forbidden: true,
+            }),
+            baseTerm({ id: "target-usable", locale: "fr", term: "panier", status: "admitted" }),
+          ],
+        },
+      ],
+      sourceLocale: "en",
+      targetLocales: ["fr"],
+    });
+
+    expect(pairs).toEqual([
+      expect.objectContaining({ targetTerm: "panier", forbidden: false }),
+      expect.objectContaining({ targetTerm: "chariot", forbidden: true }),
+    ]);
+  });
+
   it("marks a stored forbidden flag even when status is preferred", () => {
     const concepts: NativeConceptGroup[] = [
       {

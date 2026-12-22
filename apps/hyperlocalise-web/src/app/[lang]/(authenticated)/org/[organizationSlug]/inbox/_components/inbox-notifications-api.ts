@@ -12,6 +12,7 @@
  */
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import type { GoSvcInboxApi } from "@/lib/go-svc/go-svc-inbox-api";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import type { IssuePriority } from "@/lib/projects/issue-sheet/issue-list-constants";
 
 export type InboxIssueNotification = {
@@ -74,7 +75,8 @@ export type InboxNotificationsApi = {
     notificationId: string,
   ): Promise<{ id: string; readAt: string | null }>;
   markAllRead(organizationSlug: string): Promise<number>;
-  getById(organizationSlug: string, notificationId: string): Promise<InboxIssueNotification>;
+  /** Null when the notification does not exist, or its reader can no longer open what it is about. */
+  getById(organizationSlug: string, notificationId: string): Promise<InboxIssueNotification | null>;
 };
 
 export function createInboxNotificationsApi(client: GoSvcInboxApi): InboxNotificationsApi {
@@ -106,11 +108,19 @@ export function createInboxNotificationsApi(client: GoSvcInboxApi): InboxNotific
     },
 
     async getById(organizationSlug, notificationId) {
-      const body = await client.getNotification<InboxIssueNotification>(
-        organizationSlug,
-        notificationId,
-      );
-      return body.notification;
+      try {
+        const body = await client.getNotification<InboxIssueNotification>(
+          organizationSlug,
+          notificationId,
+        );
+        return body.notification;
+      } catch (error) {
+        // 400: the id in the URL is not an id at all. 404: gone, or no longer the reader's to see.
+        if (error instanceof GoSvcClientError && (error.status === 400 || error.status === 404)) {
+          return null;
+        }
+        throw error;
+      }
     },
   };
 }

@@ -608,6 +608,54 @@ describe("InboxPageContent item switching", () => {
     expect(screen.queryByText("Chat not found")).not.toBeInTheDocument();
   });
 
+  it("says so when the linked notification is gone or no longer the reader's to see", async () => {
+    navigation.conversationId = undefined;
+    navigation.notificationId = "notification_gone";
+    navigation.pathname = "/org/acme/inbox/notifications/notification_gone";
+    const getById = vi.fn(async () => null);
+    const markRead = vi.fn<InboxNotificationsApi["markRead"]>();
+
+    renderInbox(
+      createInboxApi(async () => messagesFixture),
+      { ...notificationsApi, getById, markRead },
+    );
+
+    expect(
+      await screen.findByRole("region", { name: "Notification not found" }),
+    ).toBeInTheDocument();
+    expect(getById).toHaveBeenCalledWith("acme", "notification_gone");
+    expect(markRead).not.toHaveBeenCalled();
+    // The rest of the inbox still works.
+    expect(screen.getByRole("link", { name: /Otto Klein assigned you/i })).toBeInTheDocument();
+  });
+
+  it("offers a retry when a linked notification fails to load", async () => {
+    const user = userEvent.setup();
+    const notification = { ...issueNotificationsFixture[0]!, id: "notification_flaky" };
+    navigation.conversationId = undefined;
+    navigation.notificationId = notification.id;
+    navigation.pathname = `/org/acme/inbox/notifications/${notification.id}`;
+    const getById = vi
+      .fn<InboxNotificationsApi["getById"]>()
+      .mockRejectedValueOnce(new Error("Failed to load notification"))
+      .mockResolvedValue(notification);
+
+    renderInbox(
+      createInboxApi(async () => messagesFixture),
+      {
+        ...notificationsApi,
+        getById,
+        markRead: vi.fn(async () => ({ id: notification.id, readAt: new Date().toISOString() })),
+      },
+    );
+
+    expect(await screen.findByText("Could not load this notification.")).toBeInTheDocument();
+    expect(screen.queryByText("Notification not found")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText(`Issue panel: ${notification.issueId}`)).toBeInTheDocument();
+  });
+
   it("offers a retry when a linked chat fails to load", async () => {
     const user = userEvent.setup();
     navigation.conversationId = "conv_flaky";

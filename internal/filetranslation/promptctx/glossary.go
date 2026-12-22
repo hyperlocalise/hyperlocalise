@@ -113,6 +113,12 @@ func statusNotRecommended(status string) bool {
 	return false
 }
 
+// banned reports whether translations may not use the term: its status says so, or it is marked
+// forbidden. An imported term can be both admitted and forbidden.
+func (term ConceptTerm) banned() bool {
+	return term.Forbidden || statusNotRecommended(term.Status)
+}
+
 // glossaryLocalesWithLanguages adds each locale's language (fr-FR adds fr), for loading fallback
 // terms. Unlike locale matching it keeps the case.
 func glossaryLocalesWithLanguages(locales []string) []string {
@@ -145,13 +151,13 @@ func pickPreferredTerm(terms []ConceptTerm, locale string) (ConceptTerm, bool) {
 	}
 	for _, status := range []string{"preferred", "admitted"} {
 		for _, term := range localeTerms {
-			if normalizeGlossaryStatus(term.Status) == status {
+			if !term.banned() && normalizeGlossaryStatus(term.Status) == status {
 				return term, true
 			}
 		}
 	}
 	for _, term := range localeTerms {
-		if !statusNotRecommended(term.Status) {
+		if !term.banned() {
 			return term, true
 		}
 	}
@@ -236,10 +242,9 @@ func FlattenConceptPairs(concepts []Concept, sourceLocale string, targetLocales 
 	for _, concept := range concepts {
 		sourceTerms := glossarymatch.ForLocale(concept.Terms, sourceLocale, func(term ConceptTerm) string { return term.Locale })
 		for _, source := range sourceTerms {
-			sourceForbidden := statusNotRecommended(source.Status)
 			for _, targetLocale := range targetLocales {
 				if !concept.Translatable {
-					pairs = append(pairs, buildPair(concept, source.ID, source, source.Term, targetLocale, source.Status, sourceForbidden || source.Forbidden, nil))
+					pairs = append(pairs, buildPair(concept, source.ID, source, source.Term, targetLocale, source.Status, source.banned(), nil))
 					continue
 				}
 				localeTerms := glossarymatch.ForLocale(concept.Terms, targetLocale, func(term ConceptTerm) string { return term.Locale })
@@ -247,18 +252,18 @@ func FlattenConceptPairs(concepts []Concept, sourceLocale string, targetLocales 
 				if hasPreferred {
 					accepted := []string{}
 					for _, term := range localeTerms {
-						if term.ID != preferred.ID && !statusNotRecommended(term.Status) && !term.Forbidden {
+						if term.ID != preferred.ID && !term.banned() {
 							accepted = append(accepted, term.Term)
 						}
 					}
-					forbidden := sourceForbidden || statusNotRecommended(preferred.Status) || source.Forbidden || preferred.Forbidden
+					forbidden := source.banned() || preferred.banned()
 					pairs = append(pairs, buildPair(concept, preferred.ID, source, preferred.Term, targetLocale, preferred.Status, forbidden, accepted))
 				}
 				for _, term := range localeTerms {
 					if hasPreferred && term.ID == preferred.ID {
 						continue
 					}
-					if !statusNotRecommended(term.Status) {
+					if !term.banned() {
 						continue
 					}
 					pairs = append(pairs, buildPair(concept, term.ID, source, term.Term, targetLocale, term.Status, true, nil))
