@@ -25,27 +25,44 @@ func (m *recordingMeter) Record(_ context.Context, req *connect.Request[billingv
 
 // The outbox stores a RecordRequest as protobuf JSON and a worker sends it on.
 func TestRecordFromStoredJSON(t *testing.T) {
-	const stored = `{
-		"operationKey": "translation-job:1:fr",
-		"organizationId": "org-1",
-		"lineItemId": "ai.translate.tokens",
-		"quantity": "1250.5",
-		"unit": "token",
-		"tokens": {"inputTokens": "1000", "cacheReadTokens": "250"},
-		"credentialSource": "CREDENTIAL_SOURCE_GATEWAY",
-		"completedAt": "2027-01-20T00:00:00Z"
-	}`
-	var req billingv1.RecordRequest
-	require.NoError(t, protojson.Unmarshal([]byte(stored), &req))
+	tests := map[string]string{
+		"tokens": `{
+			"operationKey": "translation-job:1:fr",
+			"organizationId": "org-1",
+			"lineItemId": "ai.translate.tokens",
+			"quantity": "1250",
+			"unit": "token",
+			"tokens": {"inputTokens": "1000", "cacheReadTokens": "250"},
+			"modelId": "openai/gpt-5",
+			"credentialSource": "CREDENTIAL_SOURCE_GATEWAY",
+			"completedAt": "2027-01-20T00:00:00Z"
+		}`,
+		"fractional quantity": `{
+			"operationKey": "storage:org-1:2027-01-20",
+			"organizationId": "org-1",
+			"lineItemId": "platform.storage",
+			"quantity": "0.75",
+			"unit": "gb_day",
+			"periodStart": "2027-01-20T00:00:00Z",
+			"periodEnd": "2027-01-21T00:00:00Z",
+			"completedAt": "2027-01-21T00:00:00Z"
+		}`,
+	}
+	for name, stored := range tests {
+		t.Run(name, func(t *testing.T) {
+			var req billingv1.RecordRequest
+			require.NoError(t, protojson.Unmarshal([]byte(stored), &req))
 
-	meter := &recordingMeter{}
-	_, handler := billingv1connect.NewMeterServiceHandler(meter)
-	server := httptest.NewServer(handler)
-	defer server.Close()
+			meter := &recordingMeter{}
+			_, handler := billingv1connect.NewMeterServiceHandler(meter)
+			server := httptest.NewServer(handler)
+			defer server.Close()
 
-	client := billingv1connect.NewMeterServiceClient(server.Client(), server.URL)
-	res, err := client.Record(context.Background(), connect.NewRequest(&req))
-	require.NoError(t, err)
-	require.Equal(t, billingv1.RecordStatus_RECORD_STATUS_RECORDED, res.Msg.GetStatus())
-	require.True(t, proto.Equal(&req, meter.got), "the service must receive the stored record unchanged")
+			client := billingv1connect.NewMeterServiceClient(server.Client(), server.URL)
+			res, err := client.Record(context.Background(), connect.NewRequest(&req))
+			require.NoError(t, err)
+			require.Equal(t, billingv1.RecordStatus_RECORD_STATUS_RECORDED, res.Msg.GetStatus())
+			require.True(t, proto.Equal(&req, meter.got), "the service must receive the stored record unchanged")
+		})
+	}
 }
