@@ -38,8 +38,8 @@ export function useCatScanFindings(input: {
   sourcePath: string;
   targetLocale: string;
   enabled: boolean;
-  /** Whether the project's dictionaries accept a word now. The scan may be older than they are. */
-  acceptsWord: (word: string) => boolean;
+  /** Whether the project's dictionaries accept a word in a text now. The scan may be older. */
+  acceptsWord: (word: string, text: string) => boolean;
 }) {
   const { acceptsWord } = input;
   const { client: goSvcClient } = useGoSvcClient();
@@ -123,6 +123,7 @@ export function useCatScanFindings(input: {
         findingsBySegment.get(segment.id) ?? findingsBySegment.get(segment.key) ?? [];
       return withoutAcceptedSpelling(
         formatChecksFromScanFindings(findings, segment, value),
+        value,
         acceptsWord,
       );
     },

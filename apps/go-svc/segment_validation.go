@@ -49,7 +49,7 @@ func (h *handler) composeSegmentValidation(
 		logSpellingObservability(ctx, duration, false, 1, 0)
 		return checks, []string{QA_MODE_SPELLING}, nil
 	default:
-		logSpellingObservability(ctx, duration, false, 0, len(issues))
+		logSpellingObservability(ctx, duration, false, 0, min(len(issues), maxSpellingIssues))
 		return append(checks, spellingWarningChecks(issues)...), nil, nil
 	}
 }

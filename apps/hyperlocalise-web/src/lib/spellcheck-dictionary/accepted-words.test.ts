@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   acceptedSpellcheckWordsByLocale,
   capAcceptedSpellcheckWords,
+  createSpellcheckPhraseMatcher,
   createSpellcheckWordMatcher,
   spellcheckLocaleGroup,
   type SpellcheckWordRow,
@@ -32,6 +33,38 @@ describe("createSpellcheckWordMatcher", () => {
     });
     expect(["authkit", "AUTHKIT", "iPhone"].map(accepts)).toEqual([true, true, true]);
     expect(["iphone", "IPhone", "other"].map(accepts)).toEqual([false, false, false]);
+  });
+});
+
+describe("createSpellcheckPhraseMatcher", () => {
+  const covers = createSpellcheckPhraseMatcher({
+    words: ["Zorblax Kubrolo", "Node.js", "Quuxify Pro", "Zorblax-Kit"],
+    caseSensitiveWords: ["Quuxify Pro"],
+  });
+
+  it.each([
+    ["Zorblax", "Ouvrez Zorblax Kubrolo."],
+    ["Kubrolo", "Ouvrez Zorblax  Kubrolo."],
+    ["zorblax", "Ouvrez zorblax kubrolo."],
+    ["Node", "Lancez Node.js, puis Node.js."],
+    ["Quuxify", "Ouvrez Quuxify Pro."],
+  ])("covers %s in: %s", (word, text) => {
+    expect(covers(word, text)).toBe(true);
+  });
+
+  it.each([
+    // The word also stands alone, or only alone.
+    ["Zorblax", "Ouvrez Zorblax Kubrolo et Zorblax."],
+    ["Zorblax", "Fermez Zorblax."],
+    // The phrase runs into another word.
+    ["Zorblax", "Ouvrez Zorblax Kubrolos."],
+    ["Zorblax", "Ouvrez Zorblax Kubrolo-Mini."],
+    // Match case, and words that no phrase or text holds.
+    ["quuxify", "Ouvrez quuxify pro."],
+    ["Vexqil", "Ouvrez Zorblax Kubrolo et Vexqil."],
+    ["Zorblax", "Ouvrez le produit."],
+  ])("does not cover %s in: %s", (word, text) => {
+    expect(covers(word, text)).toBe(false);
   });
 });
 

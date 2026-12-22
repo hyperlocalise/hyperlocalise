@@ -108,7 +108,10 @@ func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words [
 			return issues, err
 		}
 
-		issue, misspelled, err := handle.check(word)
+		// Suggest is by far the most expensive Hunspell call, so only the first
+		// issues get suggestions. Every misspelled word is still reported: words
+		// can come from many segments, and each one shows its own warnings.
+		issue, misspelled, err := handle.check(word, len(issues) < maxSpellingIssues)
 		if err != nil {
 			return nil, fmt.Errorf("spellcheck: locale %q: %w", locale, err)
 		}
@@ -116,19 +119,15 @@ func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words [
 			continue
 		}
 		issues = append(issues, issue)
-		// Only maxSpellingIssues warnings are shown, and Suggest is by far
-		// the most expensive Hunspell call, so stop once that many are found.
-		if len(issues) >= maxSpellingIssues {
-			break
-		}
 	}
 
 	return issues, nil
 }
 
-// check spells one word. The lock is held per word rather than per request so
+// check spells one word, and looks up suggestions for a misspelled one when
+// suggest is set. The lock is held per word rather than per request so
 // a long segment cannot block other requests for the same locale.
-func (h *localeHandle) check(word string) (SpellingIssue, bool, error) {
+func (h *localeHandle) check(word string, suggest bool) (SpellingIssue, bool, error) {
 	// Hunspell dictionaries are NFC; decomposed input would be flagged.
 	query := word
 	if !norm.NFC.IsNormalString(query) {
@@ -144,6 +143,9 @@ func (h *localeHandle) check(word string) (SpellingIssue, bool, error) {
 	}
 	if correct {
 		return SpellingIssue{}, false, nil
+	}
+	if !suggest {
+		return SpellingIssue{Word: word}, true, nil
 	}
 
 	suggestions, err := h.dict.Suggest(query)
