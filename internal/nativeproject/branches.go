@@ -1355,13 +1355,13 @@ func applyBranchChanges(
 						segmentation_settings, message_format, placeholder_patterns, import_settings,
 						segment_edits, is_hidden
 					)
-					select organization_id, project_id, source_path, $4,
+					select organization_id, project_id, source_path, $3,
 						segmentation_settings, message_format, placeholder_patterns, import_settings,
 						segment_edits, is_hidden
 					from repository_source_files
-					where project_id = $2 and branch_name = $5 and source_path = $3
+					where project_id = $1 and branch_name = $4 and source_path = $2
 					returning id::text`,
-					organizationID, projectID, *change.SourcePath, targetBranch, sourceBranch).Scan(&created)
+					projectID, *change.SourcePath, targetBranch, sourceBranch).Scan(&created)
 				if errors.Is(err, pgx.ErrNoRows) {
 					err = db.QueryRow(ctx, `
 						insert into repository_source_files (organization_id, project_id, source_path, branch_name)
