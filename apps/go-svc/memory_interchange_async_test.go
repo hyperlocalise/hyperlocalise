@@ -107,11 +107,56 @@ func TestCreateMemoryExportRejectsInvalidFormat(t *testing.T) {
 	api, scope := memoryTestAPI(t, "admin")
 	api.interchange = &recordingMemoryInterchangePublisher{}
 	id := scope.MustMemory(t, "", "Product TM")
-	rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+id+"/entries/export?format=xlsx"), "")
+	rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+id+"/entries/export?format=docx"), "")
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 	var count int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memory_import_attempts where memory_id=$1`, id).Scan(&count))
 	require.Equal(t, 0, count)
+}
+
+func TestCreateMemoryExportValidatesMetadataAndXLIFFLocalePair(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	api.interchange = &recordingMemoryInterchangePublisher{}
+	id := scope.MustMemory(t, "", "Product TM")
+	path := scope.OrgPath("/translation-memories/" + id + "/entries/export")
+
+	rec := memoryRequest(api, scope, "POST", path+"?format=xlsx&metadata=keys,secrets", "")
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	rec = memoryRequest(api, scope, "POST", path+"?format=xliff&sourceLocale=en", "")
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "memory_export_locale_pair_required")
+
+	for _, query := range []string{"format=xliff&sourceLocale=en&targetLocale=fr&metadata=none", "format=xlsx&metadata=keys,dates"} {
+		rec = memoryRequest(api, scope, "POST", path+"?"+query, "")
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+	}
+}
+
+func TestCreateMemoryExportLimitsProjectNamesToVisibleProjects(t *testing.T) {
+	visibleProjects := func(t *testing.T, role, query string) any {
+		api, scope := memoryTestAPI(t, role)
+		api.interchange = &recordingMemoryInterchangePublisher{}
+		id := scope.MustMemory(t, "", "Product TM")
+		rec := memoryRequest(api, scope, "POST", scope.OrgPath("/translation-memories/"+id+"/entries/export?format=csv&"+query), "")
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+		var raw []byte
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select options from memory_import_attempts where memory_id=$1`, id).Scan(&raw))
+		var options map[string]any
+		require.NoError(t, json.Unmarshal(raw, &options))
+		return options["visibleProjects"]
+	}
+
+	require.Equal(t, "all", visibleProjects(t, "admin", "metadata=project"))
+	// A member without a team or a grant can name no project, whatever the query says.
+	require.Empty(t, visibleProjects(t, "member", "metadata=project&visibleProjects=all"))
+	require.Nil(t, visibleProjects(t, "member", "metadata=keys&visibleProjects=all"))
+}
+
+func TestInlineCSVImportIgnoresExternalKeys(t *testing.T) {
+	candidates, issues, _ := parseMemoryImport("csv", "source_locale,target_locale,source_text,target_text,external_key\nen,fr,Home,Accueil,home:fr\n")
+	require.Empty(t, issues)
+	require.Len(t, candidates, 1)
+	require.Nil(t, candidates[0].ExternalKey)
 }
 
 func TestCreateMemoryExportMarksFailedWhenPublishFails(t *testing.T) {

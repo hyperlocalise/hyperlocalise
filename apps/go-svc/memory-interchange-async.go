@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -61,7 +62,7 @@ func (api *memoryAPI) createMemoryImportUpload(r *http.Request, actor memoryActo
 		return nil, 0, err
 	}
 	format := strings.ToLower(trimMemoryInput(payload.Format))
-	if format != "csv" && format != "tmx" {
+	if !memoryinterchange.IsFormat(format) {
 		return nil, 0, invalidMemory()
 	}
 	var byteSize int64
@@ -219,6 +220,17 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 	if format == "" {
 		format = "tmx"
 	}
+	if !memoryinterchange.IsFormat(format) {
+		return nil, 0, invalidMemory()
+	}
+	metadata, err := memoryinterchange.ParseExportMetadata(r.URL.Query().Get("metadata"))
+	if err != nil {
+		return nil, 0, invalidMemory()
+	}
+	if format == memoryinterchange.FORMAT_XLIFF &&
+		(strings.TrimSpace(r.URL.Query().Get("sourceLocale")) == "" || strings.TrimSpace(r.URL.Query().Get("targetLocale")) == "") {
+		return nil, 0, memoryFailure(400, "memory_export_locale_pair_required", memoryinterchange.ErrXLIFFLocalePairRequired.Message)
+	}
 	// Exports hold approved entries unless reviewStatus asks for another status or "all".
 	if _, err := memoryinterchange.ParseExportReviewStatus(r.URL.Query().Get("reviewStatus")); err != nil {
 		return nil, 0, invalidMemory()
@@ -230,14 +242,20 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 			options[key] = values
 		}
 	}
+	// Set by the server only: a value from the query would name projects the person cannot open.
+	delete(options, memoryinterchange.EXPORT_OPTION_VISIBLE_PROJECTS)
+	if metadata != nil && metadata.Project {
+		visible, err := api.exportVisibleProjects(r.Context(), actor)
+		if err != nil {
+			return nil, 0, err
+		}
+		options[memoryinterchange.EXPORT_OPTION_VISIBLE_PROJECTS] = visible
+	}
 	optionsJSON, err := json.Marshal(options)
 	if err != nil {
 		return nil, 0, err
 	}
 	attemptID := uuid.NewString()
-	if format != "csv" && format != "tmx" {
-		return nil, 0, invalidMemory()
-	}
 	if _, err := api.pool.Exec(r.Context(), `insert into memory_import_attempts (id, organization_id, memory_id, created_by_user_id, operation, status, mode, format, options) values ($1,$2,$3,$4,'export','queued','export',$5,$6::jsonb)`, attemptID, actor.organizationID, m.ID, actor.userID, format, optionsJSON); err != nil {
 		return nil, 0, err
 	}
@@ -254,6 +272,19 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 		TargetKind:     "translation_memory",
 	})
 	return map[string]any{"attemptId": attemptID, "operation": "export", "status": "queued"}, http.StatusAccepted, nil
+}
+
+// exportVisibleProjects returns the projects an export may name for this person: every project,
+// or the IDs of the ones they can open.
+func (api *memoryAPI) exportVisibleProjects(ctx context.Context, actor memoryActor) (any, error) {
+	if actor.orgWideAccess() {
+		return memoryinterchange.EXPORT_VISIBLE_PROJECTS_ALL, nil
+	}
+	rows, err := api.pool.Query(ctx, `select p.id from projects p where p.organization_id=$1 and (exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$2 and t.organization_id=$1 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 2, 1)+`) order by p.id`, actor.organizationID, actor.userID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func (api *memoryAPI) getMemoryInterchangeDownloadHandler(r *http.Request, actor memoryActor, m memoryRecord) (any, int, error) {

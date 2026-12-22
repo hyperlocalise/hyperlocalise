@@ -507,7 +507,7 @@ export const memoryImportAttempts = pgTable(
     operation: text("operation").$type<"import" | "export">().notNull().default("import"),
     status: text("status").$type<MemoryImportAttemptStatus>().notNull().default("running"),
     mode: text("mode").$type<"preview" | "apply" | "export">().notNull().default("apply"),
-    format: text("format").$type<"csv" | "tmx">().notNull(),
+    format: text("format").$type<"csv" | "tmx" | "xliff" | "xlsx">().notNull(),
     options: jsonb("options")
       .$type<Record<string, unknown>>()
       .notNull()

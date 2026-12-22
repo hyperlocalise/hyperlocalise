@@ -267,6 +267,11 @@ func parseMemoryImport(format, content string) ([]memoryImportCandidate, []memor
 	}
 	candidates := make([]memoryImportCandidate, 0, len(parsed))
 	for _, row := range parsed {
+		if format == memoryinterchange.FORMAT_CSV {
+			// This path matches entries by source and context only, so a key that another entry
+			// already holds would break the insert.
+			row.ExternalKey = nil
+		}
 		candidates = append(candidates, memoryImportCandidate{
 			SourceLocale: row.SourceLocale, TargetLocale: row.TargetLocale,
 			SourceText: row.SourceText, TargetText: row.TargetText, MatchScore: row.MatchScore,

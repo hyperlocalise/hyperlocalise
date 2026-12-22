@@ -32,6 +32,8 @@ const EXPORT_REVIEW_STATUS_ALL = "all"
 // detail view reads; the external* keys keep the source tool's dates and authors.
 const (
 	METADATA_CONTEXT_KEY             = "context"
+	METADATA_SEGMENT_KEY_KEY         = "segmentKey"
+	METADATA_EXTERNAL_PROJECT_KEY    = "externalProject"
 	METADATA_EXTERNAL_CREATED_AT_KEY = "externalCreatedAt"
 	METADATA_EXTERNAL_UPDATED_AT_KEY = "externalUpdatedAt"
 	METADATA_EXTERNAL_CREATED_BY_KEY = "externalCreatedBy"
@@ -112,6 +114,12 @@ func ImportMetadataJSON(candidate Candidate) []byte {
 	if value := strings.TrimSpace(candidate.Context); value != "" {
 		metadata[METADATA_CONTEXT_KEY] = value
 	}
+	if value := strings.TrimSpace(candidate.SegmentKey); value != "" {
+		metadata[METADATA_SEGMENT_KEY_KEY] = value
+	}
+	if value := strings.TrimSpace(candidate.Project); value != "" {
+		metadata[METADATA_EXTERNAL_PROJECT_KEY] = value
+	}
 	if candidate.CreatedAt != nil {
 		metadata[METADATA_EXTERNAL_CREATED_AT_KEY] = candidate.CreatedAt.UTC().Format(time.RFC3339)
 	}
@@ -137,6 +145,11 @@ type ExportFilter struct {
 	TargetLocale string
 	// ReviewStatus is approved, pending, rejected, or "" for every status.
 	ReviewStatus string
+	// AllProjectNames lets the export name every project of the memory's organization.
+	AllProjectNames bool
+	// ProjectIDs are the projects the export may name when AllProjectNames is off. The caller
+	// lists only projects the person exporting can open.
+	ProjectIDs []string
 }
 
 // ParseExportReviewStatus validates an export's reviewStatus option. Empty means approved only,
@@ -171,13 +184,24 @@ func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
 		args = append(args, filter.ReviewStatus)
 		where += ` and e.review_status=$` + strconv.Itoa(len(args))
 	}
+	projectName, projectJoin := `''`, ``
+	if filter.AllProjectNames || len(filter.ProjectIDs) > 0 {
+		projectName = `coalesce(p.name, '')`
+		projectJoin = `
+		left join projects p on p.id=e.metadata->>'projectId' and p.organization_id=(select organization_id from memories where id=$1)`
+		if !filter.AllProjectNames {
+			args = append(args, filter.ProjectIDs)
+			projectJoin += ` and p.id=any($` + strconv.Itoa(len(args)) + `::text[])`
+		}
+	}
 	return `select e.source_locale, e.target_locale, e.source_text, e.target_text, e.match_score, e.external_key,
 		e.review_status, e.metadata, e.created_at, e.updated_at,
 		coalesce(nullif(trim(concat(coalesce(cu.first_name,''),' ',coalesce(cu.last_name,''))),''), cu.email, ''),
-		coalesce(nullif(trim(concat(coalesce(mu.first_name,''),' ',coalesce(mu.last_name,''))),''), mu.email, '')
+		coalesce(nullif(trim(concat(coalesce(mu.first_name,''),' ',coalesce(mu.last_name,''))),''), mu.email, ''),
+		` + projectName + `
 		from memory_entries e
 		left join users cu on cu.id=e.created_by_user_id
-		left join users mu on mu.id=e.modified_by_user_id
+		left join users mu on mu.id=e.modified_by_user_id` + projectJoin + `
 		where ` + where + ` order by e.created_at asc, e.id asc`, args
 }
 
@@ -192,15 +216,18 @@ func ScanExportRow(row RowScanner) (Candidate, error) {
 	var candidate Candidate
 	var metadata []byte
 	var createdAt, updatedAt time.Time
-	var createdBy, changedBy string
+	var createdBy, changedBy, project string
 	if err := row.Scan(
 		&candidate.SourceLocale, &candidate.TargetLocale, &candidate.SourceText, &candidate.TargetText,
 		&candidate.MatchScore, &candidate.ExternalKey, &candidate.ReviewStatus, &metadata,
-		&createdAt, &updatedAt, &createdBy, &changedBy,
+		&createdAt, &updatedAt, &createdBy, &changedBy, &project,
 	); err != nil {
 		return Candidate{}, err
 	}
 	applyExportMetadata(&candidate, metadata, createdAt, updatedAt, createdBy, changedBy)
+	if project != "" {
+		candidate.Project = project
+	}
 	return candidate, nil
 }
 
@@ -222,15 +249,9 @@ func applyExportMetadata(candidate *Candidate, raw []byte, createdAt, updatedAt 
 		utc := fallback.UTC()
 		return &utc
 	}
-	firstNonEmpty := func(values ...string) string {
-		for _, value := range values {
-			if value != "" {
-				return value
-			}
-		}
-		return ""
-	}
 	candidate.Context = text(METADATA_CONTEXT_KEY)
+	candidate.SegmentKey = text(METADATA_SEGMENT_KEY_KEY)
+	candidate.Project = text(METADATA_EXTERNAL_PROJECT_KEY)
 	candidate.CreatedAt = date(METADATA_EXTERNAL_CREATED_AT_KEY, createdAt)
 	candidate.ChangedAt = date(METADATA_EXTERNAL_UPDATED_AT_KEY, updatedAt)
 	candidate.CreatedBy = firstNonEmpty(text(METADATA_EXTERNAL_CREATED_BY_KEY), strings.TrimSpace(createdBy))

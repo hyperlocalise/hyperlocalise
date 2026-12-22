@@ -1,6 +1,6 @@
 ---
 title: "Translation memory import and export"
-description: "Import and export reusable translations as TMX or CSV and filter exports by language pair."
+description: "Import and export reusable translations as TMX, XLIFF, XLSX, or CSV, and choose the locales and details an export includes."
 ---
 
 Native workspace **translation memories** support interchange through Platform. External TMS memories follow different rules when they are not mirrored locally.
@@ -9,22 +9,53 @@ Native workspace **translation memories** support interchange through Platform. 
 
 | Format | Import | Export |
 | ------ | ------ | ------ |
-| **TMX** | Yes | Yes |
+| **TMX** 1.4 | Yes | Yes |
+| **XLIFF** (`.xlf`, `.xliff`) | 2.0 and 1.2 | 2.0, one locale pair per file |
+| **XLSX** | Yes | Yes |
 | **CSV** | Yes | Yes |
 
-**TMX** is TMX 1.4 with inline codes, `tuid` upsert, and locale-pair variants. TMX files keep each unit's creation and change dates (`creationdate`, `changedate`), authors (`creationid`, `changeid`), and context (`x-context` prop). A unit's own `srclang` overrides the header, so files that mix source languages (header `srclang="*all*"`) import correctly. **CSV** uses a Hyperlocalise row layout (header row with `source_locale`, `target_locale`, `source_text`, `target_text`, `match_score`). The importer also accepts locale-matrix CSV (locale codes as column headers).
+Each import file can be up to 100 MB.
+
+**TMX** is TMX 1.4 with inline codes, `tuid` upsert, and locale-pair variants. TMX files keep each unit's creation and change dates (`creationdate`, `changedate`), authors (`creationid`, `changeid`), and context (`x-context` prop). A unit's own `srclang` overrides the header, so files that mix source languages (header `srclang="*all*"`) import correctly.
+
+**XLIFF** names one source and one target language per file, so an export needs a locale pair. On import, each translated segment becomes one entry. Segments without a translation are skipped and reported. A unit's `context` note becomes the entry's context. States `initial`, `new`, and `needs-*` import as pending. Inline codes are kept as their original text; codes without readable text are removed and reported.
+
+**CSV** and **XLSX** use the same columns, one entry per row:
+
+| Column | Content |
+| ------ | ------- |
+| `source_locale`, `target_locale`, `source_text`, `target_text` | Required. |
+| `match_score` | 0 to 100. Empty means 100. |
+| `review_status` | `approved`, `pending`, or `rejected`. |
+| `string_key`, `external_key` | The key of the string, and the key that identifies the entry. |
+| `context`, `project` | Text. |
+| `created_by`, `modified_by` | Names. |
+| `created_at`, `modified_at` | Dates such as `2026-01-31T09:00:00Z`. |
+
+With a header row that has the four required columns, columns can be in any order. The importer also accepts two locale codes as the only column headers. An XLSX import reads the first sheet with content. Use a workbook without a password.
 
 ## Import in Platform
 
-You can upload a **TMX** or **CSV** file when you create a workspace memory, or import into an existing memory you can edit.
+You can upload a file when you create a workspace memory, or import into an existing memory you can edit.
 
 1. Open **Translation Memories**.
-2. Choose **Import TMX or CSV** (or **Create memory** and attach a file), or open a memory and choose **Import**. When you import into an existing memory, choose:
-   - **Imported entries**: **Need review** (default) or **Approved**. A unit whose file marks it pending or rejected (`x-review-status` prop) keeps that stricter status. Entries that need review show up straight away as matches in the content editor, marked **Needs review**, so translators can reuse them. Pre-translation, automatic approval and AI suggestions use approved entries only.
+2. Choose **Import file** (or **Create memory** and attach a file), or open a memory and choose **Import**. When you import into an existing memory, choose:
+   - **Imported entries**: **Need review** (default) or **Approved**. A unit whose file marks it pending or rejected keeps that stricter status. Entries that need review show up straight away as matches in the content editor, marked **Needs review**, so translators can reuse them. Pre-translation, automatic approval and AI suggestions use approved entries only.
    - **When an entry already exists**: **Keep existing** (default) skips units whose source the memory already has, unless the unit's `tuid` identifies that entry. **Overwrite** replaces the existing translation. Overwritten entries get the import's review status again. With **Keep existing**, each unit skipped because the memory has a different translation of its source is listed as a `source_exists_with_different_translation` warning in the import report, so you can re-import with **Overwrite**.
 3. The import runs a background **preview** and opens a report with counts, sample entries, and diagnostics.
 4. Review the report, then choose **Import entries** to write the segments into the memory. Until you confirm, nothing is applied.
 5. If the report shows a size or entry limit, split the file into smaller batches and import each batch separately.
+
+### Problems the import report explains
+
+| Code | Meaning |
+| ---- | ------- |
+| `invalid_csv`, `invalid_xlsx`, `invalid_xliff` | The file is damaged or is not in that format. For CSV and XLIFF, the message names the line. |
+| `missing_columns`, `empty_workbook` | The workbook has no header row with the required columns, or no rows. |
+| `unsupported_xliff_version`, `missing_target_locale` | The XLIFF file is not 2.x or 1.x, or does not name a target language. |
+| `invalid_locale` | A language code is not a valid BCP 47 tag. |
+| `unsupported_column`, `unsupported_field`, `ignored_sheet` | The file has data a translation memory does not store. The rest is imported. |
+| `missing_text`, `invalid_date`, `duplicate_external_key`, `inline_codes_removed` | One entry was skipped, or imported without that detail. |
 
 ## Import from a connected TMS
 
@@ -40,13 +71,21 @@ The workspace uses the most recently updated TMS credential; the request must na
 ## Export in Platform
 
 1. Open the memory and choose **Export**.
-2. Select **TMX** or **CSV**.
-3. Choose **Approved only** (default) or **All, with status**. With all statuses, TMX files mark entries that are not approved with an `x-review-status` prop, so a re-import keeps them out of approved memory.
-4. Either download **all locales** or pick a **source** and **target** locale pair to filter the file.
+2. Select **TMX**, **XLIFF**, **XLSX**, or **CSV**.
+3. Choose **Approved only** (default) or **All, with status**. With all statuses, the file records each entry's status, so a re-import keeps drafts and rejected entries out of approved memory.
+4. Pick a **source** and **target** locale.
+5. Under **Include**, choose the optional details: **Keys**, **Context**, **Project**, **Author**, and **Dates**. Keep **Keys** and **Context** if you plan to import the file again, so entries are recognized instead of duplicated.
+6. Check the estimated number of entries, then choose **Download locale pair** or **Download all locales**. XLIFF is available for a locale pair only.
+
+Limits to know about:
+
+- An export names only projects you can open. Other projects are left blank.
+- TMX has no match score.
+- An XLSX cell holds 32,767 characters. An export with a longer entry fails and asks you to choose another format.
 
 ## Public API
 
-TMX (and CSV) import and export are available with a personal access token on `https://public-api.hyperlocalise.com/v1`, the same host as job reads.
+TMX and CSV import and export are available with a personal access token on `https://public-api.hyperlocalise.com/v1`, the same host as job reads.
 
 | Method | Path | Permission |
 | ------ | ---- | ---------- |
@@ -84,8 +123,9 @@ Use your TMS or the Hyperlocalise **CLI** for provider-native TM download shapes
 ## Tips
 
 - Prefer **TMX** when moving segments with inline tags or stable `tuid` values between memories.
-- Prefer **CSV** for spreadsheets, quick edits, or scripts.
-- Re-importing an exported **TMX** from Hyperlocalise is supported; treat **CSV** as the canonical flat row format for native memories.
+- Prefer **XLSX** for editing in Excel, and **CSV** for scripts.
+- Prefer **XLIFF** to hand one locale pair to a translation tool.
+- Every exported format can be imported again.
 
 ## Check the result
 

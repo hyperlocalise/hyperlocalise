@@ -291,6 +291,14 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
 	filter.ReviewStatus = reviewStatus
+	rawMetadata, _ := filters["metadata"].(string)
+	metadata, err := memoryinterchange.ParseExportMetadata(rawMetadata)
+	if err != nil {
+		return permanentMemoryInterchangeFailure("invalid_options", err)
+	}
+	if metadata != nil && metadata.Project {
+		filter.AllProjectNames, filter.ProjectIDs = exportProjectNames(filters[memoryinterchange.EXPORT_OPTION_VISIBLE_PROJECTS])
+	}
 	query, args := memoryinterchange.ExportQuery(memoryID, filter)
 	rows, err := pool.Query(ctx, query, args...)
 	if err != nil {
@@ -312,18 +320,15 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	if format == "" {
 		format = "tmx"
 	}
-	var body []byte
-	contentType := "application/x-tmx+xml; charset=utf-8"
-	ext := "tmx"
-	if format == "csv" {
-		body, err = memoryinterchange.SerializeCSV(entries)
-		contentType, ext = "text/csv; charset=utf-8", "csv"
-	} else {
-		body = memoryinterchange.SerializeTMX(entries)
+	file, err := memoryinterchange.SerializeExport(format, entries, metadata)
+	var exportErr *memoryinterchange.ExportError
+	if errors.As(err, &exportErr) {
+		return permanentMemoryInterchangeFailure(exportErr.Code, exportErr)
 	}
 	if err != nil {
 		return err
 	}
+	body, contentType, ext := file.Body, file.ContentType, file.Extension
 	key := fmt.Sprintf("memory-interchange/%s/%s/export/%s.%s", location, memoryID, attemptID, ext)
 	if _, _, err := objects.Put(ctx, objectstore.PutInput{Key: key, Body: bytes.NewReader(body), Size: int64(len(body)), ContentType: contentType}); err != nil {
 		return err
@@ -333,6 +338,21 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	counts, _ := json.Marshal(map[string]int{"entries": len(entries)})
 	_, err = pool.Exec(ctx, `update memory_import_attempts set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, attemptID, location, key, filename, contentType, counts)
 	return err
+}
+
+// exportProjectNames reads which projects an export may name: every project, or the ones the
+// API listed for the person exporting. Without the option it names none.
+func exportProjectNames(value any) (all bool, projectIDs []string) {
+	if value == memoryinterchange.EXPORT_VISIBLE_PROJECTS_ALL {
+		return true, nil
+	}
+	items, _ := value.([]any)
+	for _, item := range items {
+		if id, ok := item.(string); ok {
+			projectIDs = append(projectIDs, id)
+		}
+	}
+	return false, projectIDs
 }
 
 func persistMemoryDiagnostics(ctx context.Context, pool *pgxpool.Pool, attemptID string, issues []memoryinterchange.Issue) error {

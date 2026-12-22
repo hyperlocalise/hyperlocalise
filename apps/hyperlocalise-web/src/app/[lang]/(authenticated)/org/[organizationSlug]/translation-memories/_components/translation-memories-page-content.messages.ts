@@ -61,14 +61,14 @@ export const translationMemoriesPageContentMessages = defineMessages({
     description: "Validation error when the create translation memory name field is empty",
   },
   importFileInvalid: {
-    defaultMessage: "Choose a TMX or CSV file.",
-    id: "MHv6MtNx22",
-    description: "Validation error when the create-memory upload is not TMX or CSV",
+    defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file.",
+    id: "LVOntDwtdE",
+    description: "Validation error when the create-memory upload is not a supported format",
   },
   importFileTooLarge: {
     defaultMessage:
-      "This file is larger than the {maxMegabytes, number} MB import limit. Split the memory into smaller TMX files.",
-    id: "NKYD4XaBpI",
+      "This file is larger than the {maxMegabytes, number} MB import limit. Split it into smaller files.",
+    id: "Scjzk6KF7u",
     description: "Error when a create-memory upload exceeds the documented size limit",
   },
 });

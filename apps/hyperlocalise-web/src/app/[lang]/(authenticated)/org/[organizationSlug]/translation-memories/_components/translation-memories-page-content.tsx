@@ -29,6 +29,10 @@ import {
   normalizeMemoryImportUploadBytes,
   suggestedMemoryNameFromFilename,
 } from "@/lib/memory/decode-import-file";
+import {
+  MEMORY_IMPORT_MAX_BYTES,
+  MEMORY_IMPORT_MAX_MEGABYTES,
+} from "@/lib/memory/interchange-formats";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 
@@ -58,10 +62,6 @@ class CreateMemoryImportError extends Error {
     this.memoryId = memoryId;
   }
 }
-
-// Matches MEMORY_INTERCHANGE_MAX_BYTES in go-svc. Larger files are rejected
-// before the upload so the user gets a fast, localizable error.
-const MEMORY_IMPORT_UPLOAD_LIMIT_BYTES = 100 * 1024 * 1024;
 
 const workspaceMemoriesQueryKey = (
   organizationSlug: string,
@@ -278,13 +278,10 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
             intl.formatMessage(translationMemoriesPageContentMessages.importFileInvalid),
           );
         }
-        if (
-          values.importFile.size <= 0 ||
-          values.importFile.size > MEMORY_IMPORT_UPLOAD_LIMIT_BYTES
-        ) {
+        if (values.importFile.size <= 0 || values.importFile.size > MEMORY_IMPORT_MAX_BYTES) {
           throw new Error(
             intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
-              maxMegabytes: 100,
+              maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
             }),
           );
         }
@@ -328,6 +325,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
       try {
         importUploadBytes = normalizeMemoryImportUploadBytes(
           new Uint8Array(await file.arrayBuffer()),
+          format,
         );
       } catch (error) {
         throw new CreateMemoryImportError(
@@ -340,12 +338,12 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
       }
       if (
         importUploadBytes.byteLength <= 0 ||
-        importUploadBytes.byteLength > MEMORY_IMPORT_UPLOAD_LIMIT_BYTES
+        importUploadBytes.byteLength > MEMORY_IMPORT_MAX_BYTES
       ) {
         throw new CreateMemoryImportError(
           memoryId,
           intl.formatMessage(translationMemoriesPageContentMessages.importFileTooLarge, {
-            maxMegabytes: 100,
+            maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
           }),
         );
       }

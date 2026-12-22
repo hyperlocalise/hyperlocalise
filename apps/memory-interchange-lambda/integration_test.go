@@ -638,3 +638,64 @@ func TestMemoryImportKeysUnitsByContext(t *testing.T) {
 	require.EqualValues(t, 2, f.state(t, overwriteID).Counts["updated"])
 	require.Equal(t, 2, f.entryCount(t))
 }
+
+func TestMemoryExportRoundTripsXLSXAndXLIFF(t *testing.T) {
+	options := `{"sourceLocale":"en","targetLocale":"ja","reviewStatus":"all","metadata":"keys,context,project,author,dates","visibleProjects":"all"}`
+	for _, format := range []string{"xlsx", "xliff"} {
+		t.Run(format, func(t *testing.T) {
+			f := newMemoryFixture(t)
+			f.seedEntry(t, "en", "ja", "Discount", "割引 🎉")
+			f.seedEntry(t, "en", "ar", "Discount", "خصم")
+			f.exec(t, `update memory_entries set review_status='pending', external_key='discount:ja', metadata='{"segmentKey":"cart.discount","context":"Label"}'::jsonb where memory_id=$1 and target_locale='ja'`, f.memoryID)
+
+			exportID := f.attempt(t, "export", "export", format, "", options)
+			require.NoError(t, f.run(t, exportID, "export"))
+			state := f.state(t, exportID)
+			require.Equal(t, "completed", state.Status)
+			require.EqualValues(t, 1, state.Counts["entries"])
+			body := []byte(f.readResult(t, *state.ResultKey))
+
+			// The same memory recognizes its own entry; a new memory gets a full copy.
+			againID := f.importFile(t, "apply", format, body, `{"reviewStatus":"approved"}`)
+			require.NoError(t, f.run(t, againID, "import"))
+			require.Equal(t, 2, f.entryCount(t))
+
+			g := newMemoryFixture(t)
+			importID := g.importFile(t, "apply", format, body, `{"reviewStatus":"approved"}`)
+			require.NoError(t, g.run(t, importID, "import"))
+			entry := g.entryReview(t, "Discount")
+			require.Equal(t, "割引 🎉", entry.Target)
+			require.Equal(t, "pending", entry.Status)
+			require.Equal(t, "cart.discount", entry.Metadata["segmentKey"])
+			require.Equal(t, "Label", entry.Metadata["context"])
+		})
+	}
+}
+
+func TestMemoryExportFailsWhenXLIFFHasSeveralLocalePairs(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "ja", "Discount", "割引")
+	f.seedEntry(t, "en", "ar", "Discount", "خصم")
+	attemptID := f.attempt(t, "export", "export", "xliff", "", `{}`)
+	require.Error(t, f.run(t, attemptID, "export"))
+	require.Equal(t, "failed", f.state(t, attemptID).Status)
+	require.Contains(t, f.failureMessage(t, attemptID), "one locale pair")
+}
+
+func TestMemoryExportNamesOnlyVisibleProjects(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.exec(t, `insert into projects (id, organization_id, name) select 'export-project-' || $1::text, organization_id, 'Secret launch' from memories where id=$1::uuid`, f.memoryID)
+	f.seedEntry(t, "en", "ja", "Discount", "割引")
+	f.exec(t, `update memory_entries set metadata=jsonb_build_object('projectId', 'export-project-' || $1::text) where memory_id=$1::uuid`, f.memoryID)
+
+	export := func(options string) string {
+		attemptID := f.attempt(t, "export", "export", "csv", "", options)
+		require.NoError(t, f.run(t, attemptID, "export"))
+		return f.readResult(t, *f.state(t, attemptID).ResultKey)
+	}
+	require.Contains(t, export(`{"metadata":"project","visibleProjects":"all"}`), "Secret launch")
+	require.Contains(t, export(`{"metadata":"project","visibleProjects":["export-project-`+f.memoryID+`"]}`), "Secret launch")
+	require.NotContains(t, export(`{"metadata":"project","visibleProjects":["other"]}`), "Secret launch")
+	require.NotContains(t, export(`{"metadata":"project"}`), "Secret launch")
+	require.NotContains(t, export(`{"metadata":"keys","visibleProjects":"all"}`), "Secret launch")
+}
