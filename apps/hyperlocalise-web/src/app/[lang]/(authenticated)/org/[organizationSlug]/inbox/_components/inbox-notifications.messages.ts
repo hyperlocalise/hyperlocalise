@@ -172,6 +172,28 @@ export const inboxNotificationsMessages = defineMessages({
     id: "7M/8dl8Baw",
     description: "Shown when a selected notification issue cannot be loaded",
   },
+  notificationUnavailableTitle: {
+    defaultMessage: "Notification not found",
+    id: "OsEH/1Dcwv",
+    description:
+      "Title when the inbox notification in the URL no longer exists or the reader cannot open it",
+  },
+  notificationUnavailableDescription: {
+    defaultMessage: "What it was about was deleted, or you no longer have access to it.",
+    id: "tPeZICQcm9",
+    description:
+      "Explanation when the inbox notification in the URL no longer exists or the reader cannot open it",
+  },
+  notificationLoadFailed: {
+    defaultMessage: "Could not load this notification.",
+    id: "qx8DtFD/By",
+    description: "Message when loading the inbox notification in the URL failed",
+  },
+  retryNotificationLoad: {
+    defaultMessage: "Try again",
+    id: "HOOIYrSRm8",
+    description: "Button that retries loading the inbox notification in the URL",
+  },
   jobAssigned: {
     defaultMessage: "{actor} assigned you this task",
     id: "DoeJVD3L4K",

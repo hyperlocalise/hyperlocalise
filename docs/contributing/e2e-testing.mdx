@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4100, 4566, 8080, 8081 and 55432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4100, 4566, 8080, 8081 and 55432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock turbopuffer-mock mock-gateway go-svc public-api workers
+   docker compose -f docker-compose.e2e.yml build ai-mock autumn-mock blob-mock crowdin-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -104,6 +104,7 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
 | `http://localhost:4060` | AI mock's test controls. `/requests?contains=<text>` lists the AI requests that held a text. |
 | `http://localhost:4070` | Mock gateway's test controls. `/requests` lists the calls it received. Add `?host=<host>` for one service. |
+| `http://localhost:4080` | Resend emulator. `/emails` lists every email the app sent, and `/inbox` shows them. |
 | `http://localhost:4100` | WorkOS emulator |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
@@ -149,6 +150,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Vercel AI Gateway, OpenAI, Anthropic, Gemini, Groq and Mistral | [aimock](https://github.com/CopilotKit/aimock) with replies in `docker/ai-mock-e2e/server.mjs` | Replies are predictable, not real translations. Images, video, speech and decisions are refused. The mock records where each request was sent and with which key, and can refuse a key. Tests use this through `helpers/ai-provider-fixture.ts`. |
 | Autumn billing | Our mock, `docker/autumn-mock-e2e/server.mjs` | Plan limits are its own. There is no payment, invoice or billing portal. |
 | Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects and glossaries. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, and change a task's title, description, due date and assignees, and the next read shows it. Glossaries, concepts and terms are read-only. There are no file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, makes Crowdin answer empty or fail, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The [mock gateway](#mock-gateway) puts HTTPS in front of it, there and at `https://api.crowdin.com`. Any other call gets 404. |
+| Resend | [Vercel's emulator](https://github.com/vercel-labs/emulate) | It keeps emails in memory and sends none. It accepts any key. The app receives no Resend webhooks, so the email agent gets no messages. Tests read what was sent with `helpers/emails.ts`. |
 | Vercel Cron | None. A test starts a job itself with `runCron`. | Nothing runs on a schedule. See [Scheduled jobs](#scheduled-jobs). |
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
 | turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | Reached at `https://e2e.turbopuffer.com` through the [mock gateway](#mock-gateway). The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
@@ -257,6 +259,7 @@ curl -H "Authorization: Bearer e2e-local-cron-secret" http://localhost:3000/api/
 Limits:
 
 - A job covers every workspace in the stack. Check the rows your test created, not the totals in the answer.
+- `issue-notification-digest` emails only notifications older than five minutes. `ageNotices` in `helpers/inbox-fixture.ts` makes them old enough.
 - `reporting-capture` leaves out editor saves from the last two minutes, and records nothing the first time it sees a workspace. `helpers/reporting-fixture.ts` seeds work that is old enough.
 - `localisation-audit-schedule` does nothing except between midnight and 1 am in Sydney.
 - `job-change-events` sends webhooks to public addresses only, so it cannot deliver one to your machine.
@@ -297,7 +300,7 @@ The stack and the tests read two files in `apps/hyperlocalise-web`. Neither read
 | `e2e/e2e.env` | Fake and local values, committed. Never put a real key here. |
 | `.env.e2e` | Your optional real keys, ignored by git. Copy it from `.env.e2e.example`. |
 
-A flow with a real key reaches the real service. The stack always uses its mocks for AI, Autumn, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
+A flow with a real key reaches the real service. The stack always uses its mocks for AI, Autumn, Resend, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
 
 Do not set `DATABASE_URL` when you test the Docker stack. The tests would use that database and the app another.
 
@@ -397,6 +400,8 @@ Start from these helpers:
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
 | `helpers/cron.ts` | Run a scheduled job now. |
+| `helpers/emails.ts` | Read the emails the app sent to a person. |
+| `helpers/inbox-fixture.ts` | Open the Inbox or an old link to a notification, find a row, check the unread badge, and read or age a person's notifications. |
 | `helpers/reporting-fixture.ts` | Seed people's work for Reports with dates in the past, or move work done in the editor back, record it, and read a report's numbers in one shape from the page, its CSV and the API. |
 | `helpers/worker-lambdas.ts` | Pause a worker, send it a message, lose its messages, or invoke a function. |
 
