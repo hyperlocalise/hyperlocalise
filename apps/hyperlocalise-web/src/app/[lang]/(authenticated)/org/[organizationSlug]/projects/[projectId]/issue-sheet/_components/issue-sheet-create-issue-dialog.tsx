@@ -451,6 +451,11 @@ export function IssueSheetCreateIssueDialog({
     // effect below), same as if the dialog had just opened on it.
     assigneeManuallySetRef.current = false;
     setCustomValues({});
+  }, [resolvedProjectId]);
+
+  // Kept apart from the reset above: it also runs each time the project loads again, which must
+  // not clear an assignee or values that are already in the form.
+  useEffect(() => {
     if (!resolvedProjectId || linkSegmentId) {
       return;
     }
@@ -484,7 +489,7 @@ export function IssueSheetCreateIssueDialog({
 
   // Resolves the project's default template (and its assignee binding) once the config loads or
   // the selected project changes — precedence: in-session pick > initialTemplateKey > project
-  // default > none. Runs after the effect above, which already reset assigneeUserId to null on
+  // default > none. Runs after the reset effect above, which already set assigneeUserId to null on
   // this same project change, so "assignee still unset" naturally holds when a binding should
   // apply. A loading or errored config means no template applies (correct failure direction: an
   // admin's misconfiguration should never block issue creation).

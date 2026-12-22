@@ -23,6 +23,13 @@ import {
 } from "./issue-sheet-csv-import";
 
 describe("issue-sheet-csv-import", () => {
+  it("refuses a file with a quote that is never closed", () => {
+    expect(() => parseIssueSheetImportCsv('Title,Notes\nOne,"never closed\nTwo,fine')).toThrow(
+      "issue_sheet_import_unclosed_quote",
+    );
+    expect(parseIssueSheetImportCsv('Title\n"Say ""hi"""').rows).toEqual([['Say "hi"']]);
+  });
+
   it("suggests system fields and creates custom columns with smart defaults", () => {
     const csv = `Summary,Status,Priority,Sprint,Row #
 Fix CTA copy,Open,P1,S24,1

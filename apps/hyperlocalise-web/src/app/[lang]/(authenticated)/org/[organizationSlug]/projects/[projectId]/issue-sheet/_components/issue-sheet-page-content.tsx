@@ -171,7 +171,7 @@ export function IssueSheetPageContent({
   const bulkIssues = selection.selectedTargets;
 
   return (
-    <ProjectPageShell>
+    <ProjectPageShell data-testid="page-project-queries">
       <div className="space-y-4">
         <PageHeaderTitle visibility="shell">
           {intl.formatMessage(messages.sectionTitle)}
