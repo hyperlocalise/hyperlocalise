@@ -11,40 +11,32 @@
  * Version 2.0 or later.
  */
 import { eq } from "drizzle-orm";
-import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
 import { projectTargetLocaleRemovalDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-target-locale-removal-dialog.messages";
 import { db, schema } from "@/lib/database/client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
-import { organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  openPage,
-  useE2eBrowser,
-  waitForSettledPage,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   editorRow,
   openContentEditor,
   readTranslations,
   seedTranslations,
 } from "../helpers/content-editor-fixture";
-import {
-  provisionNativeProjectFixture,
-  type NativeProjectFixture,
-} from "../helpers/issue-sheet-fixture";
+import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   chooseFileAction,
   downloadApprovedTranslations,
   openFilesPage,
   uploadFileInBrowser,
 } from "../helpers/project-files";
+import {
+  saveLocalesButton,
+  toggleTargetLocale,
+  waitForLocalesSaved,
+} from "../helpers/project-locales";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
@@ -75,42 +67,6 @@ async function readTargetLocales(projectId: string) {
     .from(schema.projects)
     .where(eq(schema.projects.id, projectId));
   return project?.targetLocales;
-}
-
-/** Opens a project's locale settings and clicks a target language, which adds or removes it. */
-async function toggleTargetLocale(page: Page, project: NativeProjectFixture, locale: string) {
-  await openPage(
-    page,
-    organizationPath(
-      project.organizationSlug,
-      `/projects/${project.projectId}/settings?section=locales`,
-    ),
-    "page-project-settings",
-  );
-  // The button does nothing before the page hydrates.
-  await waitForSettledPage(page);
-  await page
-    .getByRole("button", {
-      name: formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, locale),
-      exact: true,
-    })
-    .click({ timeout: UI_TIMEOUT_MS });
-}
-
-/** The button that saves the locale settings. */
-function saveLocalesButton(page: Page) {
-  return page.getByRole("button", {
-    name: uiText(projectSettingsPageContentMessages.saveLocalesSettings),
-    exact: true,
-  });
-}
-
-/** Waits for the message that the locales are saved. Until then, leaving the page asks first. */
-async function waitForLocalesSaved(page: Page) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(projectSettingsPageContentMessages.localesSaved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 describe("project languages", () => {

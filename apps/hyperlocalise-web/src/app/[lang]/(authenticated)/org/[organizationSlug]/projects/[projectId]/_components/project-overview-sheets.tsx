@@ -743,7 +743,7 @@ export function LanguageSheet({
                 <FormattedMessage {...messages.viewAgentRun} />
               </Button>
             ) : null}
-            {action.kind === "review" ? (
+            {action.kind === "review" && mode !== "view-only" ? (
               <Button type="button" variant="outline" onClick={() => onAction(action)}>
                 <FormattedMessage {...messages.reviewInEditor} />
               </Button>

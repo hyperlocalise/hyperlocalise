@@ -123,9 +123,14 @@ export function isTranslationSourceDestination(
 /** A string of the file as it is sent: its source text and the approved translation written over it. */
 type SentString = { sourceText: string; translation: string | null; isHidden: boolean };
 
+/** An empty string of a JSON file has nothing to translate: it is sent as it is, still empty. */
+function isBlank(string: { sourceText: string }): boolean {
+  return string.sourceText.trim() === "";
+}
+
 /**
- * Every key of the file with its `locale` translation, and the visible ones without an
- * approved translation.
+ * Every key of the file with its `locale` translation, and the visible ones with text to
+ * translate but no approved translation.
  */
 async function loadFileStrings(input: {
   organizationId: string;
@@ -177,7 +182,7 @@ async function loadFileStrings(input: {
         translation: approved ? translation.text : null,
         isHidden: key.isHidden,
       });
-      if (key.isHidden) {
+      if (key.isHidden || isBlank(key)) {
         continue;
       }
       totalCount += 1;
@@ -236,7 +241,9 @@ function readBackProblem(
       return differs;
     }
     if (sent.translation === null) {
-      unapproved.push(missingString(key, sent));
+      if (!isBlank(sent)) {
+        unapproved.push(missingString(key, sent));
+      }
     } else if (
       sameText(readBack[key] ?? "", sent.sourceText) &&
       !sameText(sent.translation, sent.sourceText)
@@ -518,7 +525,7 @@ export async function buildTranslationAsSource(
     repositorySourceFileId: sourceFile.id,
     locale: input.locale,
   });
-  if (strings.size === 0) {
+  if ([...strings.values()].every(isBlank)) {
     return err({ code: "no_strings" });
   }
   if (unapproved.missingCount > 0) {
@@ -620,7 +627,8 @@ export async function buildTranslationAsSource(
  * destination's default branch; files at the same path on other branches play no part.
  *
  * Refused while any string in the file lacks an approved translation: the writers keep the
- * original text where a translation is missing, which the destination would read as source.
+ * original text where a translation is missing, which the destination would read as source. An
+ * empty string needs no translation and stays empty.
  * Refused too when the destination would not read the built file as the original's strings, and
  * when the destination's file at that path did not come from this file's last send, unless
  * `replaceVersionId` names that very version (a person saw it and chose to replace it).

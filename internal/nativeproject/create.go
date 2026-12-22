@@ -79,8 +79,11 @@ type Input struct {
 	TargetLocales      []string
 	// TeamID nil puts the project in the actor's first team, creating a default team if the
 	// workspace has none.
-	TeamID   *string
-	Settings Settings
+	TeamID *string
+	// TeamFromTemplate marks TeamID as a template's team, not one the actor asked for. When the
+	// actor may not use that team, the project goes to their first team instead of failing.
+	TeamFromTemplate bool
+	Settings         Settings
 	// MemoryIDs and GlossaryIDs attach in order: the first has the highest priority, and the
 	// first memory is the one the project writes to (the others are read-only). With no
 	// memories, the project gets its own new, writable translation memory.
@@ -100,6 +103,9 @@ type Input struct {
 // check the workspace's project limit and record activity.
 func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 	teamID, err := ResolveTeam(ctx, tx, actor, in.TeamID)
+	if in.TeamFromTemplate && errors.Is(err, ErrTeamNotFound) {
+		teamID, err = ResolveTeam(ctx, tx, actor, nil)
+	}
 	if err != nil {
 		return "", err
 	}

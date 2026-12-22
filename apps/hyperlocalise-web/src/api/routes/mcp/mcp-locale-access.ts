@@ -49,6 +49,14 @@ export function mcpLocaleForbidden() {
   return mcpToolError("locale_forbidden", "You cannot change translations in this language");
 }
 
+/** The same refusal as the editor's, from go-svc. */
+export function mcpOutsideAssignedTask() {
+  return mcpToolError(
+    "outside_assigned_task",
+    "This string is not part of an open task of yours in this language",
+  );
+}
+
 export function mcpLocaleReadForbidden() {
   return mcpToolError("locale_forbidden", "You cannot read translations in this language");
 }

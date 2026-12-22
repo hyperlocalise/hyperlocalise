@@ -632,6 +632,8 @@ describe("a project's access list", () => {
       const page = getE2ePage();
       await page.context().clearCookies();
       const { project, file, teamTranslator } = await limitTeamTranslatorToFrench(page);
+      // A translator writes only through their tasks, so French needs one.
+      await seedTaskForFile(project, (await localIds(teamTranslator)).userId, file, ["fr-FR"]);
       // Signing in needs a signed-out browser.
       await page.context().clearCookies();
       const { tokens } = await signInMcpClient(page, teamTranslator);

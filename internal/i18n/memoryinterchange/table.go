@@ -3,6 +3,7 @@ package memoryinterchange
 import (
 	"encoding/csv"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -123,6 +124,38 @@ func namedTableColumns(header []string) (map[string]int, bool) {
 		}
 	}
 	return index, true
+}
+
+func missingColumnsIssue() Issue {
+	return Issue{
+		Severity: "error",
+		Code:     "missing_columns",
+		Message:  "The first row must name the columns " + strings.Join(requiredTableColumns, ", ") + ", or hold two locale codes.",
+	}
+}
+
+// isIncompleteTableHeader reports whether a row that namedTableColumns refused names some of the
+// required columns, so that reading its file by position could take another column for the
+// translation. Another tool's header, such as "Source language, Target language, Source text,
+// Target text", still reads by position when its first four columns are in the required order.
+func isIncompleteTableHeader(header []string) bool {
+	if startsWithLocalePair(header) {
+		return false
+	}
+	named := false
+	inOrder := len(header) >= len(requiredTableColumns)
+	for i, name := range header {
+		if position := slices.Index(requiredTableColumns, normalizeColumnName(name)); position >= 0 {
+			named = true
+			inOrder = inOrder && position == i
+		}
+	}
+	if !named {
+		return false
+	}
+	return !inOrder ||
+		!strings.HasPrefix(normalizeColumnName(header[2]), "source") ||
+		!strings.HasPrefix(normalizeColumnName(header[3]), "target")
 }
 
 func isBlankRow(row []string) bool {

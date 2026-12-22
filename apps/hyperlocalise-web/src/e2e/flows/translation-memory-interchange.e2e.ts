@@ -338,6 +338,18 @@ describe("translation memory import and export", () => {
         "The first row must name the columns source_locale, target_locale, source_text, target_text, or hold two locale codes.",
     },
     {
+      // Read by position, the context would become the translation (HL-1682).
+      problem: "a CSV file without the translation column",
+      name: "missing-column.csv",
+      body: () =>
+        ["source_locale,target_locale,source_text,context", "en-US,fr-FR,Log out,Button"].join(
+          "\n",
+        ),
+      code: "missing_columns",
+      reason:
+        "The first row must name the columns source_locale, target_locale, source_text, target_text, or hold two locale codes.",
+    },
+    {
       problem: "an XLIFF file without a target language",
       name: "no-target.xlf",
       body: () =>

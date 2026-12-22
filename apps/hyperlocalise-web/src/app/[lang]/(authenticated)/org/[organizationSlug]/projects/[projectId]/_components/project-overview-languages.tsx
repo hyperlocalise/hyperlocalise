@@ -54,12 +54,14 @@ import {
   buildLanguageRows,
   countLanguagesByFilter,
   filterLanguageRows,
+  LANGUAGE_SORTS,
   LANGUAGE_STATUS_FILTERS,
   paginate,
   PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD,
   PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
   selectedWordCount,
   type LanguageRowModel,
+  type LanguageSort,
   type LanguageStatus,
   type LanguageStatusFilter,
 } from "./project-overview-languages-model";
@@ -167,9 +169,10 @@ export function languageStatusLabel(status: LanguageStatus, mode: LanguagesMode,
         mode === "external" ? messages.statusInProgress : messages.statusNotStarted,
       );
     case "words-left":
-      return mode === "external"
-        ? intl.formatMessage(messages.statusInProgress)
-        : intl.formatMessage(messages.statusWordsLeft, { count: status.words });
+      if (mode === "external") return intl.formatMessage(messages.statusInProgress);
+      return status.words > 0
+        ? intl.formatMessage(messages.statusWordsLeft, { count: status.words })
+        : intl.formatMessage(messages.statusStringsLeft, { count: status.strings });
     default:
       return assertNever(status);
   }
@@ -563,16 +566,22 @@ function StatusFilterMenu({
   );
 }
 
+const SORT_MESSAGES = {
+  az: messages.sortAz,
+  za: messages.sortZa,
+  "least-translated": messages.sortLeastTranslated,
+  "most-translated": messages.sortMostTranslated,
+} as const satisfies Record<LanguageSort, unknown>;
+
 function SortMenu({
   sort,
   onChange,
 }: {
-  sort: "az" | "za";
-  onChange: (sort: "az" | "za") => void;
+  sort: LanguageSort;
+  onChange: (sort: LanguageSort) => void;
 }) {
   const intl = useIntl();
-  const label = (value: "az" | "za") =>
-    intl.formatMessage(value === "az" ? messages.sortAz : messages.sortZa);
+  const label = (value: LanguageSort) => intl.formatMessage(SORT_MESSAGES[value]);
   return (
     <Menu presentation="auto">
       <MenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
@@ -580,8 +589,8 @@ function SortMenu({
         <CaretDownIcon data-icon="inline-end" />
       </MenuTrigger>
       <MenuContent align="end" sideOffset={6} className={cn(MENU_CONTENT_CLASS_NAME, "min-w-36")}>
-        <MenuRadioGroup value={sort} onValueChange={(value) => onChange(value as "az" | "za")}>
-          {(["az", "za"] as const).map((option) => (
+        <MenuRadioGroup value={sort} onValueChange={(value) => onChange(value as LanguageSort)}>
+          {LANGUAGE_SORTS.map((option) => (
             <MenuRadioItem
               key={option}
               value={option}
@@ -667,7 +676,7 @@ export function ProjectOverviewLanguages({
   const intl = useIntl();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LanguageStatusFilter>("all");
-  const [sort, setSort] = useState<"az" | "za">("az");
+  const [sort, setSort] = useState<LanguageSort>("az");
   const [page, setPage] = useState(1);
   const [expandedLocale, setExpandedLocale] = useState<string | null>(null);
 
@@ -821,7 +830,13 @@ export function ProjectOverviewLanguages({
                 ) : null}
               </div>
               <div className="hidden sm:block">
-                <SortMenu sort={sort} onChange={setSort} />
+                <SortMenu
+                  sort={sort}
+                  onChange={(next) => {
+                    setSort(next);
+                    resetPage();
+                  }}
+                />
               </div>
             </>
           ) : null}

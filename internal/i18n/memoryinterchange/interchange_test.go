@@ -78,17 +78,6 @@ func TestFoldSourceText(t *testing.T) {
 	}
 }
 
-func TestParseCSV_RejectsGenericSourceTargetHeader(t *testing.T) {
-	csv := "source,target\nHello,Bonjour\n"
-	candidates, issues := ParseCSV(csv)
-	if len(candidates) != 0 {
-		t.Fatalf("ParseCSV() len = %d, want 0 for non-locale header", len(candidates))
-	}
-	if len(issues) != 0 {
-		t.Fatalf("ParseCSV() issues = %+v, want none", issues)
-	}
-}
-
 func TestParseCSV_CanonicalizesLocaleHeaders(t *testing.T) {
 	csv := "en-us,fr-fr\nHello,Bonjour\n"
 	candidates, _ := ParseCSV(csv)

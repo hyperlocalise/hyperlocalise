@@ -194,6 +194,12 @@ func looksLikeBCP47Tag(value string) bool {
 	return ok
 }
 
+// startsWithLocalePair reports whether a row starts with two locale codes, as a data row and a
+// two-locale header do. A row of column names does not.
+func startsWithLocalePair(row []string) bool {
+	return len(row) >= 2 && looksLikeBCP47Tag(row[0]) && looksLikeBCP47Tag(row[1])
+}
+
 func csvHasFourColumnDataRows(rows [][]string, start int) bool {
 	for i := start; i < len(rows); i++ {
 		if len(rows[i]) >= 4 {
@@ -209,7 +215,7 @@ func parseCSVCrowdinTwoColumn(rows [][]string, decode func(string) string) []Can
 	if len(rows) < 2 || len(rows[0]) != 2 {
 		return nil
 	}
-	if !looksLikeBCP47Tag(rows[0][0]) || !looksLikeBCP47Tag(rows[0][1]) {
+	if !startsWithLocalePair(rows[0]) {
 		return nil
 	}
 	sourceLocale, ok := parseCanonicalMemoryLocale(decode(strings.TrimSpace(rows[0][0])))
@@ -248,6 +254,8 @@ func csvInvalidLocaleIssue(rowNum int, field, raw string) Issue {
 	return Issue{Severity: "warning", Code: "invalid_locale", Message: message, UnitIndex: &unitIndex}
 }
 
+// ParseCSV reads rows by column name when the header has every required column. A two-locale header
+// or a file without our column names is read by position.
 func ParseCSV(content string) ([]Candidate, []Issue) {
 	reader := csv.NewReader(strings.NewReader(strings.TrimPrefix(content, "\ufeff")))
 	reader.FieldsPerRecord = -1
@@ -266,8 +274,11 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 	if index, ok := namedTableColumns(rows[0]); ok {
 		return parseNamedTable(rows, index, unescapeFormula)
 	}
+	if isIncompleteTableHeader(rows[0]) {
+		return nil, []Issue{missingColumnsIssue()}
+	}
 	start := 0
-	if len(rows[0]) >= 2 {
+	if len(rows[0]) >= 2 && !startsWithLocalePair(rows[0]) {
 		joined := strings.ToLower(strings.Join(rows[0], " "))
 		if strings.Contains(joined, "source") || strings.Contains(joined, "locale") {
 			start = 1
@@ -276,6 +287,9 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 	if !csvHasFourColumnDataRows(rows, start) {
 		if crowdin := parseCSVCrowdinTwoColumn(rows, unescapeFormula); len(crowdin) > 0 {
 			return crowdin, nil
+		}
+		if len(rows[0]) != 2 || !startsWithLocalePair(rows[0]) {
+			return nil, []Issue{missingColumnsIssue()}
 		}
 	}
 	candidates := make([]Candidate, 0, len(rows)-start)

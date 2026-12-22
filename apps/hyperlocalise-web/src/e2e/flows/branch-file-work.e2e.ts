@@ -25,12 +25,10 @@ import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/or
 import { contentEditorPageHeaderMessages } from "@/components/content-editor/page/content-editor-page-header.messages";
 import { db, schema } from "@/lib/database/client";
 
-import { organizationPath } from "../constants";
 import {
   getE2ePage,
   loginAsAdmin,
   openDialog,
-  openPage,
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
@@ -63,6 +61,7 @@ import {
   uploadPickedFile,
   waitForFilesBranch,
 } from "../helpers/project-files";
+import { openOverview } from "../helpers/project-overview";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
@@ -169,29 +168,6 @@ async function importTranslations(page: Page, entries: Record<string, string>) {
   await page
     .getByRole("dialog", { name: uiText(importTranslationsDialogMessages.resultsTitleDone) })
     .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
-}
-
-/** Opens the project overview, which starts on `main`, and shows this branch. */
-async function openOverview(page: Page, project: NativeProjectFixture, branch: string) {
-  await openPage(
-    page,
-    organizationPath(project.organizationSlug, `/projects/${project.projectId}`),
-    "page-project-overview",
-  );
-  const switcher = (name: string) =>
-    page.getByRole("button", {
-      name: uiText(projectOverviewHeaderMessages.switchBranchLabel, { branch: name }),
-      exact: true,
-    });
-  await switcher(MAIN).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
-  // The switcher does not open before the page hydrates.
-  await waitForSettledPage(page);
-  if (branch !== MAIN) {
-    await switcher(MAIN).click();
-    await page.getByRole("listitem").getByRole("button").filter({ hasText: branch }).click();
-    await switcher(branch).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
-    await waitForSettledPage(page);
-  }
 }
 
 /** The percentage of French words the open overview shows as translated. */

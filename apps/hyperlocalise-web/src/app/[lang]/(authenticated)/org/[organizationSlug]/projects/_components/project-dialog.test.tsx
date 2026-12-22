@@ -17,6 +17,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
+
 import { ProjectDialog } from "./project-dialog";
 import { createEmptyProjectForm } from "./project-form";
 
@@ -24,7 +26,10 @@ afterEach(cleanup);
 
 const initialValues = createEmptyProjectForm();
 
-function renderDialog({ isSaving = false } = {}) {
+function renderDialog({
+  isSaving = false,
+  templates = [],
+}: { isSaving?: boolean; templates?: ProjectTemplateRecord[] } = {}) {
   const onOpenChange = vi.fn();
   render(
     <IntlProvider locale="en" messages={{}}>
@@ -34,6 +39,7 @@ function renderDialog({ isSaving = false } = {}) {
         description="Add a project"
         mode="create"
         initialValues={initialValues}
+        templates={templates}
         isSaving={isSaving}
         onOpenChange={onOpenChange}
         onSubmit={vi.fn()}
@@ -89,5 +95,28 @@ describe("ProjectDialog", () => {
     await user.keyboard("{Escape}");
 
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("names the chosen starting point, not its ID", async () => {
+    const user = userEvent.setup();
+    renderDialog({
+      templates: [
+        {
+          id: "7c0f3d5e-1b2a-4c3d-8e4f-5a6b7c8d9e0f",
+          name: "App UI strings",
+          sourceLocale: "en-GB",
+          targetLocales: ["it-IT"],
+          projectDescription: "",
+          translationContext: "",
+        } as ProjectTemplateRecord,
+      ],
+    });
+    const picker = await screen.findByRole("combobox", { name: "Start from" });
+    expect(picker).toHaveTextContent("Blank project");
+
+    await user.click(picker);
+    await user.click(await screen.findByRole("option", { name: "App UI strings" }));
+
+    await waitFor(() => expect(picker).toHaveTextContent("App UI strings"));
   });
 });
