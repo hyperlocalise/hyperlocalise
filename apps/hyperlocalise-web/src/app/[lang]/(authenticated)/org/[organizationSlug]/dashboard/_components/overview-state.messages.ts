@@ -202,11 +202,6 @@ export const overviewStateMessages = defineMessages({
     id: "VIaks1/dIX",
     description: "Error in the Needs your attention section",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "OLKBM5bWjO",
-    description: "Button that loads a failed overview section again",
-  },
   contentSyncFailed: {
     defaultMessage: "Content sync failed",
     id: "6LXUVwdY10",

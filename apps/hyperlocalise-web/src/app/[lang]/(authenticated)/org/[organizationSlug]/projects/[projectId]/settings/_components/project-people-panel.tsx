@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon, UsersThreeIcon } from "@phosphor-icons/react";
@@ -306,9 +307,11 @@ export function ProjectPeoplePanel({
             <FormattedMessage {...messages.notManager} />
           </Text>
         ) : grantsQuery.isError ? (
-          <Text size="small" tone="critical">
-            {grantsQuery.error.message}
-          </Text>
+          <LoadError
+            size="compact"
+            title={grantsQuery.error.message}
+            onRetry={() => void grantsQuery.refetch()}
+          />
         ) : data ? (
           <>
             {data.owningTeam ? (

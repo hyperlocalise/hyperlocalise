@@ -136,6 +136,7 @@ OpenFeature.setProvider(
       <Rows spacing="3u">
         {experimentsQuery.isError || audiencesQuery.isError || flagsQuery.isError ? (
           <HyperlabLoadError
+            size="compact"
             error={experimentsQuery.error ?? audiencesQuery.error ?? flagsQuery.error}
             onRetry={() => {
               if (experimentsQuery.isError) {

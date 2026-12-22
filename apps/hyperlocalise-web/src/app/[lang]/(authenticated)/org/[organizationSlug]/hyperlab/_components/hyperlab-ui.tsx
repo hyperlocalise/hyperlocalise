@@ -15,8 +15,7 @@
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { LoadError, type LoadErrorProps } from "@/components/ui/load-error";
 import {
   Empty,
   EmptyContent,
@@ -38,22 +37,23 @@ import { TypographyP } from "@/components/ui/typography";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 
-export function HyperlabLoadError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const message = error instanceof Error ? error.message : undefined;
+export function HyperlabLoadError({
+  error,
+  onRetry,
+  size,
+}: {
+  error: unknown;
+  onRetry?: () => void;
+  /** `compact` in dialogs and above content that did load. */
+  size?: LoadErrorProps["size"];
+}) {
   return (
-    <Alert>
-      <AlertTitle>
-        <FormattedMessage {...messages.loadError} />
-      </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
-        {message ? <span>{message}</span> : null}
-        {onRetry ? (
-          <Button type="button" variant="outline" size="sm" width="content" onClick={onRetry}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        ) : null}
-      </AlertDescription>
-    </Alert>
+    <LoadError
+      title={<FormattedMessage {...messages.loadError} />}
+      description={error instanceof Error ? error.message : undefined}
+      onRetry={onRetry}
+      size={size}
+    />
   );
 }
 
@@ -77,7 +77,7 @@ export function HyperlabEmptyState({
   action?: ReactNode;
 }) {
   return (
-    <Empty className="border border-dashed">
+    <Empty frame="dashed">
       <EmptyHeader>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>

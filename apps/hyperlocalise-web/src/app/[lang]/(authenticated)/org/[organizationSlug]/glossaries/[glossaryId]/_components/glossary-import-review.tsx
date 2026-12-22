@@ -18,6 +18,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -304,14 +305,13 @@ function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
         <FormattedMessage {...messages.changesTitle} />
       </TypographyH2>
       {rows.length === 0 ? (
-        <Text
-          size="small"
-          tone="subtle"
-          alignment="center"
-          className="rounded-xl border border-dashed border-border px-5 py-10"
-        >
-          <FormattedMessage {...messages.changesEmpty} />
-        </Text>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...messages.changesEmpty} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <PreviewTable
           headers={[

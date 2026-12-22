@@ -18,10 +18,11 @@ import { observer } from "mobx-react-lite";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
+import { LoadError } from "@/components/ui/load-error";
 import { triggerQaExportDownload } from "@/components/qa/qa-export-menu";
 import { QaFindingsTable } from "@/components/qa/qa-findings-table";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
-import { QaNotice, QaRunStatus } from "@/components/qa/qa-status";
+import { QaRunStatus } from "@/components/qa/qa-status";
 import { qaMessages as m } from "@/components/qa/qa.messages";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
@@ -184,8 +185,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         {intl.formatMessage(m.workspaceHelp)}
       </p>
       {reportsQuery.isError ? (
-        <QaNotice
-          message={intl.formatMessage(m.loadError)}
+        <LoadError
+          size="compact"
+          title={intl.formatMessage(m.loadError)}
           onRetry={() => {
             void reportsQuery.refetch();
           }}
@@ -262,8 +264,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
             <Skeleton height={40} width="full" aria-label={intl.formatMessage(m.loading)} />
           ) : null}
           {findingsQuery.isError ? (
-            <QaNotice
-              message={intl.formatMessage(m.loadError)}
+            <LoadError
+              size="compact"
+              title={intl.formatMessage(m.loadError)}
               onRetry={() => {
                 void findingsQuery.refetch();
               }}

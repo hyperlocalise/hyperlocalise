@@ -14,6 +14,7 @@
  */
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { OperationProgress } from "@/components/ui/operation-progress";
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -113,7 +114,6 @@ import {
 import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { GlossaryProjectsDialog } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectsMessages } from "./glossary-projects-dialog.messages";
 import { GlossaryProposalsTab } from "./glossary-proposals-tab";
@@ -668,13 +668,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   if (glossaryQuery.isLoading) return <ConceptListSkeleton />;
   if (glossaryLoadFailed) {
     return (
-      <GlossaryLoadError
-        className="py-8"
-        title={messages.loadGlossaryFailed}
-        error={glossaryQuery.error}
+      <LoadError
+        title={<FormattedMessage {...messages.loadGlossaryFailed} />}
+        description={glossaryQuery.error?.message}
         // The concepts were read alongside the glossary and failed with it: read both again.
         onRetry={() => void Promise.all([glossaryQuery.refetch(), conceptsQuery.refetch()])}
-        isRetrying={glossaryQuery.isFetching}
+        retrying={glossaryQuery.isFetching}
       />
     );
   }
@@ -1273,11 +1272,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             </DialogContent>
           </Dialog>
           {conceptsQuery.isError ? (
-            <GlossaryLoadError
-              title={messages.loadConceptsFailed}
-              error={conceptsQuery.error}
+            <LoadError
+              size="compact"
+              title={<FormattedMessage {...messages.loadConceptsFailed} />}
+              description={conceptsQuery.error?.message}
               onRetry={() => void conceptsQuery.refetch()}
-              isRetrying={conceptsQuery.isFetching}
+              retrying={conceptsQuery.isFetching}
             />
           ) : null}
           {store.selectedConceptCount > 0 ? (

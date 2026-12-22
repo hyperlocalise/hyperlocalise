@@ -235,7 +235,7 @@ export const Unsupported: Story = {
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
-    await expect(canvas.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("combobox", { name: "Scan" })).not.toBeInTheDocument();
   },
 };
@@ -254,7 +254,7 @@ export const LoadError: Story = {
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };
 

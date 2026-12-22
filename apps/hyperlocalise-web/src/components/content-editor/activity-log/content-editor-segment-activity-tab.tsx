@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Button } from "@/components/ui/button";
@@ -119,14 +120,11 @@ export const ContentEditorSegmentActivityTab = observer(function ContentEditorSe
 
   if (activityQuery.isError) {
     return (
-      <div className="flex flex-col items-start gap-3 py-4" role="alert">
-        <TypographyP size="small" weight="medium" tone="critical">
-          <FormattedMessage {...messages.loadError} />
-        </TypographyP>
-        <Button type="button" variant="outline" size="sm" onClick={() => activityQuery.refetch()}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </div>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={() => void activityQuery.refetch()}
+      />
     );
   }
 

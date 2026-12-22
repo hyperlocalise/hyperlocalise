@@ -18,6 +18,8 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { Button } from "@/components/ui/button";
@@ -56,7 +58,6 @@ import {
   GlossaryChangeList,
   GlossaryPersonAvatar,
 } from "./glossary-history-visuals";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
 import { useGlossary } from "./use-glossary";
 
@@ -265,21 +266,20 @@ export function GlossaryConceptHistoryPage({
           ))}
         </Box>
       ) : historyQuery.isError ? (
-        <GlossaryLoadError
-          title={glossaryHistoryPageMessages.errorTitle}
-          error={historyQuery.error}
+        <LoadError
+          title={<FormattedMessage {...glossaryHistoryPageMessages.errorTitle} />}
+          description={historyQuery.error?.message}
           onRetry={() => void historyQuery.refetch()}
-          isRetrying={historyQuery.isFetching}
+          retrying={historyQuery.isFetching}
         />
       ) : events.length === 0 ? (
-        <Text
-          size="small"
-          tone="subtle"
-          alignment="center"
-          className="rounded-lg border border-dashed border-border px-5 py-10"
-        >
-          <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
-        </Text>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <Box display="grid" spacing="3u">
           {runs.map((run) => (

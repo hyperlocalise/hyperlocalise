@@ -105,11 +105,6 @@ export const glossaryHistoryPageMessages = defineMessages({
     id: "+kFbrUG7wz",
     description: "Glossary history unavailable state description",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "pGj/L35EP+",
-    description: "Retry loading glossary history",
-  },
   invalidCursor: {
     defaultMessage: "That page is no longer valid. Showing the first page.",
     id: "BxVa0XAhsz",

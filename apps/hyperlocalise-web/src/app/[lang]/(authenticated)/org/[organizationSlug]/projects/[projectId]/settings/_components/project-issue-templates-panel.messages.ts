@@ -26,6 +26,12 @@ export const projectIssueTemplatesPanelMessages = defineMessages({
     id: "TdxzXMOinv",
     description: "Description of the project issue templates settings section",
   },
+  loadFailed: {
+    defaultMessage: "Issue template settings couldn’t be loaded.",
+    id: "Tg6tCsB0Dh",
+    description:
+      "Shown in the project issue templates settings section when its settings failed to load",
+  },
   defaultTemplateLabel: {
     defaultMessage: "Default template",
     id: "3kmGzc1eFE",

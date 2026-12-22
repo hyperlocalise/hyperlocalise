@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,17 +83,11 @@ export function DeliveryLoadState({ query }: { query: ReturnType<typeof useDeliv
     );
   }
   return (
-    <Alert announce="urgent" intent="destructive">
-      <WarningIcon />
-      <AlertTitle>
-        <FormattedMessage {...messages.loadFailed} />
-      </AlertTitle>
-      <AlertAction>
-        <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </AlertAction>
-    </Alert>
+    <LoadError
+      size="compact"
+      title={<FormattedMessage {...messages.loadFailed} />}
+      onRetry={() => void query.refetch()}
+    />
   );
 }
 

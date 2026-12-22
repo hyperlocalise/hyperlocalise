@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -581,17 +582,11 @@ export function ProjectContentSyncPanel({
 
   if (syncQuery.isError && !syncQuery.data) {
     return (
-      <Box
-        tagName="section"
-        borderRadius="medium"
-        border="standard"
-        background="muted"
-        padding="2u"
-      >
-        <TypographyP tone="critical" size="small">
-          {syncQuery.error.message}
-        </TypographyP>
-      </Box>
+      <LoadError
+        size="compact"
+        title={syncQuery.error.message}
+        onRetry={() => void syncQuery.refetch()}
+      />
     );
   }
 

@@ -399,11 +399,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "ZIg96oUMGy",
     description: "Fallback error when glossary concepts fail to load",
   },
-  retryLoad: {
-    defaultMessage: "Try again",
-    id: "3dGGfzJxfU",
-    description: "Button that loads a glossary or its terms again after they failed to load",
-  },
   saveConceptFailed: {
     defaultMessage: "Unable to save concept",
     id: "Fn04QYq5Dy",

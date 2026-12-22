@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -60,7 +61,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
@@ -542,33 +542,28 @@ export function AutomationDetailPageContent({
       (automationQuery.error.status === 403 || automationQuery.error.status === 404);
     return (
       <WorkspacePageShell>
-        <div className="grid justify-items-start gap-3">
-          <Text size="small" tone="subtle">
+        <LoadError
+          titleTagName="h1"
+          title={
             <FormattedMessage
               {...(notFound
                 ? automationDetailPageContentMessages.loadFailedNotFound
                 : automationDetailPageContentMessages.loadFailed)}
             />
-          </Text>
-          <Row spacing="1u" width="auto">
-            {notFound ? null : (
-              <Button
-                variant="outline"
-                disabled={automationQuery.isFetching}
-                onClick={() => void automationQuery.refetch()}
-              >
-                <FormattedMessage {...automationDetailPageContentMessages.retryLoad} />
-              </Button>
-            )}
+          }
+          onRetry={notFound ? undefined : () => void automationQuery.refetch()}
+          retrying={automationQuery.isFetching}
+          actions={
             <Button
+              size="sm"
               variant="ghost"
               nativeButton={false}
               render={<OrgNavLink href={automationsBasePath} />}
             >
               <FormattedMessage {...automationDetailPageContentMessages.backToAutomations} />
             </Button>
-          </Row>
-        </div>
+          }
+        />
       </WorkspacePageShell>
     );
   }

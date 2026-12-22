@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -701,29 +703,29 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       ) : null}
 
       {entriesQuery.isError && !isInvalidCursorError(entriesQuery.error) ? (
-        <div className="grid gap-3 rounded-lg border border-border px-4 py-10 text-center">
-          <TypographyP size="small" tone="subtle">
-            {entriesQuery.error instanceof Error
+        <LoadError
+          title={
+            entriesQuery.error instanceof Error
               ? entriesQuery.error.message
-              : intl.formatMessage(messages.error)}
-          </TypographyP>
-          <div>
-            <Button type="button" variant="outline" onClick={() => entriesQuery.refetch()}>
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          </div>
-        </div>
+              : intl.formatMessage(messages.error)
+          }
+          onRetry={() => void entriesQuery.refetch()}
+        />
       ) : null}
 
       {entriesQuery.isSuccess && entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-lg border border-border px-4 py-10 text-center">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...(hasFilters ? messages.empty : messages.emptyNoFilters)} />
-          </TypographyP>
+        <Empty frame="outline">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...(hasFilters ? messages.empty : messages.emptyNoFilters)} />
+            </EmptyDescription>
+          </EmptyHeader>
           {!hasFilters && emptyActions ? (
-            <div className="flex flex-wrap items-center justify-center gap-2">{emptyActions}</div>
+            <EmptyContent>
+              <div className="flex flex-wrap items-center justify-center gap-2">{emptyActions}</div>
+            </EmptyContent>
           ) : null}
-        </div>
+        </Empty>
       ) : null}
 
       {entriesQuery.isSuccess && entries.length > 0 ? (

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { JobModelField } from "@/components/model-picker/model-picker";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -404,9 +405,11 @@ export function ContentEditorKeyTaskDialog({
             )}
           </div>
         ) : openJobsQuery.isError ? (
-          <p className="p-6 text-center text-sm text-destructive">
-            <FormattedMessage {...messages.loadTasksFailed} />
-          </p>
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...messages.loadTasksFailed} />}
+            onRetry={() => void openJobsQuery.refetch()}
+          />
         ) : openJobsQuery.isLoading ? (
           <div className="flex items-center justify-center gap-2 p-6 text-muted-foreground">
             <Spinner />

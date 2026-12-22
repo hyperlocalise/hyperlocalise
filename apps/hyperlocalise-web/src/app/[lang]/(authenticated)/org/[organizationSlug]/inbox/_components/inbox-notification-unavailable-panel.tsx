@@ -14,7 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
+import { LoadError } from "@/components/ui/load-error";
 import { TypographyH4, TypographyMuted } from "@/components/ui/typography";
 
 import { inboxNotificationsMessages as messages } from "./inbox-notifications.messages";
@@ -33,14 +33,11 @@ export function InboxNotificationUnavailablePanel({ onRetry }: { onRetry?: () =>
       className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
     >
       {onRetry ? (
-        <>
-          <TypographyMuted>
-            <FormattedMessage {...messages.notificationLoadFailed} />
-          </TypographyMuted>
-          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-            <FormattedMessage {...messages.retryNotificationLoad} />
-          </Button>
-        </>
+        <LoadError
+          frame="none"
+          title={<FormattedMessage {...messages.notificationLoadFailed} />}
+          onRetry={onRetry}
+        />
       ) : (
         <>
           <TypographyH4>

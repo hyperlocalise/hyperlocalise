@@ -16,6 +16,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -347,14 +348,11 @@ export function ContentEditorQaHistory({
     );
   } else if (historyQuery.isError) {
     body = (
-      <div className="flex flex-col items-start gap-2 py-2" role="alert">
-        <Text size="small" tone="critical">
-          <FormattedMessage {...messages.loadError} />
-        </Text>
-        <Button type="button" variant="outline" size="sm" onClick={() => historyQuery.refetch()}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </div>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={() => void historyQuery.refetch()}
+      />
     );
   } else if (versions.length === 0) {
     body = (

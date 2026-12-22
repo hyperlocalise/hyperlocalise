@@ -18,13 +18,13 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import {
   PlaceholderPatternsField,
   readPlaceholderPatternsText,
 } from "@/components/placeholder-patterns/placeholder-patterns-field";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -128,9 +128,11 @@ export function ProjectPlaceholderPatternsSettings({
         description={<FormattedMessage {...messages.description} />}
       />
       {patternsQuery.isError ? (
-        <Text size="small" tone="critical" role="alert">
-          {patternsQuery.error.message}
-        </Text>
+        <LoadError
+          size="compact"
+          title={patternsQuery.error.message}
+          onRetry={() => void patternsQuery.refetch()}
+        />
       ) : patternsQuery.isPending ? (
         <Spinner />
       ) : (

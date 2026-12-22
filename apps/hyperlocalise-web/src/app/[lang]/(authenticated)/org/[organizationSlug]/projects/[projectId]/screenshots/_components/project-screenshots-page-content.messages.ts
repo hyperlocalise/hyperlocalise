@@ -47,11 +47,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "zpNNXovNUM",
     description: "Error when the project screenshots list fails to load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "B8IwxYS6P1",
-    description: "Button that reloads the screenshots list after an error",
-  },
   uploadButton: {
     defaultMessage: "Upload screenshots",
     id: "NQV2u5OzsE",

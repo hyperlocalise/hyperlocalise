@@ -24,6 +24,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,7 +42,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { TypographyP } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -295,31 +297,35 @@ export function ProjectRepositoriesPanel({
           <Skeleton shape="control" height={16} width="full" />
         </div>
       ) : projectRepositoriesQuery.isError ? (
-        <TypographyP size="small" tone="critical">
-          <FormattedMessage {...messages.loadFailed} />
-        </TypographyP>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={() => void projectRepositoriesQuery.refetch()}
+        />
       ) : rows.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border p-5 text-sm">
-          <Text weight="medium" tone="content" size="inherit">
-            <FormattedMessage {...messages.emptyTitle} />
-          </Text>
-          <p className="mt-1 text-muted-foreground">
-            {workspaceFallback.length > 0 ? (
-              <FormattedMessage
-                {...messages.emptyWorkspaceFallback}
-                values={{
-                  count: workspaceFallback.length,
-                  repositories: workspaceFallback
-                    .slice(0, 3)
-                    .map((repository) => repository.fullName)
-                    .join(", "),
-                }}
-              />
-            ) : (
-              <FormattedMessage {...messages.emptyNoFallback} />
-            )}
-          </p>
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyTitle>
+              <FormattedMessage {...messages.emptyTitle} />
+            </EmptyTitle>
+            <EmptyDescription>
+              {workspaceFallback.length > 0 ? (
+                <FormattedMessage
+                  {...messages.emptyWorkspaceFallback}
+                  values={{
+                    count: workspaceFallback.length,
+                    repositories: workspaceFallback
+                      .slice(0, 3)
+                      .map((repository) => repository.fullName)
+                      .join(", "),
+                  }}
+                />
+              ) : (
+                <FormattedMessage {...messages.emptyNoFallback} />
+              )}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <List ordered spacing="1u">
           {rows.map((repository, index) => (

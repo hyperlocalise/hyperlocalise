@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { FileIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -167,8 +168,34 @@ export function ProjectIssueTemplatesPanel({
     },
   });
 
-  if (configQuery.isError) {
-    return null;
+  const heading = (
+    <ProjectSettingsSectionHeading
+      icon={FileIcon}
+      tone="beam"
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+    />
+  );
+
+  if (configQuery.isError && !configQuery.data) {
+    return (
+      <Box
+        tagName="section"
+        display="grid"
+        spacing="2u"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+        padding="2u"
+      >
+        {heading}
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={() => void configQuery.refetch()}
+        />
+      </Box>
+    );
   }
 
   const templateItems = [
@@ -192,12 +219,7 @@ export function ProjectIssueTemplatesPanel({
       background="muted"
       padding="2u"
     >
-      <ProjectSettingsSectionHeading
-        icon={FileIcon}
-        tone="beam"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-      />
+      {heading}
 
       <Field className="gap-1.5">
         <FieldLabel htmlFor="default-issue-template">

@@ -723,11 +723,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "3DTP0kcy7g",
     description: "Fallback error description for activity logs",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "a5o9fiNTUJ",
-    description: "Retry button for activity logs",
-  },
   clearFilters: {
     defaultMessage: "Clear filters",
     id: "nOnn7HtqN6",

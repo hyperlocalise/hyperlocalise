@@ -18,6 +18,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
 import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -411,7 +412,9 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
           .waitFor({ state: "visible", ...HISTORY_ERROR_WAIT });
         expect(historyFailure.failed()).toBeGreaterThanOrEqual(1);
         historyFailure.stopFailing();
-        await history.getByRole("button", { name: uiText(messages.retry), exact: true }).click();
+        await history
+          .getByRole("button", { name: uiText(loadErrorMessages.retry), exact: true })
+          .click();
         await historyRunCard(page, uiText(messages.importRunName, { filename }))
           .getByText(uiText(messages.completed), { exact: true })
           .waitFor({ state: "visible", ...UI_WAIT });

@@ -23,6 +23,7 @@ import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organiz
 import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { organizationDashboardPath } from "../constants";
 import {
@@ -571,7 +572,9 @@ describe("workspace overview", () => {
         await projectProgress(page, 100, 0).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         expect(await page.getByText(caughtUp).count()).toBe(0);
         await page.unroute(isRisks);
-        await alert.getByRole("button", { name: uiText(messages.retry), exact: true }).click();
+        await alert
+          .getByRole("button", { name: uiText(loadErrorMessages.retry), exact: true })
+          .click();
         await alert.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
         await waitForText(page, caughtUp);
       } finally {

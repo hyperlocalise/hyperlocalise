@@ -16,6 +16,7 @@ import { useState, type ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -293,7 +294,7 @@ export function DictionaryActivitySheet({
               ))}
             </div>
           ) : activity.isError ? (
-            <p className="pt-2 text-sm text-destructive">{activity.error.message}</p>
+            <LoadError title={activity.error.message} onRetry={() => void activity.refetch()} />
           ) : groups.length === 0 ? (
             <p className="pt-2 text-sm text-muted-foreground">
               <FormattedMessage {...messages.empty} />

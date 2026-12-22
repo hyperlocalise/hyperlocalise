@@ -17,7 +17,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { CaretLeftIcon, CaretRightIcon, LockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LoadError, type LoadErrorProps } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -48,21 +48,21 @@ export function ReleasesLoadingRows({ rows = 4 }: { rows?: number }) {
   );
 }
 
-export function ReleasesLoadError({ onRetry }: { onRetry: () => void }) {
+export function ReleasesLoadError({
+  onRetry,
+  size,
+}: {
+  onRetry: () => void;
+  /** `compact` above content that did load. */
+  size?: LoadErrorProps["size"];
+}) {
   return (
-    <Alert announce="polite">
-      <AlertTitle>
-        <FormattedMessage {...messages.loadError} />
-      </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
-        <span>
-          <FormattedMessage {...messages.loadErrorDescription} />
-        </span>
-        <Button type="button" variant="outline" size="sm" width="content" onClick={onRetry}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </AlertDescription>
-    </Alert>
+    <LoadError
+      title={<FormattedMessage {...messages.loadError} />}
+      description={<FormattedMessage {...messages.loadErrorDescription} />}
+      onRetry={onRetry}
+      size={size}
+    />
   );
 }
 
@@ -78,7 +78,7 @@ export function ReleasesEmpty({
   action?: ReactNode;
 }) {
   return (
-    <Empty className="border border-dashed">
+    <Empty frame="dashed">
       <EmptyHeader>
         {IconComponent ? (
           <EmptyMedia variant="icon">

@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpenTextIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
@@ -122,10 +123,12 @@ function GuidelineError({
   actionHref,
   actionLabel,
   onNavigate,
+  onRetry,
 }: {
   actionHref: string | null;
   actionLabel: MessageDescriptor | null;
   onNavigate: () => void;
+  onRetry: () => void;
 }) {
   const action =
     actionHref && actionLabel ? (
@@ -133,17 +136,17 @@ function GuidelineError({
         href={actionHref}
         label={actionLabel}
         onNavigate={onNavigate}
-        variant="default"
+        variant="outline"
       />
     ) : null;
   return (
     <GuidelinePanel>
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 py-16 text-center">
-        <p className="text-sm text-pretty text-destructive">
-          <FormattedMessage {...messages.loadError} />
-        </p>
-        {action}
-      </div>
+      <LoadError
+        frame="none"
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={onRetry}
+        actions={action}
+      />
     </GuidelinePanel>
   );
 }
@@ -288,9 +291,11 @@ function GuidelineDocumentRow({
               </div>
             ) : null}
             {contentQuery.isError ? (
-              <p className="text-sm text-pretty text-destructive">
-                <FormattedMessage {...messages.loadError} />
-              </p>
+              <LoadError
+                size="compact"
+                title={<FormattedMessage {...messages.loadError} />}
+                onRetry={() => void contentQuery.refetch()}
+              />
             ) : null}
             {contentQuery.data != null && !contentQuery.data.trim() ? (
               <p className="text-sm text-pretty text-muted-foreground">
@@ -472,6 +477,7 @@ export function ContentEditorGuidelineSheet({
               <GuidelineLoading />
             ) : styleGuide.isError ? (
               <GuidelineError
+                onRetry={styleGuide.refetch}
                 actionHref={canEditStyleGuide ? settingsHref : null}
                 actionLabel={canEditStyleGuide ? messages.editStyleGuide : null}
                 onNavigate={close}
@@ -512,6 +518,7 @@ export function ContentEditorGuidelineSheet({
               <GuidelineLoading />
             ) : documents.isError ? (
               <GuidelineError
+                onRetry={documents.refetch}
                 actionHref={projectKnowledgeHref}
                 actionLabel={messages.openKnowledge}
                 onNavigate={close}

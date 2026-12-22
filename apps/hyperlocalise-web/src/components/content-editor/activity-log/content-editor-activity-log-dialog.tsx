@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ActivityLogList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
+import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -157,19 +158,11 @@ export function ContentEditorActivityLogDialog({
               </TypographyP>
             </div>
           ) : activityQuery.isError ? (
-            <div className="flex flex-col items-start gap-3 py-4">
-              <TypographyP size="small" weight="medium" tone="critical">
-                <FormattedMessage {...messages.loadError} />
-              </TypographyP>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => activityQuery.refetch()}
-              >
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </div>
+            <LoadError
+              size="compact"
+              title={<FormattedMessage {...messages.loadError} />}
+              onRetry={() => void activityQuery.refetch()}
+            />
           ) : activityLogs.length === 0 ? (
             <div className="flex flex-col gap-1 py-4">
               <TypographyP size="small" weight="medium" tone="content">
