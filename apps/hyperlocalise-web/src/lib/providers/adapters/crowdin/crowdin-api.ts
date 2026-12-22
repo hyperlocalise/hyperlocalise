@@ -1640,6 +1640,8 @@ export class CrowdinApiClient {
       title?: string;
       description?: string | null;
       assigneeExternalUserIds?: string[];
+      /** ISO 8601 date and time. */
+      deadline?: string;
     },
   ): Promise<CrowdinTaskDetails> {
     const patches: Array<{ op: "replace"; path: string; value: unknown }> = [];
@@ -1668,6 +1670,10 @@ export class CrowdinApiClient {
         assignees.push({ id });
       }
       patches.push({ op: "replace", path: "/assignees", value: assignees });
+    }
+
+    if (fields.deadline !== undefined) {
+      patches.push({ op: "replace", path: "/deadline", value: fields.deadline });
     }
 
     if (patches.length === 0) {

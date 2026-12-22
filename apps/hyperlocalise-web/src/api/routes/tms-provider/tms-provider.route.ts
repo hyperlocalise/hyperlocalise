@@ -106,13 +106,18 @@ const updateTmsProviderJobBodySchema = z
     title: z.string().trim().min(1).max(256).optional(),
     description: z.string().trim().max(2_048).nullable().optional(),
     assigneeExternalUserIds: z.array(z.string().trim().min(1).max(128)).max(50).optional(),
+    dueDate: z.string().datetime({ offset: true }).optional(),
   })
   .refine(
     (body) =>
       body.title !== undefined ||
       body.description !== undefined ||
-      body.assigneeExternalUserIds !== undefined,
-    { message: "At least one of title, description, or assigneeExternalUserIds is required" },
+      body.assigneeExternalUserIds !== undefined ||
+      body.dueDate !== undefined,
+    {
+      message:
+        "At least one of title, description, assigneeExternalUserIds, or dueDate is required",
+    },
   );
 
 const createTmsProviderJobAgentRunBodySchema = z.object({

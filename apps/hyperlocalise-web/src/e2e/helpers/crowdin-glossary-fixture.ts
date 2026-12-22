@@ -35,6 +35,23 @@ export type CrowdinMockTranslation = {
   text: string;
 };
 
+export type CrowdinMockMember = { id: number; username: string; fullName?: string; role?: string };
+
+export type CrowdinMockTask = {
+  id: number;
+  title: string;
+  description?: string;
+  /** 0: translate, 1: proofread. */
+  type?: 0 | 1;
+  status: "todo" | "in_progress" | "done" | "closed" | "review";
+  targetLanguageId: string;
+  fileIds: number[];
+  /** Crowdin keeps an assignee who has left the project, so they may be missing from `members`. */
+  assignees?: { id: number; username: string }[];
+  /** ISO 8601 date and time. */
+  deadline?: string;
+};
+
 /** A Crowdin project. The glossary flows need only its id and name. */
 export type CrowdinMockProject = {
   id: number;
@@ -54,6 +71,8 @@ export type CrowdinMockProject = {
   }[];
   translations?: CrowdinMockTranslation[];
   approvals?: { id: number; translationId: number }[];
+  members?: CrowdinMockMember[];
+  tasks?: CrowdinMockTask[];
 };
 
 export type CrowdinMockTerm = {

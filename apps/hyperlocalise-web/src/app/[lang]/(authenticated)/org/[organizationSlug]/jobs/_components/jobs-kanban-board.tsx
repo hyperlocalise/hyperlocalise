@@ -283,7 +283,7 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   );
 }
 
-function Assignees({ job }: { job: JobRow }) {
+export function JobAssignees({ job }: { job: JobRow }) {
   const intl = useIntl();
   const users = job.externalAssignedUsers ?? [];
 
@@ -429,7 +429,7 @@ function JobBoardCard({
           ) : null}
           <span className="flex-1" />
           <DueChip job={job} now={now} />
-          <Assignees job={job} />
+          <JobAssignees job={job} />
         </div>
       ) : null}
     </article>

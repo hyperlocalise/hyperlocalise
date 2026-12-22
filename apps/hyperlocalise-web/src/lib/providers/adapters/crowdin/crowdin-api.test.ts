@@ -1914,6 +1914,25 @@ describe("CrowdinApiClient", () => {
     );
   });
 
+  it("editTaskFields patches the deadline", async () => {
+    const fetchMock = vi.fn(async () => {
+      return new Response(JSON.stringify(createTaskPayload(9)), { status: 200 });
+    }) as unknown as typeof fetch;
+    const client = createClient(fetchMock);
+
+    await client.editTaskFields(1, 9, { deadline: "2026-12-31T23:59:59.000Z" });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.crowdin.test/api/v2/projects/1/tasks/9",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify([
+          { op: "replace", path: "/deadline", value: "2026-12-31T23:59:59.000Z" },
+        ]),
+      }),
+    );
+  });
+
   it("logs each API request with method and endpoint", async () => {
     const fetchMock = vi.fn(async () => {
       return new Response(

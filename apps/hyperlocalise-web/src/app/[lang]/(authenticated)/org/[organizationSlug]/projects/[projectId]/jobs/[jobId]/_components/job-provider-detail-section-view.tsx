@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyH2 } from "@/components/ui/typography";
 import { agentRunHasReviewableProposals } from "@/lib/providers/agent-runs/agent-run-proposals";
 import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
+import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { cn } from "@/lib/primitives/cn";
 
 import { toneClass } from "../../../../../_components/workspace-resource-shared";
@@ -247,7 +248,7 @@ export function JobProviderDetailSectionView({
                   ? renderExternalLink({
                       href: job.externalUrl,
                       label: intl.formatMessage(messages.openInProvider, {
-                        providerKind: job.externalProviderKind,
+                        providerKind: getTmsProviderBranding(job.externalProviderKind).name,
                       }),
                     })
                   : intl.formatMessage(messages.emptyValue)

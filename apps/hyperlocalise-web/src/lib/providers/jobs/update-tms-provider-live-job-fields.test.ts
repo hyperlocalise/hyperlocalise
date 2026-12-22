@@ -156,7 +156,8 @@ describe("updateTmsProviderLiveJobFields", () => {
       updateTmsProviderLiveJobFields("org-fields-1", crowdinJobId, {}, "user-1"),
     ).rejects.toMatchObject({
       code: "invalid_job_update",
-      message: "At least one of title, description, or assigneeExternalUserIds is required.",
+      message:
+        "At least one of title, description, assigneeExternalUserIds, or dueDate is required.",
     });
     expect(getActiveOrganizationExternalTmsProviderCredentialRowMock).not.toHaveBeenCalled();
   });
@@ -240,6 +241,24 @@ describe("updateTmsProviderLiveJobFields", () => {
       message: "Connect your Crowdin account before editing Crowdin tasks.",
     });
     expect(editTaskFieldsMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects Smartling due date updates", async () => {
+    getActiveOrganizationExternalTmsProviderCredentialRowMock.mockResolvedValue(
+      smartlingCredential,
+    );
+    resolveExternalTmsSecretMaterialMock.mockResolvedValue(
+      JSON.stringify({ userIdentifier: "user", userSecret: "secret" }),
+    );
+
+    await expect(
+      updateTmsProviderLiveJobFields(
+        "org-fields-smartling-due",
+        smartlingJobId,
+        { dueDate: "2026-12-31T23:59:59.000Z" },
+        "user-1",
+      ),
+    ).rejects.toMatchObject({ code: "unsupported_job_field_update" });
   });
 
   it("maps invalid Crowdin assignee ids to a live provider error", async () => {

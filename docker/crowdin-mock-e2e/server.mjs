@@ -2,9 +2,12 @@
 // behind live Crowdin projects and glossaries:
 // - Glossaries, concepts and terms, read-only. The web app lists glossaries; go-svc reads one
 //   glossary, its concepts and their terms.
-// - Projects with their branches, directories, files, strings, translations, approvals and
-//   progress. The content editor also writes: it adds, changes and removes translations, removes
-//   approvals, and hides strings. A write changes the token's data, so the next read shows it.
+// - Projects with their members, branches, directories, files, strings, translations, approvals,
+//   comments and progress. The content editor also writes: it adds, changes and removes
+//   translations, removes approvals, hides strings and adds comments.
+// - Tasks, which are TMS jobs in the app. It changes a task's title, description, deadline and
+//   assignees.
+// A write changes the token's data, so the next read shows it.
 //
 // - The API is at https://api.crowdin-mock.test/api/v2 inside the stack. Docker lets a container's
 //   own user listen on 443, and the base URL a test saves has no port.
@@ -13,17 +16,19 @@
 //   unknown token gets 401, as Crowdin does.
 // - Tests use the control API on plain HTTP port 4050:
 //     PUT    /connections/{token}           load { projects, glossaries }, back to "normal".
-//                                         A project may hold branches, directories, files, strings,
-//                                         translations and approvals, each a flat list
+//                                         A project may hold members, branches, directories,
+//                                         files, strings, translations, approvals, comments and
+//                                         tasks, each a flat list
 //     PUT    /connections/{token}/mode      { "mode": "normal" | "empty" | "fail" }
 //     GET    /connections/{token}/projects  the projects as Crowdin holds them now
-//     GET    /connections/{token}/requests  every API request made with the token, oldest first
+//     GET    /connections/{token}/requests  every API request made with the token, oldest first,
+//                                           with the body of each write
 //     DELETE /connections/{token}           forget the token
 //   "empty": the account has no glossaries. "fail": every API call answers 503, as in an outage.
 // - A call that is not listed here, such as any write to a glossary, gets 404 and is logged and
 //   recorded, so a test can see that nothing tried to change Crowdin.
 // - Strings are filtered by the few CroQL conditions in `croqlCondition`. Any other gets 400.
-// - There are no labels or comments: listing them answers an empty list.
+// - There are no labels, screenshots or task comments: listing them answers an empty list.
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
@@ -32,13 +37,14 @@ const API_PORT = 443;
 const CONTROL_PORT = 4050;
 const API_PREFIX = "/api/v2";
 const CERT_DIR = "/app/certs";
+const CREATED_AT = "2026-12-01T00:00:00+00:00";
 const MODES = new Set(["normal", "empty", "fail"]);
 
 /** token -> { projects, glossaries, mode, requests } */
 const connections = new Map();
 
-/** Ids of the translations the app adds. Far above the ids tests choose. */
-let nextTranslationId = 1_000_000_000;
+/** Ids of the translations and comments the app adds. Far above the ids tests choose. */
+let nextId = 1_000_000_000;
 
 function send(res, status, body) {
   res.writeHead(status, { "content-type": "application/json" });
@@ -271,6 +277,66 @@ function progressResource(project, strings, languageId) {
   };
 }
 
+function memberResource(member) {
+  return {
+    id: member.id,
+    username: member.username,
+    fullName: member.fullName ?? member.username,
+    avatarUrl: null,
+    role: member.role ?? "translator",
+  };
+}
+
+function taskResource(task, project) {
+  const languageId = task.targetLanguageId;
+  return {
+    id: task.id,
+    projectId: project.id,
+    type: task.type ?? 0,
+    status: task.status,
+    title: task.title,
+    description: task.description ?? "",
+    sourceLanguageId: project.sourceLanguageId ?? "en",
+    targetLanguageId: languageId,
+    languageId,
+    targetLanguages: [{ id: languageId, name: languageId }],
+    fileIds: task.fileIds ?? [],
+    assignees: (task.assignees ?? []).map(({ id, username }) => ({ id, username })),
+    deadline: task.deadline ?? null,
+    webUrl: taskWebUrl(project, task),
+    createdAt: task.createdAt ?? CREATED_AT,
+    updatedAt: task.updatedAt ?? task.createdAt ?? CREATED_AT,
+    startedAt: null,
+    resolvedAt: null,
+  };
+}
+
+function taskWebUrl(project, task) {
+  return `https://crowdin-mock.test/project/${project.id}/tasks/${task.id}`;
+}
+
+function commentResource(comment, project) {
+  return {
+    id: comment.id,
+    text: comment.text,
+    userId: 1,
+    stringId: comment.stringId,
+    languageId: comment.languageId,
+    type: comment.type ?? "comment",
+    issueType: comment.issueType ?? null,
+    issueStatus: comment.type === "issue" ? "unresolved" : null,
+    user: { id: 1, username: "e2e-crowdin", fullName: "E2E Crowdin" },
+    resolver: null,
+    resolvedAt: null,
+    createdAt: comment.createdAt ?? CREATED_AT,
+    projectId: project.id,
+  };
+}
+
+function hasUnresolvedIssue(project, string) {
+  return project.comments.some((item) => item.stringId === string.id && item.type === "issue");
+}
+
 // ---- CroQL --------------------------------------------------------------------------------------
 
 /** Splits on `separator` outside parentheses and quotes. */
@@ -333,9 +399,16 @@ function croqlCondition(project, condition) {
     };
   }
 
-  // No string has a comment.
-  match = condition.match(/^count of comments(?: where \(has unresolved issue\))? (= 0|> 0)$/);
-  if (match) return () => match[1] === "= 0";
+  match = condition.match(/^count of comments( where \(has unresolved issue\))? (= 0|> 0)$/);
+  if (match) {
+    const [, onlyIssues, comparison] = match;
+    return (string) => {
+      const found = onlyIssues
+        ? hasUnresolvedIssue(project, string)
+        : project.comments.some((item) => item.stringId === string.id);
+      return comparison === "> 0" ? found : !found;
+    };
+  }
 
   if (condition.startsWith("(") && condition.endsWith(")")) {
     const tests = splitTopLevel(condition.slice(1, -1), " or ").map((part) =>
@@ -366,7 +439,7 @@ function listStrings(project, query, res) {
   let strings = project.strings;
   if (query.has("taskId")) {
     console.log("crowdin-mock: strings by taskId are not supported");
-    return crowdinError(res, 400, "The e2e Crowdin mock has no tasks");
+    return crowdinError(res, 400, "The e2e Crowdin mock does not filter strings by task");
   }
   if (fileId !== undefined) strings = strings.filter((string) => string.fileId === fileId);
   if (croql) {
@@ -413,7 +486,7 @@ function newTranslationProblem(project, input) {
 
 function addTranslation(project, { stringId, languageId, text }) {
   const translation = {
-    id: nextTranslationId++,
+    id: nextId++,
     stringId,
     languageId,
     text,
@@ -503,6 +576,60 @@ function listLanguagesProgress(project, strings, query, res) {
   return send(res, 200, page(rows, query, 25));
 }
 
+function listComments(project, query, res) {
+  const stringId = idParam(query, "stringId");
+  const languageId = query.get("targetLanguageId");
+  const type = query.get("type");
+  const comments = project.comments
+    .filter((item) => stringId === undefined || item.stringId === stringId)
+    .filter((item) => !languageId || item.languageId === languageId)
+    .filter((item) => !type || (item.type ?? "comment") === type)
+    .map((item) => commentResource(item, project));
+  return send(res, 200, page(comments, query, 25));
+}
+
+function addComment(project, input, res) {
+  if (!project.strings.some((string) => string.id === input?.stringId)) {
+    return crowdinError(res, 400, "Unknown stringId");
+  }
+  if (typeof input.text !== "string" || !input.text.trim()) {
+    return crowdinError(res, 400, "text can't be empty");
+  }
+  const comment = {
+    id: nextId++,
+    stringId: input.stringId,
+    languageId: input.targetLanguageId,
+    text: input.text,
+    type: input.type,
+    issueType: input.issueType,
+    createdAt: new Date().toISOString(),
+  };
+  project.comments.push(comment);
+  return send(res, 201, { data: commentResource(comment, project) });
+}
+
+/** Applies the JSON Patch the app sends. Returns false, changing nothing, for one Crowdin refuses. */
+function patchTask(project, task, patches) {
+  const changes = {};
+  for (const { op, path, value } of Array.isArray(patches) ? patches : [{}]) {
+    if (op !== "replace") return false;
+    if (path === "/title" || path === "/description") {
+      changes[path.slice(1)] = value;
+    } else if (path === "/deadline" && !Number.isNaN(Date.parse(value))) {
+      changes.deadline = value;
+    } else if (path === "/assignees" && Array.isArray(value)) {
+      const people = [...project.members, ...(task.assignees ?? [])];
+      const assignees = value.map(({ id }) => people.find((person) => person.id === id));
+      if (assignees.includes(undefined)) return false;
+      changes.assignees = assignees;
+    } else {
+      return false;
+    }
+  }
+  Object.assign(task, changes, { updatedAt: new Date().toISOString() });
+  return true;
+}
+
 /** Answers a call below `/projects/{id}`. `path` is the rest, such as `/files`. */
 function routeProject(project, method, path, query, body, res) {
   const call = `${method} ${path}`;
@@ -530,10 +657,20 @@ function routeProject(project, method, path, query, body, res) {
       return pageOf(project.directories.filter(inScope), directoryResource);
     case "GET /files":
       return pageOf(project.files.filter(inScope), fileResource);
-    // The project has no labels and its strings no comments.
+    case "GET /members":
+      return pageOf(project.members, memberResource);
+    case "GET /tasks":
+      return pageOf(
+        [...project.tasks].sort((left, right) => right.id - left.id),
+        taskResource,
+      );
     case "GET /labels":
-    case "GET /comments":
+    case "GET /screenshots":
       return pageOf([], () => null);
+    case "GET /comments":
+      return listComments(project, query, res);
+    case "POST /comments":
+      return addComment(project, body, res);
     case "GET /strings":
       return listStrings(project, query, res);
     case "PATCH /strings":
@@ -586,6 +723,20 @@ function routeProject(project, method, path, query, body, res) {
     }
     const strings = project.strings.filter((string) => string.fileId === fileId);
     return listLanguagesProgress(project, strings, query, res);
+  }
+
+  match = path.match(/^\/tasks\/(\d+)(\/comments)?$/);
+  if (match) {
+    const [, taskId, comments] = match;
+    const task = project.tasks.find((item) => String(item.id) === taskId);
+    if (!task) return crowdinError(res, 404, "Task Not Found");
+    if (comments && method === "GET") return pageOf([], () => null);
+    if (!comments && (method === "GET" || method === "PATCH")) {
+      if (method === "PATCH" && !patchTask(project, task, body)) {
+        return crowdinError(res, 400, "Invalid task patch");
+      }
+      return send(res, 200, { data: taskResource(task, project) });
+    }
   }
 
   match = path.match(/^\/(strings|translations|approvals)\/(\d+)$/);
@@ -746,6 +897,9 @@ async function handleControl(req, res) {
           createdAt: translation.createdAt ?? "2026-12-01T00:00:00+00:00",
         })),
         approvals: project.approvals ?? [],
+        members: project.members ?? [],
+        comments: project.comments ?? [],
+        tasks: project.tasks ?? [],
       })),
       glossaries: body.glossaries ?? [],
       mode: "normal",

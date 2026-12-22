@@ -25,7 +25,7 @@ import {
   readJobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
-import { columnStyles, DueChip, JobRowActions } from "./jobs-kanban-board";
+import { columnStyles, DueChip, JobAssignees, JobRowActions } from "./jobs-kanban-board";
 import { jobsGroupedListMessages as messages } from "./jobs-grouped-list.messages";
 import {
   formatJobKind,
@@ -295,6 +295,7 @@ function JobListRow({
           <JobSourceLabel job={job} compact />
         </div>
       ) : null}
+      {job.externalAssignedUsers?.length ? <JobAssignees job={job} /> : null}
       <span
         className={cn(
           "shrink-0 justify-end tabular-nums @5xl:flex @5xl:w-24",

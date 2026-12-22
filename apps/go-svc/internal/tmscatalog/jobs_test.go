@@ -36,6 +36,7 @@ func TestMapCrowdinStatus(t *testing.T) {
 		"in_progress":        "running",
 		"todo":               "queued",
 		"failed":             "failed",
+		"review":             "waiting_for_review",
 		"waiting_for_review": "waiting_for_review",
 		"cancelled":          "cancelled",
 		"mystery":            "queued",

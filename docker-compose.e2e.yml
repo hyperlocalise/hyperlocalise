@@ -228,9 +228,9 @@ services:
 
   # Stands in for the Crowdin API v2 at https://api.crowdin-mock.test/api/v2, the base URL of the
   # Crowdin connections tests save. docker/crowdin-mock-e2e/server.mjs keeps each connection's
-  # projects and glossaries in memory, by its token. Tests load them, make Crowdin fail or come back,
-  # and read the requests it received on the published control port. It writes its CA certificate
-  # to the crowdin-mock-ca volume, which web and go-svc trust.
+  # projects, jobs and glossaries in memory, by its token. Tests load them, make Crowdin fail or
+  # come back, and read the requests it received on the published control port. It writes its CA
+  # certificate to the crowdin-mock-ca volume, which web and go-svc trust.
   crowdin-mock:
     build:
       context: .
