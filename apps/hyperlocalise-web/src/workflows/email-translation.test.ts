@@ -19,6 +19,7 @@ import {
   getSandboxInputFilename,
   getSandboxOutputFilename,
   getSandboxTranslationEnv,
+  userFacingFailureReason,
 } from "./email-translation";
 
 function withSandboxLlmEnv(
@@ -55,6 +56,17 @@ function withSandboxLlmEnv(
     }
   }
 }
+
+describe("email translation failure reason", () => {
+  it("names the provider that refused the workspace's key", () => {
+    const output =
+      'failure target=/app/fr.json key=welcome reason=translation failed after 1 attempts: translate with provider "anthropic": anthropic generate text: OpenAI API error: 401 Unauthorized: invalid x-api-key';
+
+    expect(userFacingFailureReason(new Error(`translation failed: ${output}`))).toBe(
+      "Anthropic refused this workspace's API key. Check or replace the key in AI engine, or pick another model, then run the job again.",
+    );
+  });
+});
 
 describe("email translation workflow filenames", () => {
   it("preserves the attachment extension for sandbox input and output files", () => {

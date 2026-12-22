@@ -27,6 +27,12 @@ describe("jobFailureCodeMessage", () => {
     );
   });
 
+  it("does not suggest a retry when the provider refused the workspace's key", () => {
+    expect(jobFailureCodeMessage("provider_key_rejected")).toBe(
+      jobFailureCodeMessages.providerKeyRejected,
+    );
+  });
+
   it("returns null for unknown or missing codes so the recorded message is used", () => {
     expect(jobFailureCodeMessage("something_new")).toBeNull();
     expect(jobFailureCodeMessage(null)).toBeNull();

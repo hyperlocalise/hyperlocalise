@@ -23,7 +23,11 @@ import { planFilePretranslation } from "@/lib/projects/translations/plan-file-pr
 import { fileTranslationAnswerOutcome } from "@/workflows/file-translation-answer-outcome";
 import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
 import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
-import { excelTargetColumnMissingMessage } from "@/lib/projects/jobs/job-failure-details";
+import {
+  excelTargetColumnMissingMessage,
+  providerKeyRejectedMessage,
+} from "@/lib/projects/jobs/job-failure-details";
+import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
 import {
   inferSupportedFileTranslationFileFormat,
   inferSupportedTranslationFileFormat,
@@ -105,6 +109,7 @@ import { resolveFileTranslationSourceTexts } from "./file-translation-source-tex
 import {
   excelTargetColumnMissingLocales,
   redactedCliErrorTail,
+  rejectedKeyProvider,
 } from "./file-translation-cli-output";
 
 import {
@@ -379,7 +384,10 @@ function userFacingFailureReason(
 ): string {
   const message = error instanceof Error ? error.message : "Unknown translation failure";
 
-  if (isFileTranslationWorkflowError(error) && error.code === "excel_target_column_missing") {
+  if (
+    isFileTranslationWorkflowError(error) &&
+    (error.code === "excel_target_column_missing" || error.code === "provider_key_rejected")
+  ) {
     return message;
   }
 
@@ -1278,8 +1286,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   const outputFiles: Array<{ fileId: string; locale: string; filename: string }> = [];
   let followUpJobId: string | null = null;
   let cliTokenUsage: CliTokenUsage | null = null;
+  // Set once the provider refuses the workspace's own key. Every later request would be refused
+  // too, so nothing more is sent to the model, in this job or in a follow-up.
+  let providerKeyRejected = false;
   const enqueueFollowUpForLocales = async (locales: string[]) => {
-    if (followUpJobId || locales.length === 0) {
+    if (providerKeyRejected || followUpJobId || locales.length === 0) {
       return;
     }
     try {
@@ -1944,6 +1955,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       }
 
       const deferredByLimit = translation.progress.deferredByLimit;
+      const keyRefusedBy =
+        translation.progress.failed > 0 ? rejectedKeyProvider(translation.output) : null;
       const missingTargetColumnLocales = excelTargetColumnMissingLocales(translation.output);
       if (missingTargetColumnLocales.length > 0) {
         // Not temporary: the workbook has nowhere to write these locales until its Import
@@ -1995,6 +2008,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           exitCode: translation.exitCode,
           deferredByLimit,
           failed: translation.progress.failed,
+          keyRefusedBy,
           tokenUsage: translation.tokenUsage,
           writtenKeysByLocale: translation.writtenKeysByLocale,
         };
@@ -2033,6 +2047,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         deferredByLimit,
         succeeded: translation.progress.succeeded,
         failed: translation.progress.failed,
+        keyRefusedBy,
         tokenUsage: translation.tokenUsage,
         writtenKeysByLocale: translation.writtenKeysByLocale,
       };
@@ -2230,10 +2245,22 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           outputTokens: result.tokenUsage?.outputTokens ?? 0,
           durationMs: Date.now() - pageStarted,
         });
+        const pendingCount = countPendingFileTranslations(
+          sourceEntries,
+          locales,
+          confirmedByLocale,
+        );
+        if (result.keyRefusedBy && pendingCount > 0) {
+          providerKeyRejected = true;
+          throw new FileTranslationWorkflowError(
+            "provider_key_rejected",
+            providerKeyRejectedMessage(llmProviderContentEditoralog[result.keyRefusedBy].label),
+          );
+        }
         const pageDecision = nextFileTranslationPageDecision({
           cliHardFailure: !result.ok,
           invalidCount,
-          pendingCount: countPendingFileTranslations(sourceEntries, locales, confirmedByLocale),
+          pendingCount,
           acceptedCount,
           deferredByLimit: result.deferredByLimit,
           failedCount: result.failed,
@@ -2273,6 +2300,14 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     const failedLocales: string[] = [];
     if (!batchSucceeded) {
       for (const targetLocale of parsedInput.targetLocales) {
+        // A language with no string left for the model can still finish without the key.
+        if (
+          providerKeyRejected &&
+          countPendingFileTranslations(sourceEntries, [targetLocale], prefilledByLocale) > 0
+        ) {
+          failedLocales.push(targetLocale);
+          continue;
+        }
         await recordEvents([{ type: "locale_retrying", locale: targetLocale, payload: {} }]);
         try {
           // Even a readable output may contain pending source fallbacks. A retry
@@ -2432,7 +2467,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       jobId: claim.job.id,
       projectId: claim.job.projectId,
       workflowRunId: claim.job.workflowRunId,
-      code: "file_translation_failed",
+      code:
+        fileTranslationWorkflowErrorKind(error) === "provider_key_rejected"
+          ? "provider_key_rejected"
+          : "file_translation_failed",
       message: reason,
       failedLocales: leftoverLocales,
       followUpJobId,

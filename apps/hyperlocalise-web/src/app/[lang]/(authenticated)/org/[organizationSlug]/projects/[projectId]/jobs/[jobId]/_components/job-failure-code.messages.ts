@@ -87,6 +87,12 @@ export const jobFailureCodeMessages = defineMessages({
     description:
       "Job failure reason when a file job's translations matched none of the file's strings in the project, usually because of the file's Import filters",
   },
+  providerKeyRejected: {
+    defaultMessage:
+      "The AI provider refused this workspace's API key. Check or replace the key in AI engine, or pick another model, then run the job again.",
+    id: "DpDIxhIjy+",
+    description: "Job failure reason when the AI provider refused the workspace's own API key",
+  },
   translationFailed: {
     defaultMessage: "The translation model returned an error. Retrying usually works.",
     id: "9ewv+9iYs3",

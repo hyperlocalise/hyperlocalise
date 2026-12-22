@@ -684,4 +684,52 @@ describe("activity log", () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  it(
+    "names a member whose account has no name by their email address",
+    async () => {
+      const { page, admin, organizationId, adminId } = await startAsAdmin();
+      const nameless = await provisionWorkspaceMember(admin, "localization_manager", {
+        firstName: "",
+        lastName: "",
+      });
+      const { userId: namelessId } = await localIds(nameless);
+      await switchTo(page, nameless);
+      const { keyName } = await createApiKey(page, nameless);
+      const [created] = await waitForActivityEvents(
+        organizationId,
+        "organization_api_key_created",
+        1,
+      );
+      expect(created).toMatchObject({ actorKind: "user", actorUserId: namelessId });
+
+      await switchTo(page, admin);
+      await openMembersPage(page, admin);
+      await changeMemberRole(page, nameless.email, "developer");
+      const [changed] = await waitForActivityEvents(organizationId, "member_role_changed", 1);
+      expect(changed).toMatchObject({
+        actorUserId: adminId,
+        payload: { memberUserId: namelessId, nextRole: "developer" },
+      });
+
+      await openActivityLog(page, admin.organizationSlug);
+      const byThem = entryText(nameless.email, messages.organizationApiKeyCreatedAction, keyName);
+      for (const text of [
+        byThem,
+        entryText(ADMIN_NAME, messages.memberRoleChangedAction, nameless.email),
+      ]) {
+        const entry = activityEntry(page, text);
+        await entry.first().waitFor({ state: "visible", timeout: 30_000 });
+        expect(await entry.count(), text).toBe(1);
+      }
+
+      await actorFilter(page).selectOption({ label: nameless.email });
+      await vi.waitFor(async () => {
+        const shown = await shownEntries(page);
+        expect(shown).toContain(byThem);
+        expect(shown.filter((text) => !text.startsWith(nameless.email))).toEqual([]);
+      }, LOADED);
+    },
+    TEST_TIMEOUT_MS,
+  );
 });

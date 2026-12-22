@@ -160,6 +160,8 @@ func TestDictionaryWordCreateReturnsAuthorAndSource(t *testing.T) {
 	require.Equal(t, "manual", body.Word.Source)
 	require.NotNil(t, body.Word.CreatedBy)
 	require.Equal(t, scope.UserID, body.Word.CreatedBy.UserID)
+	// The test user has no name, only an email address.
+	require.Contains(t, body.Word.CreatedBy.Name, "@example.com")
 }
 
 func TestDictionaryImportDryRunOriginAndEvents(t *testing.T) {

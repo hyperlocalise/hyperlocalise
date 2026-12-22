@@ -483,6 +483,35 @@ func TestActivityLogMembershipPayloadFallback(t *testing.T) {
 	require.Equal(t, "/org/"+scope.Slug+"/settings/members", *body.ActivityLogs[0].Target.Href)
 }
 
+func TestActivityLogNamesPersonWithoutNameByEmail(t *testing.T) {
+	api, scope := activityLogTestAPI(t, "admin")
+	var email, membershipID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        update users set first_name=null, last_name='  ' where id=$1 returning email`, scope.UserID).Scan(&email))
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select id from organization_memberships where organization_id=$1 and user_id=$2`, scope.OrganizationID, scope.UserID).Scan(&membershipID))
+
+	about := []byte(`{"memberUserId":"` + scope.UserID + `"}`)
+	mustActivityEvent(t, scope, "user", "member_role_changed", "membership", membershipID, about, testActivityTime, &scope.UserID)
+	// The membership is gone, so the entry finds the person through its payload.
+	mustActivityEvent(t, scope, "api_key", "member_removed", "membership", testActivityTargetID, about, testActivityTime.Add(-time.Hour), &scope.UserID)
+	// Deleting an account clears the actor.
+	mustActivityEvent(t, scope, "user", "project_created", "project", "project_gone", nil, testActivityTime.Add(-2*time.Hour), nil)
+
+	rec := activityLogRequest(api, scope, http.MethodGet, scope.OrgPath("/activity-logs"))
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	var body activityLogListResult
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Len(t, body.ActivityLogs, 3)
+	for _, entry := range body.ActivityLogs[:2] {
+		require.Equal(t, email, entry.Actor.DisplayName, entry.EventType)
+		require.Equal(t, email, *entry.Target.DisplayName, entry.EventType)
+	}
+	require.Equal(t, "Deleted user", body.ActivityLogs[2].Actor.DisplayName)
+	require.Len(t, body.Actors, 1)
+	require.Equal(t, email, body.Actors[0].DisplayName)
+}
+
 func TestUniqueActivityLogCredentialIDs(t *testing.T) {
 	valid := "55555555-5555-4555-8555-555555555555"
 	duplicate := valid
@@ -491,24 +520,26 @@ func TestUniqueActivityLogCredentialIDs(t *testing.T) {
 }
 
 func TestActivityLogActorDisplayNames(t *testing.T) {
-	require.Equal(t, "System", activityLogActorDisplayName("system", nil, nil))
-	require.Equal(t, "Agent", activityLogActorDisplayName("agent", nil, nil))
-	require.Equal(t, "API credential", activityLogActorDisplayName("api_key", nil, nil))
-	require.Equal(t, "Deleted user", activityLogActorDisplayName("user", nil, nil))
+	require.Equal(t, "System", activityLogActorDisplayName("system", nil, nil, nil))
+	require.Equal(t, "Agent", activityLogActorDisplayName("agent", nil, nil, nil))
+	require.Equal(t, "API credential", activityLogActorDisplayName("api_key", nil, nil, nil))
+	require.Equal(t, "Deleted user", activityLogActorDisplayName("user", nil, nil, nil))
 	first := "Ada"
-	require.Equal(t, "Ada", activityLogActorDisplayName("user", &first, nil))
-	require.Equal(t, "CLI deploy", activityLogActorDisplayNameWithCredential("api_key", nil, nil, &activityLogCredentialView{name: "CLI deploy"}))
+	require.Equal(t, "Ada", activityLogActorDisplayName("user", &first, nil, nil))
+	require.Equal(t, "CLI deploy", activityLogActorDisplayNameWithCredential("api_key", nil, nil, nil, &activityLogCredentialView{name: "CLI deploy"}))
 }
 
 func TestActivityLogPersonName(t *testing.T) {
 	ptr := func(value string) *string { return &value }
-	require.Equal(t, "Grace Hopper", activityLogPersonName(ptr("Grace"), ptr("Hopper")))
-	require.Equal(t, "Ada Lovelace", activityLogPersonName(ptr("  Ada  "), ptr("  Lovelace  ")))
-	require.Equal(t, "Ada", activityLogPersonName(ptr("Ada"), nil))
-	require.Equal(t, "Hopper", activityLogPersonName(nil, ptr("Hopper")))
-	require.Equal(t, "Deleted user", activityLogPersonName(nil, nil))
-	require.Equal(t, "Deleted user", activityLogPersonName(ptr("   "), ptr("")))
-	require.Equal(t, "Deleted user", activityLogPersonName(ptr(""), ptr("   ")))
+	require.Equal(t, "Grace Hopper", activityLogPersonName(ptr("Grace"), ptr("Hopper"), nil))
+	require.Equal(t, "Ada Lovelace", activityLogPersonName(ptr("  Ada  "), ptr("  Lovelace  "), nil))
+	require.Equal(t, "Ada", activityLogPersonName(ptr("Ada"), nil, nil))
+	require.Equal(t, "Hopper", activityLogPersonName(nil, ptr("Hopper"), nil))
+	require.Equal(t, "Deleted user", activityLogPersonName(nil, nil, nil))
+	require.Equal(t, "Deleted user", activityLogPersonName(ptr("   "), ptr(""), nil))
+	require.Equal(t, "Deleted user", activityLogPersonName(ptr(""), ptr("   "), nil))
+	require.Equal(t, "ada@example.com", activityLogPersonName(nil, ptr("  "), ptr("ada@example.com")))
+	require.Equal(t, "Ada", activityLogPersonName(ptr("Ada"), nil, ptr("ada@example.com")))
 }
 
 func TestPayloadTargetDisplayName(t *testing.T) {

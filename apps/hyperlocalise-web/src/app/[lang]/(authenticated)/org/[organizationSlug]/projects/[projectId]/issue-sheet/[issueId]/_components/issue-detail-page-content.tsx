@@ -97,6 +97,7 @@ export function IssueDetailPageContent({
   return (
     <main
       className={pageShellClassName}
+      data-testid={isLoading ? undefined : "page-issue-detail"}
       aria-busy={isLoading}
       aria-label={isLoading ? intl.formatMessage(messages.loadingAria) : undefined}
     >

@@ -424,7 +424,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 	args = append(args, limit+1)
 	rows, err := api.pool.Query(r.Context(), `
         select e.actor_credential_id, e.actor_kind, e.actor_user_id, e.created_at, e.event_type, e.id,
-               e.payload, e.target_id, e.target_kind, u.first_name, u.last_name
+               e.payload, e.target_id, e.target_kind, u.first_name, u.last_name, u.email
         from organization_activity_events e
         left join users u on u.id = e.actor_user_id
         where `+strings.Join(conditions, " and ")+`
@@ -447,6 +447,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		targetKind        string
 		userFirstName     *string
 		userLastName      *string
+		userEmail         *string
 	}
 	events := make([]eventRow, 0)
 	for rows.Next() {
@@ -454,7 +455,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		var payloadRaw []byte
 		if err := rows.Scan(
 			&row.actorCredentialID, &row.actorKind, &row.actorUserID, &row.createdAt, &row.eventType, &row.id,
-			&payloadRaw, &row.targetID, &row.targetKind, &row.userFirstName, &row.userLastName,
+			&payloadRaw, &row.targetID, &row.targetKind, &row.userFirstName, &row.userLastName, &row.userEmail,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -505,7 +506,7 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 			}
 		}
 		items = append(items, activityLogListItem{
-			Actor:     activityLogActorViewFromRow(row.actorKind, row.actorUserID, row.actorCredentialID, row.userFirstName, row.userLastName, credential),
+			Actor:     activityLogActorViewFromRow(row.actorKind, row.actorUserID, row.actorCredentialID, row.userFirstName, row.userLastName, row.userEmail, credential),
 			CreatedAt: formatActivityLogTime(row.createdAt),
 			EventType: row.eventType,
 			ID:        row.id,
