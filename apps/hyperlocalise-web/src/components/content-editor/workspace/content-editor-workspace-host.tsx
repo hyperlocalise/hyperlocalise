@@ -590,11 +590,11 @@ function useContentEditorLayoutLockGuard() {
   );
 }
 
-const ROOT_ATTRIBUTES = ["class", "lang", "style"] as const;
+const ROOT_ATTRIBUTES = ["class", "lang", "dir", "style"] as const;
 
 /**
  * Copies the main `<html>` class (`next/font` variables, the `next-themes` light/dark
- * class), `lang` and `color-scheme` into a popout, and keeps them in sync.
+ * class), `lang`, `dir` and `color-scheme` into a popout, and keeps them in sync.
  */
 function syncPopoutRootAttributes(popout: PopoutWindow) {
   const source = document.documentElement;

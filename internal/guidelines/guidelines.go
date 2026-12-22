@@ -69,11 +69,22 @@ type Result struct {
 	Mandatory       []Document `json:"mandatory"`
 	Passages        []Chunk    `json:"passages"`
 	SearchAvailable bool       `json:"searchAvailable"`
+	// Relevance is the reranker's score of each passage, by chunk ID. It is nil when the passages
+	// are in index order. Search always returns the nearest passages, however far they are, so a
+	// caller that must leave out unrelated ones compares this score.
+	Relevance map[string]float64 `json:"-"`
 }
 
-// Reranker returns up to topN indexes into passages, most relevant first.
+// Ranked is one passage's place in a ranking. Index points into the ranked passages, and Score is
+// its relevance from 0 to 1.
+type Ranked struct {
+	Index int
+	Score float64
+}
+
+// Reranker returns up to topN passages, most relevant first.
 type Reranker interface {
-	Rerank(ctx context.Context, query string, passages []string, topN int) ([]int, error)
+	Rerank(ctx context.Context, query string, passages []string, topN int) ([]Ranked, error)
 }
 
 // rerankCandidates is how many index hits are reranked down to the caller's limit.
@@ -264,18 +275,19 @@ func (s *Service) Retrieve(ctx context.Context, scope Scope, text string, limit 
 			break
 		}
 	}
-	passages, err := s.rerank(ctx, text, result.Passages, limit)
+	passages, relevance, err := s.rerank(ctx, text, result.Passages, limit)
 	if err != nil {
 		return result, err
 	}
-	result.Passages = passages
+	result.Passages, result.Relevance = passages, relevance
 	return result, nil
 }
 
-// rerank only returns an error when ctx ends; provider failures keep index order.
-func (s *Service) rerank(ctx context.Context, text string, passages []Chunk, limit int) ([]Chunk, error) {
-	if s.reranker == nil || len(passages) < 2 {
-		return passages[:min(len(passages), limit)], nil
+// rerank only returns an error when ctx ends; provider failures keep index order and give no scores.
+func (s *Service) rerank(ctx context.Context, text string, passages []Chunk, limit int) ([]Chunk, map[string]float64, error) {
+	indexOrder := passages[:min(len(passages), limit)]
+	if s.reranker == nil || len(passages) == 0 {
+		return indexOrder, nil, nil
 	}
 	texts := make([]string, len(passages))
 	for i, passage := range passages {
@@ -283,22 +295,25 @@ func (s *Service) rerank(ctx context.Context, text string, passages []Chunk, lim
 	}
 	order, err := s.reranker.Rerank(ctx, text, texts, limit)
 	if ctx.Err() != nil {
-		return nil, ctx.Err()
+		return nil, nil, ctx.Err()
 	}
 	if err != nil || len(order) == 0 {
-		return passages[:min(len(passages), limit)], nil
+		return indexOrder, nil, nil
 	}
 	ranked := make([]Chunk, 0, min(len(order), limit))
+	relevance := make(map[string]float64, len(order))
 	seen := make(map[int]bool, len(order))
-	for _, index := range order {
-		if index < 0 || index >= len(passages) || seen[index] {
-			return passages[:min(len(passages), limit)], nil
+	for _, item := range order {
+		if item.Index < 0 || item.Index >= len(passages) || seen[item.Index] {
+			return indexOrder, nil, nil
 		}
-		seen[index] = true
-		ranked = append(ranked, passages[index])
+		seen[item.Index] = true
+		passage := passages[item.Index]
+		ranked = append(ranked, passage)
+		relevance[passage.ID] = item.Score
 		if len(ranked) == limit {
 			break
 		}
 	}
-	return ranked, nil
+	return ranked, relevance, nil
 }

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Box } from "./layout/box";
 import { Rows } from "./layout/rows";
@@ -239,5 +239,30 @@ export const FontNumbersAndBreaks: Story = {
     });
     const hash = canvas.getByText(/^3f786850/);
     await expect(hash.scrollWidth).toBeLessThanOrEqual(hash.clientWidth);
+  },
+};
+
+const rightToLeftSamples = [
+  { lang: "ar", title: "مراجعة الترجمات", text: "تنتظر 186 جملة موافقة المراجع قبل الإصدار." },
+  { lang: "he", title: "סקירת תרגומים", text: "186 מחרוזות ממתינות לאישור לפני הגרסה." },
+];
+
+/** Arabic and Hebrew use Google Sans, and Arabic letters stay joined at every Title size. */
+export const ArabicAndHebrew: Story = {
+  globals: { direction: "rtl" },
+  render: () => (
+    <div className="flex max-w-2xl flex-col gap-8 p-6">
+      {rightToLeftSamples.map(({ lang, title, text }) => (
+        <div key={lang} lang={lang} className="flex flex-col gap-3">
+          <Title>{title}</Title>
+          <TypographyBlockquote>{text}</TypographyBlockquote>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const title = canvas.getByText("مراجعة الترجمات");
+    await waitFor(() => expect(getComputedStyle(title).letterSpacing).toBe("normal"));
+    await expect(getComputedStyle(title).fontFamily).toMatch(/^"?Google Sans"?,/);
   },
 };
