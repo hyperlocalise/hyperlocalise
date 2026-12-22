@@ -127,4 +127,3 @@ These support other components or one screen. Don't import them into new feature
 | [`PopoutDocumentContext`](src/components/ui/popout-document.tsx)                           | Makes layers open in the right window when the editor is popped out. |
 | [`ImageLightboxEditLayer`](src/components/ui/image-lightbox/image-lightbox-edit-layer.tsx) | Part of `ImageLightbox`, for editing markers.                        |
 | [`Globe`](src/components/ui/globe.tsx)                                                     | Artwork for the marketing site.                                      |
-| [`useTouchPrimary`](src/components/ui/use-has-primary-touch.tsx)                           | A hook the components use to detect touch.                           |
