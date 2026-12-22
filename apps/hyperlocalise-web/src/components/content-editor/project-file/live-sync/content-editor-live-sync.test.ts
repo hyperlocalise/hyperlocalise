@@ -186,7 +186,7 @@ describe("ContentEditorLiveSync", () => {
       queryKey: queueKey,
       rowsCanMove: false,
       grouped: false,
-      viewer: { userId: "me", taskScoped: false, canEdit: true, canApprove: false },
+      viewer: { userId: "me", userName: "Me", taskScoped: false, canEdit: true, canApprove: false },
       ...extra,
     };
     queryClient.setQueryData(queueKey, {

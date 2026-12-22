@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment happy-dom
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -24,7 +24,7 @@ import { ContentEditorConflictNotice } from "./content-editor-conflict-notice";
 const cell = { sourcePath: "en.json", targetLocale: "fr", segmentId: "a" };
 const keepMine = vi.fn(() => Promise.resolve(true));
 const takeTheirs = vi.fn();
-const writeText = vi.fn(() => Promise.resolve());
+const writeText = vi.fn((_text: string) => Promise.resolve());
 let edits: ContentEditorEditsStore;
 let mine: string | undefined;
 
@@ -46,7 +46,7 @@ const press = (name: string) =>
 describe("ContentEditorConflictNotice", () => {
   beforeEach(() => {
     mine = "Salut";
-    Object.assign(navigator, { clipboard: { writeText } });
+    vi.spyOn(navigator.clipboard, "writeText").mockImplementation(writeText);
     edits = new ContentEditorEditsStore(() => Promise.resolve());
     edits.conflicts.setDrafts({
       isDirty: () => true,
