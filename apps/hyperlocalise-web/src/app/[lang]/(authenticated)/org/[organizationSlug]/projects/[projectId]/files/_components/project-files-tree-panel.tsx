@@ -242,6 +242,7 @@ function ProjectFilesTreeBody({
   fileActions,
   fileSends,
   fileReceipts,
+  canUploadSources,
 }: {
   projectId: string;
   files: ProjectFileRecord[];
@@ -252,6 +253,7 @@ function ProjectFilesTreeBody({
   fileActions?: ProjectFileTreeActionsConfig;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
+  canUploadSources: boolean;
 }) {
   const projectCapabilities = getProjectWorkspaceCapabilities({ projectId });
   const isProviderProject = projectCapabilities.isProviderProject;
@@ -262,13 +264,15 @@ function ProjectFilesTreeBody({
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.noFilesYet} />
         </TypographyP>
-        <TypographyP size="small" tone="subtle">
-          {isProviderProject ? (
-            <FormattedMessage {...messages.noProviderFiles} />
-          ) : (
-            <FormattedMessage {...messages.noNativeFiles} />
-          )}
-        </TypographyP>
+        {isProviderProject || canUploadSources ? (
+          <TypographyP size="small" tone="subtle">
+            {isProviderProject ? (
+              <FormattedMessage {...messages.noProviderFiles} />
+            ) : (
+              <FormattedMessage {...messages.noNativeFiles} />
+            )}
+          </TypographyP>
+        ) : null}
       </div>
     );
   }
@@ -311,6 +315,7 @@ function ProjectFilesTreeQueryResult({
   fileActions,
   fileSends,
   fileReceipts,
+  canUploadSources,
 }: {
   error: unknown;
   projectId: string;
@@ -322,6 +327,7 @@ function ProjectFilesTreeQueryResult({
   fileActions?: ProjectFileTreeActionsConfig;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
+  canUploadSources: boolean;
 }) {
   if (error) {
     throw error;
@@ -338,6 +344,7 @@ function ProjectFilesTreeQueryResult({
       fileActions={fileActions}
       fileSends={fileSends}
       fileReceipts={fileReceipts}
+      canUploadSources={canUploadSources}
     />
   );
 }
@@ -353,6 +360,7 @@ export function ProjectFilesTreePanel({
   headerActions,
   fileActions,
   branch = null,
+  canUploadSources = true,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -364,6 +372,8 @@ export function ProjectFilesTreePanel({
   headerActions?: ReactNode;
   fileActions?: ProjectFileTreeActionsConfig;
   branch?: string | null;
+  /** Whether the person's role may upload source files, so an empty list says how. */
+  canUploadSources?: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -520,6 +530,7 @@ export function ProjectFilesTreePanel({
             fileActions={fileActions}
             fileSends={showsMarks ? sendsQuery.data : undefined}
             fileReceipts={showsMarks ? receiptsQuery.data : undefined}
+            canUploadSources={canUploadSources}
           />
           {hasMoreFiles ? (
             <div className="shrink-0 border-t border-border p-2">

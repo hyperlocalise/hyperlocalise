@@ -317,23 +317,31 @@ export function ProjectFilesPageContent({
   organizationSlug,
   projectId,
   canApproveImports = true,
+  canUploadSources = true,
 }: {
   organizationSlug: string;
   projectId: string;
   /** Whether the person's role may approve translations on import. */
   canApproveImports?: boolean;
+  /** Whether the person's role may upload source files. */
+  canUploadSources?: boolean;
 }) {
   return (
     <ProjectFilesPageStoreProvider organizationSlug={organizationSlug} projectId={projectId}>
-      <ProjectFilesPageContentInner canApproveImports={canApproveImports} />
+      <ProjectFilesPageContentInner
+        canApproveImports={canApproveImports}
+        canUploadSources={canUploadSources}
+      />
     </ProjectFilesPageStoreProvider>
   );
 }
 
 const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentInner({
   canApproveImports,
+  canUploadSources,
 }: {
   canApproveImports: boolean;
+  canUploadSources: boolean;
 }) {
   const intl = useIntl();
   const router = useRouter();
@@ -458,6 +466,20 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFilesKey]);
 
+  const refreshUploadedFiles = () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: projectFilesQueryKey(organizationSlug, projectId, undefined, selectedBranch),
+      }),
+      // A new upload of a sent file can change its sent mark, and one here removes its From mark.
+      queryClient.invalidateQueries({
+        queryKey: translationAsSourceSendsQueryKey(organizationSlug, projectId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: translationAsSourceReceiptsQueryKey(organizationSlug, projectId),
+      }),
+    ]);
+
   const uploadFiles = useMutation({
     mutationFn: async ({
       files,
@@ -484,14 +506,14 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         const fallbackMessage = intl.formatMessage(messages.uploadFileFailed, {
           sourcePath: sourcePathForFile(file),
         });
-        const uploadId = await uploadProjectFile(goSvcClient, {
-          organizationSlug,
-          projectId,
-          purpose: "project_source",
-          file,
-          fallbackMessage,
-        });
         try {
+          const uploadId = await uploadProjectFile(goSvcClient, {
+            organizationSlug,
+            projectId,
+            purpose: "project_source",
+            file,
+            fallbackMessage,
+          });
           await goSvcClient.project.uploadFile(organizationSlug, projectId, {
             uploadId,
             sourcePath: sourcePathForFile(file),
@@ -502,7 +524,16 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             uploadSurface: "files_page",
           });
         } catch (error) {
-          throw new Error(goSvcErrorMessage(error, fallbackMessage), { cause: error });
+          const reason = goSvcErrorMessage(error, fallbackMessage);
+          throw new Error(
+            reason === fallbackMessage
+              ? fallbackMessage
+              : intl.formatMessage(messages.uploadFileFailedWithReason, {
+                  sourcePath: sourcePathForFile(file),
+                  reason,
+                }),
+            { cause: error },
+          );
         }
       }
 
@@ -550,24 +581,15 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       }
       const lastUploadedPath = files.at(-1) ? sourcePathForFile(files.at(-1) as File) : null;
       pageStore.clearSelectedFiles();
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: projectFilesQueryKey(organizationSlug, projectId, undefined, selectedBranch),
-        }),
-        // A new upload of a sent file can change its sent mark, and one here removes its From mark.
-        queryClient.invalidateQueries({
-          queryKey: translationAsSourceSendsQueryKey(organizationSlug, projectId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: translationAsSourceReceiptsQueryKey(organizationSlug, projectId),
-        }),
-      ]);
+      await refreshUploadedFiles();
       if (lastUploadedPath) {
         setSelectedSourcePath(lastUploadedPath);
       }
       toast.success(intl.formatMessage(messages.uploadSuccess, { count: files.length }));
     },
     onError: (error) => {
+      // The files before the one that failed are saved.
+      void refreshUploadedFiles();
       toast.error(
         error instanceof Error ? error.message : intl.formatMessage(messages.uploadFailed),
       );
@@ -879,6 +901,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         isProviderProject={isProviderProject}
         selectedFiles={selectedFiles}
         isUploading={uploadFiles.isPending}
+        canUploadSources={canUploadSources}
         onSelectSourcePath={setSelectedSourcePath}
         onSelectBranch={setSelectedBranch}
         onAddSelectedFiles={addSelectedFiles}
@@ -938,6 +961,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             contentEditorOpenHint={contentEditorOpenHint}
             fileActions={treeFileActions}
             branch={selectedBranch}
+            canUploadSources={canUploadSources}
             headerActions={
               <ProjectFilesBranchFilter
                 organizationSlug={organizationSlug}
@@ -971,6 +995,7 @@ export function ProjectFilesPageContentView({
   isProviderProject: isProviderProjectProp,
   selectedFiles,
   isUploading,
+  canUploadSources = true,
   onSelectSourcePath,
   onSelectBranch,
   onAddSelectedFiles,
@@ -1013,6 +1038,8 @@ export function ProjectFilesPageContentView({
   isProviderProject?: boolean;
   selectedFiles: File[];
   isUploading: boolean;
+  /** Whether the person's role may upload source files. */
+  canUploadSources?: boolean;
   onSelectSourcePath: (sourcePath: string | null) => void;
   onSelectBranch?: (branch: string | null) => void;
   onAddSelectedFiles: (files: File[]) => void;
@@ -1056,7 +1083,8 @@ export function ProjectFilesPageContentView({
   );
   const projectCapabilities = getProjectWorkspaceCapabilities({ projectId });
   const isProviderProject = isProviderProjectProp ?? projectCapabilities.isProviderProject;
-  const canUploadFiles = projectCapabilities.canUploadFiles;
+  const projectTakesFiles = projectCapabilities.canUploadFiles;
+  const canUploadFiles = projectTakesFiles && canUploadSources;
   const hasWrongSourceLocale = selectedFiles.some((file) => wrongSourceLocales?.has(fileKey(file)));
 
   if (isBranchMissing) {
@@ -1101,7 +1129,7 @@ export function ProjectFilesPageContentView({
       <ProjectSectionHeader
         section={intl.formatMessage(messages.sectionTitle)}
         actions={
-          canUploadFiles ? (
+          projectTakesFiles ? (
             <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row">
               {onImportTranslations && !isProviderProject ? (
                 <Button
@@ -1115,15 +1143,17 @@ export function ProjectFilesPageContentView({
                   <FormattedMessage {...messages.importTranslations} />
                 </Button>
               ) : null}
-              <Button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                disabled={isUploading}
-                className="w-full sm:w-fit"
-              >
-                <UploadSimpleIcon />
-                <FormattedMessage {...messages.addFiles} />
-              </Button>
+              {canUploadFiles ? (
+                <Button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  disabled={isUploading}
+                  className="w-full sm:w-fit"
+                >
+                  <UploadSimpleIcon />
+                  <FormattedMessage {...messages.addFiles} />
+                </Button>
+              ) : null}
             </div>
           ) : null
         }
@@ -1350,9 +1380,9 @@ export function ProjectFilesPageContentView({
                   <TypographyP size="small" tone="subtle">
                     {isProviderProject ? (
                       <FormattedMessage {...messages.noProviderFiles} />
-                    ) : (
+                    ) : canUploadFiles ? (
                       <FormattedMessage {...messages.noNativeFiles} />
-                    )}
+                    ) : null}
                   </TypographyP>
                 </div>
               ) : (

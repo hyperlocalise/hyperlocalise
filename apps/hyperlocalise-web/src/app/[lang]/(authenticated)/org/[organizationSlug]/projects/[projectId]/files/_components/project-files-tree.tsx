@@ -546,7 +546,7 @@ function ProjectFilesTreeView({
   // Pierre has no decoration refresh API; re-setting icons re-renders every row.
   useEffect(() => {
     model.setIcons(PROJECT_FILES_TREE_ICONS);
-  }, [model, progressLookup, fileSends, fileReceipts]);
+  }, [model, fileByPath, progressLookup, fileSends, fileReceipts]);
 
   useEffect(() => {
     // No single file is open (All files): clear the rows, or a row clicked before the caller kept

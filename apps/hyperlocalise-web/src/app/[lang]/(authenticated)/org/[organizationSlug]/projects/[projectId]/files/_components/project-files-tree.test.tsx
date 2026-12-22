@@ -18,6 +18,7 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -243,6 +244,43 @@ describe("ProjectFilesTree sent mark", () => {
 
     await waitFor(() => expect(row()?.textContent).toContain("running · Changed since sent"));
     expect(row()?.innerHTML).toContain("Sent to Requests (English) on");
+  });
+
+  it("marks a file whose extraction fails after it is listed, until a corrected version is read", async () => {
+    const tree = (state: Partial<ProjectFileRecord>) => (
+      <IntlProvider locale="en">
+        <div style={{ width: 640, height: 480 }}>
+          <ProjectFilesTree
+            files={[
+              createProjectFileRecord({
+                sourcePath: "marketing/pricing.json",
+                storedFileId: "file_pricing",
+                provider: null,
+                ...state,
+              }),
+            ]}
+            selectedSourcePath={null}
+            onSelectFile={vi.fn()}
+          />
+        </div>
+      </IntlProvider>
+    );
+    const { container, rerender } = render(tree({ ingestState: "pending" }));
+    const row = () =>
+      container
+        .querySelector("file-tree-container")
+        ?.shadowRoot?.querySelector('[data-item-path="marketing/pricing.json"]');
+    await waitFor(() => expect(row()).toBeTruthy());
+    expect(row()?.textContent).not.toContain("Extraction failed");
+
+    rerender(tree({ ingestState: "failed", ingestError: "unexpected end of JSON input" }));
+    await waitFor(() => expect(row()?.textContent).toContain("Extraction failed"));
+    expect(
+      row()?.querySelector('[title="Segment extraction failed: unexpected end of JSON input"]'),
+    ).toBeTruthy();
+
+    rerender(tree({ ingestState: "ingested", ingestError: null }));
+    await waitFor(() => expect(row()?.textContent).not.toContain("Extraction failed"));
   });
 
   it("reports a file clicked again after the caller kept All files", async () => {
