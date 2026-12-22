@@ -220,7 +220,7 @@ func TestImportKeepsReviewStatusAndRevivesArchivedTerms(t *testing.T) {
 
 	f.exec(t, `update glossary_terms set archived_at=now(), review_status='rejected', review_reason='No', proposal_source='qa_check' where glossary_id=$1 and term='Paiement'`, f.glossaryID)
 	f.completeImport(t, "csv", "merge", seedCSV, `{}`)
-	require.Equal(t, storedTerm{Status: "draft", ReviewStatus: "proposed", WordForms: true}, f.stored(t, "fr-FR", "Paiement"))
+	require.Equal(t, storedTerm{Status: "draft", ReviewStatus: "approved", WordForms: true}, f.stored(t, "fr-FR", "Paiement"))
 
 	// A case variant of a live term must not collide with an archived one.
 	f.exec(t, `insert into glossary_terms (glossary_id, concept_id, locale, term, source_term, target_term, archived_at) select glossary_id, concept_id, locale, 'cart', 'cart', 'cart', now() from glossary_terms where glossary_id=$1 and term='Cart'`, f.glossaryID)
@@ -239,6 +239,26 @@ func TestImportTakesTheGlossarysMatchingDefaults(t *testing.T) {
 	require.False(t, beta.CaseSensitive)
 	again := f.completeImport(t, "csv", "preview", "conceptId,locale,term\na,en-US,Alpha\n", `{}`)
 	require.Equal(t, 1, f.state(t, again).Counts["unchanged"])
+}
+
+func TestManagerImportApprovesNewTerms(t *testing.T) {
+	const file = `<tbx><text><body><conceptEntry id="1">
+		<langSec xml:lang="en-US"><termSec><term>Basket</term><termNote type="administrativeStatus">preferredTerm-admn-sts</termNote></termSec></langSec>
+		<langSec xml:lang="fr-FR"><termSec><term>Corbeille</term><termNote type="status">New</termNote></termSec></langSec>
+		<langSec xml:lang="de-DE"><termSec><term>Korb</term><descrip type="reviewStatus">rejected</descrip></termSec></langSec>
+	</conceptEntry></body></text></tbx>`
+	f := newGlossaryFixture(t)
+	f.completeImport(t, "tbx", "merge", file, `{}`)
+	require.Equal(t, "approved", f.stored(t, "en-US", "Basket").ReviewStatus, "the file says nothing about review")
+	require.Equal(t, "proposed", f.stored(t, "fr-FR", "Corbeille").ReviewStatus, "the other tool calls the term new")
+	require.Equal(t, "rejected", f.stored(t, "de-DE", "Korb").ReviewStatus, "the file's review status wins")
+
+	f.exec(t, `update glossary_terms set review_status='approved' where glossary_id=$1`, f.glossaryID)
+	f.completeImport(t, "tbx", "merge", file, `{}`)
+	require.Equal(t, "approved", f.stored(t, "fr-FR", "Corbeille").ReviewStatus, "a term approved since stays approved")
+
+	f.completeImport(t, "tbx", "merge", strings.ReplaceAll(file, "Basket", "Hamper"), `{"contributor":true}`)
+	require.Equal(t, "proposed", f.stored(t, "en-US", "Hamper").ReviewStatus)
 }
 
 func TestContributorImportAddsProposals(t *testing.T) {

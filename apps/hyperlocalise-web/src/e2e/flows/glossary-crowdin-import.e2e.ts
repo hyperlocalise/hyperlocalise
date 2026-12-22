@@ -13,9 +13,7 @@
 import { randomUUID } from "node:crypto";
 // HL-1752: copying a Crowdin glossary into a native one from the import page. go-svc exports the
 // glossary from docker/crowdin-mock-e2e as TBX, and the interchange worker previews and imports it.
-//
-// New terms wait for review even when a manager imports them (HL-1779 asks whether they should), so
-// these flows check each term's text and status, not its review status.
+// A manager imports it, so its terms are approved at once (HL-1779).
 import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -61,7 +59,10 @@ const LOCALES: Record<string, string> = { en: "en-US", de: "de-DE", fr: "fr-FR" 
 
 /** A concept the glossary has before the import, which must stay as it is. */
 const OWN_TERM = "Brightlune";
-const OWN_CONCEPT = ["en-US: Brightlune | preferred", "fr-FR: Brightlune-FR | preferred"];
+const OWN_CONCEPT = [
+  "en-US: Brightlune | preferred | approved",
+  "fr-FR: Brightlune-FR | preferred | approved",
+];
 
 /**
  * A new admin's workspace with a glossary of one concept, connected to its own Crowdin account
@@ -163,10 +164,9 @@ async function expectFailedReview(review: Locator, reason: string) {
   await review.getByText(reason, { exact: true }).waitFor({ state: "visible", ...UI_WAIT });
 }
 
-/** The glossary's concepts, each with its terms as `locale: term | status`. */
+/** The glossary's concepts, each with its terms as `locale: term | status | review status`. */
 async function readTerms(glossaryId: string) {
-  const states = await readTermStates(glossaryId);
-  return inOrder(states.map((terms) => terms.map((term) => term.replace(/ \| [^|]*$/, ""))));
+  return inOrder(await readTermStates(glossaryId));
 }
 
 /** What `readTerms` returns once the Crowdin glossary is in, next to the concept that was there. */
@@ -174,7 +174,10 @@ function withCopyOf(glossary: CrowdinMockGlossary) {
   const copied = glossary.concepts.map((concept) =>
     glossary.terms
       .filter((term) => term.conceptId === concept.id)
-      .map((term) => `${LOCALES[term.languageId]}: ${term.text} | ${term.status ?? "preferred"}`),
+      .map(
+        ({ languageId, text, status = "preferred" }) =>
+          `${LOCALES[languageId]}: ${text} | ${status} | approved`,
+      ),
   );
   return inOrder([OWN_CONCEPT, ...copied]);
 }
