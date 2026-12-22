@@ -38,6 +38,7 @@ import type {
 } from "@/lib/providers/agent-runs/agent-run-proposals";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { List, ListItem } from "@/components/ui/list";
 
 import { toneClass, type Tone } from "../../../../../_components/workspace-resource-shared";
 
@@ -116,93 +117,95 @@ function ProposalDiffRow({
   const intl = useIntl();
 
   return (
-    <li className="rounded-md border border-border bg-muted.5 px-3 py-3">
-      <div className="flex flex-wrap items-start gap-3">
-        <label className="mt-0.5 flex cursor-pointer items-center gap-2">
-          <input
-            type="checkbox"
-            className="size-4 rounded border-input accent-foreground"
-            checked={selected}
-            disabled={disabled}
-            onChange={(event) => onToggle(item.itemId, event.currentTarget.checked)}
-          />
-        </label>
-        <div className="min-w-0 flex-1 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-sm font-medium text-foreground">{item.key}</p>
-            <Badge variant="outline" className="uppercase">
-              {item.locale}
-            </Badge>
-            <Badge
-              variant="outline"
-              className={cn(
-                "rounded-full capitalize",
-                toneClass(reviewStateTone(item.reviewState)),
-              )}
-            >
-              {item.reviewState}
-            </Badge>
-            {item.changedFields.length > 0 ? (
-              <Badge variant="outline">
-                <FormattedMessage
-                  {...messages.changedFields}
-                  values={{ fields: item.changedFields.join(", ") }}
-                />
+    <ListItem>
+      <div className="rounded-md border border-border px-3 py-3">
+        <div className="flex flex-wrap items-start gap-3">
+          <label className="mt-0.5 flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-4 rounded border-input accent-foreground"
+              checked={selected}
+              disabled={disabled}
+              onChange={(event) => onToggle(item.itemId, event.currentTarget.checked)}
+            />
+          </label>
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono text-sm font-medium text-foreground">{item.key}</p>
+              <Badge variant="outline" className="uppercase">
+                {item.locale}
               </Badge>
-            ) : null}
-          </div>
-          <WarningBadges item={item} />
-          <GlossaryMatchBadges matches={item.glossaryMatchesUsed ?? []} />
-          <TranslationMemoryMatchBadges matches={item.translationMemoryMatchesUsed ?? []} />
-          <div className="grid gap-3 lg:grid-cols-3">
-            <div className="space-y-1 rounded-md border border-border bg-muted p-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                <FormattedMessage {...messages.source} />
-              </p>
-              <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
-                {item.sourceText}
-              </p>
+              <Badge
+                variant="outline"
+                className={cn(
+                  "rounded-full capitalize",
+                  toneClass(reviewStateTone(item.reviewState)),
+                )}
+              >
+                {item.reviewState}
+              </Badge>
+              {item.changedFields.length > 0 ? (
+                <Badge variant="outline">
+                  <FormattedMessage
+                    {...messages.changedFields}
+                    values={{ fields: item.changedFields.join(", ") }}
+                  />
+                </Badge>
+              ) : null}
             </div>
-            <div className="space-y-1 rounded-md border border-border bg-muted p-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                <FormattedMessage {...messages.currentProviderTarget} />
-              </p>
-              <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
-                {item.from || intl.formatMessage(messages.emptyValue)}
-              </p>
+            <WarningBadges item={item} />
+            <GlossaryMatchBadges matches={item.glossaryMatchesUsed ?? []} />
+            <TranslationMemoryMatchBadges matches={item.translationMemoryMatchesUsed ?? []} />
+            <div className="grid gap-3 lg:grid-cols-3">
+              <div className="space-y-1 rounded-md border border-border bg-muted p-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <FormattedMessage {...messages.source} />
+                </p>
+                <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
+                  {item.sourceText}
+                </p>
+              </div>
+              <div className="space-y-1 rounded-md border border-border bg-muted p-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <FormattedMessage {...messages.currentProviderTarget} />
+                </p>
+                <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
+                  {item.from || intl.formatMessage(messages.emptyValue)}
+                </p>
+              </div>
+              <div className="space-y-1 rounded-md border border-destructive-border bg-destructive-muted p-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <FormattedMessage {...messages.agentProposal} />
+                </p>
+                <p className="text-sm whitespace-pre-wrap text-foreground">{item.to}</p>
+              </div>
             </div>
-            <div className="space-y-1 rounded-md border border-destructive-border bg-destructive-muted p-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                <FormattedMessage {...messages.agentProposal} />
-              </p>
-              <p className="text-sm whitespace-pre-wrap text-foreground">{item.to}</p>
+            <GlossaryMatchesDetail matches={item.glossaryMatchesUsed ?? []} />
+            <TranslationMemoryMatchesDetail matches={item.translationMemoryMatchesUsed ?? []} />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={disabled || item.reviewState === "accepted"}
+                onClick={() => onAccept(item.itemId)}
+              >
+                <CheckIcon />
+                <FormattedMessage {...messages.accept} />
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={disabled || item.reviewState === "rejected"}
+                onClick={() => onReject(item.itemId)}
+              >
+                <XIcon />
+                <FormattedMessage {...messages.reject} />
+              </Button>
             </div>
-          </div>
-          <GlossaryMatchesDetail matches={item.glossaryMatchesUsed ?? []} />
-          <TranslationMemoryMatchesDetail matches={item.translationMemoryMatchesUsed ?? []} />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={disabled || item.reviewState === "accepted"}
-              onClick={() => onAccept(item.itemId)}
-            >
-              <CheckIcon />
-              <FormattedMessage {...messages.accept} />
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={disabled || item.reviewState === "rejected"}
-              onClick={() => onReject(item.itemId)}
-            >
-              <XIcon />
-              <FormattedMessage {...messages.reject} />
-            </Button>
           </div>
         </div>
       </div>
-    </li>
+    </ListItem>
   );
 }
 
@@ -423,12 +426,12 @@ export function JobAgentRunDiffReviewSection({
 
       <div className="mt-4 flex flex-wrap gap-2">
         <div className="relative min-w-[12rem] flex-1">
-          <MagnifyingGlassIcon className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute top-2.5 start-2.5 size-4 text-muted-foreground" />
           <Input
             value={search}
             onChange={(event) => setSearch(event.currentTarget.value)}
             placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            className="pl-9"
+            className="ps-9"
           />
         </div>
         <Select value={localeFilter} onValueChange={(value) => setLocaleFilter(value ?? "all")}>
@@ -561,19 +564,21 @@ export function JobAgentRunDiffReviewSection({
       </div>
 
       {pagination.pageItems.length > 0 ? (
-        <ul className="mt-3 space-y-2">
-          {pagination.pageItems.map((item) => (
-            <ProposalDiffRow
-              key={item.itemId}
-              item={item}
-              selected={selectedItemIds.has(item.itemId)}
-              disabled={reviewMutation.isPending}
-              onToggle={toggleItem}
-              onAccept={(itemId) => applyUpdates([{ itemId, reviewState: "accepted" }])}
-              onReject={(itemId) => applyUpdates([{ itemId, reviewState: "rejected" }])}
-            />
-          ))}
-        </ul>
+        <div className="mt-3">
+          <List spacing="1u">
+            {pagination.pageItems.map((item) => (
+              <ProposalDiffRow
+                key={item.itemId}
+                item={item}
+                selected={selectedItemIds.has(item.itemId)}
+                disabled={reviewMutation.isPending}
+                onToggle={toggleItem}
+                onAccept={(itemId) => applyUpdates([{ itemId, reviewState: "accepted" }])}
+                onReject={(itemId) => applyUpdates([{ itemId, reviewState: "rejected" }])}
+              />
+            ))}
+          </List>
+        </div>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">
           <FormattedMessage {...messages.noProposalsMatchFilters} />

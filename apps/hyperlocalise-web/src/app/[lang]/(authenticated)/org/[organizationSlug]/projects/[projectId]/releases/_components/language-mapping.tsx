@@ -56,6 +56,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 
 import { deleteMapping, deliveryQueryKey, saveMapping, useDeliveryQuery } from "./delivery-api";
 import { DeliveryLoadState } from "./distribution-delivery";
@@ -649,27 +650,19 @@ function RemoveMappingDialog({
             <FormattedMessage {...messages.removeDescription} />
           </DialogDescription>
         </DialogHeader>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-lg border px-4 py-3 text-sm">
+        <DescriptionList frame="outline">
           {delivery.live ? (
-            <>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.liveNow} />
-              </dt>
-              <dd>
-                <ResolutionName rules={delivery.live} requested={mapping.alias} />
-              </dd>
-            </>
+            <DescriptionItem label={<FormattedMessage {...messages.liveNow} />}>
+              <ResolutionName rules={delivery.live} requested={mapping.alias} />
+            </DescriptionItem>
           ) : null}
-          <dt className="text-muted-foreground">
-            <FormattedMessage {...messages.afterRelease} />
-          </dt>
-          <dd>
+          <DescriptionItem label={<FormattedMessage {...messages.afterRelease} />}>
             <ResolutionName
               rules={{ ...delivery.next, languageMapping }}
               requested={mapping.alias}
             />
-          </dd>
-        </dl>
+          </DescriptionItem>
+        </DescriptionList>
         {remove.isError ? (
           <FieldError>
             {remove.error instanceof DistributionRequestError
@@ -798,49 +791,40 @@ function LocaleTester({ delivery }: { delivery: OtaDelivery }) {
       ) : null}
       <div aria-live="polite">
         {requested ? (
-          <dl className="grid gap-4 rounded-lg border bg-muted/50 px-4 py-3 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.resultRequested} />
-              </dt>
-              <dd className="font-mono break-all">{requested}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">
-                {delivery.live ? (
+          <DescriptionList layout="stacked" columns={3} frame="muted">
+            <DescriptionItem label={<FormattedMessage {...messages.resultRequested} />} mono>
+              {requested}
+            </DescriptionItem>
+            <DescriptionItem
+              label={
+                delivery.live ? (
                   <FormattedMessage
                     {...messages.resultLive}
                     values={{ release: delivery.live.sequence }}
                   />
                 ) : (
                   <FormattedMessage {...messages.liveNow} />
-                )}
-              </dt>
-              <dd>
-                {delivery.live ? (
-                  <Resolution
-                    rules={delivery.live}
-                    requested={requested}
-                    exportCodes={delivery.exportCodes}
-                  />
-                ) : (
-                  <FormattedMessage {...messages.resultNotLive} />
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.afterRelease} />
-              </dt>
-              <dd>
+                )
+              }
+            >
+              {delivery.live ? (
                 <Resolution
-                  rules={delivery.next}
+                  rules={delivery.live}
                   requested={requested}
                   exportCodes={delivery.exportCodes}
                 />
-              </dd>
-            </div>
-          </dl>
+              ) : (
+                <FormattedMessage {...messages.resultNotLive} />
+              )}
+            </DescriptionItem>
+            <DescriptionItem label={<FormattedMessage {...messages.afterRelease} />}>
+              <Resolution
+                rules={delivery.next}
+                requested={requested}
+                exportCodes={delivery.exportCodes}
+              />
+            </DescriptionItem>
+          </DescriptionList>
         ) : null}
       </div>
     </section>
