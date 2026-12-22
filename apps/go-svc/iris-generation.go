@@ -73,6 +73,8 @@ type irisGenerationAPI struct {
 	text     irisTextModel
 	meter    irisUsageMeter
 	credits  irisCreditConfig
+	// billingModes says how a workspace is charged; nil charges the old way.
+	billingModes billingModeReader
 	// gatewayCosts reads what AI Gateway charged for a job and its published
 	// prices; nil without AI_GATEWAY_API_KEY.
 	gatewayCosts irisGatewayCosts
@@ -243,8 +245,8 @@ func (api *irisGenerationAPI) trackUsage(ctx context.Context, job irisJobRecord)
 		slog.WarnContext(trackCtx, "iris_generation_usage_track_failed", "organization_id", job.OrgID, "job_id", job.ID, "error", err)
 	}
 	scope := irisOrgScope{OrganizationID: job.OrgID, UserID: job.UserID, ThreadID: job.ThreadID, ThreadTitle: job.ThreadTitle}
-	charger := usageCharger{meter: api.meter, pool: api.pool}
-	if api.meterMode(ctx, job.OrgID) == meter.ModeLive && charger.chargeJobLive(ctx, scope, irisJobCharges(job, api.creditModels())) {
+	charger := usageCharger{meter: api.meter, pool: api.pool, mode: api.meterMode(ctx, job.OrgID)}
+	if charger.mode == meter.ModeLive && charger.chargeJobLive(ctx, scope, irisJobCharges(job, api.creditModels())) {
 		return
 	}
 	for _, charge := range api.jobCharges(ctx, job) {
@@ -252,23 +254,9 @@ func (api *irisGenerationAPI) trackUsage(ctx context.Context, job irisJobRecord)
 	}
 }
 
-// meterMode is the switch as it is now, for deciding what to prepare. The
-// charge reads it again in its own transaction, and that reading decides.
+// meterMode is how the workspace is charged. Read it once for a piece of work.
 func (api *irisGenerationAPI) meterMode(ctx context.Context, organizationID string) meter.Mode {
-	if api.pool == nil {
-		return meter.ModeOff
-	}
-	return currentMeterMode(ctx, api.pool, organizationID)
-}
-
-func currentMeterMode(ctx context.Context, pool dictionaryPool, organizationID string) meter.Mode {
-	readCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-	defer cancel()
-	mode, err := meter.ModeFor(readCtx, pool, organizationID)
-	if err != nil {
-		return meter.ModeOff
-	}
-	return mode
+	return billingModeOf(ctx, api.billingModes, organizationID)
 }
 
 // chargeJobLive records a job with the usage meter, without waiting for its
@@ -280,8 +268,7 @@ func (c usageCharger) chargeJobLive(ctx context.Context, scope irisOrgScope, cha
 	}
 	charges[0].LiveOnly = true
 	for i, charge := range charges {
-		// Once the first is recorded the rest follow one by one, whatever
-		// the switch says by then.
+		// Once the first is recorded the rest follow one by one.
 		if !c.charge(ctx, scope, charge) && i == 0 {
 			return false
 		}

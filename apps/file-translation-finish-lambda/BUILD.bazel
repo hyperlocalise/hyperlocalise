@@ -28,6 +28,7 @@ go_library(
         "//internal/i18n/segmentedit",
         "//internal/i18n/srx",
         "//internal/i18n/translationfileparser",
+        "//internal/meter",
         "//internal/nativejob",
         "//internal/objectstore",
         "//internal/objectstore/s3compat",

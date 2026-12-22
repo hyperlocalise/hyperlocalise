@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	billingv1 "github.com/hyperlocalise/hyperlocalise/proto/billing/v1"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
@@ -13,7 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-func TestTrackAICreditFollowsTheMeterSwitch(t *testing.T) {
+func TestTrackAICreditFollowsTheMeterMode(t *testing.T) {
 	const gateway, byok = CredentialSourceGateway, CredentialSourceBYOK
 	for name, test := range map[string]struct {
 		mode, credential string
@@ -33,17 +34,15 @@ func TestTrackAICreditFollowsTheMeterSwitch(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			pool := integrationPool(t)
 			f := seed(t, pool)
-			// Never committed, so that tests running at the same time do not see the switch move.
 			tx, err := pool.Begin(t.Context())
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
-			_, err = tx.Exec(t.Context(), `update usage_meter_switch set mode = $1`, test.mode)
-			require.NoError(t, err)
 			fake := &fakeAutumn{}
 			store := &Store{Pool: tx, Autumn: fake.client(t)}
 			input := AICreditInput{
 				OrganizationID: f.orgID, ParentOperationKey: "job:" + uuid.NewString() + ":translation_jobs", Source: translationJobCompleteSource,
 				ModelID: sandboxGatewayModelID, CredentialSource: test.credential, TokenUsage: test.usage, JobID: f.seedJob(t, nil),
+				MeterMode: meter.Mode(test.mode),
 			}
 			status, err := store.TrackAICredit(t.Context(), tx, input)
 			require.NoError(t, err)
@@ -59,9 +58,8 @@ func TestTrackAICreditFollowsTheMeterSwitch(t *testing.T) {
 			require.Equal(t, []string{"tracking_succeeded", test.meterMode, test.amount}, []string{rowStatus, meterMode, amount})
 			require.Equal(t, test.usage.TotalTokens, quantity)
 
-			// Another attempt follows the row, also after the switch was turned off.
-			_, err = tx.Exec(t.Context(), `update usage_meter_switch set mode = 'off'`)
-			require.NoError(t, err)
+			// Another attempt follows the row, also when it comes with another mode.
+			input.MeterMode = meter.ModeOff
 			if test.meterMode == "live" {
 				_, err = store.TrackAICredit(t.Context(), tx, input)
 				require.NoError(t, err)
@@ -88,6 +86,7 @@ func TestTrackAICreditFollowsTheMeterSwitch(t *testing.T) {
 					wantCredential = billingv1.CredentialSource_CREDENTIAL_SOURCE_BYOK
 				}
 				require.Equal(t, wantKey, record.GetOperationKey())
+				require.Equal(t, test.mode == "shadow", record.GetShadow())
 				require.Equal(t, wantCredential, record.GetCredentialSource())
 				require.True(t, len(payloads) > 1 || proto.Equal(&billingv1.TokenUsage{InputTokens: 100, OutputTokens: 40}, record.GetTokens()))
 			}
@@ -116,12 +115,12 @@ func (o overlapTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Ro
 
 func TestTrackAICreditOverlappingAttemptsFollowTheRow(t *testing.T) {
 	for name, test := range map[string]struct {
-		first, second        string
+		first, second        meter.Mode
 		autumnCalls, records int
 	}{
-		"the switch goes live": {first: "off", second: "live", records: 1},
+		"off, then live": {first: "off", second: "live", records: 1},
 		// Two attempts at the old charge both reach Autumn, as they did before the meter.
-		"the switch goes off": {first: "live", second: "off", autumnCalls: 2},
+		"live, then off": {first: "live", second: "off", autumnCalls: 2},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pool := integrationPool(t)
@@ -129,10 +128,6 @@ func TestTrackAICreditOverlappingAttemptsFollowTheRow(t *testing.T) {
 			tx, err := pool.Begin(t.Context())
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
-			setMode := func(mode string) {
-				_, err := tx.Exec(t.Context(), `update usage_meter_switch set mode = $1`, mode)
-				require.NoError(t, err)
-			}
 			fake := &fakeAutumn{}
 			client := fake.client(t)
 			input := AICreditInput{
@@ -140,11 +135,12 @@ func TestTrackAICreditOverlappingAttemptsFollowTheRow(t *testing.T) {
 				ModelID: sandboxGatewayModelID, TokenUsage: TokenUsage{InputTokens: 100, OutputTokens: 40, TotalTokens: 140}, JobID: f.seedJob(t, nil),
 			}
 			overlap := func() {
-				setMode(test.second)
-				_, err := (&Store{Pool: tx, Autumn: client}).TrackAICredit(t.Context(), tx, input)
+				second := input
+				second.MeterMode = test.second
+				_, err := (&Store{Pool: tx, Autumn: client}).TrackAICredit(t.Context(), tx, second)
 				require.NoError(t, err)
 			}
-			setMode(test.first)
+			input.MeterMode = test.first
 			wrapped := overlapTx{Tx: tx, overlap: &overlap}
 			_, err = (&Store{Pool: wrapped, Autumn: client}).TrackAICredit(t.Context(), wrapped, input)
 			require.NoError(t, err)

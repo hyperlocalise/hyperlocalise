@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -408,6 +409,8 @@ type AICreditInput struct {
 	JobID            string
 	InteractionID    string
 	Dimensions       map[string]any
+	// MeterMode is how the job is charged. Empty means the old way.
+	MeterMode meter.Mode
 }
 
 // TrackAICredit ports trackAiCreditUsageInAutumn: the tokens get a row of their own, keyed by the
@@ -445,7 +448,7 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 		JobID:            input.JobID,
 		InteractionID:    input.InteractionID,
 	}
-	if mode, err := s.meterAICredit(ctx, reservation, input.TokenUsage); err != nil {
+	if mode, err := s.meterAICredit(ctx, reservation, input.TokenUsage, input.MeterMode); err != nil {
 		return "", err
 	} else if !mode.ChargesOldWay() {
 		return TrackSucceeded, nil
@@ -561,6 +564,8 @@ type BillableUsageInput struct {
 	// AICreditSource is the AI credit row's source. Empty means ai_token_usage.
 	AICreditSource string
 	Dimensions     map[string]any
+	// MeterMode is how the AI credit is charged. Empty means the old way.
+	MeterMode meter.Mode
 }
 
 // CompleteAndTrackBillableUsage ports completeAndTrackBillableUsage: the reserved row is marked
@@ -606,6 +611,7 @@ func (s *Store) CompleteAndTrackBillableUsage(ctx context.Context, db DB, input 
 			CredentialSource:   tokens.CredentialSource,
 			JobID:              input.JobID,
 			InteractionID:      input.InteractionID,
+			MeterMode:          input.MeterMode,
 		}); err != nil {
 			s.logger().ErrorContext(ctx, "ai_credit_tracking_failed", "organization_id", input.OrganizationID,
 				"operation_key", input.OperationKey, "error", err)

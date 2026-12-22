@@ -169,7 +169,7 @@ func TestPrepareClaimsWritesSegmentsAndPlansChunks(t *testing.T) {
 	jobID := f.job(t, nil)
 	runID := "ftp_" + uuid.NewString()
 
-	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: runID}, false)
+	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: runID, MeterMode: "live"}, false)
 	require.NoError(t, err)
 	require.Equal(t, outcomePrepared, outcome.Status, outcome.Reason)
 	require.Equal(t, f.orgID, outcome.OrganizationID)
@@ -198,6 +198,9 @@ from file_translation_runs where job_id = $1 and workflow_run_id = $2`, jobID, r
 	require.Equal(t, 2, localeCount)
 	require.Equal(t, 4, chunksTotal)
 	require.Equal(t, 1, step)
+	var meterMode string
+	require.NoError(t, pool.QueryRow(ctx, `select meter_mode from file_translation_runs where job_id = $1`, jobID).Scan(&meterMode))
+	require.Equal(t, "live", meterMode)
 	var plan pipeline.RunPlan
 	require.NoError(t, json.Unmarshal(planRaw, &plan))
 	require.Equal(t, f.projectID, plan.ProjectID)

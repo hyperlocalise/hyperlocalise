@@ -21,6 +21,8 @@ type runState struct {
 	Model          string
 	SourceLocale   string
 	Plan           pipeline.RunPlan
+	// MeterMode is how the run is charged, "" for the old way.
+	MeterMode string
 	// The job as it is now. JobStatus is "" when the job is gone.
 	JobStatus    string
 	JobRunID     string
@@ -124,7 +126,7 @@ func (s *postgresStore) Lock(ctx context.Context, jobID string) (func(), bool, e
 const loadRunSQL = `
 select r.job_id, r.workflow_run_id, r.status, r.organization_id::text, r.model, r.source_locale, r.plan,
        coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''), coalesce(j.project_id, ''),
-       coalesce(j.input_payload, '{}'::jsonb)
+       coalesce(j.input_payload, '{}'::jsonb), coalesce(r.meter_mode, '')
 from file_translation_runs r
 left join jobs j on j.id = r.job_id
 where r.job_id = $1`
@@ -136,7 +138,7 @@ func (s *postgresStore) LoadRun(ctx context.Context, jobID string) (runState, bo
 	)
 	err := s.pool.QueryRow(ctx, loadRunSQL, jobID).Scan(
 		&run.JobID, &run.RunID, &run.Status, &run.OrganizationID, &run.Model, &run.SourceLocale, &planRaw,
-		&run.JobStatus, &run.JobRunID, &run.JobProjectID, &inputRaw,
+		&run.JobStatus, &run.JobRunID, &run.JobProjectID, &inputRaw, &run.MeterMode,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return runState{}, false, nil

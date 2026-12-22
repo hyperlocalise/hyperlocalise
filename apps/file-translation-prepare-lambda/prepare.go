@@ -17,6 +17,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -185,6 +186,7 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	servicelog.NoteContext(ctx, "file_format", input.FileFormat)
 	if err := p.store.startRun(ctx, runStart{
 		JobID: job.JobID, OrganizationID: job.OrganizationID, RunID: job.RunID, Model: p.model, SourceLocale: input.SourceLocale,
+		MeterMode: meter.ParseMode(message.MeterMode),
 	}); err != nil {
 		if errors.Is(err, errRunStarted) {
 			return skipped("run_started"), nil

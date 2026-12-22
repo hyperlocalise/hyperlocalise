@@ -1,50 +1,35 @@
 package meter
 
 import (
-	"context"
-	"errors"
+	"slices"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
-type fakeRow struct {
-	mode string
-	err  error
-}
-
-func (r fakeRow) QueryRow(context.Context, string, ...any) pgx.Row { return r }
-
-func (r fakeRow) Scan(dest ...any) error {
-	if r.err != nil {
-		return r.err
-	}
-	*dest[0].(*Mode) = Mode(r.mode)
-	return nil
-}
-
-func TestModeFor(t *testing.T) {
-	tests := map[string]struct {
-		row                    fakeRow
+func TestModeFromFlags(t *testing.T) {
+	for name, test := range map[string]struct {
+		flags                  []string
+		mode                   Mode
 		records, chargesOldWay bool
 	}{
-		"off":    {row: fakeRow{mode: "off"}, chargesOldWay: true},
-		"shadow": {row: fakeRow{mode: "shadow"}, records: true, chargesOldWay: true},
-		"live":   {row: fakeRow{mode: "live"}, records: true},
-		"no row": {row: fakeRow{err: pgx.ErrNoRows}, chargesOldWay: true},
-	}
-	for name, test := range tests {
+		"no flag":     {mode: ModeOff, chargesOldWay: true},
+		"other flags": {flags: []string{"workspace-domains"}, mode: ModeOff, chargesOldWay: true},
+		"shadow":      {flags: []string{FlagShadow}, mode: ModeShadow, records: true, chargesOldWay: true},
+		"live":        {flags: []string{FlagLive}, mode: ModeLive, records: true},
+		"both":        {flags: []string{FlagShadow, FlagLive}, mode: ModeLive, records: true},
+	} {
 		t.Run(name, func(t *testing.T) {
-			mode, err := ModeFor(t.Context(), test.row, "")
-			require.NoError(t, err)
+			mode := ModeFromFlags(func(slug string) bool { return slices.Contains(test.flags, slug) })
+			require.Equal(t, test.mode, mode)
 			require.Equal(t, test.records, mode.Records())
 			require.Equal(t, test.chargesOldWay, mode.ChargesOldWay())
 		})
 	}
+}
 
-	_, err := ModeFor(t.Context(), fakeRow{mode: "on"}, "")
-	require.Error(t, err)
-	_, err = ModeFor(t.Context(), fakeRow{err: errors.New("connection lost")}, "")
-	require.Error(t, err)
+func TestParseMode(t *testing.T) {
+	for saved, want := range map[string]Mode{"shadow": ModeShadow, "live": ModeLive, "off": ModeOff, "": ModeOff, "on": ModeOff} {
+		require.Equal(t, want, ParseMode(saved), saved)
+	}
 }

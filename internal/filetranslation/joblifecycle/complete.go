@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/jobwrite"
+	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/jackc/pgx/v5"
 )
@@ -28,6 +29,8 @@ type CompleteInput struct {
 	BYOK          *BYOKModel
 	FailedLocales []string
 	FollowUpJobID string
+	// MeterMode is how the run is charged. Empty means the old way.
+	MeterMode meter.Mode
 	// Message and Code explain locales that did not finish, as leftoverFileTranslationDetails.
 	Message string
 	Code    string
@@ -92,6 +95,7 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 		TokenUsage:      WithBillingMetadata(input.TokenUsage, input.BYOK),
 		JobID:           input.JobID,
 		AICreditSource:  translationJobCompleteSource,
+		MeterMode:       input.MeterMode,
 	}); err != nil {
 		s.logger().ErrorContext(ctx, "translation_job_usage_tracking_failed", "job_id", input.JobID,
 			"operation_key", operationKey, "error", err)

@@ -158,8 +158,8 @@ func seedFinish(t *testing.T, segments map[string][][3]string) *finishFixture {
 	})
 	require.NoError(t, err)
 	exec(`insert into file_translation_runs (job_id, organization_id, workflow_run_id, status, model, source_locale, source_extension,
-            plan, string_count, locale_count, chunks_total, chunks_settled, finish_requested_at)
-        values ($1, $2::uuid, $3, 'finishing', 'openai/gpt-test', 'en-US', '.json', $4::jsonb, 2, 2, 2, 2, now())`,
+            plan, string_count, locale_count, chunks_total, chunks_settled, finish_requested_at, meter_mode)
+        values ($1, $2::uuid, $3, 'finishing', 'openai/gpt-test', 'en-US', '.json', $4::jsonb, 2, 2, 2, 2, now(), 'shadow')`,
 		f.jobID, f.orgID, f.runID, string(plan))
 	exec(`insert into file_translation_strings (job_id, key, ordinal, source_text) values ($1, 'a', 0, 'Hello'), ($1, 'b', 1, 'Goodbye')`, f.jobID)
 	for locale, rows := range segments {
@@ -299,6 +299,8 @@ from jobs where id = $1`, followUpID).Scan(&targets, &parent))
 	require.NoError(t, err)
 	require.Equal(t, followUpID, message.JobID)
 	require.True(t, strings.HasPrefix(message.RunID, "ftp_"))
+	require.Equal(t, "shadow", message.MeterMode, "a follow-up run is charged like the first")
+	require.Equal(t, 1, f.count(t, `select count(*) from usage_events where job_id = $1 and meter_mode = 'shadow'`, f.jobID))
 	require.Equal(t, []string{f.orgID}, f.queue.groups)
 	require.Equal(t, 1, f.count(t, `select count(*) from job_events where job_id = $1 and type = 'locale_failed' and locale = 'de-DE'`, f.jobID))
 }

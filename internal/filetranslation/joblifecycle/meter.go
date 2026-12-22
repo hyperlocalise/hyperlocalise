@@ -15,22 +15,22 @@ import (
 // translateTokensLineItem is what a translation job's model tokens are recorded as.
 const translateTokensLineItem = "ai.translate.tokens"
 
-// meterAICredit records the tokens with the usage meter when the switch is on for the workspace,
-// in one transaction with their usage_events row. It returns the mode the row was charged in: an
+// meterAICredit records the tokens with the usage meter when the job runs in shadow or live, in one
+// transaction with their usage_events row. It returns the mode the row was charged in: an
 // attempt at work that has a row already follows that row.
 //
 // A problem with the meter never loses a charge. Nothing is then recorded, and the mode is off,
 // so the caller charges as before the meter. The error is for the one case where the usage may
 // have been recorded and it is not possible to tell: charging again could charge twice.
-func (s *Store) meterAICredit(ctx context.Context, reservation ReserveUsageInput, usage TokenUsage) (meter.Mode, error) {
-	mode := meter.ModeOff
+func (s *Store) meterAICredit(ctx context.Context, reservation ReserveUsageInput, usage TokenUsage, jobMode meter.Mode) (meter.Mode, error) {
+	if !jobMode.Records() {
+		return meter.ModeOff, nil
+	}
+	mode := jobMode
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		saved, found, err := savedMeterMode(ctx, tx, reservation.OperationKey)
 		if err != nil || found {
 			mode = saved
-			return err
-		}
-		if mode, err = meter.ModeFor(ctx, tx, reservation.OrganizationID); err != nil || !mode.Records() {
 			return err
 		}
 		_, inserted, err := s.reserveUsageEvent(ctx, tx, reservation)
@@ -43,7 +43,7 @@ func (s *Store) meterAICredit(ctx context.Context, reservation ReserveUsageInput
 			return err
 		}
 		for _, record := range usageRecords(reservation, usage) {
-			if err := meter.Record(ctx, tx, record); err != nil {
+			if err := meter.Record(ctx, tx, mode, record); err != nil {
 				return err
 			}
 		}

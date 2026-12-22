@@ -14,6 +14,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
+	"github.com/hyperlocalise/hyperlocalise/internal/meter"
 )
 
 const (
@@ -56,6 +57,8 @@ type guidelineCheckAPI struct {
 	checker   guidelineChecker
 	// A nil meter skips billing, for local development without Autumn.
 	meter guidelineCheckMeter
+	// billingModes says how a workspace is charged; nil charges the old way.
+	billingModes billingModeReader
 }
 
 type guidelineCheckPayload struct {
@@ -267,12 +270,15 @@ func (api *guidelineCheckAPI) evaluate(ctx context.Context, organizationID strin
 	}
 
 	units := float64(len(request.Segments))
+	// Set only when the model is about to be called, and used for its charge too.
+	mode := meter.ModeOff
 	started := time.Now()
 	result, err := api.checker.CheckBeforeModel(ctx, scope, request, func(ctx context.Context) error {
 		if api.meter == nil {
 			return nil
 		}
-		if pool := api.usagePool(); pool != nil && !currentMeterMode(ctx, pool, organizationID).ChargesOldWay() {
+		mode = billingModeOf(ctx, api.billingModes, organizationID)
+		if !mode.ChargesOldWay() {
 			return api.requireCredit(ctx, organizationID, "guideline_check_limit_check_failed")
 		}
 		allowance, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.GuidelineChecks, RequiredBalance: &units})
@@ -293,7 +299,7 @@ func (api *guidelineCheckAPI) evaluate(ctx context.Context, organizationID strin
 		"cache_hit", result.Cached, "duration_ms", time.Since(started).Milliseconds())
 
 	if result.ModelInvoked && api.meter != nil {
-		api.chargeCheck(ctx, organizationID, scope.ProjectID, units, result)
+		api.chargeCheck(ctx, organizationID, scope.ProjectID, units, result, mode)
 	}
 
 	if autoExplain {
@@ -403,7 +409,7 @@ func (api *guidelineCheckAPI) usagePool() dictionaryPool {
 
 // chargeCheck charges a check. Live, the billing service charges the classifier's tokens. Before
 // that, the checked segments count toward the plan's weekly allowance.
-func (api *guidelineCheckAPI) chargeCheck(ctx context.Context, organizationID, projectID string, segments float64, result check.Result) {
+func (api *guidelineCheckAPI) chargeCheck(ctx context.Context, organizationID, projectID string, segments float64, result check.Result, mode meter.Mode) {
 	chargeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), irisChargeTimeout)
 	defer cancel()
 	usage := irisTokenUsage{Model: result.Model, InputTokens: result.InputTokens, OutputTokens: result.OutputTokens}
@@ -423,7 +429,7 @@ func (api *guidelineCheckAPI) chargeCheck(ctx context.Context, organizationID, p
 		slog.WarnContext(ctx, "guideline_check_usage_missing", "organization_id", organizationID, "model", result.Model)
 	}
 	// Without records, or when the meter fails, this answers chargeOldWay and has logged why.
-	outcome, _ := usageCharger{meter: api.meter, pool: api.usagePool()}.recordCharge(chargeCtx, irisOrgScope{OrganizationID: organizationID}, charge)
+	outcome, _ := usageCharger{meter: api.meter, pool: api.usagePool(), mode: mode}.recordCharge(chargeCtx, irisOrgScope{OrganizationID: organizationID}, charge)
 	if outcome == chargeDone {
 		return
 	}
@@ -437,7 +443,7 @@ func (api *guidelineCheckAPI) chargeCheck(ctx context.Context, organizationID, p
 // chargeExplain charges an explanation's tokens. It has a usage row only once the usage meter is
 // on, because it never had one before.
 func (api *guidelineCheckAPI) chargeExplain(ctx context.Context, organizationID, projectID string, result check.Result) {
-	charger := usageCharger{meter: api.meter, pool: api.usagePool()}
+	charger := usageCharger{meter: api.meter, pool: api.usagePool(), mode: billingModeOf(ctx, api.billingModes, organizationID)}
 	usage := irisTokenUsage{
 		Model: result.Model, InputTokens: result.InputTokens, OutputTokens: result.OutputTokens,
 		Details: irisTokenDetails{CacheReadTokens: result.Details.CachedTokens, ReasoningTokens: result.Details.ReasoningTokens},
