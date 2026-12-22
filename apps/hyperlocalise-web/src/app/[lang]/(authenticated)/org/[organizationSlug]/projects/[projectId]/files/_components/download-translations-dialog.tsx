@@ -52,6 +52,11 @@ type DownloadTranslationsDialogProps = {
 /** The radio value that downloads every target locale. */
 const ALL_LOCALES = "__all__";
 
+/** Most files the toast names when a zip leaves some out; the rest are counted. */
+const MAX_LEFT_OUT_FILES_SHOWN = 5;
+/** Longer than other toasts, so there is time to read the names. */
+const LEFT_OUT_TOAST_DURATION_MS = 10_000;
+
 export type DownloadTranslationsOptions = {
   branch?: string | null;
   approvedOnly: boolean;
@@ -138,6 +143,25 @@ async function downloadTranslationFile(
     buildDownloadHref(organizationSlug, projectId, sourcePath, locale, options),
     `${sourcePath}-${locale}`,
     failedMessage,
+  );
+}
+
+/** Names the files and locales a zip does not have. */
+function LeftOutFiles({ files }: { files: readonly { sourcePath: string; locale: string }[] }) {
+  const more = files.length - MAX_LEFT_OUT_FILES_SHOWN;
+  return (
+    <ul className="break-all">
+      {files.slice(0, MAX_LEFT_OUT_FILES_SHOWN).map(({ sourcePath, locale }) => (
+        <li key={`${locale}:${sourcePath}`}>
+          <FormattedMessage {...messages.buildLeftOutFile} values={{ sourcePath, locale }} />
+        </li>
+      ))}
+      {more > 0 ? (
+        <li>
+          <FormattedMessage {...messages.buildLeftOutMore} values={{ count: more }} />
+        </li>
+      ) : null}
+    </ul>
   );
 }
 
@@ -242,9 +266,12 @@ export function DownloadTranslationsDialog({
         failedMessage,
       );
       toast.success(intl.formatMessage(messages.buildSuccess, { count: build.fileCount }));
-      const leftOut = build.skipped.length + build.failures.length;
-      if (leftOut > 0) {
-        toast.warning(intl.formatMessage(messages.buildIncomplete, { count: leftOut }));
+      const leftOut = [...build.skipped, ...build.failures];
+      if (leftOut.length > 0) {
+        toast.warning(intl.formatMessage(messages.buildIncomplete, { count: leftOut.length }), {
+          description: <LeftOutFiles files={leftOut} />,
+          duration: LEFT_OUT_TOAST_DURATION_MS,
+        });
       }
       onOpenChange(false);
     } catch (error) {
