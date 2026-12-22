@@ -433,6 +433,7 @@ export function selectDetailsPanelProps(
       : undefined,
     onTmSegmentMutated: () => inputs.onReloadConcordance?.(segment.id),
     loadVisualContextPreview: inputs.onLoadVisualContextPreview,
+    loadVisualContextVideo: inputs.onLoadVisualContextVideo,
     lookupPreviewString: selectPreviewStringLookup(store, segment.targetLocale),
     ...(selectPanelLocaleFocus(store, segment.id)
       ? {

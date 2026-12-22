@@ -141,17 +141,22 @@ func (api *editorCatAPI) finalizeVisualContextBundle(r *http.Request, store obje
 // working revision.
 func (api *editorCatAPI) refuseVisualContextBundle(r *http.Request, revision visualContextBundleRevision, problems []previewbundle.Problem) (any, int, error) {
 	api.deleteVisualContextObject(r, revision.location, revision.key)
-	recorded, err := json.Marshal(visualContextProblems(problems))
-	if err != nil {
-		return nil, 0, err
-	}
-	if _, err := api.pool.Exec(r.Context(), `
-        update project_visual_context_asset_revisions
-        set validation_problems = $2, updated_at = now()
-        where id = $1 and status = 'upload_pending'`, revision.id, recorded); err != nil {
+	if err := api.recordVisualContextProblems(r, revision.id, problems); err != nil {
 		return nil, 0, err
 	}
 	return visualContextBundleInvalid(problems), http.StatusUnprocessableEntity, nil
+}
+
+func (api *editorCatAPI) recordVisualContextProblems(r *http.Request, revisionID string, problems []previewbundle.Problem) error {
+	recorded, err := json.Marshal(visualContextProblems(problems))
+	if err != nil {
+		return err
+	}
+	_, err = api.pool.Exec(r.Context(), `
+        update project_visual_context_asset_revisions
+        set validation_problems = $2, updated_at = now()
+        where id = $1 and status = 'upload_pending'`, revisionID, recorded)
+	return err
 }
 
 // visualContextThumbnailTypes maps a bundle screenshot's extension to its content type.

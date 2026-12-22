@@ -48,5 +48,5 @@ The string lookup already lists the string's captures with their latest ready re
 
 ## Not in this change
 
-- Image and video captures are not shown in the editor yet.
+- Image captures are not shown in the editor yet. Videos are since HL-1363. See [recorded walkthroughs as visual context](2026-12-22-video-visual-context-design.md).
 - Iris does not show HTML previews.

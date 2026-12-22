@@ -2017,6 +2017,13 @@
       "when": 1797899767829,
       "tag": "0287_glossary_review_settings_and_import_preview",
       "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1797901457197,
+      "tag": "0288_even_winter_soldier",
+      "breakpoints": true
     }
   ]
 }

@@ -20,9 +20,10 @@ import {
 import type {
   ContentEditorSegmentConcordanceResult,
   ContentEditorVisualContextPreviewError,
+  ContentEditorVisualContextVideoLoader,
   ContentEditorWorkspaceServices,
 } from "@/components/content-editor/shared/dependencies";
-import { err, isErr, type Result } from "@/lib/primitives/result/results";
+import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import {
   readHtmlPreviewBundle,
   type HtmlPreviewBundle,
@@ -421,6 +422,23 @@ export class ContentEditorIntelligenceController {
       }
     });
     return promise;
+  }
+
+  /**
+   * Loads a video capture revision. Nothing is kept: its links expire, so trying again must
+   * get new ones.
+   */
+  async loadVisualContextVideo(
+    revisionId: string,
+    targetLocale: string,
+  ): ReturnType<ContentEditorVisualContextVideoLoader> {
+    const load = this.ports.services?.loadVisualContextVideo;
+    if (!load) return err({ code: "unavailable" });
+    try {
+      return ok(await load(revisionId, targetLocale));
+    } catch {
+      return err({ code: "load_failed" });
+    }
   }
 
   async askQuestion(segmentId: string, options?: { forceRefresh?: boolean }): Promise<boolean> {

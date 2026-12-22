@@ -191,12 +191,12 @@ export function previewBundleCaptureSource(manifest: PreviewBundleManifest): Pro
   return BUNDLE_SOURCE_TYPES[manifest.source.type] ?? "upload";
 }
 
-async function sha256Hex(file: Blob) {
+export async function sha256Hex(file: Blob) {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function putSignedUpload(
+export async function putSignedUpload(
   upload: { url: string; method: string; headers: Record<string, string[]> },
   file: Blob,
   signal?: AbortSignal,
@@ -208,11 +208,15 @@ async function putSignedUpload(
     }
   }
   const uploaded = await fetch(upload.url, { method: upload.method, headers, body: file, signal });
-  if (!uploaded.ok) throw new Error("Failed to upload the preview bundle");
+  if (!uploaded.ok) throw new Error("Failed to upload the capture");
 }
 
-function bundleProblems(error: unknown): ProjectCaptureProblem[] | null {
-  if (!(error instanceof GoSvcClientError) || error.code !== "visual_context_bundle_invalid") {
+/** The problems go-svc lists when it refuses an upload with `code`; null for another error. */
+export function refusedUploadProblems(
+  error: unknown,
+  code: string,
+): ProjectCaptureProblem[] | null {
+  if (!(error instanceof GoSvcClientError) || error.code !== code) {
     return null;
   }
   const details = error.details;
@@ -299,7 +303,7 @@ export async function uploadPreviewBundle(input: {
     );
     return ok({ ...base, warnings: finalized.warnings ?? [] });
   } catch (error) {
-    const problems = bundleProblems(error);
+    const problems = refusedUploadProblems(error, "visual_context_bundle_invalid");
     if (problems) return err({ code: "bundle_invalid", problems });
     throw error;
   }

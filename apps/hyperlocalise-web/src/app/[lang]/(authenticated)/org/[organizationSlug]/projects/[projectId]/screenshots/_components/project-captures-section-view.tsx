@@ -17,6 +17,7 @@ import {
   BrowsersIcon,
   CheckCircleIcon,
   DotsThreeIcon,
+  FilmStripIcon,
   ImageBrokenIcon,
   LinkSimpleIcon,
   MagnifyingGlassIcon,
@@ -63,10 +64,11 @@ import type {
   ProjectCaptureProblem,
   ProjectCaptureSource,
 } from "@/lib/visual-context/project-captures.types";
+import { formatVideoTime } from "@/lib/visual-context/video-captions";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 
-const ACCEPTED_BUNDLE_TYPES = ".zip,application/zip";
+const ACCEPTED_CAPTURE_TYPES = ".zip,application/zip,.mp4,video/mp4";
 const VISIBLE_PROBLEMS = 3;
 const SKELETON_CARDS = 3;
 const CAPTURE_GRID = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
@@ -90,6 +92,11 @@ export type ProjectCaptureUploadRow = {
     | "errorManifestInvalid"
     | "errorMismatch"
     | "errorInvalid"
+    | "errorVideoTooLarge"
+    | "errorVideoUnreadable"
+    | "errorVideoSizeMismatch"
+    | "errorVideoInvalid"
+    | "errorNoSourceLocale"
     | "errorGeneric";
   /** The server's message, when it gave one. */
   message?: string;
@@ -110,6 +117,7 @@ export type ProjectCapturesSectionViewProps = {
   onUploadFiles: (files: File[], replace?: ProjectCapture) => void;
   onClearUploads: () => void;
   onOpenBindings: (capture: ProjectCapture) => void;
+  onOpenVideo: (capture: ProjectCapture) => void;
   onDelete: (capture: ProjectCapture) => Promise<boolean>;
   isDeleting: boolean;
 };
@@ -128,6 +136,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
     onUploadFiles,
     onClearUploads,
     onOpenBindings,
+    onOpenVideo,
     onDelete,
     isDeleting,
   } = props;
@@ -193,7 +202,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
           <input
             ref={fileInput}
             type="file"
-            accept={ACCEPTED_BUNDLE_TYPES}
+            accept={ACCEPTED_CAPTURE_TYPES}
             multiple
             hidden
             onChange={(event) => {
@@ -243,6 +252,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
                 onReplace={(capture) => pickFiles(capture)}
                 onDelete={setDeleteTarget}
                 onOpenBindings={onOpenBindings}
+                onOpenVideo={onOpenVideo}
               />
             ))}
           </div>
@@ -305,12 +315,14 @@ function CaptureGroupCard({
   onReplace,
   onDelete,
   onOpenBindings,
+  onOpenVideo,
 }: {
   group: ProjectCaptureGroup;
   canManage: boolean;
   onReplace: (capture: ProjectCapture) => void;
   onDelete: (capture: ProjectCapture) => void;
   onOpenBindings: (capture: ProjectCapture) => void;
+  onOpenVideo: (capture: ProjectCapture) => void;
 }) {
   const intl = useIntl();
   const [choice, setChoice] = useState<ProjectCaptureChoice>(() => defaultCaptureChoice(group));
@@ -386,6 +398,12 @@ function CaptureGroupCard({
                   <FormattedMessage {...messages.viewBindings} />
                 </DropdownMenuItem>
               ) : null}
+              {latest?.mediaType === "video" ? (
+                <DropdownMenuItem onClick={() => onOpenVideo(capture)}>
+                  <FilmStripIcon />
+                  <FormattedMessage {...messages.viewVideo} />
+                </DropdownMenuItem>
+              ) : null}
               {canChange ? (
                 <>
                   <DropdownMenuItem onClick={() => onReplace(capture)}>
@@ -437,6 +455,7 @@ function CaptureGroupCard({
               )}
             </div>
             <div>{captureViewportLabel(capture)}</div>
+            {latest.durationMs ? <div>{formatVideoTime(latest.durationMs)}</div> : null}
             <div>
               <FormattedMessage
                 {...messages.mappedKeys}

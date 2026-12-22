@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import {
   DatabaseIcon,
   FileIcon,
@@ -36,7 +37,11 @@ import { ContentEditorMergedRowContext } from "@/components/content-editor/group
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { countRunes } from "@/lib/qa/count-runes";
 import type { HtmlPreviewStringLookup } from "@/lib/visual-context/html-preview-text";
-import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
+import type {
+  ContentEditorVisualContextPreviewLoader,
+  ContentEditorVisualContextVideoLoader,
+} from "@/components/content-editor/shared/dependencies";
+import { listVideoCaptures } from "@/lib/visual-context/video-captions";
 
 import {
   contentEditorIntelligencePanelMessages,
@@ -69,6 +74,7 @@ import {
   ContentEditorHtmlPreview,
   hasContentEditorHtmlPreview,
 } from "./content-editor-html-preview";
+import { ContentEditorVideoPreview } from "./content-editor-video-preview";
 import {
   ContentEditorVisualContextAddRow,
   ContentEditorVisualContextPanel,
@@ -113,6 +119,8 @@ export type ContentEditorDetailsSectionProps = {
   onUploadVisualContext?: (file: File) => void | Promise<void>;
   /** Loads an HTML capture for the rendered preview. Without it, only screenshots show. */
   loadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;
+  /** Loads a video capture for the player. Without it, videos do not show. */
+  loadVisualContextVideo?: ContentEditorVisualContextVideoLoader;
   /** Finds the other strings a rendered preview shows, to show their translations. */
   lookupPreviewString?: HtmlPreviewStringLookup;
 };
@@ -507,6 +515,14 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
     organizationSlug,
     projectId,
   } = props;
+  // While the next string's context loads, the player keeps the last string's recording: the
+  // next string is often in the same one, and unmounting would load the video again.
+  const loadedAssets = intelligence.visualContext?.assets;
+  const [lastAssets, setLastAssets] = useState(loadedAssets);
+  const isVideoPending = isVisualContextLoading && !intelligence.visualContext;
+  if (!isVideoPending && lastAssets !== loadedAssets) {
+    setLastAssets(loadedAssets);
+  }
   if (!props.showVisualContext) {
     return null;
   }
@@ -517,8 +533,11 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
     !isVisualContextLoading &&
     hasContentEditorHtmlPreview(intelligence.visualContext?.assets),
   );
-  const visualIsEmpty =
-    !isVisualContextLoading && visualScreenshots.length === 0 && !showHtmlPreview;
+  const loadVisualContextVideo = props.loadVisualContextVideo;
+  const videoAssets = isVideoPending ? lastAssets : loadedAssets;
+  const showVideo = Boolean(loadVisualContextVideo && listVideoCaptures(videoAssets).length > 0);
+  const showRendered = showHtmlPreview || showVideo;
+  const visualIsEmpty = !isVisualContextLoading && visualScreenshots.length === 0 && !showRendered;
   const visualCanUpload = Boolean(
     canUploadVisualContext && !isTranslationLocked && onUploadVisualContext,
   );
@@ -552,7 +571,11 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
           icon={ImagesIcon}
         >
           {showHtmlPreview && loadVisualContextPreview ? (
-            <div className={visualScreenshots.length > 0 || visualCanUpload ? "mb-3" : undefined}>
+            <div
+              className={
+                visualScreenshots.length > 0 || visualCanUpload || showVideo ? "mb-3" : undefined
+              }
+            >
               <ContentEditorHtmlPreview
                 assets={intelligence.visualContext?.assets}
                 sourceText={props.sourceText ?? ""}
@@ -564,7 +587,22 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
               />
             </div>
           ) : null}
-          {showHtmlPreview && visualScreenshots.length === 0 ? (
+          {showVideo && loadVisualContextVideo ? (
+            <div className={visualScreenshots.length > 0 || visualCanUpload ? "mb-3" : undefined}>
+              <ContentEditorVideoPreview
+                assets={videoAssets}
+                isPending={isVideoPending}
+                segmentKey={props.segmentKey ?? ""}
+                sourceText={props.sourceText ?? ""}
+                targetText={props.targetText ?? ""}
+                sourceLocale={props.sourceLocale ?? ""}
+                targetLocale={props.targetLocale ?? ""}
+                loadVideo={loadVisualContextVideo}
+                lookupString={props.lookupPreviewString}
+              />
+            </div>
+          ) : null}
+          {showRendered && visualScreenshots.length === 0 ? (
             visualCanUpload && onUploadVisualContext ? (
               <ContentEditorVisualContextAddRow
                 isUploading={isUploadingVisualContext}

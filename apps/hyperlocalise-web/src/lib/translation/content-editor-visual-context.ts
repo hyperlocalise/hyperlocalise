@@ -60,6 +60,11 @@ export type ContentEditorVisualContextAsset = {
   /** Shown when the asset cannot render. */
   fallbackImageUrl: string | null;
   durationMs: number | null;
+  /**
+   * Set on a video whose captions are the string's file. The string then plays as an editable
+   * caption; `occurrences` is text recorded in the asset, and can be empty.
+   */
+  captionSourcePath?: string | null;
   occurrences: ContentEditorVisualContextOccurrence[];
 };
 

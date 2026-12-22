@@ -51,10 +51,11 @@ var visualContextSHA256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // visualContextAssetContentTypes lists the content types each media type accepts, with
 // the object name the bytes are stored under. HTML is a portable bundle (a zip archive).
+// Video is MP4 only: it is the one container finalize can check (internal/mp4probe).
 var visualContextAssetContentTypes = map[string]map[string]string{
 	visualContextMediaImage: {"image/png": "image.png", "image/jpeg": "image.jpg", "image/webp": "image.webp"},
 	visualContextMediaHTML:  {"application/zip": "bundle.zip"},
-	visualContextMediaVideo: {"video/mp4": "video.mp4", "video/webm": "video.webm"},
+	visualContextMediaVideo: {"video/mp4": "video.mp4"},
 }
 
 var visualContextAssetMaxBytes = map[string]int64{
@@ -153,20 +154,24 @@ type editorCatVisualContextOccurrence struct {
 // editorCatVisualContextAsset is one capture's latest ready revision, with where the
 // requested string appears in it.
 type editorCatVisualContextAsset struct {
-	CaptureID        string                             `json:"captureId"`
-	RevisionID       string                             `json:"revisionId"`
-	Revision         int                                `json:"revision"`
-	MediaType        string                             `json:"mediaType"`
-	Source           string                             `json:"source"`
-	ScreenID         string                             `json:"screenId"`
-	Title            *string                            `json:"title"`
-	Locale           string                             `json:"locale"`
-	Viewport         editorCatVisualContextViewport     `json:"viewport"`
-	Variant          string                             `json:"variant"`
-	ImageURL         *string                            `json:"imageUrl"`
-	FallbackImageURL *string                            `json:"fallbackImageUrl"`
-	DurationMs       *int                               `json:"durationMs"`
-	Occurrences      []editorCatVisualContextOccurrence `json:"occurrences"`
+	CaptureID        string                         `json:"captureId"`
+	RevisionID       string                         `json:"revisionId"`
+	Revision         int                            `json:"revision"`
+	MediaType        string                         `json:"mediaType"`
+	Source           string                         `json:"source"`
+	ScreenID         string                         `json:"screenId"`
+	Title            *string                        `json:"title"`
+	Locale           string                         `json:"locale"`
+	Viewport         editorCatVisualContextViewport `json:"viewport"`
+	Variant          string                         `json:"variant"`
+	ImageURL         *string                        `json:"imageUrl"`
+	FallbackImageURL *string                        `json:"fallbackImageUrl"`
+	DurationMs       *int                           `json:"durationMs"`
+	// CaptionSourcePath is set on a video whose captions are the string's file. The string
+	// then plays as an editable caption, which is separate from Occurrences: those are text
+	// recorded in the asset, and can be empty here.
+	CaptionSourcePath *string                            `json:"captionSourcePath,omitempty"`
+	Occurrences       []editorCatVisualContextOccurrence `json:"occurrences"`
 }
 
 // visualContextKeyCandidate is a string with a given key on the capture's branch.
@@ -754,7 +759,8 @@ func (api *editorCatAPI) requireVisualContextFallback(r *http.Request, actor edi
 // finalizeVisualContextRevision checks the uploaded bytes against the registered size and
 // SHA-256 and marks the revision ready. Bytes that do not match are deleted, so the client
 // can upload again with a fresh URL from the register call. HTML bundles are also
-// validated and sanitized (finalizeVisualContextBundle).
+// validated and sanitized (finalizeVisualContextBundle), and videos are checked for a format
+// browsers play (finalizeVisualContextVideo).
 func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -771,15 +777,16 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
 	}
 	var location, key, sha, status, mediaType string
 	var byteSize int64
+	var durationMs *int
 	bundle := visualContextBundleRevision{id: revisionID}
 	err = api.pool.QueryRow(r.Context(), `
-        select v.object_location, v.object_key, v.content_sha256, v.byte_size, v.status, v.media_type,
+        select v.object_location, v.object_key, v.content_sha256, v.byte_size, v.status, v.media_type, v.duration_ms,
                c.screen_id, c.locale, c.variant, c.viewport_width, c.viewport_height
         from project_visual_context_asset_revisions v
         join project_visual_context_captures c on c.id = v.capture_id
         where v.id = $1 and v.organization_id = $2 and v.project_id = $3`,
 		revisionID, actor.organizationID, project.ID,
-	).Scan(&location, &key, &sha, &byteSize, &status, &mediaType,
+	).Scan(&location, &key, &sha, &byteSize, &status, &mediaType, &durationMs,
 		&bundle.screenID, &bundle.locale, &bundle.variant, &bundle.width, &bundle.height)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "visual_context_revision_not_found", "Visual context revision not found")
@@ -797,6 +804,11 @@ func (api *editorCatAPI) finalizeVisualContextRevision(r *http.Request, actor ed
 	if mediaType == visualContextMediaHTML {
 		bundle.location, bundle.key, bundle.sha, bundle.byteSize = location, key, sha, byteSize
 		return api.finalizeVisualContextBundle(r, store, bundle)
+	}
+	if mediaType == visualContextMediaVideo && durationMs != nil {
+		return api.finalizeVisualContextVideo(r, store, visualContextVideoRevision{
+			id: revisionID, location: location, key: key, sha: sha, byteSize: byteSize, durationMs: *durationMs,
+		})
 	}
 	digest, size, err := hashVisualContextObject(r, store, key, byteSize)
 	if errors.Is(err, objectstore.ErrNotFound) {
@@ -896,7 +908,9 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 
 // listVisualContextAssets returns, for each capture that shows the string, its latest ready
 // revision and the string's occurrences in it. As with screenshots, a string on a version
-// branch also gets the default branch's captures of the same string, after its own.
+// branch also gets the default branch's captures of the same string, after its own. A video
+// whose captions are the string's file is listed too, with or without occurrences. A video's
+// fallback image is its linked screenshot, else its poster.
 func (api *editorCatAPI) listVisualContextAssets(r *http.Request, actor editorCatActor, project editorCatProject, keyID string) ([]editorCatVisualContextAsset, error) {
 	rows, err := api.pool.Query(r.Context(), `
         with main_key as (
@@ -914,18 +928,34 @@ func (api *editorCatAPI) listVisualContextAssets(r *http.Request, actor editorCa
             from project_visual_context_asset_revisions v
             where v.organization_id = $1 and v.project_id = $2 and v.status = 'ready'
             order by v.capture_id, v.revision desc
+        ),
+        hits as materialized (
+            select o.*
+            from project_visual_context_occurrences o
+            where o.translation_key_id = $3 or o.translation_key_id in (select id from main_key)
+        ),
+        string_file as (
+            select f.id, f.source_path
+            from project_translation_keys k
+            join repository_source_files f on f.id = k.repository_source_file_id
+            where k.id = $3 and k.organization_id = $1 and k.project_id = $2
         )
         select c.id::text, v.id::text, v.revision, v.media_type, c.source, c.screen_id, c.title,
                c.locale, c.viewport_width, c.viewport_height, c.variant, v.duration_ms,
-               v.object_location, v.object_key, s.object_location, s.object_key,
+               v.object_location, v.object_key, coalesce(s.object_location, v.object_location),
+               coalesce(s.object_key, case when v.media_type = 'video' then v.thumbnail_object_key end),
                o.kind, o.region_left, o.region_top, o.region_width, o.region_height,
-               o.node_id, o.start_ms, o.end_ms, o.translation_key_id = $3
+               o.node_id, o.start_ms, o.end_ms, coalesce(o.translation_key_id = $3, true), cf.source_path
         from latest v
         join project_visual_context_captures c on c.id = v.capture_id
-        join project_visual_context_occurrences o on o.revision_id = v.id
+        left join hits o on o.revision_id = v.id and (o.translation_key_id = $3 or c.branch_id is null)
+        left join repository_source_files cf on cf.id = c.caption_source_file_id and v.media_type = 'video'
+            and exists (
+                select 1 from string_file sf
+                where sf.id = cf.id or (c.branch_id is null and sf.source_path = cf.source_path)
+            )
         left join project_visual_context_screenshots s on s.id = v.fallback_screenshot_id and s.status = 'ready'
-        where o.translation_key_id = $3
-           or (c.branch_id is null and o.translation_key_id in (select id from main_key))
+        where o.id is not null or cf.id is not null
         order by (c.branch_id is null), c.screen_id, c.locale, c.viewport_width, c.viewport_height,
                  c.variant, c.id, (o.translation_key_id = $3) desc, o.position`,
 		actor.organizationID, project.ID, keyID,
@@ -947,12 +977,14 @@ func (api *editorCatAPI) listVisualContextAssets(r *http.Request, actor editorCa
 		var location, key string
 		var fallbackLocation, fallbackKey *string
 		var occurrence editorCatVisualContextOccurrence
+		var kind *string
 		var left, top, width, height *float64
 		var own bool
 		if err := rows.Scan(&asset.CaptureID, &asset.RevisionID, &asset.Revision, &asset.MediaType, &asset.Source,
 			&asset.ScreenID, &asset.Title, &asset.Locale, &asset.Viewport.Width, &asset.Viewport.Height,
 			&asset.Variant, &asset.DurationMs, &location, &key, &fallbackLocation, &fallbackKey,
-			&occurrence.Kind, &left, &top, &width, &height, &occurrence.NodeID, &occurrence.StartMs, &occurrence.EndMs, &own,
+			&kind, &left, &top, &width, &height, &occurrence.NodeID, &occurrence.StartMs, &occurrence.EndMs, &own,
+			&asset.CaptionSourcePath,
 		); err != nil {
 			return nil, err
 		}
@@ -964,6 +996,10 @@ func (api *editorCatAPI) listVisualContextAssets(r *http.Request, actor editorCa
 			byCapture[asset.CaptureID] = entry
 			pending = append(pending, entry)
 		}
+		if kind == nil {
+			continue
+		}
+		occurrence.Kind = *kind
 		// A default-branch capture that shows both the string and its main twin lists only
 		// the string's own occurrences, which sort first.
 		if len(entry.asset.Occurrences) == 0 {

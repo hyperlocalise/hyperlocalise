@@ -35,6 +35,8 @@ export type ProjectCaptureRevisionSummary = {
   /** HTML nodes no string is bound to. */
   unresolvedCount: number;
   thumbnailUrl: string | null;
+  /** Videos only. */
+  durationMs: number | null;
 };
 
 export type ProjectCaptureFailure = {
@@ -119,6 +121,8 @@ export type ProjectCaptureRegisterBody = {
     contentType: string;
     contentSha256: string;
     byteSize: number;
+    /** Videos only, and required for them. */
+    durationMs?: number;
   };
   occurrences: { key: string; sourcePath?: string; nodeId: string }[];
 };
@@ -156,3 +160,54 @@ export type ProjectCapturePreview = {
 };
 
 export type ProjectCapturePreviewResponse = { preview: ProjectCapturePreview };
+
+/** A string that is on screen in a recording between two times. */
+export type ProjectCaptureVideoRange = {
+  id: string;
+  translationKeyId: string;
+  key: string;
+  sourcePath: string | null;
+  sourceText: string;
+  startMs: number;
+  endMs: number;
+};
+
+/** One cue of the subtitle file that captions a recording. */
+export type ProjectCaptureVideoCue = {
+  /** The string's key in the subtitle file. Cues with the same text have their own. */
+  key: string;
+  translationKeyId: string | null;
+  startMs: number;
+  endMs: number;
+  sourceText: string;
+  /** The saved translation in the requested language. */
+  targetText: string | null;
+};
+
+export type ProjectCaptureVideoCaptions = {
+  sourcePath: string;
+  /** `unavailable`: the file's times could not be read. */
+  status: "ready" | "unavailable";
+  cues: ProjectCaptureVideoCue[];
+};
+
+/** A ready video revision, as `GET …/captures/revisions/{id}/video` returns it. */
+export type ProjectCaptureVideo = {
+  revisionId: string;
+  captureId: string;
+  revision: number;
+  title: string | null;
+  screenId: string;
+  branchName: string;
+  contentType: string;
+  durationMs: number;
+  /** Short-lived signed URLs. */
+  videoUrl: string;
+  posterUrl: string | null;
+  ranges: ProjectCaptureVideoRange[];
+  captions: ProjectCaptureVideoCaptions | null;
+  /** The subtitle files on the capture's branch that can caption it. */
+  captionFiles: string[];
+};
+
+export type ProjectCaptureVideoResponse = { video: ProjectCaptureVideo; canManage: boolean };

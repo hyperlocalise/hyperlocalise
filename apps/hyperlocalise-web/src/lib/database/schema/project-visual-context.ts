@@ -305,6 +305,13 @@ export const projectVisualContextCaptures = pgTable(
     /** A named state of the screen, such as `dark` or `error`. `default` when there is one. */
     variant: text("variant").notNull().default("default"),
     title: text("title"),
+    /**
+     * Videos: the SRT or WebVTT source file whose cues caption the recording. It belongs to the
+     * capture, so a new recording keeps it. Cue times are read from the file, never copied.
+     */
+    captionSourceFileId: uuid("caption_source_file_id").references(() => repositorySourceFiles.id, {
+      onDelete: "set null",
+    }),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -332,6 +339,7 @@ export const projectVisualContextCaptures = pgTable(
       table.projectId,
     ),
     index("idx_project_visual_context_captures_branch").on(table.branchId),
+    index("idx_project_visual_context_captures_caption_file").on(table.captionSourceFileId),
     check(
       "project_visual_context_captures_source_check",
       sql`${table.source} in ('storybook', 'upload', 'figma', 'extension', 'api')`,
@@ -388,7 +396,8 @@ export const projectVisualContextAssetRevisions = pgTable(
     previewManifest: jsonb("preview_manifest"),
     /**
      * HTML bundles: the bundle's own fallback screenshot, copied out of the archive so the
-     * Screenshots library can show it as a thumbnail. At `object_location`.
+     * Screenshots library can show it as a thumbnail. Videos: the poster frame. At
+     * `object_location`.
      */
     thumbnailObjectKey: text("thumbnail_object_key"),
     /**
