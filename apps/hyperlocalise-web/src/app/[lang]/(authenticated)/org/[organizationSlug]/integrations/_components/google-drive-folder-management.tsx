@@ -20,6 +20,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
@@ -167,7 +169,7 @@ export function GoogleDriveFolderManagement({
             lockedDriveIds={connectedFolderIds}
             onToggle={toggleFolderSelection}
           />
-          <div className="flex items-center gap-2">
+          <Row spacing="1u" alignY="center">
             <Checkbox
               id="show-translated-drive-files"
               checked={showTranslations}
@@ -176,7 +178,7 @@ export function GoogleDriveFolderManagement({
             <Label htmlFor="show-translated-drive-files">
               <FormattedMessage {...googleDriveFolderManagementMessages.showTranslatedFiles} />
             </Label>
-          </div>
+          </Row>
           <Button
             type="button"
             variant="secondary"
@@ -207,16 +209,22 @@ export function GoogleDriveFolderManagement({
             <div className="max-h-72 overflow-y-auto">
               <Rows spacing="1u">
                 {connectedFolders.map((folder) => (
-                  <div
+                  <Box
                     key={folder.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border p-2"
+                    display="flex"
+                    alignY="center"
+                    alignX="spaceBetween"
+                    spacing="1u"
+                    borderRadius="medium"
+                    border="standard"
+                    padding="1u"
                   >
-                    <div className="min-w-0">
+                    <Box minWidth="0">
                       <TypographyP size="small">{folder.pathLabel}</TypographyP>
                       <TypographyP size="small" tone="subtle">
                         {folder.driveId ? "Shared Drive" : "My Drive"}
                       </TypographyP>
-                    </div>
+                    </Box>
                     <Button
                       type="button"
                       variant="ghost"
@@ -226,7 +234,7 @@ export function GoogleDriveFolderManagement({
                     >
                       <FormattedMessage {...googleDriveFolderManagementMessages.removeFolder} />
                     </Button>
-                  </div>
+                  </Box>
                 ))}
               </Rows>
             </div>

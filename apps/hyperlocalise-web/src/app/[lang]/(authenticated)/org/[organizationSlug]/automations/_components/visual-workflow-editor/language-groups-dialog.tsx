@@ -28,6 +28,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiResponseError } from "@/lib/api-error";
 
@@ -111,7 +114,7 @@ function GroupForm({
         onSubmit({ name, locales }, () => setDraft(initial));
       }}
     >
-      <div className="grid gap-1.5">
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor={`${idPrefix}-name`}>
           <FormattedMessage {...messages.groupName} />
         </Label>
@@ -122,8 +125,8 @@ function GroupForm({
           placeholder={intl.formatMessage(messages.groupNamePlaceholder)}
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
-      </div>
-      <div className="grid gap-1.5">
+      </Box>
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor={`${idPrefix}-locales`}>
           <FormattedMessage {...messages.groupLocales} />
         </Label>
@@ -137,13 +140,13 @@ function GroupForm({
           placeholder={intl.formatMessage(messages.groupLocalesPlaceholder)}
           onChange={(event) => setDraft({ ...draft, locales: event.target.value })}
         />
-      </div>
+      </Box>
       {shown ? (
-        <p id={errorId} role="alert" className="text-xs text-destructive">
+        <Text id={errorId} role="alert" size="xsmall" tone="critical">
           <FormattedMessage {...shown.message} values={{ value: problem?.value ?? "" }} />
-        </p>
+        </Text>
       ) : null}
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         <Button type="submit" size="sm" disabled={pending}>
           <FormattedMessage {...submitLabel} />
         </Button>
@@ -152,7 +155,7 @@ function GroupForm({
             <FormattedMessage {...messages.groupCancel} />
           </Button>
         ) : null}
-      </div>
+      </Row>
     </form>
   );
 }
@@ -245,13 +248,13 @@ function GroupsBody({
         {groupsQuery.isPending ? (
           <Spinner className="size-4" />
         ) : groupsQuery.isError ? (
-          <p role="alert" className="text-sm text-destructive">
+          <Text role="alert" size="small" tone="critical">
             <FormattedMessage {...messages.groupsLoadFailed} />
-          </p>
+          </Text>
         ) : groups.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.groupNone} />
-          </p>
+          </Text>
         ) : (
           <ul className="grid gap-2">
             {groups.map((group) => (
@@ -271,13 +274,21 @@ function GroupsBody({
                   />
                 ) : (
                   <>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="grid min-w-0 gap-0.5">
-                        <span className="truncate font-medium">{group.name}</span>
-                        <span className="font-mono text-xs break-words text-muted-foreground">
+                    <Row spacing="1u" alignX="spaceBetween" alignY="start" width="auto">
+                      <Box display="grid" minWidth="0" spacing="0.25u">
+                        <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+                          {group.name}
+                        </Text>
+                        <Text
+                          tagName="span"
+                          font="mono"
+                          size="xsmall"
+                          breakBehavior="word"
+                          tone="subtle"
+                        >
                           {group.locales.join(", ")}
-                        </span>
-                      </div>
+                        </Text>
+                      </Box>
                       <span className="flex shrink-0 items-center gap-1">
                         <Button
                           type="button"
@@ -307,21 +318,21 @@ function GroupsBody({
                           <TrashIcon aria-hidden />
                         </Button>
                       </span>
-                    </div>
+                    </Row>
                     {deletingId === group.id ? (
-                      <div className="grid gap-2">
-                        <p className="text-xs text-muted-foreground">
+                      <Box display="grid" spacing="1u">
+                        <Text size="xsmall" tone="subtle">
                           <FormattedMessage
                             {...messages.groupDeleteWarning}
                             values={{ name: group.name }}
                           />
-                        </p>
+                        </Text>
                         {remove.isError ? (
-                          <p role="alert" className="text-xs text-destructive">
+                          <Text role="alert" size="xsmall" tone="critical">
                             <FormattedMessage {...errorMessage(remove.error)} />
-                          </p>
+                          </Text>
                         ) : null}
-                        <div className="flex items-center gap-2">
+                        <Row spacing="1u" alignY="center" width="auto">
                           <Button
                             type="button"
                             variant="destructive"
@@ -339,8 +350,8 @@ function GroupsBody({
                           >
                             <FormattedMessage {...messages.groupCancel} />
                           </Button>
-                        </div>
-                      </div>
+                        </Row>
+                      </Box>
                     ) : null}
                   </>
                 )}
@@ -348,10 +359,10 @@ function GroupsBody({
             ))}
           </ul>
         )}
-        <section className="grid gap-2 border-t border-border pt-4">
-          <h3 className="text-sm font-medium">
+        <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
+          <Title tagName="h3" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.groupNewTitle} />
-          </h3>
+          </Title>
           <GroupForm
             idPrefix="vw-language-group-new"
             initial={{ name: "", locales: "" }}
@@ -360,7 +371,7 @@ function GroupsBody({
             error={create.isError ? errorMessage(create.error) : null}
             onSubmit={(body, reset) => create.mutate(body, { onSuccess: reset })}
           />
-        </section>
+        </Box>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>

@@ -17,6 +17,7 @@ import { and, eq } from "drizzle-orm";
 import { RepositoryAutomationSettingsPanel } from "../../../../_components/repository-automation-settings-panel";
 import { hasCapability } from "@/api/auth/policy";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { TypographyH1, TypographyP } from "@/components/ui/typography";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
@@ -75,7 +76,7 @@ async function GithubRepositoryAutomationPageLoader({
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8">
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         <Button
           variant="outline"
           size="sm"
@@ -110,7 +111,7 @@ async function GithubRepositoryAutomationPageLoader({
             },
           )}
         </TypographyP>
-      </div>
+      </Rows>
 
       <RepositoryAutomationSettingsPanel
         organizationSlug={organizationSlug}

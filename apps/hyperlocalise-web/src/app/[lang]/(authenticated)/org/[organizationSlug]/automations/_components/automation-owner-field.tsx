@@ -29,6 +29,7 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiClient } from "@/lib/api-client-instance";
@@ -162,11 +163,19 @@ export function AutomationOwnerField({
                       }}
                     >
                       <span className="min-w-0 flex-1 truncate">
-                        <span className="block truncate">{label}</span>
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {label}
+                        </Text>
                         {label !== member.email ? (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {member.email}
-                          </span>
+                          </Text>
                         ) : null}
                       </span>
                     </CommandItem>

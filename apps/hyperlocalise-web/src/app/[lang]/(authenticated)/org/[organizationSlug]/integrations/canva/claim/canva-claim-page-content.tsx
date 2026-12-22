@@ -14,7 +14,8 @@
  */
 import { FormattedMessage } from "react-intl";
 
-import { TypographyH1 } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, TypographyH1 } from "@/components/ui/typography";
 
 import { CanvaConnectionPanel } from "../../_components/canva-connection-panel";
 import { canvaConnectionPanelMessages } from "../../_components/canva-connection-panel.messages";
@@ -30,18 +31,18 @@ export function CanvaClaimPageContent({
 }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-col gap-2">
+      <Rows spacing="1u">
         <TypographyH1>
           <FormattedMessage {...canvaConnectionPanelMessages.claimPageTitle} />
         </TypographyH1>
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           {claimId ? (
             <FormattedMessage {...canvaConnectionPanelMessages.claimPageDescription} />
           ) : (
             <FormattedMessage {...canvaConnectionPanelMessages.claimMissing} />
           )}
-        </p>
-      </div>
+        </Text>
+      </Rows>
       <CanvaConnectionPanel
         organizationSlug={organizationSlug}
         disabled={!userIsAdmin}

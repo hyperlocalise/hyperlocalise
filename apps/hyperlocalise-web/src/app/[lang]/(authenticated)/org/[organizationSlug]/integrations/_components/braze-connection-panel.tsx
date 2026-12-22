@@ -29,6 +29,9 @@ import {
 } from "@/components/ui/command";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -186,21 +189,21 @@ export function BrazeConnectionPanel({
       isLoading={statusQuery.isLoading}
       isLast={isLast}
     >
-      <div className="grid gap-3">
+      <Box display="grid" spacing="1.5u">
         {needsReauthorization ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}
             />
-          </p>
+          </Text>
         ) : null}
         {isConnected && apiKeyLast4 ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             {intl.formatMessage(brazeConnectionPanelMessages.tokenSuffix, {
               suffix: apiKeyLast4,
             })}
-          </p>
+          </Text>
         ) : (
           <p className="text-sm leading-6 text-muted-foreground">
             <FormattedMessage {...brazeConnectionPanelMessages.connectIntro} />
@@ -226,7 +229,7 @@ export function BrazeConnectionPanel({
               size="icon-xs"
               onClick={() => setShowApiKey((current) => !current)}
               disabled={!userCanManage || saveConnection.isPending}
-              className="absolute inset-y-0 right-2 my-auto"
+              className="absolute inset-y-0 end-2 my-auto"
               aria-label={intl.formatMessage(
                 showApiKey
                   ? brazeConnectionPanelMessages.hideApiKeyAriaLabel
@@ -236,13 +239,13 @@ export function BrazeConnectionPanel({
               {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected
                 ? brazeConnectionPanelMessages.apiKeyRotateHint
                 : brazeConnectionPanelMessages.apiKeyHint)}
             />
-          </p>
+          </Text>
         </Field>
         <Field>
           <FieldLabel>
@@ -253,12 +256,12 @@ export function BrazeConnectionPanel({
             disabled={!userCanManage || saveConnection.isPending}
             onValueChange={setSelectedEndpoint}
           />
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...brazeConnectionPanelMessages.clusterHint} />
-          </p>
+          </Text>
         </Field>
         {userCanManage ? (
-          <div className="flex flex-wrap justify-end gap-2">
+          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
             {isConnected ? (
               <Button
                 type="button"
@@ -293,9 +296,9 @@ export function BrazeConnectionPanel({
                 <FormattedMessage {...brazeConnectionPanelMessages.save} />
               )}
             </Button>
-          </div>
+          </Row>
         ) : null}
-      </div>
+      </Box>
     </CollapsibleIntegrationRow>
   );
 }
@@ -342,7 +345,7 @@ function BrazeRestEndpointSelect({
           />
         }
       >
-        <span className="min-w-0 flex-1 whitespace-normal text-left">
+        <span className="min-w-0 flex-1 whitespace-normal text-start">
           {value
             ? brazeRestEndpointOptionLabel(value)
             : intl.formatMessage(brazeConnectionPanelMessages.clusterPlaceholder)}

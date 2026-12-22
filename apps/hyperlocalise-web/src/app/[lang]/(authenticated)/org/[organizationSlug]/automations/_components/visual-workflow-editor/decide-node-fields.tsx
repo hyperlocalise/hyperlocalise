@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -131,19 +133,26 @@ export function DecideNodeFields({
   const branchable = config.questions.filter((question) => question.type !== "score");
 
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-2">
+    <Box display="grid" spacing="2u">
+      <Box display="grid" spacing="1u">
         <Label>
           <FormattedMessage {...messages.inputsLabel} />
         </Label>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.inputsHelp} />
-        </p>
+        </Text>
         {config.inputs.map((decideInput, index) => {
           const portId = `value.${decideInput.id}`;
           const connected = connectedInputProps(portId);
           return (
-            <div key={decideInput.id} className="grid gap-2 rounded-md border border-border p-2">
+            <Box
+              key={decideInput.id}
+              display="grid"
+              spacing="1u"
+              borderRadius="standard"
+              border="standard"
+              padding="1u"
+            >
               <div className="grid grid-cols-[1fr_9rem_auto] gap-2">
                 <Input
                   aria-label={intl.formatMessage(messages.inputName, { index: index + 1 })}
@@ -222,7 +231,7 @@ export function DecideNodeFields({
                   })
                 }
               />
-            </div>
+            </Box>
           );
         })}
         <Button
@@ -248,9 +257,9 @@ export function DecideNodeFields({
           <PlusIcon className="size-4" />
           <FormattedMessage {...messages.addInput} />
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-2">
+      <Box display="grid" spacing="1u">
         <Label>
           <FormattedMessage {...messages.questionsLabel} />
         </Label>
@@ -300,9 +309,9 @@ export function DecideNodeFields({
           <PlusIcon className="size-4" />
           <FormattedMessage {...messages.addQuestion} />
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-2">
+      <Box display="grid" spacing="1u">
         <Label htmlFor="vw-decide-branch-on">
           <FormattedMessage {...messages.branchOnLabel} />
         </Label>
@@ -330,11 +339,11 @@ export function DecideNodeFields({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.branchHelp} />
-        </p>
-      </div>
-    </div>
+        </Text>
+      </Box>
+    </Box>
   );
 }
 
@@ -362,9 +371,9 @@ function DecideQuestionCard({
   const field = (name: string) => `questions.${index}.${name}`;
 
   return (
-    <div className="grid gap-2 rounded-md border border-border p-2">
+    <Box display="grid" spacing="1u" borderRadius="standard" border="standard" padding="1u">
       <div className="grid grid-cols-[1fr_8rem_auto] items-end gap-2">
-        <div className="grid gap-1">
+        <Box display="grid" spacing="0.5u">
           <Label htmlFor={`vw-decide-question-${index}-id`} className="text-xs">
             <FormattedMessage {...messages.questionId} />
           </Label>
@@ -375,7 +384,7 @@ function DecideQuestionCard({
             aria-invalid={invalidFields.has(field("id")) || undefined}
             onChange={(event) => onChange({ ...question, id: toDecideId(event.target.value) })}
           />
-        </div>
+        </Box>
         <Select
           value={question.type}
           onValueChange={(type) => {
@@ -403,10 +412,10 @@ function DecideQuestionCard({
           <TrashIcon className="size-4" />
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...messages.questionIdHelp} values={{ id: question.id || "…" }} />
-      </p>
-      <div className="grid gap-1">
+      </Text>
+      <Box display="grid" spacing="0.5u">
         <Label htmlFor={`vw-decide-question-${index}-instructions`} className="text-xs">
           <FormattedMessage {...messages.questionInstructions} />
         </Label>
@@ -417,11 +426,11 @@ function DecideQuestionCard({
           aria-invalid={invalidFields.has(field("instructions")) || undefined}
           onChange={(event) => onChange({ ...question, instructions: event.target.value })}
         />
-      </div>
+      </Box>
 
       {question.type === "boolean" ? (
         <>
-          <div className="grid gap-1">
+          <Box display="grid" spacing="0.5u">
             <Label htmlFor={`vw-decide-question-${index}-true`} className="text-xs">
               <FormattedMessage {...messages.trueCriteria} />
             </Label>
@@ -430,8 +439,8 @@ function DecideQuestionCard({
               value={question.trueCriteria ?? ""}
               onChange={(event) => onChange({ ...question, trueCriteria: event.target.value })}
             />
-          </div>
-          <div className="grid gap-1">
+          </Box>
+          <Box display="grid" spacing="0.5u">
             <Label htmlFor={`vw-decide-question-${index}-false`} className="text-xs">
               <FormattedMessage {...messages.falseCriteria} />
             </Label>
@@ -440,11 +449,11 @@ function DecideQuestionCard({
               value={question.falseCriteria ?? ""}
               onChange={(event) => onChange({ ...question, falseCriteria: event.target.value })}
             />
-          </div>
+          </Box>
           {branches ? (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <div className="grid gap-1">
+                <Box display="grid" spacing="0.5u">
                   <Label htmlFor={`vw-decide-question-${index}-yes`} className="text-xs">
                     <FormattedMessage {...messages.yesThreshold} />
                   </Label>
@@ -462,8 +471,8 @@ function DecideQuestionCard({
                       })
                     }
                   />
-                </div>
-                <div className="grid gap-1">
+                </Box>
+                <Box display="grid" spacing="0.5u">
                   <Label htmlFor={`vw-decide-question-${index}-no`} className="text-xs">
                     <FormattedMessage {...messages.noThreshold} />
                   </Label>
@@ -481,18 +490,18 @@ function DecideQuestionCard({
                       })
                     }
                   />
-                </div>
+                </Box>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.booleanThresholdHelp} />
-              </p>
+              </Text>
             </>
           ) : null}
         </>
       ) : null}
 
       {question.type === "choice" ? (
-        <div className="grid gap-2">
+        <Box display="grid" spacing="1u">
           <Label className="text-xs">
             <FormattedMessage {...messages.optionsLabel} />
           </Label>
@@ -577,9 +586,9 @@ function DecideQuestionCard({
             </div>
           ))}
           {branches ? (
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.thresholdHelp} />
-            </p>
+            </Text>
           ) : null}
           <Button
             type="button"
@@ -605,19 +614,19 @@ function DecideQuestionCard({
             <PlusIcon className="size-4" />
             <FormattedMessage {...messages.addOption} />
           </Button>
-        </div>
+        </Box>
       ) : null}
 
       {question.type === "score" ? (
-        <div className="grid gap-2">
+        <Box display="grid" spacing="1u">
           <Label className="text-xs">
             <FormattedMessage {...messages.levelsLabel} />
           </Label>
           {question.levels.map((level, levelIndex) => (
             <div key={levelIndex} className="grid grid-cols-[2rem_1fr_auto] items-center gap-2">
-              <span className="text-center font-mono text-xs text-muted-foreground">
+              <Text tagName="span" alignment="center" font="mono" size="xsmall" tone="subtle">
                 {levelIndex}
-              </span>
+              </Text>
               <Input
                 aria-label={intl.formatMessage(messages.levelDescription, { score: levelIndex })}
                 value={level.description}
@@ -659,8 +668,8 @@ function DecideQuestionCard({
             <PlusIcon className="size-4" />
             <FormattedMessage {...messages.addLevel} />
           </Button>
-        </div>
+        </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }

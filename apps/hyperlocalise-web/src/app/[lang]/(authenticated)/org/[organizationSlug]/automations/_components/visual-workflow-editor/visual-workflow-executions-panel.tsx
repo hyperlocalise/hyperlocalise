@@ -18,6 +18,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { WorkflowRunDetails } from "./workflow-run-details";
 
 import type { VisualWorkflowsApi } from "../visual-workflows-api";
@@ -85,14 +90,14 @@ export function VisualWorkflowExecutionsPanel({
   const runs = runsQuery.data ?? [];
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <div className="flex w-[320px] shrink-0 flex-col border-r border-border">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">
+    <Box display="flex" minHeight="0" flexSize="grow">
+      <div className="flex w-[320px] shrink-0 flex-col border-e border-border">
+        <Box border="bottom" paddingX="2u" paddingY="1.5u">
+          <Title tagName="h2" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.executionsTab} />
-          </h2>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+          </Title>
+        </Box>
+        <Box minHeight="0" flexSize="grow" overflow="scrollY">
           {runsQuery.isLoading ? (
             <p className="px-4 py-3 text-sm text-muted-foreground">
               <FormattedMessage {...messages.executionsLoading} />
@@ -113,38 +118,40 @@ export function VisualWorkflowExecutionsPanel({
                     className="h-auto rounded-none px-4 py-3"
                     onClick={() => onSelectRun(run.id)}
                   >
-                    <div className="flex w-full flex-col gap-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">
+                    <Box display="flex" width="full" flexDirection="column" spacing="0.5u">
+                      <Row spacing="1u" alignX="spaceBetween" alignY="center">
+                        <Text tagName="span" size="xsmall" tone="subtle">
                           {intl.formatDate(new Date(run.createdAt), {
                             month: "short",
                             day: "numeric",
                             hour: "numeric",
                             minute: "2-digit",
                           })}
-                        </span>
+                        </Text>
                         <Badge variant={runStatusVariant(run.status)}>{run.status}</Badge>
-                      </div>
-                      <span className="text-sm">{run.triggerSource}</span>
-                    </div>
+                      </Row>
+                      <Text tagName="span" size="small">
+                        {run.triggerSource}
+                      </Text>
+                    </Box>
                   </Button>
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </Box>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="2u">
         {!selectedRunId ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.executionsSelectRun} />
-          </p>
+          </Text>
         ) : selectedRunQuery.isLoading ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.executionsLoading} />
-          </p>
+          </Text>
         ) : selectedRunQuery.data ? (
-          <div className="flex flex-col gap-4">
+          <Rows spacing="2u">
             <WorkflowRunDetails
               run={selectedRunQuery.data}
               organizationSlug={organizationSlug}
@@ -153,11 +160,11 @@ export function VisualWorkflowExecutionsPanel({
                 void runsQuery.refetch();
               }}
             />
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge variant={runStatusVariant(selectedRunQuery.data.status)}>
                 {selectedRunQuery.data.status}
               </Badge>
-              <span className="text-sm text-muted-foreground">
+              <Text tagName="span" size="small" tone="subtle">
                 {selectedRunQuery.data.triggerSource} · {selectedRunQuery.data.mode ?? "live"} · v
                 {selectedRunQuery.data.definitionVersion}
                 {selectedRunQuery.data.realNodeIds?.length ? (
@@ -169,7 +176,7 @@ export function VisualWorkflowExecutionsPanel({
                     />
                   </>
                 ) : null}
-              </span>
+              </Text>
               {onUseRunAsTestData && (selectedRunQuery.data.nodeRuns ?? []).length > 0 ? (
                 <Button
                   type="button"
@@ -181,11 +188,11 @@ export function VisualWorkflowExecutionsPanel({
                   <FormattedMessage {...messages.useRunAsTestData} />
                 </Button>
               ) : null}
-            </div>
+            </Row>
             {(selectedRunQuery.data.nodeRuns ?? []).length > 0 ? (
-              <div className="overflow-hidden rounded-lg border border-border">
+              <Box overflow="hidden" borderRadius="medium" border="standard">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                  <thead className="bg-muted/50 text-start text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">
                         <FormattedMessage {...messages.executionNodeColumn} />
@@ -206,9 +213,9 @@ export function VisualWorkflowExecutionsPanel({
                               title={intl.formatMessage(messages.executionRanForReal)}
                             >
                               <BroadcastIcon weight="bold" className="size-3" />
-                              <span className="sr-only">
+                              <VisuallyHidden>
                                 {intl.formatMessage(messages.executionRanForReal)}
-                              </span>
+                              </VisuallyHidden>
                             </span>
                           ) : null}
                         </td>
@@ -242,25 +249,27 @@ export function VisualWorkflowExecutionsPanel({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </Box>
             ) : (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.executionsNoNodeRuns} />
-              </p>
+              </Text>
             )}
             {(selectedRunQuery.data.childRuns ?? []).length > 0 ? (
               <div className="space-y-2 rounded-lg border border-border p-3">
-                <h3 className="text-sm font-medium">
+                <Title tagName="h3" size="xxsmall" weight="medium">
                   <FormattedMessage {...messages.executionChildRuns} />
-                </h3>
+                </Title>
                 {(selectedRunQuery.data.childRuns ?? []).map((childRun) => (
                   <details key={childRun.id} className="rounded-md border border-border p-3">
                     <summary className="flex cursor-pointer items-center gap-2 text-sm">
                       <Badge variant={runStatusVariant(childRun.status)}>{childRun.status}</Badge>
-                      <span className="font-mono text-xs">{childRun.parentNodeId}</span>
-                      <span className="text-muted-foreground">
+                      <Text tagName="span" font="mono" size="xsmall">
+                        {childRun.parentNodeId}
+                      </Text>
+                      <Text tagName="span" tone="subtle" size="inherit">
                         v{childRun.definitionVersion} · {childRun.id}
-                      </span>
+                      </Text>
                     </summary>
                     <pre className="mt-2 max-h-80 overflow-auto text-xs">
                       {JSON.stringify(
@@ -285,9 +294,9 @@ export function VisualWorkflowExecutionsPanel({
                 {JSON.stringify(selectedRunQuery.data.error, null, 2)}
               </pre>
             ) : null}
-          </div>
+          </Rows>
         ) : null}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
