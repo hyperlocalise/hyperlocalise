@@ -163,7 +163,7 @@ export function WorkspaceGroupedTable<T>({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <button
                   type="button"
-                  className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted/40"
+                  className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-start text-sm font-medium text-foreground hover:bg-muted/40"
                   aria-expanded={!isCollapsed}
                   aria-label={intl.formatMessage(
                     isCollapsed ? messages.expandGroupAria : messages.collapseGroupAria,
@@ -201,7 +201,7 @@ export function WorkspaceGroupedTable<T>({
                     {group.count}
                   </span>
                   {createElement(isCollapsed ? ArrowRightIcon : CaretDownIcon, {
-                    className: "ms-auto size-3.5 shrink-0 text-muted-foreground",
+                    className: "ms-auto size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
                   })}
                 </button>
                 {group.headerActions ? (

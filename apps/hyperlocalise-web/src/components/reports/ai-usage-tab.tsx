@@ -511,7 +511,7 @@ function AiUsageTable({
             return (
               <button
                 type="button"
-                className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="rounded-sm text-start underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 aria-label={
                   group
                     ? intl.formatMessage(messages.narrowToUnder, { name: text, group })

@@ -312,7 +312,7 @@ export function ManageRatesSheet({
                               type="number"
                               min={0}
                               max={100}
-                              className="ml-auto w-16 text-right"
+                              className="ms-auto w-16 text-end"
                               value={percentages[bucket] ?? 100}
                               onChange={(event) => {
                                 const value = Math.min(
@@ -519,7 +519,7 @@ function EditableLine({
         <Input
           aria-label={intl.formatMessage(messages.rateColumn)}
           inputMode="decimal"
-          className="ml-auto w-24 text-right"
+          className="ms-auto w-24 text-end"
           value={line.rate}
           onChange={(event) => onChange({ rate: event.target.value })}
         />
