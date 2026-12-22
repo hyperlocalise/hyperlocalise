@@ -13,7 +13,8 @@ The Postgres source returns ready rows in `guideline_documents` (`doc:<id>`).
 Only `ready` rows with extracted content are returned. A row with
 `mandatory = true` is the product switch **Always apply**: the document is
 returned in full and must fit in the check prompt. Otherwise only its search
-hits are used, and those hits can be dropped when the prompt is full. A row
+hits are used, and a translation leaves out hits that are not related to its
+text or do not fit in the prompt. A row
 with a locale applies only when `Scope.Locale` matches; a null locale
 applies to every locale.
 
@@ -68,6 +69,14 @@ to the requested limit. go-svc uses `voyage/rerank-3-lite` through AI Gateway
 (`internal/rerank`) when `AI_GATEWAY_API_KEY` is set. A rerank failure keeps the
 index's RRF order.
 
+Vector search returns the nearest passages, however far they are.
+`Result.Relevance` holds the reranker's score of each passage, and the retrieve
+route for translation prompts drops passages below `guidelineMinRelevance`. The
+log event `guideline_passages_dropped` has the count and the highest dropped
+score, for tuning that value. Passages without a score are kept, so nothing is
+dropped while the reranker is unavailable. Checks do not drop any: one search
+covers a whole batch of segments, and the classifier judges each passage itself.
+
 ## Checks
 
 `check.Checker` retrieves once per request, splits mandatory documents into
@@ -111,4 +120,4 @@ Models are configured with `AI_GATEWAY_API_KEY`, optionally
 `openai/gpt-6-luna`). Without the gateway key the routes return 503.
 
 Translation prompts get guideline documents from `POST /internal/guidelines/retrieve`,
-which uses the same `Service.Retrieve` path.
+which uses the same `Service.Retrieve` path and then drops unrelated passages.

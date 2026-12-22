@@ -18,6 +18,8 @@
 // - a guideline with MOCK_AI_FORBID_<word> in its text forbids that word, of letters and digits. A
 //   guideline check finds a string that contains the word, in the same case, and the explanation
 //   quotes it. Any other guideline is never broken. MOCK_AI_FAIL in a checked string fails the check
+// - a guideline passage scores 0.1 when it shares no word with the text it is ranked for, which is
+//   too low to be sent with a translation, and from 0.5 to 1 by how many of the text's words it has
 // - a quality estimate of a translation is "excellent", 97 of 100. MOCK_AI_MQM_minor in it gives 75,
 //   MOCK_AI_MQM_major 55 and MOCK_AI_MQM_critical 25, with one mistranslation on that marker
 // - a translated image is the source PNG with other text in it. No pixels change: the text is in a
@@ -62,6 +64,8 @@ const PROVIDER_HOSTS = [
 const MAX_RECORDED_REQUESTS = 10_000;
 /** Where decision models answer, after AI_GATEWAY_EVALUATE_BASE_URL: `decidePath` in internal/aisdk. */
 const DECISION_PATH = "/v1/decision-model";
+/** Where guideline passages are ranked, after AI_GATEWAY_BASE_URL: `rerankPath` in internal/rerank. */
+const RERANK_PATH = "/v1/rerank";
 const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
 /** Where images are translated: `generateImage` in the web app sends the source image along. */
 const IMAGE_EDIT_PATH = "/v1/images/edits";
@@ -198,6 +202,25 @@ function decideGuidelines(state, questions, ids) {
     answers[id] = { type: "boolean", probability: broken ? 1 : 0 };
   }
   return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+function wordsOf(text) {
+  return new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+}
+
+/** Ranks documents for a query by the words they share: `Rerank` in internal/rerank. */
+function rerank({ query, documents, top_n: topN }) {
+  if (typeof query !== "string" || !Array.isArray(documents) || !Number.isInteger(topN)) {
+    return refuse("The AI mock ranks documents for a query, with top_n");
+  }
+  const queryWords = [...wordsOf(query)];
+  const results = documents.map((document, index) => {
+    const words = wordsOf(document);
+    const shared = queryWords.filter((word) => words.has(word)).length;
+    return { index, relevance_score: shared === 0 ? 0.1 : 0.5 + shared / queryWords.length / 2 };
+  });
+  results.sort((a, b) => b.relevance_score - a.relevance_score);
+  return { results: results.slice(0, topN) };
 }
 
 const severityOf = (translation) => MQM_MARKER.exec(translation)?.[1] ?? "none";
@@ -559,6 +582,11 @@ async function answer(service, req, res) {
     // The model is only in a header.
     entry.model = req.headers["ai-model-id"] ?? null;
     sendReply(res, entry, decide(JSON.parse(entry.body)));
+    return;
+  }
+  // aimock does not rank by the words of the request.
+  if (service === "gateway" && req.method === "POST" && req.url === RERANK_PATH) {
+    sendReply(res, entry, rerank(JSON.parse(entry.body)));
     return;
   }
   if (req.method === "POST" && req.url === IMAGE_EDIT_PATH) {
