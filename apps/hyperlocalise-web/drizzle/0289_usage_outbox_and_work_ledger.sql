@@ -109,6 +109,9 @@ BEGIN
     RETURN created;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp SET lock_timeout = '5s';--> statement-breakpoint
+-- PostgreSQL lets every role execute a new function. This one runs as the owner and locks the
+-- ledger until the caller's transaction ends, so only the owner, which the cron connects as, may.
+REVOKE EXECUTE ON FUNCTION ensure_work_ledger_partitions(integer) FROM PUBLIC;--> statement-breakpoint
 SELECT ensure_work_ledger_partitions(12);--> statement-breakpoint
 
 -- The billing service's privileges. A group role without a login: the login user and its password

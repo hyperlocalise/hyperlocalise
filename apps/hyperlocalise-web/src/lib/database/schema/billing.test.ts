@@ -230,6 +230,7 @@ describe("billing_svc role", () => {
         (sp) => sp.execute(sql`UPDATE work_ledger SET amount_usd = 0`),
         (sp) => sp.execute(sql`DELETE FROM work_ledger`),
         (sp) => sp.execute(sql`SELECT 1 FROM organizations`),
+        (sp) => ensureWorkLedgerPartitions(sp),
       ];
       for (const run of refused) {
         expect(await errorCode(tx, run)).toBe(INSUFFICIENT_PRIVILEGE);
