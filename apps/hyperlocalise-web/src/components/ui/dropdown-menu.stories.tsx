@@ -11,9 +11,10 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "./button";
+import { Dialog, DialogContent, DialogTitle } from "./dialog";
 import {
   ComingSoonBadge,
   DropdownMenu,
@@ -22,6 +23,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPanel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -31,6 +33,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
+import { Input } from "./input";
 
 const meta = {
   title: "UI/Dropdown Menu",
@@ -84,4 +87,55 @@ export const Overview: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Project actions")).toBeInTheDocument();
   },
+};
+
+/** Escape closes the menu first, and the dialog only after that. */
+export const InDialog: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogTitle>Edit project</DialogTitle>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" />}>More</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Archive</DropdownMenuItem>
+            <DropdownMenuPanel>
+              <Input aria-label="Branch" />
+            </DropdownMenuPanel>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const dialog = await page.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "More" }));
+    const field = await within(dialog).findByRole("textbox", { name: "Branch" });
+    await userEvent.type(field, "main a");
+    await expect(field).toHaveValue("main a");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(page.queryByRole("menu")).not.toBeInTheDocument());
+    await expect(dialog).toBeVisible();
+  },
+};
+
+/** A sheet on small touch screens with `presentation="auto"`. */
+export const Sheet: Story = {
+  render: () => (
+    <DropdownMenu defaultOpen presentation="sheet">
+      <DropdownMenuTrigger render={<Button variant="outline" />}>Filter</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuRadioGroup defaultValue="all">
+          <DropdownMenuLabel>Language status</DropdownMenuLabel>
+          <DropdownMenuRadioItem value="all" indicator="start">
+            All languages
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="review" indicator="start">
+            Needs review
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
 };

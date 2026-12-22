@@ -14,7 +14,6 @@
  */
 import * as React from "react";
 import { flushSync } from "react-dom";
-import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { DesktopIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -107,24 +106,25 @@ function ThemeMenuSegmentedControl() {
   const { activeTheme, changeTheme } = useThemeToggleState();
 
   return (
-    <MenuPrimitive.RadioGroup
+    <DropdownMenuRadioGroup
       aria-label={intl.formatMessage(themeToggleMessages.colorThemeAria)}
       value={activeTheme}
       onValueChange={(value) => changeTheme(value as ThemeOption)}
       className="mx-1 my-1 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1"
     >
       {THEME_SEGMENTS.map(({ value, icon: Icon, label }) => (
-        <MenuPrimitive.RadioItem
+        <DropdownMenuRadioItem
           key={value}
           value={value}
+          indicator="none"
           aria-label={intl.formatMessage(label)}
           title={intl.formatMessage(label)}
-          className="flex h-8 cursor-default items-center justify-center rounded-lg text-muted-foreground outline-hidden transition-[background-color,color,box-shadow] duration-150 select-none data-checked:bg-background data-checked:text-foreground data-checked:shadow-resting data-highlighted:text-foreground data-highlighted:ring-2 data-highlighted:ring-ring/40 data-checked:dark:bg-accent"
+          className="h-8 justify-center rounded-lg p-0 text-muted-foreground data-checked:bg-background data-checked:text-foreground data-checked:shadow-resting data-highlighted:bg-transparent data-highlighted:text-foreground data-highlighted:ring-2 data-highlighted:ring-ring/40 data-highlighted:data-checked:bg-background data-checked:dark:bg-accent"
         >
           <Icon className="size-4" />
-        </MenuPrimitive.RadioItem>
+        </DropdownMenuRadioItem>
       ))}
-    </MenuPrimitive.RadioGroup>
+    </DropdownMenuRadioGroup>
   );
 }
 

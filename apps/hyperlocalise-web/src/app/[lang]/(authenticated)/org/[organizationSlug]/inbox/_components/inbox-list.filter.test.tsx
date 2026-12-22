@@ -95,6 +95,7 @@ describe("InboxList filters", () => {
     await user.click(screen.getByRole("button", { name: "Unread" }));
     await user.click(screen.getByRole("button", { name: "Filter by type" }));
     await user.click(screen.getByRole("menuitemradio", { name: "Email" }));
+    await user.keyboard("{Escape}");
 
     expect(screen.getByText("No inbox items match these filters.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();

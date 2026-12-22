@@ -79,6 +79,7 @@ import {
   useState,
 } from "react";
 import { useIntl } from "react-intl";
+import { toast } from "sonner";
 
 import { promptInputMessages } from "./prompt-input.messages";
 import { TypographyH3 } from "@/components/ui/typography";
@@ -87,9 +88,9 @@ import { TypographyH3 } from "@/components/ui/typography";
 // Helpers
 // ============================================================================
 
-type DropdownMenuItemSelectEvent = Parameters<
-  NonNullable<ComponentProps<typeof DropdownMenuItem>["onSelect"]>
->[0];
+type DropdownMenuItemSelectHandler = NonNullable<
+  ComponentProps<typeof DropdownMenuItem>["onSelect"]
+>;
 
 type InputGroupButtonClickEvent = Parameters<
   NonNullable<ComponentProps<typeof InputGroupButton>["onClick"]>
@@ -430,13 +431,9 @@ export const PromptInputActionAddAttachments = ({
   const intl = useIntl();
   const resolvedLabel = label ?? intl.formatMessage(promptInputMessages.addPhotosOrFiles);
 
-  const handleSelect = useCallback(
-    (event: DropdownMenuItemSelectEvent) => {
-      event.preventDefault();
-      attachments.openFileDialog();
-    },
-    [attachments],
-  );
+  const handleSelect = useCallback(() => {
+    attachments.openFileDialog();
+  }, [attachments]);
 
   return (
     <DropdownMenuItem {...props} onSelect={handleSelect}>
@@ -458,30 +455,28 @@ export const PromptInputActionAddScreenshot = ({
   const intl = useIntl();
   const resolvedLabel = label ?? intl.formatMessage(promptInputMessages.takeScreenshot);
 
-  const handleSelect = useCallback(
-    async (event: DropdownMenuItemSelectEvent) => {
-      onSelect?.(event);
-      if (event.defaultPrevented) {
+  const takeScreenshot = useCallback(async () => {
+    try {
+      const screenshot = await captureScreenshot();
+      if (screenshot) {
+        attachments.add([screenshot]);
+      }
+    } catch (error) {
+      if (
+        error instanceof DOMException &&
+        (error.name === "NotAllowedError" || error.name === "AbortError")
+      ) {
         return;
       }
+      toast.error(intl.formatMessage(promptInputMessages.screenshotFailed));
+    }
+  }, [attachments, intl]);
 
-      try {
-        const screenshot = await captureScreenshot();
-        if (screenshot) {
-          attachments.add([screenshot]);
-        }
-      } catch (error) {
-        if (
-          error instanceof DOMException &&
-          (error.name === "NotAllowedError" || error.name === "AbortError")
-        ) {
-          return;
-        }
-        throw error;
-      }
-    },
-    [onSelect, attachments],
-  );
+  const handleSelect: DropdownMenuItemSelectHandler = (event, details) => {
+    onSelect?.(event, details);
+    // Not returned: the menu would wait for it and end up in the screenshot.
+    if (!event.defaultPrevented) void takeScreenshot();
+  };
 
   return (
     <DropdownMenuItem {...props} onSelect={handleSelect}>
