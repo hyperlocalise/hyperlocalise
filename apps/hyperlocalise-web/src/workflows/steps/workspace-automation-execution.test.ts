@@ -35,11 +35,13 @@ const {
   getWorkspaceAutomationRunByIdMock,
   getWorkspaceAutomationByIdMock,
   executeContentSyncRunMock,
+  finishDurableRepositoryAgentMock,
 } = vi.hoisted(() => ({
   prepareWorkspaceOrchestratorRunMock: vi.fn(async (): Promise<unknown> => null),
   completeWorkspaceOrchestratorRunMock: vi.fn(async (): Promise<unknown> => null),
   getWorkspaceAutomationRunByIdMock: vi.fn(async (): Promise<unknown> => null),
   getWorkspaceAutomationByIdMock: vi.fn(async (): Promise<unknown> => null),
+  finishDurableRepositoryAgentMock: vi.fn(async (): Promise<unknown> => null),
   executeContentSyncRunMock: vi.fn(async () => ({
     ok: true,
     value: {
@@ -56,6 +58,10 @@ vi.mock("@/agents/automations/workspace/agent/run-workspace-orchestrator", () =>
   completeWorkspaceOrchestratorRun: completeWorkspaceOrchestratorRunMock,
 }));
 
+vi.mock("@/agents/automations/workspace/agent/durable-tools", () => ({
+  finishDurableRepositoryAgent: finishDurableRepositoryAgentMock,
+}));
+
 vi.mock("@/lib/agents/workspace-automations", () => ({
   getWorkspaceAutomationRunById: getWorkspaceAutomationRunByIdMock,
   getWorkspaceAutomationById: getWorkspaceAutomationByIdMock,
@@ -69,11 +75,12 @@ vi.mock("@/lib/agents/content-sync/execute-content-sync", () => ({
 // leave a copy of this module built against the real orchestrator and run store,
 // so load a fresh one once this file's mocks are registered.
 let completeWorkspaceAutomationStep: typeof import("./workspace-automation-execution").completeWorkspaceAutomationStep;
+let finishRepositoryAgentStep: typeof import("./workspace-automation-execution").finishRepositoryAgentStep;
 let prepareWorkspaceAutomationStep: typeof import("./workspace-automation-execution").prepareWorkspaceAutomationStep;
 
 beforeAll(async () => {
   vi.resetModules();
-  ({ completeWorkspaceAutomationStep, prepareWorkspaceAutomationStep } =
+  ({ completeWorkspaceAutomationStep, finishRepositoryAgentStep, prepareWorkspaceAutomationStep } =
     await import("./workspace-automation-execution"));
 });
 
@@ -173,11 +180,13 @@ describe("completeWorkspaceAutomationStep", () => {
     completeWorkspaceOrchestratorRunMock.mockResolvedValueOnce(new OkResult(success));
     const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
 
+    const steps = [{ usage }];
     const result = await completeWorkspaceAutomationStep({
       event,
       planTools: ["notify_slack"],
       state: emptyState,
       usage,
+      steps,
     });
 
     expect(completeWorkspaceOrchestratorRunMock).toHaveBeenCalledWith({
@@ -185,8 +194,22 @@ describe("completeWorkspaceAutomationStep", () => {
       planTools: ["notify_slack"],
       state: emptyState,
       usage,
+      steps,
     });
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
     expect(result).toEqual({ ok: true, value: success });
+  });
+});
+
+describe("finishRepositoryAgentStep", () => {
+  it("passes on the usage of each model call", async () => {
+    const steps = [{ usage: { inputTokens: 120_000 } }];
+    await finishRepositoryAgentStep({ event, steps } as unknown as Parameters<
+      typeof finishRepositoryAgentStep
+    >[0]);
+
+    expect(finishDurableRepositoryAgentMock).toHaveBeenCalledWith(
+      expect.objectContaining({ steps }),
+    );
   });
 });

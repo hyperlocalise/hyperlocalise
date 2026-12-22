@@ -12,7 +12,11 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { addAiTokenUsage, extractGenerateResultTokenUsage } from "./agent-runtime-usage";
+import {
+  addAiTokenUsage,
+  extractAiSdkTokenUsage,
+  extractGenerateResultTokenUsage,
+} from "./agent-runtime-usage";
 import { MAX_COMBINED_PROMPT_TOKENS, promptTokens, splitTokenUsage } from "./ai-usage-meter";
 
 const usage = (inputTokens: number, outputTokens = 0) => ({
@@ -37,6 +41,12 @@ describe("splitTokenUsage", () => {
     expect(sum("inputTokens")).toBe(200_000);
     expect(sum("cacheReadTokens")).toBe(100_001);
     expect(sum("outputTokens")).toBe(7);
+  });
+
+  it("keeps the usage of one call whole, however long its prompt", () => {
+    expect(splitTokenUsage(extractAiSdkTokenUsage(usage(200_000, 10))!)).toMatchObject([
+      { inputTokens: 200_000, outputTokens: 10 },
+    ]);
   });
 
   it("keeps a call whole when its own prompt was long", () => {

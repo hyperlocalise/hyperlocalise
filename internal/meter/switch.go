@@ -37,11 +37,15 @@ type Querier interface {
 // usage_outbox rows, and do not cache it: the switch has to change everywhere at once. Save the
 // mode in usage_events.meter_mode. A retry follows the saved mode and never asks again, or it
 // could charge twice.
+//
+// It holds a shared lock on the row until the transaction ends. A change of the switch waits for
+// the charges that already read the old mode, so none of them can write its records afterwards.
 func ModeFor(ctx context.Context, tx Querier, organizationID string) (Mode, error) {
 	var mode Mode
 	err := tx.QueryRow(ctx, `
 		SELECT CASE WHEN organization_ids IS NULL OR $1::uuid = ANY (organization_ids) THEN mode ELSE 'off' END
-		FROM usage_meter_switch`, organizationID).Scan(&mode)
+		FROM usage_meter_switch
+		FOR SHARE`, organizationID).Scan(&mode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ModeOff, nil
 	}

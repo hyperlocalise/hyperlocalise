@@ -86,6 +86,8 @@ To go from `shadow` to `live`:
 3. Point the billing service at the account that charges real customers.
 4. Set the mode to `live`.
 
+Run each `UPDATE` on its own, not inside a longer transaction: new charges wait until it is committed. The `UPDATE` itself waits for the charges that are being saved.
+
 The database refuses to go straight from one to the other, or to start one while the outbox still holds rows of the other.
 
 Going back to `off` affects new work only. What was already recorded in `live` is still charged by the billing service.
@@ -94,7 +96,7 @@ Going back to `off` affects new work only. What was already recorded in `live` i
 
 Go reads the switch with `meter.ModeFor`, and TypeScript with `readUsageMeterMode`.
 
-- Read it in the transaction that writes the `usage_events` and `usage_outbox` rows, and never cache it.
+- Read it in the transaction that writes the `usage_events` and `usage_outbox` rows, and never cache it. The read locks the switch until the transaction ends, so keep the transaction short.
 - Save the mode in `usage_events.meter_mode`. A retry follows the saved mode, and does not read the switch or record again.
 - In `live`, the row is `tracking_succeeded` with no `amount_usd`. The billing service sets the amount in `usage_outbox`.
 - If the meter refuses the record, leave `meter_mode` empty and charge the old way.

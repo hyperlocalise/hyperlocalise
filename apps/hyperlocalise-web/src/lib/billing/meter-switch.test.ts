@@ -73,6 +73,18 @@ describe("usage meter switch", () => {
     });
   });
 
+  it("cannot change while a charge that read it is still being saved", async () => {
+    await db.transaction(async (charge) => {
+      await readUsageMeterMode(charge, randomUUID());
+
+      const change = db.transaction(async (operator) => {
+        await operator.execute(sql`SET LOCAL lock_timeout = '200ms'`);
+        await operator.update(schema.usageMeterSwitch).set({ mode: "off" });
+      });
+      expect(await refusal(change)).toContain("lock timeout");
+    });
+  });
+
   it("always has one row", async () => {
     await rolledBack(async (tx) => {
       const attempt = (run: (savepoint: DatabaseTransaction) => Promise<unknown>) =>

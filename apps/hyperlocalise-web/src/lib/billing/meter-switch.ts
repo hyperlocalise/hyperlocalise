@@ -22,6 +22,9 @@ import { usageMeterSwitch, type UsageMeterMode } from "@/lib/database/schema/bil
  * `usage_outbox` rows, and do not cache it: the switch has to change everywhere at once. Save the
  * mode in `usage_events.meter_mode`. A retry follows the saved mode and never asks again, or it
  * could charge twice.
+ *
+ * It holds a shared lock on the row until the transaction ends. A change of the switch waits for
+ * the charges that already read the old mode, so none of them can write its records afterwards.
  */
 export async function readUsageMeterMode(
   database: DatabaseClient,
@@ -31,6 +34,7 @@ export async function readUsageMeterMode(
     .select({
       mode: sql<UsageMeterMode>`CASE WHEN ${usageMeterSwitch.organizationIds} IS NULL OR ${organizationId}::uuid = ANY (${usageMeterSwitch.organizationIds}) THEN ${usageMeterSwitch.mode} ELSE 'off' END`,
     })
-    .from(usageMeterSwitch);
+    .from(usageMeterSwitch)
+    .for("share");
   return row?.mode ?? "off";
 }
