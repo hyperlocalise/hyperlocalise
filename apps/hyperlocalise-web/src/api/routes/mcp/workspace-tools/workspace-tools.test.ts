@@ -412,6 +412,38 @@ describe("saved values and long lists in MCP tools", () => {
     expect(body.toolConfig.semrush?.enabled).toBe(true);
   });
 
+  it("keeps the repository when one GitHub skill replaces another", async () => {
+    const repositoryTarget = { kind: "github", githubInstallationRepositoryId: "repository_1" };
+    const automation = {
+      id: "automation_1",
+      name: "Weekly check",
+      status: "active",
+      kind: "agent",
+      instructions: "Check the changes",
+      model: DEFAULT_WORKSPACE_AUTOMATION_MODEL,
+      projectId: null,
+      triggerConfig: { mode: "manual" },
+      repositoryTarget,
+      toolConfig: { github: { enabled: true, mode: "agent" } },
+      skillIds: ["review-translation-changes"],
+      configVersion: 3,
+    };
+    fixture.answer("GET /automations/automation_1", { automation, recentRuns: [] });
+    fixture.answer("PATCH /automations/automation_1", { automation });
+    const { call } = await fixture.signIn();
+
+    const result = await call("update_automation", {
+      id: "automation_1",
+      skills: ["summarize-localisation-changes"],
+    });
+    expect(result.isError).toBe(false);
+    expect(fixture.sent().at(-1)?.body).toMatchObject({
+      skillIds: ["summarize-localisation-changes"],
+      repositoryTarget,
+      toolConfig: { github: { enabled: true } },
+    });
+  });
+
   it("lists automations past the first page", async () => {
     const automations = Array.from({ length: 101 }, (_, index) => ({
       id: `automation_${index}`,

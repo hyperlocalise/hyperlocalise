@@ -149,7 +149,10 @@ function withSkills(form: WorkspaceAutomationFormState, skillIds: string[]) {
     if (!skill) {
       throw invalidInput(`There is no skill "${skillId}". Run automation_skills to see them.`);
     }
-    next = addSkillToWorkspaceAutomationForm(next, skillId);
+    // A removed skill clears the repository, so give it back to a skill that needs it.
+    next = addSkillToWorkspaceAutomationForm(next, skillId, {
+      githubInstallationRepositoryId: form.githubInstallationRepositoryId,
+    });
     // The form leaves out a skill that does not fit; say so instead of saving without it.
     if (!next.skillIds.includes(skill.id)) {
       throw invalidInput(
