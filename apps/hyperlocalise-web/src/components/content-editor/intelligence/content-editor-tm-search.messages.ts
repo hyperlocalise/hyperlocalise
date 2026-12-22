@@ -145,10 +145,4 @@ export const contentEditorTmSearchMessages = defineMessages({
     id: "wAKG9vNURa",
     description: "Shown in place of a glossary term's translation when it has none",
   },
-  copied: {
-    defaultMessage: "Copied",
-    id: "YNhey/du/Z",
-    description:
-      "Shown on the copy button after a translation memory entry's target text is copied",
-  },
 });

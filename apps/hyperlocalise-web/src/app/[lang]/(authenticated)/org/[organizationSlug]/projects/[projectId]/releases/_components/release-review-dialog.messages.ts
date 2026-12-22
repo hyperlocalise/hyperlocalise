@@ -520,16 +520,6 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "g8pM1eqmSg",
     description: "Accessible label of the link that opens one released file in a new tab",
   },
-  copied: {
-    defaultMessage: "Copied",
-    id: "RN5RkvtRZ0",
-    description: "Toast after copying a value from the release receipt",
-  },
-  copyFailed: {
-    defaultMessage: "Couldn't copy. Select the text and copy it yourself.",
-    id: "0is63ND3S8",
-    description: "Toast when copying a value from the release receipt fails",
-  },
   experimentsLosingLocales: {
     defaultMessage:
       "Visitors using {locales} lose these translations and see the app's built-in text.",

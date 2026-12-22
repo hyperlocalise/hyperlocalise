@@ -14,6 +14,8 @@
  */
 import type { ReactNode } from "react";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
@@ -44,8 +46,15 @@ export function ProjectSettingsSectionHeading({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 items-start gap-3">
+    <Row
+      spacing="1.5u"
+      alignX="spaceBetween"
+      alignY="start"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+    >
+      <Row spacing="1.5u" alignY="start" width="auto" minWidth="0">
         <span
           data-slot="project-settings-section-icon"
           data-tone={tone}
@@ -57,16 +66,16 @@ export function ProjectSettingsSectionHeading({
         >
           {createElement(icon, { className: "size-4" })}
         </span>
-        <div className="min-w-0">
+        <Box minWidth="0">
           <ProjectSectionTitle>{title}</ProjectSectionTitle>
           {description ? (
             <TypographyP className="mt-1" size="small" tone="subtle">
               {description}
             </TypographyP>
           ) : null}
-        </div>
-      </div>
+        </Box>
+      </Row>
       {actions}
-    </div>
+    </Row>
   );
 }

@@ -28,6 +28,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -217,16 +221,16 @@ export function ProjectFileSegmentationDialog({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex justify-center py-8">
+          <Box display="flex" alignX="center" paddingY="4u">
             <Spinner />
-          </div>
+          </Box>
         ) : !form.supportsSegmentation ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.unsupportedFormat} />
-          </p>
+          </Text>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2">
+          <Rows spacing="2u">
+            <Row spacing="1u" alignY="center">
               <Checkbox
                 id="segmentation-enabled"
                 checked={form.enabled}
@@ -239,11 +243,11 @@ export function ProjectFileSegmentationDialog({
               <Label htmlFor="segmentation-enabled">
                 <FormattedMessage {...messages.enableLabel} />
               </Label>
-            </div>
+            </Row>
 
             {form.enabled ? (
               <>
-                <div className="flex items-center gap-2">
+                <Row spacing="1u" alignY="center">
                   <Checkbox
                     id="segmentation-custom"
                     checked={form.useCustom}
@@ -256,10 +260,10 @@ export function ProjectFileSegmentationDialog({
                   <Label htmlFor="segmentation-custom">
                     <FormattedMessage {...messages.useCustomLabel} />
                   </Label>
-                </div>
+                </Row>
 
                 {form.useCustom ? (
-                  <div className="flex flex-col gap-3">
+                  <Rows spacing="1.5u">
                     <Label>
                       <FormattedMessage {...messages.customRulesLabel} />
                     </Label>
@@ -280,9 +284,9 @@ export function ProjectFileSegmentationDialog({
                         )
                       }
                     />
-                  </div>
+                  </Rows>
                 ) : (
-                  <div className="flex flex-col gap-2">
+                  <Rows spacing="1u">
                     <Label>
                       <FormattedMessage {...messages.templateLabel} />
                     </Label>
@@ -314,11 +318,11 @@ export function ProjectFileSegmentationDialog({
                         </SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Rows>
                 )}
               </>
             ) : null}
-          </div>
+          </Rows>
         )}
 
         <DialogFooter>

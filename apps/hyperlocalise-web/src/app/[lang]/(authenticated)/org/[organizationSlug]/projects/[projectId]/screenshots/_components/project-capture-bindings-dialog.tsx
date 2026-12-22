@@ -27,6 +27,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import type {
@@ -97,18 +100,18 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
         ) : null}
         <div className="-mx-1 max-h-[60vh] overflow-y-auto px-1">
           {isError ? (
-            <p className="text-sm text-destructive">
+            <Text size="small" tone="critical">
               <FormattedMessage {...messages.bindingsLoadFailed} />
-            </p>
+            </Text>
           ) : isLoading || !nodes ? (
-            <div className="flex flex-col gap-2">
+            <Rows spacing="1u">
               <Skeleton height={16} />
               <Skeleton height={16} />
-            </div>
+            </Rows>
           ) : nodes.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.bindingsEmpty} />
-            </p>
+            </Text>
           ) : (
             <List variant="divided" density="compact" frame="outline">
               {nodes.map((node) => (
@@ -129,15 +132,15 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
 
 function StringLine({ value }: { value: ProjectCaptureNodeString }) {
   return (
-    <div className="min-w-0 flex-1">
-      <p className="truncate text-sm" title={value.sourceText}>
+    <Box minWidth="0" flexSize="grow">
+      <Text lineClamp={1} size="small" title={value.sourceText}>
         {value.sourceText}
-      </p>
-      <p className="truncate font-mono text-xs text-muted-foreground">
+      </Text>
+      <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
         {value.sourcePath ? `${value.sourcePath} · ` : ""}
         {value.key}
-      </p>
-    </div>
+      </Text>
+    </Box>
   );
 }
 
@@ -163,17 +166,19 @@ function NodeRow({
   return (
     <ListItem>
       <Rows spacing="1u">
-        <div className="flex items-center gap-2">
+        <Row spacing="1u" alignY="center">
           <span className="min-w-0 flex-1 truncate font-mono text-xs" title={node.key}>
             {node.key}
           </span>
-          <span className="font-mono text-xs text-muted-foreground">#{node.nodeId}</span>
+          <Text tagName="span" font="mono" size="xsmall" tone="subtle">
+            #{node.nodeId}
+          </Text>
           <Badge variant={status.variant}>
             <FormattedMessage {...status.label} />
           </Badge>
-        </div>
+        </Row>
         {node.binding ? (
-          <div className="flex items-center gap-2">
+          <Row spacing="1u" alignY="center">
             <StringLine value={node.binding} />
             {canChange ? (
               <Button
@@ -186,16 +191,16 @@ function NodeRow({
                 <FormattedMessage {...messages.unbind} />
               </Button>
             ) : null}
-          </div>
+          </Row>
         ) : (
           <>
             {help ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...help} values={{ branch: branchName }} />
-              </p>
+              </Text>
             ) : null}
             {node.candidates.map((candidate) => (
-              <div key={candidate.translationKeyId} className="flex items-center gap-2">
+              <Row key={candidate.translationKeyId} spacing="1u" alignY="center">
                 <StringLine value={candidate} />
                 {canChange ? (
                   <Button
@@ -208,7 +213,7 @@ function NodeRow({
                     <FormattedMessage {...messages.bind} />
                   </Button>
                 ) : null}
-              </div>
+              </Row>
             ))}
             {canChange && node.status === "not_found" ? (
               <ProjectCaptureStringSearch
@@ -279,10 +284,14 @@ export function ProjectCaptureStringSearch({
           {results.map((option) => (
             <ListItem key={option.id}>
               <Row spacing="1u" alignY="center">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{option.sourceText}</p>
-                  <p className="truncate font-mono text-xs text-muted-foreground">{option.key}</p>
-                </div>
+                <Column alignY="center">
+                  <Text lineClamp={1} size="small">
+                    {option.sourceText}
+                  </Text>
+                  <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
+                    {option.key}
+                  </Text>
+                </Column>
                 <Button
                   size="sm"
                   variant="outline"

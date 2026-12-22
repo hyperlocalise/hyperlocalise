@@ -17,10 +17,12 @@ import Link from "next/link";
 import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { CopyField } from "@/components/ui/copy-button";
 import {
   Dialog,
   DialogContent,
@@ -30,11 +32,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { List, ListItem } from "@/components/ui/list";
 
-import { CopyableValue } from "./copyable-value";
 import { distributionChangeDialogsMessages as messages } from "./distribution-change-dialogs.messages";
 import {
   DistributionRequestError,
@@ -143,7 +144,9 @@ function ChangeDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">{children}</div>
+        <Box display="grid" spacing="2u">
+          {children}
+        </Box>
         <DialogFooter>{footer}</DialogFooter>
       </DialogContent>
     </Dialog>
@@ -172,7 +175,11 @@ function ChangeProblem({
               <FormattedMessage
                 {...messages.stillLiveAt}
                 values={{
-                  url: <span className="font-mono text-xs break-all">{liveManifestUrl}</span>,
+                  url: (
+                    <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
+                      {liveManifestUrl}
+                    </Text>
+                  ),
                 }}
               />
             </p>
@@ -233,10 +240,15 @@ export function AffectedExperiments({
   }
   const { experiments } = query.data;
   return (
-    <section className="grid gap-1" aria-label={intl.formatMessage(messages.experimentsHeading)}>
-      <h3 className="text-sm font-medium">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="0.5u"
+      aria-label={intl.formatMessage(messages.experimentsHeading)}
+    >
+      <Title tagName="h3" size="xxsmall" weight="medium">
         <FormattedMessage {...messages.experimentsHeading} />
-      </h3>
+      </Title>
       {experiments.length === 0 ? (
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.noExperiments} />
@@ -251,7 +263,7 @@ export function AffectedExperiments({
               >
                 {experiment.name}
               </Link>{" "}
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...(experiment.status === "active"
                     ? messages.experimentActive
@@ -260,12 +272,12 @@ export function AffectedExperiments({
                     variants: intl.formatList(experiment.variantKeys, { type: "conjunction" }),
                   }}
                 />
-              </span>
+              </Text>
             </ListItem>
           ))}
         </List>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -427,11 +439,14 @@ export function RotateHashDialog({ scope, distribution, onClose, onChanged }: Ch
       {state.kind === "done" ? (
         <>
           <DoneNotice message={messages.rotatedTitle} />
-          <CopyableValue label={messages.newHash} value={state.result.distribution.publicHash} />
+          <CopyField
+            label={intl.formatMessage(messages.newHash)}
+            value={state.result.distribution.publicHash}
+          />
           {state.result.distribution.manifestUrl ? (
             <>
-              <CopyableValue
-                label={messages.newManifest}
+              <CopyField
+                label={intl.formatMessage(messages.newManifest)}
                 value={state.result.distribution.manifestUrl}
               />
               <TypographyP size="small">
@@ -445,7 +460,7 @@ export function RotateHashDialog({ scope, distribution, onClose, onChanged }: Ch
       ) : (
         <>
           <ChangeProblem state={state} liveManifestUrl={current.manifestUrl} />
-          <CopyableValue label={messages.currentHash} value={current.publicHash} />
+          <CopyField label={intl.formatMessage(messages.currentHash)} value={current.publicHash} />
           <AffectedExperiments scope={scope} query={impact} />
         </>
       )}
@@ -504,7 +519,10 @@ export function RevokeDistributionDialog({
         <>
           <ChangeProblem state={state} liveManifestUrl={current.manifestUrl} />
           {current.manifestUrl ? (
-            <CopyableValue label={messages.currentManifest} value={current.manifestUrl} />
+            <CopyField
+              label={intl.formatMessage(messages.currentManifest)}
+              value={current.manifestUrl}
+            />
           ) : null}
           <AffectedExperiments scope={scope} query={impact} />
         </>
@@ -601,12 +619,15 @@ export function MoveDistributionDialog({
         <>
           <DoneNotice message={messages.movedTitle} />
           {state.result.distribution.manifestUrl ? (
-            <CopyableValue
-              label={messages.newManifest}
+            <CopyField
+              label={intl.formatMessage(messages.newManifest)}
               value={state.result.distribution.manifestUrl}
             />
           ) : null}
-          <CopyableValue label={messages.oldManifest} value={state.result.previousManifestUrl} />
+          <CopyField
+            label={intl.formatMessage(messages.oldManifest)}
+            value={state.result.previousManifestUrl}
+          />
           <TypographyP size="small">
             <FormattedMessage {...messages.movedNextStep} />
           </TypographyP>
@@ -635,11 +656,14 @@ export function MoveDistributionDialog({
             </RadioGroup>
           )}
           {current.manifestUrl ? (
-            <CopyableValue label={messages.currentManifest} value={current.manifestUrl} />
+            <CopyField
+              label={intl.formatMessage(messages.currentManifest)}
+              value={current.manifestUrl}
+            />
           ) : null}
           {proposedBaseUrl ? (
-            <CopyableValue
-              label={messages.proposedManifest}
+            <CopyField
+              label={intl.formatMessage(messages.proposedManifest)}
               value={manifestUrlAt(proposedBaseUrl, current.publicHash)}
             />
           ) : null}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatFileSize } from "./format-file-size";
 import {
   useEffect,
   useLayoutEffect,
@@ -22,7 +23,7 @@ import {
 } from "react";
 import { motion, useAnimationControls } from "motion/react";
 import { CheckIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 import { uploadDropzoneMessages as messages } from "./upload-dropzone.messages";
@@ -36,10 +37,6 @@ const MAX = 5;
 
 type F = { id: string; name: string; ext: string; size: number; tint: string };
 
-const formatBytes = (intl: IntlShape, bytes: number) =>
-  bytes >= 1e6
-    ? intl.formatMessage(messages.sizeMb, { size: (bytes / 1e6).toFixed(1) })
-    : intl.formatMessage(messages.sizeKb, { size: Math.round(bytes / 1e3) });
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 function isAcceptedType(file: File, accept: string) {
@@ -392,7 +389,7 @@ export function UploadDropzone({
                   <FormattedMessage
                     {...messages.meta}
                     values={{
-                      size: formatBytes(intl, f.size),
+                      size: formatFileSize(intl, f.size),
                       status:
                         phase.kind === "done" ? (
                           intl.formatMessage(messages.uploaded)

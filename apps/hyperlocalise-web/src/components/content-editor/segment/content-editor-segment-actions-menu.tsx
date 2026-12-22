@@ -24,7 +24,6 @@ import {
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import {
   useSegmentActivityOpener,
@@ -33,6 +32,7 @@ import {
 import { contentEditorSegmentActionsMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Button } from "@/components/ui/button";
+import { useCopy } from "@/components/ui/use-copy";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,6 +72,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   className?: string;
 }) {
   const intl = useIntl();
+  const { copy: copyLink } = useCopy({ successToast: intl.formatMessage(messages.linkCopied) });
   const segmentEditing = useContentEditorSegmentEditing();
   const selectSegment = useContentEditorSegmentEditSelection();
   const canEditSegment = Boolean(segment && segmentEditing?.canEdit(segment));
@@ -87,18 +88,6 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   if (!leadingItems && !hasShareOrIssue && !canOpenActivity && !canEditSegment && !canSendBack) {
     return null;
   }
-
-  const copyLink = async () => {
-    if (!segmentShareUrl) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(segmentShareUrl);
-      toast.success(intl.formatMessage(messages.linkCopied));
-    } catch {
-      toast.error(intl.formatMessage(messages.linkCopyFailed));
-    }
-  };
 
   return (
     <DropdownMenu>
@@ -157,7 +146,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
         {hasShareOrIssue ? (
           <DropdownMenuGroup>
             {segmentShareUrl ? (
-              <DropdownMenuItem onClick={() => void copyLink()}>
+              <DropdownMenuItem onClick={() => void copyLink(segmentShareUrl)}>
                 <LinkIcon className="size-4" aria-hidden />
                 <FormattedMessage {...messages.copyLink} />
               </DropdownMenuItem>

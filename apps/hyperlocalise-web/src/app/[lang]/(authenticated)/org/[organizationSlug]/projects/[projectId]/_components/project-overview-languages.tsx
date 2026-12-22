@@ -37,7 +37,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -271,18 +274,18 @@ function HeaderRow({
       <span role="columnheader">
         <FormattedMessage {...messages.columnProgress} />
       </span>
-      <span role="columnheader" className="text-end">
+      <Text tagName="span" role="columnheader" alignment="end" size="inherit">
         <FormattedMessage {...messages.columnTranslated} />
-      </span>
-      <span role="columnheader" className="text-end">
+      </Text>
+      <Text tagName="span" role="columnheader" alignment="end" size="inherit">
         <FormattedMessage {...messages.columnApproved} />
-      </span>
+      </Text>
       <span role="columnheader">
         <FormattedMessage {...messages.columnStatus} />
       </span>
-      <span role="columnheader" className="sr-only">
+      <VisuallyHidden role="columnheader">
         <FormattedMessage {...messages.columnAction} />
-      </span>
+      </VisuallyHidden>
     </div>
   );
 }
@@ -395,15 +398,17 @@ function LanguageRow({
             label={intl.formatMessage(messages.progressLabel, { language: model.label })}
           />
         </span>
-        <span role="cell" className="text-end font-mono text-sm tabular-nums">
+        <Text tagName="span" role="cell" alignment="end" font="mono" size="small" numeric="tabular">
           <FormattedMessage {...messages.percent} values={{ percent: row.translationProgress }} />
-        </span>
-        <span role="cell" className="text-end font-mono text-sm tabular-nums">
+        </Text>
+        <Text tagName="span" role="cell" alignment="end" font="mono" size="small" numeric="tabular">
           <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
-        </span>
+        </Text>
         <span role="cell" className={cn("flex min-w-0 items-center gap-2 text-sm", tone.text)}>
           <span className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} aria-hidden />
-          <span className="truncate">{languageStatusLabel(status, mode, intl)}</span>
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {languageStatusLabel(status, mode, intl)}
+          </Text>
         </span>
         <span role="cell" className="flex justify-end">
           <button
@@ -416,11 +421,11 @@ function LanguageRow({
           </button>
         </span>
       </div>
-      {canExpand && expanded ? (
-        <div className="collapsible-panel-motion border-t border-border/40 px-4 py-4">
+      <Collapsible open={canExpand && expanded}>
+        <CollapsibleContent className="border-t border-border/40 px-4 py-4">
           {details}
-        </div>
-      ) : null}
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   );
 }
@@ -604,7 +609,7 @@ function CenteredState({
   actions: ReactNode;
 }) {
   return (
-    <div className="px-6 py-12" role="status">
+    <Box paddingX="3u" paddingY="6u" role="status">
       <Rows spacing="1u" align="center">
         <span className="text-muted-foreground [&_svg]:size-5">{icon}</span>
         <Text weight="bold" alignment="center">
@@ -617,7 +622,7 @@ function CenteredState({
           {actions}
         </Row>
       </Rows>
-    </div>
+    </Box>
   );
 }
 
@@ -791,7 +796,7 @@ export function ProjectOverviewLanguages({
                   ) : null}
                 </div>
               ) : null}
-              <div className="flex items-center">
+              <Row spacing="0" alignY="center" width="auto">
                 <StatusFilterMenu
                   filter={filter}
                   counts={counts}
@@ -814,7 +819,7 @@ export function ProjectOverviewLanguages({
                     <XIcon />
                   </Button>
                 ) : null}
-              </div>
+              </Row>
               <div className="hidden sm:block">
                 <SortMenu
                   sort={sort}
@@ -830,7 +835,7 @@ export function ProjectOverviewLanguages({
       </div>
 
       {isError && !isRetrying ? (
-        <div className="rounded-xl border border-border bg-card">
+        <Box borderRadius="panel" border="standard" background="surface">
           <CenteredState
             icon={<InfoIcon className="text-warning" />}
             title={<FormattedMessage {...messages.loadErrorTitle} />}
@@ -841,13 +846,13 @@ export function ProjectOverviewLanguages({
               </Button>
             }
           />
-        </div>
+        </Box>
       ) : !busy && rows.length === 0 ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.noLanguages} />
         </Text>
       ) : !busy && visible.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card">
+        <Box borderRadius="panel" border="standard" background="surface">
           <CenteredState
             icon={<FunnelSimpleIcon />}
             title={
@@ -895,7 +900,7 @@ export function ProjectOverviewLanguages({
               </>
             }
           />
-        </div>
+        </Box>
       ) : (
         <>
           {/* Desktop table */}
@@ -967,19 +972,19 @@ export function ProjectOverviewLanguages({
               className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm"
               aria-label={intl.formatMessage(messages.pagination)}
             >
-              <span className="text-muted-foreground tabular-nums">
+              <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
                 <FormattedMessage
                   {...messages.showingRange}
                   values={{ first: paged.first, last: paged.last, total: visible.length }}
                 />
-              </span>
+              </Text>
               <span className="flex items-center gap-2">
-                <span className="font-medium tabular-nums">
+                <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
                   <FormattedMessage
                     {...messages.pageOf}
                     values={{ page: paged.page, count: paged.pageCount }}
                   />
-                </span>
+                </Text>
                 {paged.page > 1 ? (
                   <Button
                     type="button"

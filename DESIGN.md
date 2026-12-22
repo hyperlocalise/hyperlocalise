@@ -16,6 +16,12 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx).
   <!-- 2026-12-19: "i prefer the linear crisp but it's too much alike Linear, any suggestions to make it with our flavor, what about our design system and icon", then "approve editorial quiet" -->
 
+- **Lists and long text that scroll inside a panel, dialog or card use `ScrollArea`, or `maxHeight` on `List`. Content blurs and fades at the bottom while there is more to read, and at the top once scrolled down. Don't write `overflow-y-auto` with a gradient or `backdrop-blur` by hand.**
+  Why: scrollbars stay hidden until people scroll, so without the blur a cut-off list looks finished. One component keeps the effect cheap, right on every surface colour, and off for people who ask for less transparency or more contrast.
+  Not for: the page itself, code and text fields (the cursor would sit in the blur), tables with a sticky header, or collapsed text with a "Show more" button.
+  Example: [`scroll-area.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.tsx) and the Long Text story in [`scroll-area.stories.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.stories.tsx).
+  <!-- 2026-12-22: "we also want the design pattern for scrolling list with blur bottom (When there are things to scroll) and blur top when scrolled down. Very good for long text" (HL-1867) -->
+
 ## Interaction
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
@@ -41,7 +47,7 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
   Why: a frozen spinner looks stuck, and a fade still shows that something changed.
   Example: [`spinner.tsx`](apps/hyperlocalise-web/src/components/ui/spinner.tsx) and [`scroll-behavior.ts`](apps/hyperlocalise-web/src/lib/primitives/scroll-behavior.ts).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
-- **Expandable sections always glide open and closed with `collapsible-panel-motion`, except when opened from the keyboard. Put padding on an element inside the panel, never on the panel.**
+- **Expandable sections always glide open and closed, except when opened from the keyboard. Use `Collapsible` or `Accordion`, which do both and put `className` on an element inside the panel, so padding never makes it jump.**
   Why: a section that pops open makes the content below it jump. Padding on the panel is part of its measured height, so it snaps at both ends.
-  Example: `ToolContent` in [`tool.tsx`](apps/hyperlocalise-web/src/components/ai-elements/tool.tsx).
+  Example: [`collapsible.tsx`](apps/hyperlocalise-web/src/components/ui/collapsible.tsx).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->

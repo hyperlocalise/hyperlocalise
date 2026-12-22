@@ -14,6 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -61,7 +62,7 @@ export function ProjectFilesBranchFilterView({
   const fallbackBranch = allowAllBranches ? "__all__" : (branches[0]?.name ?? "__all__");
 
   return (
-    <div className="flex items-center gap-2">
+    <Row spacing="1u" alignY="center" width="auto">
       <TypographyP className="shrink-0" size="xsmall" tone="subtle">
         <FormattedMessage {...messages.branchLabel} />
       </TypographyP>
@@ -96,6 +97,6 @@ export function ProjectFilesBranchFilterView({
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </Row>
   );
 }

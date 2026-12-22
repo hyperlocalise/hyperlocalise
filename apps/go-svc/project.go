@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
@@ -36,6 +37,9 @@ type projectAPI struct {
 	storedFiles *storedFileService
 	// objects deletes the screenshot images a branch merge or delete leaves behind.
 	objects *objectstore.Registry
+
+	// savingWordCounts is true while word counts are saved after a progress request answered.
+	savingWordCounts atomic.Bool
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()

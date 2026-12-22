@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { PretranslationFields } from "@/components/projects/pretranslation-fields";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import type { ProjectContentEditorBehavior } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -93,7 +94,15 @@ export function ProjectPretranslationSettings({
   const pretranslation = behaviorQuery.data?.pretranslation;
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={DatabaseIcon}
         tone="beam"
@@ -112,6 +121,6 @@ export function ProjectPretranslationSettings({
           onChange={(change) => updateMutation.mutate(change)}
         />
       )}
-    </section>
+    </Box>
   );
 }

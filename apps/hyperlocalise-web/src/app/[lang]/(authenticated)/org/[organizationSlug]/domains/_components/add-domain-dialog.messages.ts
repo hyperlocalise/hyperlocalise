@@ -205,11 +205,6 @@ export const addDomainDialogMessages = defineMessages({
     defaultMessage: "Add this meta tag inside your homepage header.",
     description: "Meta tag instruction",
   },
-  copied: {
-    id: "94jQfi10Cd",
-    defaultMessage: "Verification value copied.",
-    description: "Copy status",
-  },
   dnsPropagation: {
     id: "h7r8uM5Rio",
     defaultMessage: "DNS changes can take a few minutes to propagate.",

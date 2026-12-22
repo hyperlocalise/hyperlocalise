@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatFileSize } from "@/components/ui/format-file-size";
 import { useRef } from "react";
 import { TrashIcon, FileIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,16 +36,6 @@ const KNOWLEDGE_FILE_ACCEPT = WORKSPACE_AUTOMATION_KNOWLEDGE_ACCEPT_EXTENSIONS.j
 
 function knowledgeFilesQueryKey(organizationSlug: string, automationId: string) {
   return ["workspace-automation-knowledge-files", organizationSlug, automationId] as const;
-}
-
-function formatByteSize(bytes: number) {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function WorkspaceAutomationKnowledgeFilesPanel({
@@ -225,7 +216,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs text-foreground">{file.filename}</p>
                 <p className="text-2xs text-muted-foreground">
-                  {formatByteSize(file.byteSize)}
+                  {formatFileSize(intl, file.byteSize)}
                   {file.extractedCharacterCount > 0
                     ? ` · ${intl.formatMessage(workspaceAutomationFormMessages.knowledgeFileExtracted, { count: file.extractedCharacterCount })}`
                     : ` · ${intl.formatMessage(workspaceAutomationFormMessages.knowledgeFileNoText)}`}

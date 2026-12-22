@@ -14,7 +14,7 @@
  */
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowSquareOutIcon, BookOpenIcon, CopyIcon, FileTextIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, BookOpenIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -22,7 +22,10 @@ import { buildHyperlabKeysPath, buildHyperlabPath } from "@/components/app-shell
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton, CopyField } from "@/components/ui/copy-button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -33,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { DEFAULT_OTA_PUBLIC_BASE_URL } from "@/lib/ota/default-base-url";
 import type { OtaAccessCheck, OtaAccessStatus, OtaIntegration } from "@/lib/ota/integration";
 import { List, ListItem } from "@/components/ui/list";
@@ -41,7 +44,6 @@ import { Row } from "@/components/ui/layout/row";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../../../_components/overview/overview-developer-resource-urls";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
-import { copyToClipboard, CopyableValue } from "./copyable-value";
 import { distributionIntegrationMessages as messages } from "./distribution-integration.messages";
 import { distributionsApi, requireOk, type DistributionsScope } from "./distributions-api";
 import {
@@ -176,6 +178,7 @@ function IntegrationSetup({
   distribution: OtaDistributionView;
   integration: OtaIntegration;
 }) {
+  const intl = useIntl();
   const [chosenLocale, setLocale] = useState<string | null>(null);
   const locales = integration.locales.map((item) => item.locale);
   // The live release may have dropped the chosen locale since.
@@ -183,13 +186,20 @@ function IntegrationSetup({
     chosenLocale !== null && locales.includes(chosenLocale) ? chosenLocale : (locales[0] ?? "");
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-medium">
+    <Rows spacing="3u">
+      <Box tagName="section" display="grid" spacing="1.5u">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
+          <Title tagName="h3" typographyRole="card-title" weight="medium">
             <FormattedMessage {...messages.title} />
-          </h3>
-          <div className="flex flex-wrap gap-2">
+          </Title>
+          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
             <Button
               size="sm"
               variant="outline"
@@ -204,19 +214,22 @@ function IntegrationSetup({
             ) : (
               <DocsLink href={CDN_DOCS_URL} label={messages.cdnDocumentation} />
             )}
-          </div>
-        </div>
-        <CopyableValue label={messages.publicManifest} value={integration.manifestUrl} />
-        <CopyableValue label={messages.hash} value={integration.publicHash} />
+          </Row>
+        </Row>
+        <CopyField
+          label={intl.formatMessage(messages.publicManifest)}
+          value={integration.manifestUrl}
+        />
+        <CopyField label={intl.formatMessage(messages.hash)} value={integration.publicHash} />
         {integration.hosted ? null : (
           <>
-            <CopyableValue label={messages.baseUrl} value={integration.baseUrl} />
+            <CopyField label={intl.formatMessage(messages.baseUrl)} value={integration.baseUrl} />
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.customBase} />
             </TypographyP>
           </>
         )}
-      </section>
+      </Box>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <SetupPanels
@@ -233,7 +246,7 @@ function IntegrationSetup({
           onLocaleChange={setLocale}
         />
       </div>
-    </div>
+    </Rows>
   );
 }
 
@@ -335,7 +348,7 @@ function SetupPanels({
             />
           </TypographyP>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Button
             size="sm"
             variant="outline"
@@ -352,7 +365,7 @@ function SetupPanels({
           >
             <FormattedMessage {...messages.openFlags} />
           </Button>
-        </div>
+        </Row>
       </TabsContent>
     </Tabs>
   );
@@ -368,17 +381,17 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-2">
-      <h4 className="text-sm font-medium">
+    <Box tagName="section" display="grid" spacing="1u">
+      <Title tagName="h4" size="xxsmall" weight="medium">
         <FormattedMessage {...title} />
-      </h4>
+      </Title>
       {hint ? (
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...hint} />
         </TypographyP>
       ) : null}
       {children}
-    </section>
+    </Box>
   );
 }
 
@@ -388,16 +401,13 @@ function CodeBlock({ snippet }: { snippet: Snippet }) {
     <figure className="min-w-0 overflow-hidden rounded-lg border bg-muted/40" dir="ltr">
       <figcaption className="flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-xs text-muted-foreground">
         {snippet.fileName}
-        <Button
-          type="button"
-          size="sm"
+        <CopyButton
+          value={snippet.code}
+          label={intl.formatMessage(messages.copyLabel, { name: snippet.fileName })}
           variant="ghost"
-          aria-label={intl.formatMessage(messages.copyLabel, { name: snippet.fileName })}
-          onClick={() => void copyToClipboard(intl, snippet.code)}
         >
-          <CopyIcon data-icon="inline-start" />
           <FormattedMessage {...messages.copy} />
-        </Button>
+        </CopyButton>
       </figcaption>
       <pre className="overflow-x-auto p-3 font-mono text-xs leading-5" tabIndex={0}>
         <code>{snippet.code}</code>
@@ -427,7 +437,7 @@ function LiveRelease({
   const files = integration.locales.find((item) => item.locale === locale)?.files ?? [];
 
   return (
-    <aside className="flex min-w-0 flex-col gap-4">
+    <Rows tagName="aside" spacing="2u" minWidth="0">
       <h3 className="flex items-center gap-2 text-base font-medium">
         <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
         <Badge intent="success">
@@ -487,10 +497,10 @@ function LiveRelease({
           })}
         </List>
       )}
-      <section className="grid gap-2">
-        <h3 className="text-sm font-medium">
+      <Box tagName="section" display="grid" spacing="1u">
+        <Title tagName="h3" size="xxsmall" weight="medium">
           <FormattedMessage {...messages.behaviour} />
-        </h3>
+        </Title>
         <TypographyP size="small">
           <FormattedMessage
             {...(OTA_SDK_PUBLISHED ? messages.behaviourSdk : messages.behaviourHttp)}
@@ -501,7 +511,7 @@ function LiveRelease({
         <TypographyP size="small">
           <FormattedMessage {...messages.behaviourFallback} />
         </TypographyP>
-      </section>
+      </Box>
       <AccessTest
         key={`${locale}:${integration.timestamp}`}
         scope={scope}
@@ -510,12 +520,12 @@ function LiveRelease({
         locale={locale}
       />
       {OTA_SDK_PUBLISHED && integration.format === "json" ? (
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           <DocsLink href={`${SDK_DOCS_URL}#offline-and-revoked-hashes`} label={messages.offline} />
           <DocsLink href={`${SDK_DOCS_URL}#react-intl`} label={messages.libraries} />
-        </div>
+        </Row>
       ) : null}
-    </aside>
+    </Rows>
   );
 }
 
@@ -543,7 +553,7 @@ function AccessTest({
     },
   });
   return (
-    <div className="flex flex-col items-start gap-3">
+    <Rows spacing="1.5u" alignX="start">
       <Button
         type="button"
         size="sm"
@@ -554,7 +564,7 @@ function AccessTest({
         {test.isPending ? <Spinner data-icon="inline-start" /> : null}
         <FormattedMessage {...(test.isPending ? messages.testing : messages.testAccess)} />
       </Button>
-      <div role="status" className="w-full">
+      <Box role="status" width="full">
         {test.isError ? (
           <Alert announce="static" intent="destructive">
             <AlertDescription>
@@ -571,8 +581,8 @@ function AccessTest({
             locale={locale}
           />
         ) : null}
-      </div>
-    </div>
+      </Box>
+    </Rows>
   );
 }
 
@@ -616,7 +626,9 @@ function AccessResult({
           {problems.map(({ url, status }) => (
             <ListItem key={url}>
               <FormattedMessage {...STATUS_MESSAGES[status]} />
-              <span className="block font-mono text-xs break-all">{url}</span>
+              <Text tagName="span" display="block" font="mono" size="xsmall" breakBehavior="all">
+                {url}
+              </Text>
             </ListItem>
           ))}
         </List>

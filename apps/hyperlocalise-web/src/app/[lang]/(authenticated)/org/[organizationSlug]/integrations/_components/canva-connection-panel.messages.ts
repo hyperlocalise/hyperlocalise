@@ -117,11 +117,6 @@ export const canvaConnectionPanelMessages = defineMessages({
     id: "rrMT/tukOI",
     description: "Copy Canva connection token button",
   },
-  copied: {
-    defaultMessage: "Copied",
-    id: "X+DJxUtTco",
-    description: "Copied confirmation for Canva connection token",
-  },
   done: {
     defaultMessage: "Done",
     id: "zrJMUqAnbE",

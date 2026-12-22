@@ -360,9 +360,13 @@ function FileChips({ files }: { files: readonly { name: string; count?: number }
           className="inline-flex max-w-60 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm text-foreground"
         >
           <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="truncate">{file.name}</span>
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {file.name}
+          </Text>
           {file.count !== undefined ? (
-            <span className="text-muted-foreground tabular-nums">{file.count}</span>
+            <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
+              {file.count}
+            </Text>
           ) : null}
         </li>
       ))}

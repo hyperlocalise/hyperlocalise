@@ -24,6 +24,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -165,12 +169,12 @@ function VideoStrings(props: LoadedProps) {
         </div>
       ) : null}
 
-      <section className="flex flex-col gap-2">
+      <Rows tagName="section" spacing="1u">
         <SectionHeading title={messages.rangesTitle} help={messages.rangesHelp} />
         {video.ranges.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.rangesEmpty} />
-          </p>
+          </Text>
         ) : (
           <List variant="divided" density="compact" frame="outline">
             {video.ranges.map((item) => (
@@ -179,10 +183,17 @@ function VideoStrings(props: LoadedProps) {
           </List>
         )}
         {canChange ? (
-          <div className="flex flex-col gap-2 rounded-lg border p-3">
-            <h4 className="text-sm font-medium">
+          <Box
+            display="flex"
+            flexDirection="column"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            padding="1.5u"
+          >
+            <Title tagName="h4" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.addTitle} />
-            </h4>
+            </Title>
             <div className="grid gap-3 sm:grid-cols-2">
               <TimeField
                 label={messages.start}
@@ -200,12 +211,12 @@ function VideoStrings(props: LoadedProps) {
               />
             </div>
             {!range && end !== "" ? (
-              <p className="text-xs text-destructive" role="status">
+              <Text size="xsmall" tone="critical" role="status">
                 <FormattedMessage
                   {...messages.rangeInvalid}
                   values={{ duration: formatVideoTime(video.durationMs) }}
                 />
-              </p>
+              </Text>
             ) : null}
             <ProjectCaptureStringSearch
               initial=""
@@ -215,9 +226,9 @@ function VideoStrings(props: LoadedProps) {
                 if (range) onAddRange({ translationKeyId, ...range });
               }}
             />
-          </div>
+          </Box>
         ) : null}
-      </section>
+      </Rows>
     </>
   );
 }
@@ -229,12 +240,12 @@ function roundUpToTenth(ms: number) {
 function SectionHeading({ title, help }: { title: MessageDescriptor; help: MessageDescriptor }) {
   return (
     <div>
-      <h3 className="text-sm font-medium">
+      <Title tagName="h3" size="xxsmall" weight="medium">
         <FormattedMessage {...title} />
-      </h3>
-      <p className="text-xs text-muted-foreground">
+      </Title>
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...help} />
-      </p>
+      </Text>
     </div>
   );
 }
@@ -260,15 +271,15 @@ function RangeRow({
         >
           <FormattedMessage {...messages.timeRange} values={times} />
         </Button>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm" title={range.sourceText}>
+        <Column alignY="center">
+          <Text lineClamp={1} size="small" title={range.sourceText}>
             {range.sourceText}
-          </p>
-          <p className="truncate font-mono text-xs text-muted-foreground">
+          </Text>
+          <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
             {range.sourcePath ? `${range.sourcePath} · ` : ""}
             {range.key}
-          </p>
-        </div>
+          </Text>
+        </Column>
         {canChange ? (
           <Button
             size="sm"
@@ -303,11 +314,11 @@ function TimeField({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs text-muted-foreground">
+    <Rows spacing="0.5u">
+      <Text tagName="span" size="xsmall" tone="subtle">
         <FormattedMessage {...label} />
-      </span>
-      <div className="flex gap-2">
+      </Text>
+      <Row spacing="1u">
         <Input
           font="mono"
           value={value}
@@ -322,8 +333,8 @@ function TimeField({
         >
           <FormattedMessage {...messages.useCurrentTime} />
         </Button>
-      </div>
-    </div>
+      </Row>
+    </Rows>
   );
 }
 
@@ -336,12 +347,12 @@ function VideoCaptions({ video, canChange, isSaving, onSetCaptions }: LoadedProp
       ? [captions.sourcePath, ...video.captionFiles]
       : video.captionFiles;
   return (
-    <section className="flex flex-col gap-2">
+    <Rows tagName="section" spacing="1u">
       <SectionHeading title={messages.captionsTitle} help={messages.captionsHelp} />
       {files.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.captionsNoFiles} />
-        </p>
+        </Text>
       ) : (
         <Select
           value={captions?.sourcePath ?? NO_CAPTIONS}
@@ -369,15 +380,15 @@ function VideoCaptions({ video, canChange, isSaving, onSetCaptions }: LoadedProp
       )}
       {captions ? (
         captions.status === "unavailable" ? (
-          <p className="text-xs text-destructive" role="status">
+          <Text size="xsmall" tone="critical" role="status">
             <FormattedMessage {...messages.captionsUnavailable} />
-          </p>
+          </Text>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.captionsCues} values={{ count: captions.cues.length }} />
-          </p>
+          </Text>
         )
       ) : null}
-    </section>
+    </Rows>
   );
 }

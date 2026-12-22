@@ -65,13 +65,16 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 		return nil, projectNotFound()
 	}
 
-	if err := api.fillNativeSourceWordCounts(ctx, actor.organizationID, projectID); err != nil {
+	pending, err := api.fillNativeSourceWordCounts(ctx, actor.organizationID, projectID)
+	if err != nil {
 		return nil, err
 	}
-	// Totals are summed per file in Postgres from the stored word counts.
+	defer api.startNativeWordCountSave(ctx, projectID, pending)
+	countJoin, args := nativeWordCountJoinSQL(pending, branch, false, []any{actor.organizationID, projectID, locale, branch})
+	// Totals are summed per file in Postgres from the word counts.
 	rows, err := api.pool.Query(ctx, `
 		with marked as (
-			select f.source_path, coalesce(k.source_word_count, 0) as words,
+			select f.source_path, `+nativeWordCountSQL+` as words,
 				coalesce(`+nativeTranslatedSQL+`, false) as translated,
 				coalesce(`+nativeApprovedSQL+`, false) as approved
 			from project_translation_keys k
@@ -81,7 +84,7 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 			left join project_translations t on t.translation_key_id = k.id
 				and t.organization_id = k.organization_id
 				and t.project_id = k.project_id
-				and t.target_locale = $3
+				and t.target_locale = $3`+countJoin+`
 			where k.organization_id = $1 and k.project_id = $2 and k.is_hidden = false
 				and k.branch_name = $4
 				and `+pluralFormAppliesSQL("k", "$3")+`
@@ -92,8 +95,7 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 			coalesce(sum(words) filter (where translated), 0)::int, count(*) filter (where translated)::int,
 			coalesce(sum(words) filter (where approved), 0)::int, count(*) filter (where approved)::int
 		from marked
-		group by source_path`,
-		actor.organizationID, projectID, locale, branch)
+		group by source_path`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list native file progress: %w", err)
 	}

@@ -273,7 +273,9 @@ export const UploadWithMatchScope: Story = {
 
     const returned = await body.findByRole("dialog", { name: "Upload screenshots" });
     const file = new File(["example"], "checkout.png", { type: "image/png" });
-    await userEvent.upload(within(returned).getByLabelText("Upload screenshots"), file);
+    const input = returned.querySelector<HTMLInputElement>('input[type="file"]')!;
+    // The file input is hidden behind its button.
+    await userEvent.upload(input, file, { pointerEventsCheck: 0 });
     await expect(args.onUploadFiles).toHaveBeenCalledWith([file]);
   },
 };

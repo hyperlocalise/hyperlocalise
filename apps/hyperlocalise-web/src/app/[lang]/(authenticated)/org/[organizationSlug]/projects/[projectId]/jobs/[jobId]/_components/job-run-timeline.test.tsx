@@ -13,6 +13,7 @@
 // @vitest-environment happy-dom
 
 import { render, screen, within } from "@testing-library/react";
+import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -24,6 +25,8 @@ import {
   failedThenRetriedJobEvents,
 } from "./job-activity.fixture";
 import { timelineEvents } from "./job-run-timeline";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 function activity(events: typeof timedOutJobEvents) {
   return (
@@ -92,7 +95,9 @@ describe("Agent timeline", () => {
       .spyOn(navigator.clipboard, "writeText")
       .mockRejectedValueOnce(new Error("denied"));
     await user.click(details.getByRole("button", { name: "Copy diagnostics" }));
-    expect(await details.findByText(/Couldn’t copy/)).toBeVisible();
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^Couldn’t copy/)),
+    );
     write.mockRestore();
     await user.click(screen.getByRole("button", { name: /Run timeline/ }));
     expect(screen.queryByRole("region", { name: "Failure details" })).toBeNull();

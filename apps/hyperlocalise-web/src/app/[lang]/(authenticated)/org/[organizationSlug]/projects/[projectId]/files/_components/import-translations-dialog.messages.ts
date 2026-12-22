@@ -35,17 +35,6 @@ export const importTranslationsDialogMessages = defineMessages({
     id: "1y8stUMXYO",
     description: "Shown in the import dialog when the project has no source files to match",
   },
-  dropzone: {
-    defaultMessage: "Drop files or <choose>choose files</choose>",
-    id: "M5LY0iL3nL",
-    description:
-      "Drop area in the import translations dialog. <choose> wraps the button that opens the file picker",
-  },
-  dropzoneActive: {
-    defaultMessage: "Drop to add",
-    id: "GB6BSfC/1J",
-    description: "Drop area text while files are dragged over it",
-  },
   removeFile: {
     defaultMessage: "Remove {filename}",
     id: "FeGX7BabZc",

@@ -248,9 +248,7 @@ function nameBox(dialog: Locator) {
 }
 
 function chooseFile(dialog: Locator, file: ReturnType<typeof csvFile>) {
-  return dialog
-    .getByLabel(uiText(listMessages.importFileLabel), { exact: true })
-    .setInputFiles(file);
+  return dialog.locator('input[type="file"]').setInputFiles(file);
 }
 
 function submitCreate(dialog: Locator) {

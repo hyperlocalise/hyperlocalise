@@ -86,12 +86,6 @@ export const hyperlabKeysMessages = defineMessages({
     id: "rQDp6YiUg/",
     description: "Button label and status after a Hyperlab API key was copied",
   },
-  copyFailed: {
-    defaultMessage:
-      "Your browser blocked the copy. Select the key above and copy it yourself, then close this dialog.",
-    id: "KJI3cYBlTW",
-    description: "Shown when copying a new Hyperlab API key to the clipboard failed",
-  },
   revealNote: {
     defaultMessage: "The key list will show only the prefix {prefix}.",
     id: "mokxNAJ4Vv",

@@ -31,6 +31,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiError } from "@/lib/api-error";
@@ -409,7 +410,7 @@ export function CrowdinJobAssigneesField({
           />
         }
       >
-        <span className="min-w-0 flex-1 text-left text-sm">
+        <span className="min-w-0 flex-1 text-start text-sm">
           <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
         </span>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -462,15 +463,29 @@ export function CrowdinJobAssigneesField({
                         aria-hidden
                       />
                       <span className="min-w-0 flex-1 truncate">
-                        <span className="block truncate">{label}</span>
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {label}
+                        </Text>
                         {member.role ? (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {member.username} · {member.role}
-                          </span>
+                          </Text>
                         ) : (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {member.username}
-                          </span>
+                          </Text>
                         )}
                       </span>
                     </CommandItem>

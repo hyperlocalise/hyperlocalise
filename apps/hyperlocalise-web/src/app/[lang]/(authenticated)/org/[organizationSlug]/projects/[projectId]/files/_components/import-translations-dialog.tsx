@@ -12,7 +12,8 @@
  */
 "use client";
 
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { FileDropArea } from "@/components/ui/file-drop-area";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileTextIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -26,6 +27,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -136,10 +139,6 @@ function rowKey(file: File) {
   return `${file.name}:${file.size}:${file.lastModified}`;
 }
 
-function isDraggingFiles(event: DragEvent) {
-  return Array.from(event.dataTransfer.types).includes("Files");
-}
-
 export function ImportTranslationsDialog({
   open,
   onOpenChange,
@@ -156,7 +155,6 @@ export function ImportTranslationsDialog({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ImportFileRow[]>([]);
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
   const [protections, setProtections] = useState<TranslationImportProtections>(
@@ -164,7 +162,6 @@ export function ImportTranslationsDialog({
   );
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
   const [isStarting, setIsStarting] = useState(false);
-  const [isDragOver, setIsDragOver] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const finishedRef = useRef(false);
 
@@ -175,7 +172,6 @@ export function ImportTranslationsDialog({
     setProtections(defaultTranslationImportProtections);
     setImports(initialImports ?? []);
     setIsStarting(false);
-    setIsDragOver(false);
     setFormError(null);
     finishedRef.current = false;
   }, [open, initialImports]);
@@ -354,12 +350,6 @@ export function ImportTranslationsDialog({
     setImports(started);
   };
 
-  const onDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setIsDragOver(false);
-    void addFiles(Array.from(event.dataTransfer.files));
-  };
-
   const blocked = targetLocales.length === 0 || sourcePaths.length === 0;
 
   return (
@@ -386,9 +376,9 @@ export function ImportTranslationsDialog({
               onNavigate={() => onOpenChange(false)}
             />
             {phase === "working" ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.closeWhileWorking} />
-              </p>
+              </Text>
             ) : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={closeDialog}>
@@ -408,61 +398,23 @@ export function ImportTranslationsDialog({
             </DialogHeader>
 
             {targetLocales.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.noTargetLocales} />
-              </p>
+              </Text>
             ) : sourcePaths.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.noSourceFiles} />
-              </p>
+              </Text>
             ) : (
               <div className="min-w-0 space-y-3">
-                <input
-                  ref={inputRef}
-                  type="file"
-                  multiple
+                <FileDropArea
                   accept={FILE_ACCEPT}
-                  className="sr-only"
-                  tabIndex={-1}
-                  onChange={(event) => {
-                    void addFiles(Array.from(event.target.files ?? []));
-                    event.currentTarget.value = "";
-                  }}
+                  multiple
+                  maxFiles={MAX_IMPORT_FILES - rows.length}
+                  size="compact"
+                  disabled={isStarting || rows.length >= MAX_IMPORT_FILES}
+                  onFiles={(files) => void addFiles(files)}
                 />
-                <div
-                  onDragOver={(event) => {
-                    if (!isDraggingFiles(event)) return;
-                    event.preventDefault();
-                    setIsDragOver(true);
-                  }}
-                  onDragLeave={() => setIsDragOver(false)}
-                  onDrop={onDrop}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-md border border-dashed border-border px-4 py-4 text-sm text-muted-foreground transition-colors",
-                    isDragOver && "border-primary bg-primary-muted text-foreground",
-                  )}
-                >
-                  <UploadSimpleIcon className="size-4" aria-hidden="true" />
-                  {isDragOver ? (
-                    <FormattedMessage {...messages.dropzoneActive} />
-                  ) : (
-                    <FormattedMessage
-                      {...messages.dropzone}
-                      values={{
-                        choose: (chunks) => (
-                          <Button
-                            type="button"
-                            variant="link"
-                            className="underline-offset-2"
-                            onClick={() => inputRef.current?.click()}
-                          >
-                            {chunks}
-                          </Button>
-                        ),
-                      }}
-                    />
-                  )}
-                </div>
 
                 {rows.length > 0 ? (
                   <List variant="divided" density="compact" frame="outline" maxHeight="medium">
@@ -496,9 +448,9 @@ export function ImportTranslationsDialog({
                 />
 
                 {formError ? (
-                  <p role="alert" className="text-sm text-destructive">
+                  <Text role="alert" size="small" tone="critical">
                     {formError}
-                  </p>
+                  </Text>
                 ) : null}
               </div>
             )}
@@ -549,10 +501,12 @@ function ImportFileRowItem({
   return (
     <ListItem>
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
+        <Row spacing="1u" alignX="spaceBetween" alignY="center">
           <span className="flex min-w-0 items-center gap-2">
             <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="truncate font-mono text-xs text-foreground">{row.file.name}</span>
+            <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="content">
+              {row.file.name}
+            </Text>
           </span>
           <Button
             type="button"
@@ -564,7 +518,7 @@ function ImportFileRowItem({
           >
             <XIcon />
           </Button>
-        </div>
+        </Row>
 
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
           <Select
@@ -579,21 +533,25 @@ function ImportFileRowItem({
             >
               <SelectValue>
                 {row.sourcePath ? (
-                  <span className="truncate font-mono text-xs">{row.sourcePath}</span>
+                  <Text tagName="span" lineClamp={1} font="mono" size="xsmall">
+                    {row.sourcePath}
+                  </Text>
                 ) : (
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.chooseSourceFile} />
-                  </span>
+                  </Text>
                 )}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {sourcePaths.map((sourcePath) => (
                 <SelectItem key={sourcePath} value={sourcePath} label={sourcePath}>
-                  <span className="font-mono text-xs">
-                    <span className="text-muted-foreground">{dirname(sourcePath)}</span>
+                  <Text tagName="span" font="mono" size="xsmall">
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      {dirname(sourcePath)}
+                    </Text>
                     {basename(sourcePath)}
-                  </span>
+                  </Text>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -625,9 +583,9 @@ function ImportFileRowItem({
                     row.locale
                   )
                 ) : (
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.chooseLocale} />
-                  </span>
+                  </Text>
                 )}
               </SelectValue>
             </SelectTrigger>
@@ -658,14 +616,14 @@ function ImportFileRowItem({
             />
           </p>
         ) : row.totalUnits && row.translatedUnits !== null ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(row.format === "xcstrings"
                 ? messages.stringsTranslated
                 : messages.unitsTranslated)}
               values={{ translated: row.translatedUnits, total: row.totalUnits }}
             />
-          </p>
+          </Text>
         ) : null}
       </div>
     </ListItem>

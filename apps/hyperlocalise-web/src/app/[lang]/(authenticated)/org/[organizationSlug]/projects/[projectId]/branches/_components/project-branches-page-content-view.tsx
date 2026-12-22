@@ -37,6 +37,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -46,7 +48,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
 
 import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
@@ -155,15 +157,15 @@ export function ProjectBranchesPageContentView({
           <FormattedMessage {...messages.providerUnavailable} />
         </TypographyP>
       ) : isLoading ? (
-        <div className="flex items-center gap-2">
+        <Row spacing="1u" alignY="center" width="auto">
           <Spinner />
-        </div>
+        </Row>
       ) : isError ? (
         <TypographyP size="small" tone="subtle">
           {errorMessage ?? intl.formatMessage(messages.loadFailed)}
         </TypographyP>
       ) : (
-        <div className="grid gap-5">
+        <Box display="grid" spacing="2.5u">
           {canManage ? (
             <form
               className="grid gap-3 rounded-lg border border-border bg-card p-4 md:grid-cols-[1fr_1fr_12rem_auto] md:items-end"
@@ -173,9 +175,9 @@ export function ProjectBranchesPageContentView({
               }}
             >
               <label className="grid gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">
+                <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                   <FormattedMessage {...messages.nameLabel} />
-                </span>
+                </Text>
                 <Input
                   value={name}
                   onChange={(event) => onNameChange(event.target.value)}
@@ -184,12 +186,12 @@ export function ProjectBranchesPageContentView({
                 />
               </label>
               <label className="grid gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">
+                <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                   <FormattedMessage {...messages.titleLabel} />
-                </span>
+                </Text>
                 <Input value={title} onChange={(event) => onTitleChange(event.target.value)} />
               </label>
-              <div className="grid gap-1.5">
+              <Box display="grid" spacing="0.75u">
                 <label htmlFor={baseBranchId} className="text-xs font-medium text-muted-foreground">
                   <FormattedMessage {...messages.baseLabel} />
                 </label>
@@ -212,7 +214,7 @@ export function ProjectBranchesPageContentView({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
               <Button type="submit" disabled={isCreating || name.trim().length === 0}>
                 {isCreating ? <Spinner /> : null}
                 <FormattedMessage {...messages.createAction} />
@@ -229,11 +231,21 @@ export function ProjectBranchesPageContentView({
               {branches.map((branch) => (
                 <ListItem key={branch.id}>
                   <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:flex-row md:items-center md:justify-between">
-                    <div className="grid gap-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{branch.title?.trim() || branch.name}</span>
+                    <Box display="grid" spacing="0.5u">
+                      <Row
+                        spacing="1u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
+                        <Text tagName="span" weight="medium" size="inherit">
+                          {branch.title?.trim() || branch.name}
+                        </Text>
                         {branch.title?.trim() ? (
-                          <span className="text-sm text-muted-foreground">{branch.name}</span>
+                          <Text tagName="span" size="small" tone="subtle">
+                            {branch.name}
+                          </Text>
                         ) : null}
                         {branch.isDefault ? (
                           <Badge variant="outline">
@@ -250,7 +262,7 @@ export function ProjectBranchesPageContentView({
                             <FormattedMessage {...messages.mergedBadge} />
                           </Badge>
                         ) : null}
-                      </div>
+                      </Row>
                       <TypographyP size="xsmall" tone="subtle">
                         <FormattedMessage
                           {...messages.fileCount}
@@ -262,9 +274,15 @@ export function ProjectBranchesPageContentView({
                           values={{ keyCount: branch.keyCount }}
                         />
                       </TypographyP>
-                    </div>
+                    </Box>
                     {canManage && branch.status === "active" ? (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <Row
+                        spacing="1u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
                         <label className="flex items-center gap-2 text-sm">
                           <Switch
                             checked={branch.isProtected}
@@ -304,14 +322,14 @@ export function ProjectBranchesPageContentView({
                             </Button>
                           </>
                         )}
-                      </div>
+                      </Row>
                     ) : null}
                   </div>
                 </ListItem>
               ))}
             </List>
           )}
-        </div>
+        </Box>
       )}
 
       <Dialog open={Boolean(mergeBranch)} onOpenChange={(open) => !open && onCloseMerge()}>
