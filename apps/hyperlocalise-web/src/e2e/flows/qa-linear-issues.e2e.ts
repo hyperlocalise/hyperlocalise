@@ -331,8 +331,14 @@ describe("Linear issues from QA findings", () => {
       const reviewer = await signInMember(page, admin, "reviewer");
       const [key] = KEYS;
 
-      await expectMenuSays(page, project, key, messages.notConnected);
-      await sendButton(page).click();
+      // Opened once: the menu asks for the teams each time it opens without them, and `askedAgain`
+      // must not catch that request.
+      await openProjectQa(page, project);
+      await selectFindings(page, [key]);
+      await sendButton(page).click({ timeout: UI_TIMEOUT_MS });
+      await page
+        .getByRole("menuitem", { name: uiText(messages.notConnected), exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The page asks for the teams once the sign-in window has closed. Linear has none for this
       // new account until the test loads them, so the menu stays closed.
       const askedAgain = page.waitForResponse((response) => response.url().endsWith(TEAMS_PATH), {
