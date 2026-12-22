@@ -7,7 +7,7 @@
 // - Each Linear connection is a WorkOS Pipes token, which the WorkOS emulator makes up. Teams and
 //   issues are kept by token, so tests never see each other's, and a test can tell whose connection
 //   was used. An unknown token gets 401, as Linear answers a token it did not issue.
-// - Tests use the control API on plain HTTP port 4080:
+// - Tests use the control API on plain HTTP port 4110:
 //     PUT /connections/{token}         load { teams: [{ id, key, name }] }, with no issues
 //     PUT /connections/{token}/mode    { "mode": "normal" | "expired" | "down", "failTitles": [] }
 //     GET /connections/{token}/issues  the issues created, oldest first
@@ -19,7 +19,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
 const API_PORT = 4081;
-const CONTROL_PORT = 4080;
+const CONTROL_PORT = 4110;
 const MODES = new Set(["normal", "expired", "down"]);
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 250;

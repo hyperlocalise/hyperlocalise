@@ -259,7 +259,7 @@ describe("Releases: moving a distribution", () => {
       const project = await provisionReleasesFixture(identity);
       const bucket = newBucketName();
       await createBucket(bucket);
-      // The server only checks public HTTPS addresses, which a bucket in this stack never has.
+      // The server only checks public HTTPS addresses, and `seedDestination` saves a local one.
       await seedDestination(project, { name: "Private bucket", bucket });
       const { id, manifestUrl } = await createLiveDistribution(page, project, { name: "Stays" });
 

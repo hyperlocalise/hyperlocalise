@@ -18,7 +18,7 @@ import type { EmulatorIdentity } from "./emulator-identity";
 import { requestAs } from "./person-task-fixture";
 
 /** The test controls of docker/linear-mock-e2e/server.mjs, published on the host. */
-const LINEAR_MOCK_URL = process.env.E2E_LINEAR_MOCK_URL ?? "http://localhost:4080";
+const LINEAR_MOCK_URL = process.env.E2E_LINEAR_MOCK_URL ?? "http://localhost:4110";
 const LINEAR_PIPES_SLUG = "linear";
 const CONNECT_TIMEOUT_MS = 30_000;
 

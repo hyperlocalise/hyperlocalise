@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4566, 8080, 8081 and 55432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4566, 8080, 8081 and 55432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock turbopuffer-mock mock-gateway go-svc public-api workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -104,9 +104,10 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
 | `http://localhost:4060` | AI mock's test controls. `/requests?contains=<text>` lists the AI requests that held a text. |
 | `http://localhost:4070` | Mock gateway's test controls. `/requests` lists the calls it received. Add `?host=<host>` for one service. |
-| `http://localhost:4080` | Linear mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
+| `http://localhost:4080` | Resend emulator. `/emails` lists every email the app sent, and `/inbox` shows them. |
 | `http://localhost:4090` | WorkOS emulator's test control. `POST /invitations/<id>/expire` makes an invitation expire. |
 | `http://localhost:4100` | WorkOS emulator |
+| `http://localhost:4110` | Linear mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
 
@@ -152,7 +153,8 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Autumn billing | Our mock, `docker/autumn-mock-e2e/server.mjs` | Plan limits are its own. There is no payment, invoice or billing portal. |
 | Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects and glossaries. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, and change a task's title, description, due date and assignees, and the next read shows it. Glossaries, concepts and terms are read-only. There are no file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, makes Crowdin answer empty or fail, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The [mock gateway](#mock-gateway) puts HTTPS in front of it, there and at `https://api.crowdin.com`. Any other call gets 404. |
 | HubSpot API | Our mock, `docker/hubspot-mock-e2e/server.mjs` | Reached at `https://api.hubapi.com` through the [mock gateway](#mock-gateway). Every account holds the same content: one marketing email, no blog posts and no forms. It accepts any token, and nothing can be changed. Any other call gets 404. |
-| Linear | Our mock, `docker/linear-mock-e2e/server.mjs`, at `https://api.linear.app` through the [mock gateway](#mock-gateway) | Only the two operations the app sends: listing teams and creating an issue. It does not run GraphQL, so it does not notice a misspelled field in a query. Any other operation gets 400. Teams and issues are kept by the connection's token, and an unknown token gets 401, so a test connects Linear with `connectLinear` in `helpers/linear-fixture.ts`. A test can make access expire, Linear go down, or some issues fail by their title, and reads the issues received on `http://localhost:4080`. |
+| Linear | Our mock, `docker/linear-mock-e2e/server.mjs`, at `https://api.linear.app` through the [mock gateway](#mock-gateway) | Only the two operations the app sends: listing teams and creating an issue. It does not run GraphQL, so it does not notice a misspelled field in a query. Any other operation gets 400. Teams and issues are kept by the connection's token, and an unknown token gets 401, so a test connects Linear with `connectLinear` in `helpers/linear-fixture.ts`. A test can make access expire, Linear go down, or some issues fail by their title, and reads the issues received on `http://localhost:4110`. |
+| Resend | [Vercel's emulator](https://github.com/vercel-labs/emulate) | It keeps emails in memory and sends none. It accepts any key. The app receives no Resend webhooks, so the email agent gets no messages. Tests read what was sent with `helpers/emails.ts`. |
 | Vercel Cron | None. A test starts a job itself with `runCron`. | Nothing runs on a schedule. See [Scheduled jobs](#scheduled-jobs). |
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
 | turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | Reached at `https://e2e.turbopuffer.com` through the [mock gateway](#mock-gateway). The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
@@ -191,6 +193,7 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 | `api.hubapi.com` | HubSpot mock |
 | `e2e.turbopuffer.com` | turbopuffer mock |
 | `api.linear.app` | Linear mock |
+| `storage.customer-bucket.test` | Floci, as a customer's own S3 storage. The bucket name goes in the path. |
 | `api.contentful.com`, `upload.contentful.com`, `gitlab.com` | No mock yet. The call gets 400. |
 
 - **Unknown calls.** A call to a host without a mock never leaves the stack. The gateway answers 400 and logs `no mock for GET https://...`. Read it with `docker logs hyperlocalise-e2e-mock-gateway-1`, or in a test with `gatewayRequests` in `helpers/mock-gateway.ts`.
@@ -234,13 +237,15 @@ Here the pipeline differs from production in two ways:
 
 ### Releases
 
-Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination. Experiments, audiences and shared flags need the `workspace-hyperlab` flag. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.
+Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination without checking it. Experiments, audiences and shared flags need the `workspace-hyperlab` flag. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.
 
-These cases do not work here or in the app yet, so no test covers them:
+To connect a bucket through the app, which accepts only public HTTPS addresses, use the endpoint `https://storage.customer-bucket.test` and the public base URL `https://storage.customer-bucket.test/<bucket>`. The [mock gateway](#mock-gateway) passes both on to Floci. Your machine reads the same files at `http://localhost:4566/<bucket>`. Floci accepts only access keys that exist: `createAccessKeys` in `helpers/own-bucket-fixture.ts` makes them for an IAM user, and a wrong or deleted key is refused as in AWS. It does not evaluate policies, so every key can use every bucket.
+
+These cases have no test:
 
 - **Clearing the CDN cache.** There is no CDN in front of the bucket. Every publish to the Hyperlocalise CDN says that the files are uploaded and the cache is not cleared.
-- **A successful move to a customer's bucket.** The server first reads the new address, and only accepts public HTTPS ones. Here that move is always refused, which the test uses to check that apps stay on the old address. A move from a customer's bucket to the Hyperlocalise CDN works.
-- **Connecting storage in the UI.** It has the same rule about public HTTPS addresses, so tests save destinations in the database.
+- **A successful move to a customer's bucket.** The server first reads the new address, and only accepts public HTTPS ones. A move to a destination from `seedDestination` is always refused, which a test uses to check that apps stay on the old address. A move from a customer's bucket to the Hyperlocalise CDN works.
+- **Keys with too few permissions.** Floci does not evaluate policies.
 - **A right-to-left app language.** The app has none. The layout test sets `dir="rtl"` on the page itself, and checks Arabic translations in the normal layout.
 - **What a screen reader says.** Tests check roles, names and focus, not speech.
 - **An SDK that reads a release.** Tests read the public files over HTTP. No SDK runs in the stack.
@@ -264,6 +269,7 @@ curl -H "Authorization: Bearer e2e-local-cron-secret" http://localhost:3000/api/
 Limits:
 
 - A job covers every workspace in the stack. Check the rows your test created, not the totals in the answer.
+- `issue-notification-digest` emails only notifications older than five minutes. `ageNotices` in `helpers/inbox-fixture.ts` makes them old enough.
 - `reporting-capture` leaves out editor saves from the last two minutes, and records nothing the first time it sees a workspace. `helpers/reporting-fixture.ts` seeds work that is old enough.
 - `localisation-audit-schedule` does nothing except between midnight and 1 am in Sydney.
 - `job-change-events` sends webhooks to public addresses only, so it cannot deliver one to your machine.
@@ -304,7 +310,7 @@ The stack and the tests read two files in `apps/hyperlocalise-web`. Neither read
 | `e2e/e2e.env` | Fake and local values, committed. Never put a real key here. |
 | `.env.e2e` | Your optional real keys, ignored by git. Copy it from `.env.e2e.example`. |
 
-A flow with a real key reaches the real service. The stack always uses its mocks for AI, Autumn, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
+A flow with a real key reaches the real service. The stack always uses its mocks for AI, Autumn, Resend, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
 
 Do not set `DATABASE_URL` when you test the Docker stack. The tests would use that database and the app another.
 
@@ -380,6 +386,7 @@ Start from these helpers:
 | `helpers/project-overview.ts` | Open a project's overview on `main` or a version branch, read a language's row, and work out from the database the progress it must show. |
 | `helpers/project-locales.ts` | Add or remove a target language in a project's settings. |
 | `helpers/releases-fixture.ts` | Add a project that is ready to publish, create and publish a distribution, open its Releases page or a release review, save a customer's bucket, add an experiment, and read what apps get. |
+| `helpers/own-bucket-fixture.ts` | Make, replace or delete a customer's access keys, connect their bucket on the Storage & delivery page, and read the saved destination and the files in the bucket. |
 | `helpers/hyperlab-fixture.ts` | Create or turn off a Hyperlab key on the settings page, and ask the evaluation API for one flag or every flag of a visitor, as a website does. |
 | `helpers/file-settings.ts` | Open and save a file's import filters, segmentation or placeholder format, read what was saved and the file's strings, and check that the API refuses a change. |
 | `helpers/file-job-fixture.ts` | Run an AI job on an uploaded file, wait for it, download the file it made, and attach a translation memory for it to reuse. |
@@ -407,6 +414,8 @@ Start from these helpers:
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
 | `helpers/cron.ts` | Run a scheduled job now. |
+| `helpers/emails.ts` | Read the emails the app sent to a person. |
+| `helpers/inbox-fixture.ts` | Open the Inbox or an old link to a notification, find a row, check the unread badge, and read or age a person's notifications. |
 | `helpers/reporting-fixture.ts` | Seed people's work for Reports with dates in the past, or move work done in the editor back, record it, and read a report's numbers in one shape from the page, its CSV and the API. |
 | `helpers/worker-lambdas.ts` | Pause a worker, send it a message, lose its messages, or invoke a function. |
 

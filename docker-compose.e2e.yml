@@ -1,13 +1,13 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Linear and turbopuffer mocks, a gateway for
-# services with a fixed HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker
+# emulator, AI, Autumn, Vercel Blob, Crowdin, HubSpot, Linear, Resend and turbopuffer mocks, a gateway
+# for services with a fixed HTTPS address, Postgres, Valkey and Floci (local AWS: S3, SQS and the worker
 # Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock turbopuffer-mock mock-gateway go-svc public-api workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock turbopuffer-mock mock-gateway go-svc public-api workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -97,6 +97,8 @@ x-app: &app
     hubspot-mock:
       condition: service_healthy
     linear-mock:
+      condition: service_healthy
+    resend-mock:
       condition: service_healthy
     turbopuffer-mock:
       condition: service_healthy
@@ -276,9 +278,24 @@ services:
       dockerfile: docker/linear-mock-e2e/Dockerfile
     init: true
     ports:
+      - "127.0.0.1:4110:4110"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4110/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Resend: Vercel's emulator. It keeps every email the web app sends in memory. Tests
+  # read them on the published port.
+  resend-mock:
+    build:
+      context: .
+      dockerfile: docker/resend-mock-e2e/Dockerfile
+    init: true
+    ports:
       - "127.0.0.1:4080:4080"
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4080/health"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4080/emails"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -320,6 +337,7 @@ services:
           - api.hubapi.com
           - e2e.turbopuffer.com
           - api.linear.app
+          - storage.customer-bucket.test
           - api.contentful.com
           - upload.contentful.com
           - gitlab.com
@@ -492,6 +510,9 @@ services:
       # Used only by workspaces with the workspace-file-translation-pipeline flag.
       FILE_TRANSLATION_PREPARE_QUEUE_URL: http://floci:4566/000000000000/file-translation-prepare
       MEMORY_MATCH_LAMBDA_FUNCTION: memory-match
+      # Not a real key: resend-mock takes any. Both win over a real key in .env.e2e.
+      RESEND_API_KEY: e2e-mock
+      RESEND_BASE_URL: http://resend-mock:4080
       # Published distributions, in Floci. There is no CDN in front of it, so every publish says that
       # the CDN cache could not be cleared.
       OTA_S3_BUCKET: *ota-bucket
