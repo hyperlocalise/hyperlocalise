@@ -169,6 +169,28 @@ func TestPublicTranslationSourceBody(t *testing.T) {
 	})
 }
 
+func TestPublicFileUploadNeedsARoleThatMayChangeProjects(t *testing.T) {
+	api := &publicFilesAPI{auth: &publicAPIAuth{}, projects: &projectAPI{pool: noRowsPool{}}}
+	upload := func(role string) *httptest.ResponseRecorder {
+		principal := publicAPIPrincipal{
+			OrganizationID: "org_1", UserID: "user_1", Role: role,
+			CredentialID: "key_1", Kind: publicauth.KindPAT, Permissions: []string{"files:write"},
+		}
+		return publicFileCall(api, api.upload, principal, publicUploadRequest(t, map[string]string{
+			"projectId": "proj_1", "sourcePath": "locales/en.json",
+		}, "en.json", []byte("{}")))
+	}
+	for _, role := range []string{"translator", "reviewer"} {
+		rec := upload(role)
+		require.Equal(t, http.StatusForbidden, rec.Code, role)
+		require.JSONEq(t, `{"error":"forbidden","message":"Missing required role permission: projects:write"}`, rec.Body.String())
+	}
+	// These roles get as far as looking for the project, which this pool does not have.
+	for _, role := range []string{"developer", "localization_manager", "admin"} {
+		require.Equal(t, http.StatusNotFound, upload(role).Code, role)
+	}
+}
+
 // The tests below use the database: they run in CI.
 
 type publicFilesFixture struct {

@@ -115,7 +115,7 @@ func (s apiServer) moveProjectSourceFile(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	p, ok := s.authenticateWithStore(w, r, "files:write")
+	p, ok := s.authenticateSourceFileWriter(w, r)
 	if !ok {
 		return
 	}

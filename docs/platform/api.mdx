@@ -87,7 +87,7 @@ On `https://hyperlocalise.com/api/v1` endpoints, the error keeps the route's own
 
 `POST /v1/files`
 
-Permission: `files:write`
+Permission: `files:write`, and a role that can manage projects (admin, localization manager or developer). Other roles get `403 forbidden`, as on the Files page.
 
 `multipart/form-data`. Maximum body size is 25 MiB.
 

@@ -582,6 +582,17 @@ describe("MCP tools", () => {
           `${tool} ${JSON.stringify(args)}`,
         ).toMatchObject({ isError: true, body: { error: "outside_assigned_task" } });
       }
+      // Source files are for the roles that manage projects.
+      const filesBefore = await countRows(schema.repositorySourceFiles, projectId);
+      expect(
+        await callMcpTool(agent, "upload_sources", {
+          projectId,
+          sourcePath: "locales/translator.json",
+          content: '{"added":"Added"}',
+        }),
+      ).toMatchObject({ isError: true, body: { error: "forbidden" } });
+      expect(await countRows(schema.repositorySourceFiles, projectId)).toBe(filesBefore);
+
       // In a bulk save, only the row outside the task is refused.
       expect(
         await mcpToolJson(agent, "update_translations", {

@@ -7749,6 +7749,55 @@ describe("mcpRoutes", () => {
     });
   });
 
+  it.each(["translator", "reviewer"] as const)(
+    "refuses a source upload from a %s",
+    async (role) => {
+      const stored = await fixture.createStoredProjectFixture();
+      const member = fixture.createWorkosIdentityForOrganization(
+        stored.identity.organization,
+        role,
+      );
+      const headers = await authenticatedMcpHeaders(member);
+
+      const response = await app.request("http://localhost/mcp", {
+        method: "POST",
+        headers: {
+          ...headers,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {
+            name: "upload_sources",
+            arguments: {
+              projectId: stored.project.id,
+              sourcePath: "locales/refused.json",
+              content: '{"hello":"Hello"}',
+            },
+          },
+        }),
+      });
+
+      const body = (await response.json()) as {
+        result?: { isError?: boolean; content?: Array<{ text?: string }> };
+      };
+      expect(body.result?.isError).toBe(true);
+      expect(JSON.parse(body.result?.content?.[0]?.text ?? "{}")).toEqual({
+        error: "forbidden",
+        message: "Insufficient permissions to upload source files",
+      });
+      expect(
+        await db.$count(
+          schema.repositorySourceFiles,
+          eq(schema.repositorySourceFiles.projectId, stored.project.id),
+        ),
+      ).toBe(0);
+    },
+  );
+
   it("returns unsupported_file for unsupported source extensions", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const headers = await authenticatedMcpHeaders(stored.identity);
