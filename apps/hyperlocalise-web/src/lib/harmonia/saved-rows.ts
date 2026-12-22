@@ -12,18 +12,28 @@
  */
 import { hasIndexedDb, HARMONIA_DATABASE, IndexedDbReplica } from "./indexed-db-replica";
 import type { Owner } from "./replica";
+import { clearSavedLists } from "./saved-lists-database";
 
 const SIGN_OUT_CHANNEL = "harmonia-sign-out";
 /** Signing out does not wait longer than this for the browser to drop the rows. */
 export const SIGN_OUT_WAIT_MS = 1_000;
 
 const listeners = new Set<() => void>();
+let signedOut = false;
+
+/** Whether the person has signed out while this page is still open. It must save nothing more. */
+export const hasSignedOut = () => signedOut;
 
 /**
- * Drops the translations, strings and comments this browser keeps for a quick start, for everyone
- * or for everyone but this person in this workspace. Edits that were not sent stay.
+ * Drops the translations, strings, comments and lists this browser keeps for a quick start, for
+ * everyone or for everyone but this person in this workspace. Edits that were not sent stay.
  */
 export async function clearSavedRows(except?: Owner) {
+  const results = await Promise.allSettled([clearReplicaRows(except), clearSavedLists(except)]);
+  for (const result of results) if (result.status === "rejected") throw result.reason;
+}
+
+async function clearReplicaRows(except?: Owner) {
   if (!(await hasIndexedDb(HARMONIA_DATABASE))) return;
   const replica = new IndexedDbReplica();
   await replica.clearRows(except);
@@ -37,6 +47,7 @@ export function onSignOut(listener: () => void) {
     typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(SIGN_OUT_CHANNEL);
   if (channel) {
     channel.onmessage = () => {
+      signedOut = true;
       listener();
       // This tab can have saved rows after the one that signs out cleared them.
       void clearSavedRows().catch(() => {});
@@ -50,6 +61,7 @@ export function onSignOut(listener: () => void) {
 
 /** Ends live sync in every tab and drops the saved rows. Never fails, and never takes long. */
 export async function clearSavedRowsForSignOut() {
+  signedOut = true;
   for (const listener of listeners) listener();
   if (typeof BroadcastChannel !== "undefined") {
     const channel = new BroadcastChannel(SIGN_OUT_CHANNEL);

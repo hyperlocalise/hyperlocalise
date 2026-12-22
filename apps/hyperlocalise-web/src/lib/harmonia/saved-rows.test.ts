@@ -14,6 +14,8 @@ import { create } from "@bufbuild/protobuf";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { ContentEditorSavedQueues } from "@/components/content-editor/project-file/live-sync/content-editor-saved-queues";
+
 import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import { emptyCache, pendingEdit, type Owner } from "./replica";
@@ -62,6 +64,20 @@ describe("saved rows", () => {
       false,
       false,
     ]);
+  });
+
+  it("drops the saved lists too, and saves no more of them", async () => {
+    const load = async (owner: Owner) =>
+      Boolean(await new ContentEditorSavedQueues(owner).load("list"));
+    const list = { page: {} as never, targets: [] };
+    for (const owner of [alice, aliceElsewhere, bob])
+      await new ContentEditorSavedQueues(owner).save("list", list);
+    await clearSavedRows(alice);
+    expect(await Promise.all([alice, aliceElsewhere, bob].map(load))).toEqual([true, false, false]);
+    await clearSavedRowsForSignOut();
+    expect(await load(alice)).toBe(false);
+    await new ContentEditorSavedQueues(alice).save("list", list);
+    expect(await load(alice)).toBe(false);
   });
 
   it("drops all rows on sign-out and keeps edits that were not sent", async () => {

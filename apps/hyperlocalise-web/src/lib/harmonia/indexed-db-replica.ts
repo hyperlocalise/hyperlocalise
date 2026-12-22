@@ -39,6 +39,12 @@ export const UNSENT_AFTER_MS = 60_000;
 export const ownerRange = ({ userId, organizationId }: Owner) =>
   IDBKeyRange.bound([userId, organizationId], [userId, organizationId, []]);
 
+/** Every key of anyone else, or of this person in another workspace. */
+export function rowsOfOthers(owner: Owner) {
+  const { lower, upper } = ownerRange(owner);
+  return [IDBKeyRange.upperBound(lower, true), IDBKeyRange.lowerBound(upper, true)];
+}
+
 /** Whether this browser has the database, without creating it. */
 export async function hasIndexedDb(name: string) {
   if (typeof indexedDB === "undefined") return false;
@@ -109,13 +115,8 @@ export class IndexedDbReplica implements Replica {
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
       const store = tx.objectStore(CACHE);
-      if (!except) {
-        store.clear();
-        return;
-      }
-      const { lower, upper } = ownerRange(except);
-      store.delete(IDBKeyRange.upperBound(lower, true));
-      store.delete(IDBKeyRange.lowerBound(upper, true));
+      if (!except) store.clear();
+      else for (const range of rowsOfOthers(except)) store.delete(range);
     });
   }
 

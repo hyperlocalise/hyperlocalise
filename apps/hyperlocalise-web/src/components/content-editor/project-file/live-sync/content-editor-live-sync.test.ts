@@ -409,6 +409,10 @@ describe("ContentEditorLiveSync", () => {
     receive(view({ rows: [] }));
     expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
     expect(await invalidated(LIVE_PROGRESS_INTERVAL_MS)).toEqual([true, true]);
+    // Strings weigh as many words as their source has.
+    const [first, ...others] = defaultKeys;
+    receive(view({ rows: [], keys: [{ ...first, sourceText: "A longer source" }, ...others] }));
+    expect(await invalidated(LIVE_PROGRESS_INTERVAL_MS)).toEqual([true, true]);
   });
 
   describe("strings a list that keeps its rows in place has gained", () => {

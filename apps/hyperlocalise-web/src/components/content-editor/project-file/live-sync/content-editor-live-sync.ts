@@ -1270,7 +1270,7 @@ export class ContentEditorLiveSync {
   }
 
   private releaseHeld() {
-    for (const key of [...this.unseen.keys()]) {
+    for (const key of this.unseen.keys()) {
       const [segmentId, targetLocale] = key.split("\0");
       if (!this.drafts?.isDirty(segmentId, targetLocale)) this.showUnseen(segmentId, targetLocale);
     }
@@ -1592,13 +1592,14 @@ function isCorrected(cached: Target, record: Translation) {
   );
 }
 
-/** Whether a change can move the percentages, which count the strings by status. */
+/** Whether a change can move the percentages, which weigh the source words by status. */
 function changesProgress(previous: ScopeView, next: ScopeView) {
   // The person's own save shows before the server counts it.
   if (next.pending.length < previous.pending.length) return true;
-  const isKeyCounted = [...changedIds(previous.keys, next.keys)].some(
-    (id) => previous.keys.get(id)?.hidden !== next.keys.get(id)?.hidden,
-  );
+  const isKeyCounted = [...changedIds(previous.keys, next.keys)].some((id) => {
+    const [before, after] = [previous.keys.get(id), next.keys.get(id)];
+    return before?.hidden !== after?.hidden || before?.sourceText !== after?.sourceText;
+  });
   return (
     isKeyCounted ||
     [...changedIds(previous.rows, next.rows)].some((id) => {

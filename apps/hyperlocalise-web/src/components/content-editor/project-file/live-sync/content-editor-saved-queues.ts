@@ -13,14 +13,17 @@
 import type { ProjectFileCatTargetRow } from "@/api/routes/project/project.schema";
 import { hasIndexedDb, ownerRange } from "@/lib/harmonia/indexed-db-replica";
 import type { Owner } from "@/lib/harmonia/replica";
+import {
+  openSavedLists,
+  SAVED_LISTS_DATABASE as DATABASE,
+  SAVED_LISTS_STORE as STORE,
+} from "@/lib/harmonia/saved-lists-database";
+import { hasSignedOut } from "@/lib/harmonia/saved-rows";
 
 import type { ProjectFileContentEditorQueuePage } from "../project-file-content-editor-api";
 
 /** Lists kept per browser. The least recently opened goes first. */
 export const MAX_SAVED_QUEUES = 40;
-
-const DATABASE = "content-editor";
-const STORE = "queues";
 
 /** The first page of a list as it last loaded, with its rows' translations and QA. */
 export type ContentEditorSavedQueue = {
@@ -40,17 +43,7 @@ export class ContentEditorSavedQueues {
   constructor(private readonly owner: Owner) {}
 
   private open() {
-    this.database ??= new Promise((resolve, reject) => {
-      const request = indexedDB.open(DATABASE, 1);
-      request.onupgradeneeded = () => {
-        request.result.createObjectStore(STORE).createIndex("savedAt", "savedAt");
-      };
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => {
-        request.result.onversionchange = () => request.result.close();
-        resolve(request.result);
-      };
-    });
+    this.database ??= openSavedLists();
     return this.database;
   }
 
@@ -72,6 +65,8 @@ export class ContentEditorSavedQueues {
   }
 
   async save(queueId: string, queue: ContentEditorSavedQueue) {
+    // A read that was on its way must not bring back what signing out dropped.
+    if (hasSignedOut()) return;
     await this.write((store) => {
       const record: SavedQueueRecord = { ...queue, savedAt: Date.now() };
       store.put(record, this.key(queueId));

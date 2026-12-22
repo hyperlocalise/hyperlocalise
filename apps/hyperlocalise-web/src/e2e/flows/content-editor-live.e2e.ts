@@ -111,22 +111,26 @@ const syncStatus = (page: Page) => page.getByTestId("content-editor-sync-status"
 const marker = (scope: Page | Locator) =>
   scope.locator('[data-slot="presence-marker"]').filter({ hasText: TESS });
 
-/** How many files in one language the browser keeps for live editing. */
-const savedFiles = (page: Page) =>
-  page.evaluate(
-    () =>
+/** How many files in one language, and lists, the browser keeps for live editing. */
+const savedCopies = (page: Page) =>
+  page.evaluate(async () => {
+    const count = (database: string, store: string) =>
       new Promise<number>((resolve, reject) => {
-        const opening = indexedDB.open("harmonia");
+        const opening = indexedDB.open(database);
         opening.onerror = () => reject(opening.error);
         opening.onsuccess = () => {
-          const count = opening.result.transaction("scopes").objectStore("scopes").count();
-          count.onsuccess = () => {
+          const counting = opening.result.transaction(store).objectStore(store).count();
+          counting.onsuccess = () => {
             opening.result.close();
-            resolve(count.result);
+            resolve(counting.result);
           };
         };
-      }),
-  );
+      });
+    return {
+      files: await count("harmonia", "scopes"),
+      lists: await count("content-editor", "queues"),
+    };
+  });
 
 /**
  * Stands between a page and the gateway, so that a step can cut the connection or lose the
@@ -455,7 +459,8 @@ describe("two people in one file, live", () => {
         await picture(page, "15-progress");
 
         // 16. Tess signs out. Her browser keeps none of the file.
-        expect(await savedFiles(tess)).toBeGreaterThan(0);
+        const kept = await savedCopies(tess);
+        expect(Math.min(kept.files, kept.lists)).toBeGreaterThan(0);
         tess.on("dialog", (dialog) => void dialog.accept());
         await tess
           .getByRole("button", { name: uiPattern(navUserMessages.openAccountMenu) })
@@ -465,7 +470,7 @@ describe("two people in one file, live", () => {
           (url) => !url.pathname.includes("/org/") && !url.pathname.includes("/auth/sign-out"),
           UI,
         );
-        expect(await savedFiles(tess)).toBe(0);
+        expect(await savedCopies(tess)).toEqual({ files: 0, lists: 0 });
       } catch (error) {
         // The test's own artifacts show only the owner's page.
         await picture(tess, "failed-tess").catch(() => undefined);

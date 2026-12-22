@@ -14,13 +14,16 @@
  */
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import { useIntl } from "react-intl";
 
 import { clearSavedRowsForSignOut } from "@/lib/harmonia/saved-rows";
+import { SIGN_OUT_HREF, signOut } from "@/lib/navigation/sign-out";
 
-const SIGN_OUT_HREF = "/auth/sign-out?returnTo=/";
+import { signOutLinkMessages } from "./sign-out-link.messages";
 
 /** Signs out, after dropping the project content this browser saved for live editing. */
 export function SignOutLink({ onClick, ...props }: Omit<ComponentProps<typeof Link>, "href">) {
+  const intl = useIntl();
   return (
     <Link
       {...props}
@@ -28,11 +31,13 @@ export function SignOutLink({ onClick, ...props }: Omit<ComponentProps<typeof Li
       prefetch={false}
       onClick={(event) => {
         onClick?.(event);
-        const cleared = clearSavedRowsForSignOut();
-        // A click that opens a new tab leaves this page as it is.
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        // A click that signs out in a new tab leaves this page, and its unsaved text, as it is.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+          void clearSavedRowsForSignOut();
+          return;
+        }
         event.preventDefault();
-        void cleared.then(() => window.location.assign(SIGN_OUT_HREF));
+        void signOut(() => window.confirm(intl.formatMessage(signOutLinkMessages.confirmUnsaved)));
       }}
     />
   );

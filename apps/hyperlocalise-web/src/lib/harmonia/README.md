@@ -112,8 +112,9 @@ would save an approval as a draft.
 
 ## What stays in the browser
 
-Rows are saved for a quick start. They are dropped on sign-out, in every tab, and when another
-person or workspace opens. Use `SignOutLink` for every link that signs out. Edits that were not sent
+Rows, and the first page of each opened list, are saved for a quick start. They are dropped on sign-out, in every tab, and when another
+person or workspace opens. Use `SignOutLink` for every link that signs out: it asks about unsaved
+work before it ends live sync. Edits that were not sent
 stay until the same person is back in that workspace.
 
 ## Who else is here
