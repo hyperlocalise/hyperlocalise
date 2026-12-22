@@ -15,13 +15,16 @@ import { z } from "zod";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { readBoundedResponseBody, withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
+/** Extension grant types are URNs, such as the 43-character JWT bearer grant. */
+const MAX_OAUTH_IDENTIFIER_LENGTH = 255;
+
 const mcpClientMetadataDocumentSchema = z.object({
   client_id: z.url().max(2048),
   client_name: z.string().trim().min(1).max(128).optional(),
   client_uri: z.url().max(2048).optional(),
   logo_uri: z.url().max(2048).optional(),
   redirect_uris: z.array(z.url().max(2048)).min(1).max(10),
-  grant_types: z.array(z.string().max(32)).optional(),
+  grant_types: z.array(z.string().max(MAX_OAUTH_IDENTIFIER_LENGTH)).optional(),
   response_types: z.array(z.string().max(32)).optional(),
   token_endpoint_auth_method: z.string().max(64).optional(),
 });
