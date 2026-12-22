@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import type {
   HyperlabAudience,
@@ -19,7 +20,9 @@ import type {
   HyperlabFlagConfig,
   HyperlabVariant,
 } from "../_components/hyperlab-api";
+import { hyperlabQueryKeys } from "../_components/hyperlab-api";
 import { emptyRuleGroup } from "../_components/hyperlab-criterion";
+import { createHyperlabAudienceQuerySource } from "../_components/hyperlab-queries";
 import { HyperlabAudienceStore } from "./hyperlab-audience-store";
 import { HyperlabExperimentStore } from "./hyperlab-experiment-store";
 import { HyperlabFlagStore } from "./hyperlab-flag-store";
@@ -97,11 +100,25 @@ describe("HyperlabFlagStore", () => {
     store.setDescription("Updated");
     expect(store.isDirty).toBe(true);
 
-    store.markSaved();
+    store.markDescriptionSaved("Updated");
     expect(store.isDirty).toBe(false);
 
     store.setConfigText('{"label":"Updated"}');
     expect(store.isDirty).toBe(true);
+  });
+
+  it("keeps unsaved text through a refresh, and formats only valid JSON", () => {
+    const store = new HyperlabFlagStore();
+    store.applyServer(sampleFlag, sampleConfig);
+    store.setConfigText('{"label":');
+    store.formatConfig();
+    store.applyServer({ ...sampleFlag, description: "From server" }, sampleConfig);
+
+    expect(store.description).toBe("From server");
+    expect(store.configText).toBe('{"label":');
+    store.setConfigText('{"label":"New"}');
+    store.formatConfig();
+    expect(store.configText).toBe('{\n  "label": "New"\n}');
   });
 });
 
@@ -116,7 +133,55 @@ describe("HyperlabAudienceStore", () => {
     store.setName("Enterprise customers");
     expect(store.isDirty).toBe(true);
 
-    store.markSaved();
+    store.markSaved(store.currentDraft, sampleAudience);
+    expect(store.isDirty).toBe(false);
+  });
+
+  it("does not replace a draft when someone else saves the audience", () => {
+    const queryClient = new QueryClient();
+    const queryKey = hyperlabQueryKeys.audience("acme", sampleAudience.id);
+    const serve = (audience: HyperlabAudience) => {
+      queryClient.setQueryData(queryKey, { audience });
+      vi.runAllTimers();
+    };
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    serve(sampleAudience);
+    const store = new HyperlabAudienceStore();
+    const detach = store.attachSource(
+      createHyperlabAudienceQuerySource(queryClient, {
+        organizationSlug: "acme",
+        audienceId: sampleAudience.id,
+      }),
+    );
+    store.setName("My name");
+    const newer = { ...sampleAudience, name: "Their name", updatedAt: "2026-01-02T00:00:00.000Z" };
+    serve(newer);
+
+    expect(store.name).toBe("My name");
+    expect(store.hasNewer).toBe(true);
+    expect(store.baseUpdatedAt).toBe(sampleAudience.updatedAt);
+
+    store.keepDraft();
+    expect(store.name).toBe("My name");
+    expect(store.isDirty).toBe(true);
+    expect(store.baseUpdatedAt).toBe(newer.updatedAt);
+
+    serve({ ...newer, name: "Third", updatedAt: "2026-01-03T00:00:00.000Z" });
+    store.useNewer();
+    expect(store.name).toBe("Third");
+    expect(store.isDirty).toBe(false);
+
+    detach();
+    serve({ ...newer, name: "Fourth", updatedAt: "2026-01-04T00:00:00.000Z" });
+    expect(store.name).toBe("Third");
+  });
+
+  it("starts a new audience with one empty rule and nothing to save", () => {
+    const store = new HyperlabAudienceStore();
+    store.startNew();
+    expect(store.group.type).toBe("and");
+    expect(store.group.rules).toHaveLength(1);
     expect(store.isDirty).toBe(false);
   });
 
@@ -195,12 +260,10 @@ describe("HyperlabUiStore", () => {
   it("tracks ephemeral UI state", () => {
     const store = new HyperlabUiStore();
 
-    store.setCreatedSecret("hlk_secret_value");
     store.setAddVariantOpen(true);
     store.setVariantKey("variant-c");
     store.setVariantSheetOpen("variant-b", true);
 
-    expect(store.createdSecret).toBe("hlk_secret_value");
     expect(store.addVariantOpen).toBe(true);
     expect(store.variantKey).toBe("variant-c");
     expect(store.isVariantSheetOpen("variant-b")).toBe(true);
@@ -215,24 +278,13 @@ describe("HyperlabUiStore", () => {
 
     store.setCreateFlagOpen(true);
     store.patchCreateFlagDraft({ key: "checkout-cta", kind: "config" });
-    store.setCreateAudienceOpen(true);
-    store.patchCreateAudienceDraft({ name: "Pro customers" });
-    store.setCreateKeyOpen(true);
-    store.setCreateKeyName("CI bot");
 
     expect(store.createFlagDraft).toMatchObject({ key: "checkout-cta", kind: "config" });
-    expect(store.createAudienceDraft.name).toBe("Pro customers");
-    expect(store.createKeyName).toBe("CI bot");
 
     store.setCreateFlagOpen(false);
-    store.resetCreateAudienceDialog();
-    store.resetCreateKeyDialog();
 
     expect(store.createFlagOpen).toBe(false);
     expect(store.createFlagDraft.key).toBe("");
-    expect(store.createAudienceOpen).toBe(false);
-    expect(store.createKeyOpen).toBe(false);
-    expect(store.createKeyName).toBe("");
   });
 });
 
@@ -241,7 +293,7 @@ describe("HyperlabWorkspaceOrchestrator", () => {
     const workspace = createHyperlabWorkspace();
 
     workspace.ingestFlag(sampleFlag, sampleConfig);
-    workspace.ingestAudience(sampleAudience);
+    workspace.audience.applyServer(sampleAudience);
     workspace.ingestExperiment(sampleExperiment, sampleVariants);
 
     expect(workspace.flag.description).toBe("Checkout CTA copy");
@@ -252,7 +304,6 @@ describe("HyperlabWorkspaceOrchestrator", () => {
     expect(workspace.flag.isDirty).toBe(false);
     expect(workspace.audience.name).toBe("");
     expect(workspace.experiment.name).toBe("");
-    expect(workspace.ui.createdSecret).toBeNull();
   });
 
   it("keeps variant audience and flag value edits through a refresh until discarded", () => {

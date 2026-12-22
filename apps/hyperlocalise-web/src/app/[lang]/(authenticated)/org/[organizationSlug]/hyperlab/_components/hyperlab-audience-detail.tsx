@@ -12,197 +12,581 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { WarningIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Rows } from "@/components/ui/layout/rows";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
+import { TypographyH4, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
+import type { AudienceDraft } from "../store/hyperlab-audience-store";
 import { HyperlabAudienceQueryBridge } from "../store/hyperlab-query-bridge";
 import {
   HyperlabWorkspaceProvider,
   useHyperlabWorkspace,
 } from "../store/hyperlab-workspace-context";
-import { hyperlabMessages as messages } from "./hyperlab.messages";
+import { hyperlabMessages } from "./hyperlab.messages";
 import {
+  HyperlabRequestError,
   useHyperlabClient,
   hyperlabQueryKeys,
   readHyperlabJson,
   type HyperlabAudience,
+  type HyperlabUsage,
+  type HyperlabUsageExperiment,
 } from "./hyperlab-api";
-import { ruleGroupToCriterion } from "./hyperlab-criterion";
+import { HyperlabAudienceTest } from "./hyperlab-audience-test";
+import { ruleGroupToCriterion, ruleProblem, summarizeCriterion } from "./hyperlab-criterion";
 import { HyperlabCriterionBuilder } from "./hyperlab-criterion-builder";
+import { experimentState } from "./hyperlab-experiment-state";
+import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
-import { HyperlabLoadError } from "./hyperlab-ui";
+import { HyperlabLoadError, HyperlabLoadingRows } from "./hyperlab-ui";
+import { libraryPaths, usageFromError, usageOf } from "./hyperlab-usage";
+import {
+  AudienceUsageTable,
+  DeleteSharedItem,
+  ExperimentLink,
+  ExperimentProjects,
+  SaveErrorAlert,
+} from "./hyperlab-usage-ui";
 
-export function HyperlabAudienceDetail({
-  organizationSlug,
-  audienceId,
-  canWrite,
-}: {
+type AudienceDetailData = { audience: HyperlabAudience; usage?: HyperlabUsage };
+
+type AudienceDetailProps = {
   organizationSlug: string;
-  audienceId: string;
+  /** Null creates a new audience. */
+  audienceId: string | null;
+  /** Set inside a project's Releases, for the way back. The audience itself is the workspace's. */
+  projectId?: string;
   canWrite: boolean;
-}) {
+};
+
+export function HyperlabAudienceDetail(props: AudienceDetailProps) {
   return (
     <HyperlabWorkspaceProvider>
-      <HyperlabAudienceDetailConnected
-        organizationSlug={organizationSlug}
-        audienceId={audienceId}
-        canWrite={canWrite}
-      />
+      <HyperlabAudienceEditor {...props} />
     </HyperlabWorkspaceProvider>
   );
 }
 
-const HyperlabAudienceDetailConnected = observer(function HyperlabAudienceDetailConnected({
+const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
   organizationSlug,
   audienceId,
+  projectId,
   canWrite,
-}: {
-  organizationSlug: string;
-  audienceId: string;
-  canWrite: boolean;
-}) {
+}: AudienceDetailProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const client = useHyperlabClient();
-  const { audience: audienceStore } = useHyperlabWorkspace();
-  const { leaveGuardDialog } = useUnsavedChangesLeaveGuard(audienceStore.isDirty);
+  const { audience: store } = useHyperlabWorkspace();
+  const { leaveGuardDialog, leaveTo } = useUnsavedChangesLeaveGuard(store.isDirty);
+  const [showProblems, setShowProblems] = useState(false);
+  const [isReviewing, setIsReviewing] = useState(false);
+  const dependencies = useRef<HTMLElement>(null);
+  const paths = libraryPaths(organizationSlug, "audiences", projectId);
+  const isNew = audienceId === null;
+  const queryKey = hyperlabQueryKeys.audience(organizationSlug, audienceId ?? "new");
+
+  useEffect(() => {
+    if (isNew) {
+      store.startNew();
+    }
+  }, [isNew, store]);
 
   const detailQuery = useQuery({
-    queryKey: hyperlabQueryKeys.audience(organizationSlug, audienceId),
+    queryKey,
+    enabled: !isNew,
     queryFn: async () => {
       const response = await client.audiences[":audienceId"].$get({
-        param: { organizationSlug, audienceId },
+        param: { organizationSlug, audienceId: audienceId ?? "" },
       });
-      return readHyperlabJson<{ audience: HyperlabAudience }>(
+      return readHyperlabJson<AudienceDetailData>(
         response,
-        intl.formatMessage(messages.loadError),
+        intl.formatMessage(hyperlabMessages.loadError),
       );
     },
   });
+  const audience = detailQuery.data?.audience;
+  const usage = usageOf(detailQuery.data);
+  const setUsage = (next: HyperlabUsage) =>
+    queryClient.setQueryData<AudienceDetailData>(queryKey, (current) =>
+      current ? { ...current, usage: next } : current,
+    );
+
+  const refreshShared = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.audiences(organizationSlug) }),
+      queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.experiments(organizationSlug) }),
+    ]);
 
   const saveMutation = useMutation({
-    mutationFn: async () => {
-      const response = await client.audiences[":audienceId"].$put({
-        param: { organizationSlug, audienceId },
-        json: {
-          name: audienceStore.name,
-          description: audienceStore.description || null,
-          criterion: ruleGroupToCriterion(audienceStore.group),
-        },
-      });
-      return readHyperlabJson(response, intl.formatMessage(messages.loadError));
+    mutationFn: async ({ draft, revision }: { draft: AudienceDraft; revision: string }) => {
+      const json = {
+        name: draft.name.trim(),
+        description: draft.description.trim() || null,
+        criterion: ruleGroupToCriterion(draft.group),
+      };
+      const response = isNew
+        ? await client.audiences.$post({ param: { organizationSlug }, json })
+        : await client.audiences[":audienceId"].$put({
+            param: { organizationSlug, audienceId },
+            json: {
+              ...json,
+              expectedUpdatedAt: store.baseUpdatedAt ?? undefined,
+              expectedUsageRevision: revision || undefined,
+            },
+          });
+      return readHyperlabJson<{ audience: HyperlabAudience }>(
+        response,
+        intl.formatMessage(messages.saveFailed),
+      );
     },
-    onSuccess: async () => {
-      audienceStore.markSaved();
-      toast.success(intl.formatMessage(messages.saveSuccess));
-      await queryClient.invalidateQueries({
-        queryKey: hyperlabQueryKeys.audience(organizationSlug, audienceId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: hyperlabQueryKeys.audiences(organizationSlug),
-      });
+    onSuccess: async ({ audience: saved }, { draft }) => {
+      store.markSaved(draft, saved);
+      setIsReviewing(false);
+      setShowProblems(false);
+      toast.success(intl.formatMessage(isNew ? messages.audienceCreated : messages.audienceSaved));
+      if (isNew) {
+        void refreshShared();
+        leaveTo(paths.item(saved.id));
+        return;
+      }
+      queryClient.setQueryData<AudienceDetailData>(queryKey, (current) => ({
+        ...current,
+        audience: saved,
+      }));
+      await refreshShared();
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.loadError));
+      const currentUsage = usageFromError(error);
+      if (currentUsage) {
+        // What was reviewed is no longer what the save would change.
+        setUsage(currentUsage);
+        setIsReviewing(true);
+      }
+      if (error instanceof HyperlabRequestError && error.code === "audience_changed") {
+        const { audience: newer } = error.details as { audience: HyperlabAudience };
+        queryClient.setQueryData<AudienceDetailData>(queryKey, (current) => ({
+          ...current,
+          audience: newer,
+        }));
+        setIsReviewing(false);
+      }
     },
   });
+  const saveCode =
+    saveMutation.error instanceof HyperlabRequestError ? saveMutation.error.code : null;
 
-  const audience = detailQuery.data?.audience;
+  const [isPreparing, setIsPreparing] = useState(false);
+  const nameMissing = store.name.trim() === "";
+  const hasProblems = nameMissing || store.group.rules.some((rule) => ruleProblem(rule) !== null);
+
+  async function submit() {
+    setShowProblems(true);
+    if (hasProblems) {
+      return;
+    }
+    saveMutation.reset();
+    if (isNew) {
+      saveMutation.mutate({ draft: store.currentDraft, revision: "" });
+      return;
+    }
+    // Reviewed against the experiments that use the audience now, not when the page loaded.
+    setIsPreparing(true);
+    const fresh = await detailQuery.refetch();
+    setIsPreparing(false);
+    if (fresh.isError || !fresh.data) {
+      return;
+    }
+    if (fresh.data.audience.updatedAt !== store.baseUpdatedAt) {
+      return;
+    }
+    if (usageOf(fresh.data).experiments.length > 0) {
+      setIsReviewing(true);
+    } else {
+      saveMutation.mutate({
+        draft: store.currentDraft,
+        revision: usageOf(fresh.data).revision,
+      });
+    }
+  }
+
+  const isReady = isNew || audience !== undefined;
+  const isBusy = isPreparing || saveMutation.isPending;
+  const inUse = usage.experiments.length > 0;
+  const states = usage.experiments.map((experiment) => experimentState(experiment));
+  const running = states.filter((state) => state === "running").length;
+  const scheduled = states.filter((state) => state === "scheduled").length;
 
   return (
     <>
-      <HyperlabAudienceQueryBridge audience={audience} />
+      {isNew ? null : (
+        <HyperlabAudienceQueryBridge organizationSlug={organizationSlug} audienceId={audienceId} />
+      )}
       {leaveGuardDialog}
       <HyperlabPageShell
-        title={audience?.name ?? intl.formatMessage(messages.audiencesTitle)}
-        backHref={`/org/${organizationSlug}/hyperlab/audiences`}
-      >
-        <Rows spacing="2u">
-          {detailQuery.isError ? (
-            <HyperlabLoadError
-              error={detailQuery.error}
-              onRetry={() => void detailQuery.refetch()}
-            />
-          ) : null}
-          {audience ? (
-            <Card className={audienceStore.isDirty ? "ring-foreground/40" : undefined}>
-              <CardHeader>
-                <CardTitle tagName="h2">
-                  <FormattedMessage {...messages.audienceRulesTitle} />
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Rows spacing="2u">
-                  <FieldGroup>
-                    <Field>
-                      <FieldLabel htmlFor="hyperlab-audience-name">
-                        <FormattedMessage {...messages.audienceNameLabel} />
-                      </FieldLabel>
-                      <Input
-                        id="hyperlab-audience-name"
-                        value={audienceStore.name}
-                        onChange={(event) => audienceStore.setName(event.target.value)}
-                        disabled={!canWrite}
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="hyperlab-audience-note">
-                        <FormattedMessage {...messages.audienceDescriptionLabel} />
-                      </FieldLabel>
-                      <Textarea
-                        id="hyperlab-audience-note"
-                        value={audienceStore.description}
-                        onChange={(event) => audienceStore.setDescription(event.target.value)}
-                        rows={3}
-                        disabled={!canWrite}
-                      />
-                    </Field>
-                  </FieldGroup>
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.audienceRulesHint} />
-                  </TypographyP>
-                  <HyperlabCriterionBuilder
-                    group={audienceStore.group}
-                    onChange={(group) => audienceStore.setGroup(group)}
-                    disabled={!canWrite}
+        title={
+          isNew
+            ? intl.formatMessage(messages.newAudienceTitle)
+            : (audience?.name ?? intl.formatMessage(hyperlabMessages.audiencesTitle))
+        }
+        backHref={paths.list}
+        actions={
+          <>
+            <Badge variant="outline">
+              <FormattedMessage {...messages.workspaceBadge} />
+            </Badge>
+            {inUse ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => dependencies.current?.scrollIntoView({ block: "start" })}
+              >
+                <FormattedMessage {...messages.viewDependencies} />
+              </Button>
+            ) : null}
+            {canWrite && isReady ? (
+              <>
+                <Button variant="outline" nativeButton={false} render={<Link href={paths.list} />}>
+                  <FormattedMessage {...messages.cancel} />
+                </Button>
+                <Button
+                  type="button"
+                  disabled={isBusy || (!isNew && (!store.isDirty || store.hasNewer))}
+                  onClick={() => void submit()}
+                >
+                  {isBusy ? <Spinner data-icon="inline-start" /> : null}
+                  <FormattedMessage
+                    {...(saveMutation.isPending
+                      ? messages.saving
+                      : isNew
+                        ? messages.createAudience
+                        : inUse
+                          ? messages.reviewChanges
+                          : messages.saveChanges)}
                   />
-                </Rows>
-              </CardContent>
-              {canWrite ? (
-                <CardFooter className="gap-3">
-                  <Button
-                    type="button"
-                    onClick={() => saveMutation.mutate()}
-                    disabled={saveMutation.isPending || !audienceStore.isDirty}
-                  >
-                    {saveMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
+                </Button>
+              </>
+            ) : null}
+          </>
+        }
+      >
+        {detailQuery.isError ? (
+          <HyperlabLoadError error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />
+        ) : null}
+        {!isReady && detailQuery.isPending ? <HyperlabLoadingRows /> : null}
+        {isReady ? (
+          <div className="flex flex-col gap-6">
+            {isNew ? (
+              <TypographyP size="small" tone="subtle">
+                <FormattedMessage {...messages.newAudienceIntro} />
+              </TypographyP>
+            ) : null}
+            {store.hasNewer && audience ? (
+              <Alert intent="warning" announce="urgent">
+                <WarningIcon aria-hidden />
+                <AlertTitle>
+                  <FormattedMessage {...messages.conflictTitle} />
+                </AlertTitle>
+                <AlertDescription className="flex flex-col gap-3">
+                  <span>
                     <FormattedMessage
-                      {...(saveMutation.isPending ? messages.saving : messages.save)}
+                      {...messages.conflictBody}
+                      values={{
+                        rules:
+                          summarizeCriterion(audience.criterion) ||
+                          intl.formatMessage(messages.everyone),
+                      }}
                     />
-                  </Button>
-                  {audienceStore.isDirty ? (
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.unsavedChanges} />
-                    </TypographyP>
+                  </span>
+                  <span className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => store.useNewer()}
+                    >
+                      <FormattedMessage {...messages.conflictUseTheirs} />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => store.keepDraft()}
+                    >
+                      <FormattedMessage {...messages.conflictKeepMine} />
+                    </Button>
+                  </span>
+                </AlertDescription>
+              </Alert>
+            ) : saveMutation.error && !isReviewing && saveCode !== "audience_changed" ? (
+              <SaveErrorAlert error={saveMutation.error} />
+            ) : null}
+            {inUse ? (
+              <Alert intent="warning" announce="static">
+                <WarningIcon aria-hidden />
+                <AlertTitle>
+                  <FormattedMessage {...messages.impactTitle} />
+                </AlertTitle>
+                <AlertDescription className="flex flex-col">
+                  {running > 0 ? (
+                    <span>
+                      <FormattedMessage {...messages.impactRunning} values={{ count: running }} />
+                    </span>
                   ) : null}
-                </CardFooter>
+                  {scheduled > 0 ? (
+                    <span>
+                      <FormattedMessage
+                        {...messages.impactScheduled}
+                        values={{ count: scheduled }}
+                      />
+                    </span>
+                  ) : null}
+                  {running + scheduled === 0 ? <FormattedMessage {...messages.impactNone} /> : null}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="hyperlab-audience-name">
+                  <FormattedMessage {...hyperlabMessages.audienceNameLabel} />
+                </FieldLabel>
+                <Input
+                  id="hyperlab-audience-name"
+                  value={store.name}
+                  maxLength={255}
+                  aria-invalid={showProblems && nameMissing}
+                  placeholder={intl.formatMessage(hyperlabMessages.audienceNamePlaceholder)}
+                  onChange={(event) => store.setName(event.target.value)}
+                  disabled={!canWrite}
+                />
+                {showProblems && nameMissing ? (
+                  <FieldError>
+                    <FormattedMessage {...messages.nameProblem} />
+                  </FieldError>
+                ) : null}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="hyperlab-audience-note">
+                  <FormattedMessage {...hyperlabMessages.audienceDescriptionLabel} />
+                </FieldLabel>
+                <Input
+                  id="hyperlab-audience-note"
+                  value={store.description}
+                  onChange={(event) => store.setDescription(event.target.value)}
+                  disabled={!canWrite}
+                />
+              </Field>
+            </div>
+            <section className="flex flex-col gap-3">
+              <TypographyH4 className="pb-0">
+                <FormattedMessage {...hyperlabMessages.audienceRulesTitle} />
+              </TypographyH4>
+              {showProblems && hasProblems ? (
+                <TypographyP size="small" tone="critical" role="alert">
+                  <FormattedMessage {...messages.fixProblems} />
+                </TypographyP>
               ) : null}
-            </Card>
-          ) : null}
-        </Rows>
+              <HyperlabCriterionBuilder
+                group={store.group}
+                onChange={(group) => store.setGroup(group)}
+                disabled={!canWrite}
+                showProblems={showProblems}
+              />
+              {store.group.rules.length + store.group.nested.length === 0 ? (
+                <TypographyP size="small">
+                  <FormattedMessage {...messages.everyoneNote} />
+                </TypographyP>
+              ) : null}
+            </section>
+            <HyperlabAudienceTest group={store.group} />
+            {isNew ? null : (
+              <section ref={dependencies} className="flex scroll-mt-4 flex-col gap-3">
+                <TypographyH4 className="pb-0">
+                  <FormattedMessage {...messages.usedByTitle} />
+                </TypographyH4>
+                {inUse ? (
+                  <AudienceUsageTable
+                    organizationSlug={organizationSlug}
+                    experiments={usage.experiments}
+                  />
+                ) : (
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.usedByEmpty} />
+                  </TypographyP>
+                )}
+              </section>
+            )}
+            {canWrite && audience ? (
+              <DeleteSharedItem
+                organizationSlug={organizationSlug}
+                kind="audience"
+                name={audience.name}
+                usage={usage}
+                onUsage={setUsage}
+                request={async () => {
+                  const response = await client.audiences[":audienceId"].$delete({
+                    param: { organizationSlug, audienceId: audience.id },
+                  });
+                  if (!response.ok) {
+                    await readHyperlabJson(response, intl.formatMessage(messages.deleteFailed));
+                  }
+                }}
+                onDeleted={() => {
+                  void refreshShared();
+                  leaveTo(paths.list);
+                }}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </HyperlabPageShell>
+      {isReviewing && audience ? (
+        <AudienceReviewDialog
+          organizationSlug={organizationSlug}
+          name={audience.name}
+          current={audience.criterion}
+          proposed={ruleGroupToCriterion(store.group)}
+          experiments={usage.experiments}
+          isPending={saveMutation.isPending}
+          error={saveMutation.error}
+          onCancel={() => {
+            setIsReviewing(false);
+            saveMutation.reset();
+          }}
+          onConfirm={() =>
+            saveMutation.mutate({ draft: store.currentDraft, revision: usage.revision })
+          }
+        />
+      ) : null}
     </>
   );
 });
+
+/** What a save changes, and where, before it changes it. */
+function AudienceReviewDialog({
+  organizationSlug,
+  name,
+  current,
+  proposed,
+  experiments,
+  isPending,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  organizationSlug: string;
+  name: string;
+  current: unknown;
+  proposed: unknown;
+  experiments: readonly HyperlabUsageExperiment[];
+  isPending: boolean;
+  error: Error | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const groups: { title: MessageDescriptor; experiments: HyperlabUsageExperiment[] }[] = [
+    { title: messages.confirmRunning, states: ["running"] },
+    { title: messages.confirmLater, states: ["scheduled", "draft"] },
+    { title: messages.confirmPast, states: ["ended", "archived"] },
+  ].map(({ title, states }) => ({
+    title,
+    experiments: experiments.filter((experiment) => states.includes(experimentState(experiment))),
+  }));
+
+  return (
+    <AlertDialog open onOpenChange={(open) => !open && !isPending && onCancel()}>
+      <AlertDialogContent className="sm:max-w-xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="break-words">
+            <FormattedMessage {...messages.confirmTitle} values={{ name }} />
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            <FormattedMessage {...messages.confirmDescription} />
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <dl className="grid gap-3 rounded-lg border border-border p-3 text-sm sm:grid-cols-2">
+          {(
+            [
+              [messages.currentRules, current],
+              [messages.proposedRules, proposed],
+            ] as const
+          ).map(([label, criterion]) => (
+            <div key={label.defaultMessage} className="flex min-w-0 flex-col gap-1">
+              <dt className="text-xs text-muted-foreground">
+                <FormattedMessage {...label} />
+              </dt>
+              <dd className="break-words">
+                {summarizeCriterion(criterion) || <FormattedMessage {...messages.everyone} />}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex max-h-64 flex-col gap-3 overflow-y-auto text-sm">
+          {groups.map((group) =>
+            group.experiments.length > 0 ? (
+              <div key={group.title.defaultMessage as string} className="flex flex-col gap-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  <FormattedMessage {...group.title} />
+                </p>
+                <ul className="flex flex-col gap-1">
+                  {group.experiments.map((experiment) => (
+                    <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
+                      <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
+                      <span className="text-xs text-subtle-foreground">
+                        {experiment.wholeExperiment
+                          ? null
+                          : `${experiment.variants.map((variant) => variant.key).join(", ")} · `}
+                        <ExperimentProjects experiment={experiment} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null,
+          )}
+        </div>
+        {error ? (
+          usageFromError(error) ? (
+            <Alert intent="warning" announce="urgent">
+              <AlertDescription>
+                <FormattedMessage {...messages.usageChanged} />
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <SaveErrorAlert error={error} />
+          )
+        ) : null}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending}>
+            <FormattedMessage {...messages.cancel} />
+          </AlertDialogCancel>
+          <Button type="button" disabled={isPending} onClick={onConfirm}>
+            {isPending ? <Spinner data-icon="inline-start" /> : null}
+            <FormattedMessage {...(isPending ? messages.saving : messages.confirmButton)} />
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

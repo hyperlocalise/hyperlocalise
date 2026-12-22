@@ -39,6 +39,7 @@ import {
   setOtaLocaleDisplayName,
   type OtaDeliveryError,
 } from "@/lib/ota/delivery";
+import { checkOtaIntegrationAccess, loadOtaIntegration } from "@/lib/ota/integration";
 import { getCdnDestination, listCdnDestinations } from "@/lib/ota/destinations";
 import { exportPathFromSourcePath } from "@/lib/ota/export-path";
 import { toOtaPublicFormat } from "@/lib/ota/formats";
@@ -1145,6 +1146,33 @@ export function createOtaDistributionRoutes() {
           return c.json({ liveRelease: null }, 200);
         }
         return c.json({ liveRelease: await loadOtaLiveReleaseReceipt(existing) }, 200);
+      })
+      // Where apps read the live release, or null while there is none.
+      .get("/:distributionId/integration", validateDistributionParams, async (c) => {
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        if (!existing) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        return c.json({ integration: await loadOtaIntegration(existing) }, 200);
+      })
+      // Reads the live files of one locale from their public URLs, as an app would.
+      .get("/:distributionId/access-check/:locale", validateLocaleParams, async (c) => {
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId, locale } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        const integration = existing ? await loadOtaIntegration(existing) : null;
+        if (!integration) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        return c.json({ check: await checkOtaIntegrationAccess(integration, locale) }, 200);
       })
       // Which locales apps may load, their names, and the rules that map app locales to them.
       .get("/:distributionId/delivery", validateDistributionParams, async (c) => {

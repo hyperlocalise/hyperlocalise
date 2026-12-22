@@ -126,7 +126,51 @@ function normalizeAttributeRule(
   if (rule.value === undefined || rule.value === "") {
     return null;
   }
+  if (isNumericMatch(rule.match)) {
+    // Text never compares as a number, so the rule would save and then match nobody.
+    const value = toNumber(rule.value);
+    return value === null ? null : { type: "attribute", name, match: rule.match, value };
+  }
   return { type: "attribute", name, match: rule.match, value: rule.value };
+}
+
+function isNumericMatch(match: ExperimentCriterionMatch) {
+  return match === "gt" || match === "gte" || match === "lt" || match === "lte";
+}
+
+function toNumber(value: unknown): number | null {
+  const number =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : Number.NaN;
+  return Number.isFinite(number) ? number : null;
+}
+
+export type RuleProblem = "name" | "value" | "number";
+
+/** Why a rule cannot be saved, or null. `ruleGroupToCriterion` would leave such a rule out. */
+export function ruleProblem(rule: ExperimentCriterionAttributeNode): RuleProblem | null {
+  if (!rule.name.trim()) {
+    return "name";
+  }
+  if (normalizeAttributeRule(rule) !== null) {
+    return null;
+  }
+  return isNumericMatch(rule.match) && attributeValueToInput(rule).trim() !== ""
+    ? "number"
+    : "value";
+}
+
+export function countRules(criterion: unknown): number {
+  if (!criterion || typeof criterion !== "object") {
+    return 0;
+  }
+  const node = criterion as ExperimentCriterionNode;
+  return node.type === "attribute"
+    ? 1
+    : node.children.reduce((total, child) => total + countRules(child), 0);
 }
 
 export function attributeValueToInput(rule: ExperimentCriterionAttributeNode): string {
@@ -183,4 +227,119 @@ export function criterionAttributeNames(criterion: unknown): string[] {
   return Array.isArray(node.children)
     ? [...new Set(node.children.flatMap((child) => criterionAttributeNames(child)))]
     : [];
+}
+
+/** The kinds of value a rule may compare one visitor detail with. */
+function valueKinds(
+  node: ExperimentCriterionNode,
+  name: string,
+): Set<"number" | "boolean" | "list"> {
+  if (node.type !== "attribute") {
+    return new Set(node.children.flatMap((child) => [...valueKinds(child, name)]));
+  }
+  if (node.name !== name) {
+    return new Set();
+  }
+  if (node.match === "contains_any") {
+    return new Set(["list"]);
+  }
+  if (isNumericMatch(node.match) || typeof node.value === "number") {
+    return new Set(["number"]);
+  }
+  return new Set(typeof node.value === "boolean" ? (["boolean"] as const) : []);
+}
+
+type SampleValue = string | number | boolean | string[];
+export type SampleVisitor = Partial<Record<string, SampleValue>>;
+
+/**
+ * The visitor an app would send for these sample values. Each is given the type the rules expect.
+ * An empty field is a detail the app does not send.
+ */
+export function sampleVisitor(
+  criterion: ExperimentCriterionNode | null,
+  values: Readonly<Record<string, string>>,
+): SampleVisitor {
+  const visitor: SampleVisitor = {};
+  for (const name of criterionAttributeNames(criterion)) {
+    const text = (values[name] ?? "").trim();
+    if (!criterion || text === "") {
+      continue;
+    }
+    const kinds = valueKinds(criterion, name);
+    const number = kinds.has("number") ? toNumber(text) : null;
+    if (number !== null) {
+      visitor[name] = number;
+    } else if (kinds.has("boolean") && (text === "true" || text === "false")) {
+      visitor[name] = text === "true";
+    } else if (kinds.has("list")) {
+      visitor[name] = text
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+    } else {
+      visitor[name] = text;
+    }
+  }
+  return visitor;
+}
+
+/** The same answer `internal/experiment/criterion.go` gives an app. No rules match everyone. */
+export function matchesCriterion(
+  criterion: ExperimentCriterionNode | null,
+  visitor: Readonly<SampleVisitor>,
+): boolean {
+  if (!criterion) {
+    return true;
+  }
+  switch (criterion.type) {
+    case "and":
+      return criterion.children.every((child) => matchesCriterion(child, visitor));
+    case "or":
+      return criterion.children.some((child) => matchesCriterion(child, visitor));
+    case "not":
+      return !criterion.children[0] || !matchesCriterion(criterion.children[0], visitor);
+    case "attribute":
+      return matchesAttribute(criterion, visitor[criterion.name]);
+  }
+}
+
+function matchesAttribute(
+  rule: ExperimentCriterionAttributeNode,
+  value: SampleValue | undefined,
+): boolean {
+  if (rule.match === "is_null") {
+    return value === undefined;
+  }
+  if (value === undefined) {
+    return false;
+  }
+  const expected = Array.isArray(rule.value) ? rule.value : [String(rule.value)];
+  switch (rule.match) {
+    case "is_not_null":
+      return true;
+    case "exact":
+      return value === rule.value;
+    case "in":
+      return expected.includes(String(value));
+    case "contains_any":
+      return (Array.isArray(value) ? value.map(String) : [String(value)]).some((item) =>
+        expected.includes(item),
+      );
+    case "contains_substring":
+    case "contains_substring_any":
+      return typeof value === "string" && expected.some((item) => value.includes(item));
+    default: {
+      if (typeof value !== "number" || typeof rule.value !== "number") {
+        return false;
+      }
+      return rule.match === "gt"
+        ? value > rule.value
+        : rule.match === "gte"
+          ? value >= rule.value
+          : rule.match === "lt"
+            ? value < rule.value
+            : value <= rule.value;
+    }
+  }
 }

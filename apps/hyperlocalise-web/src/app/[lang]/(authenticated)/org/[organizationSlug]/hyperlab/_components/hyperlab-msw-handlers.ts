@@ -17,12 +17,15 @@ import {
   hyperlabAbExperimentDetail,
   hyperlabAssignmentsFixture,
   hyperlabAudiencesFixture,
+  hyperlabAudienceUsage,
   hyperlabCheckoutFlag,
   hyperlabDistributionsFixture,
   hyperlabExperimentsFixture,
   hyperlabFlagsFixture,
+  hyperlabFlagUsage,
   hyperlabJapanAudience,
   hyperlabKeysFixture,
+  hyperlabNoUsage,
   hyperlabPaidAudience,
   hyperlabProductionKey,
   hyperlabThemeConfig,
@@ -32,11 +35,13 @@ import {
 } from "./hyperlab.fixture";
 import type {
   HyperlabAssignment,
-  HyperlabAudience,
+  HyperlabAudienceListItem,
   HyperlabClientKey,
   HyperlabExperimentListItem,
   HyperlabFlag,
   HyperlabFlagConfig,
+  HyperlabFlagListItem,
+  HyperlabUsage,
 } from "./hyperlab-api";
 
 const experimentDetails = {
@@ -45,18 +50,23 @@ const experimentDetails = {
 };
 
 const audienceDetails = {
-  [hyperlabJapanAudience.id]: hyperlabJapanAudience,
-  [hyperlabPaidAudience.id]: hyperlabPaidAudience,
+  [hyperlabJapanAudience.id]: { audience: hyperlabJapanAudience, usage: hyperlabAudienceUsage },
+  [hyperlabPaidAudience.id]: { audience: hyperlabPaidAudience, usage: hyperlabNoUsage },
 };
 
-const flagDetails: Record<string, { flag: HyperlabFlag; config: HyperlabFlagConfig }> = {
+const flagDetails: Record<
+  string,
+  { flag: HyperlabFlag; config: HyperlabFlagConfig; usage: HyperlabUsage }
+> = {
   [hyperlabCheckoutFlag.id]: {
     flag: hyperlabCheckoutFlag,
     config: { flagId: hyperlabCheckoutFlag.id, value: null },
+    usage: hyperlabFlagUsage,
   },
   [hyperlabThemeFlag.id]: {
     flag: hyperlabThemeFlag,
     config: hyperlabThemeConfig,
+    usage: hyperlabNoUsage,
   },
 };
 
@@ -70,8 +80,8 @@ export function createHyperlabMswHandlers({
   errorMessage,
 }: {
   experiments?: HyperlabExperimentListItem[];
-  audiences?: HyperlabAudience[];
-  flags?: HyperlabFlag[];
+  audiences?: HyperlabAudienceListItem[];
+  flags?: HyperlabFlagListItem[];
   assignments?: HyperlabAssignment[];
   keys?: HyperlabClientKey[];
   wait?: "infinite";
@@ -130,11 +140,11 @@ export function createHyperlabMswHandlers({
       if (errorMessage) {
         return fail();
       }
-      const audience = audienceDetails[String(params.audienceId)];
-      if (!audience) {
+      const detail = audienceDetails[String(params.audienceId)];
+      if (!detail) {
         return HttpResponse.json({ message: "audience_not_found" }, { status: 404 });
       }
-      return HttpResponse.json({ audience });
+      return HttpResponse.json(detail);
     }),
     http.get("*/v1/orgs/:organizationSlug/hyperlab/flags", async () => {
       await maybeWait();

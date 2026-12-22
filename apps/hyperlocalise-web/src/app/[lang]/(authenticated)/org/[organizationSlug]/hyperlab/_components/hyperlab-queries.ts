@@ -12,16 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useQuery } from "@tanstack/react-query";
+import { hashKey, useQuery, type QueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import type { HyperlabAudienceSource } from "../store/hyperlab-audience-store";
 import {
   hyperlabQueryKeys,
   readHyperlabJson,
   useHyperlabClient,
   type HyperlabAudience,
+  type HyperlabAudienceListItem,
   type HyperlabExperimentListItem,
-  type HyperlabFlag,
+  type HyperlabFlagListItem,
   type HyperlabOtaDistribution,
   type HyperlabReadiness,
 } from "./hyperlab-api";
@@ -53,7 +55,7 @@ export function useHyperlabFlagsQuery(organizationSlug: string) {
     queryKey: hyperlabQueryKeys.flags(organizationSlug),
     queryFn: async () => {
       const response = await client.flags.$get({ param: { organizationSlug } });
-      const body = await readHyperlabJson<{ flags: HyperlabFlag[] }>(
+      const body = await readHyperlabJson<{ flags: HyperlabFlagListItem[] }>(
         response,
         intl.formatMessage(messages.loadError),
       );
@@ -106,11 +108,32 @@ export function useHyperlabAudiencesQuery(organizationSlug: string) {
     queryKey: hyperlabQueryKeys.audiences(organizationSlug),
     queryFn: async () => {
       const response = await client.audiences.$get({ param: { organizationSlug } });
-      const body = await readHyperlabJson<{ audiences: HyperlabAudience[] }>(
+      const body = await readHyperlabJson<{ audiences: HyperlabAudienceListItem[] }>(
         response,
         intl.formatMessage(messages.loadError),
       );
       return body.audiences;
     },
   });
+}
+
+/** Exposes one cached audience to its editor's store. */
+export function createHyperlabAudienceQuerySource(
+  queryClient: QueryClient,
+  scope: { organizationSlug: string; audienceId: string },
+): HyperlabAudienceSource {
+  const queryKey = hyperlabQueryKeys.audience(scope.organizationSlug, scope.audienceId);
+  const queryHash = hashKey(queryKey);
+  const get = () => queryClient.getQueryData<{ audience: HyperlabAudience }>(queryKey)?.audience;
+  return {
+    get,
+    subscribe: (listener) =>
+      queryClient.getQueryCache().subscribe((event) => {
+        const audience =
+          event.type === "updated" && event.query.queryHash === queryHash ? get() : undefined;
+        if (audience) {
+          listener(audience);
+        }
+      }),
+  };
 }

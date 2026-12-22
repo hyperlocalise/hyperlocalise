@@ -1,0 +1,638 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { ArrowSquareOutIcon, BookOpenIcon, CopyIcon, FileTextIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+
+import { buildHyperlabKeysPath, buildHyperlabPath } from "@/components/app-shell/navigation-config";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TypographyP } from "@/components/ui/typography";
+import { DEFAULT_OTA_PUBLIC_BASE_URL } from "@/lib/ota/default-base-url";
+import type { OtaAccessCheck, OtaAccessStatus, OtaIntegration } from "@/lib/ota/integration";
+
+import { HYPERLOCALISE_DOCS_ORIGIN } from "../../../../_components/overview/overview-developer-resource-urls";
+import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
+import { copyToClipboard, CopyableValue } from "./copyable-value";
+import { distributionIntegrationMessages as messages } from "./distribution-integration.messages";
+import { distributionsApi, requireOk, type DistributionsScope } from "./distributions-api";
+import {
+  curlSnippet,
+  fetchSnippet,
+  formatSnippet,
+  hyperlabRequestSnippet,
+  hyperlabResponseSnippet,
+  OTA_SDK_INSTALL,
+  OTA_SDK_PUBLISHED,
+  sdkSnippet,
+  type Snippet,
+} from "./integration-snippets";
+import type { OtaDistributionView } from "./releases-overview-model";
+import { ReleasesLoadingRows } from "./releases-states";
+
+const SDK_DOCS_URL = `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/ota-javascript-sdk`;
+const CDN_DOCS_URL = `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/cdn-distributions`;
+
+const STATUS_MESSAGES = {
+  denied: messages.statusDenied,
+  not_found: messages.statusNotFound,
+  http_error: messages.statusHttpError,
+  unreachable: messages.statusUnreachable,
+  outdated: messages.statusOutdated,
+} as const satisfies Record<Exclude<OtaAccessStatus, "ok">, MessageDescriptor>;
+
+const FORMAT_HEADINGS = {
+  json: messages.httpJson,
+  "android-xml": messages.httpAndroid,
+  "ios-strings": messages.httpIos,
+} as const satisfies Record<OtaIntegration["format"], MessageDescriptor>;
+
+/** How an app reads this distribution, with the addresses and files of its live release. */
+export function DistributionIntegration({
+  scope,
+  distribution,
+  onReview,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  onReview: () => void;
+}) {
+  const intl = useIntl();
+  const isLive = distribution.manifestUrl !== null;
+  const integrationQuery = useQuery({
+    // A release, a move or a rotation changes the addresses, so each has its own entry.
+    queryKey: [
+      "ota-distribution-integration",
+      scope.organizationSlug,
+      scope.projectId,
+      distribution.id,
+      distribution.manifestUrl,
+      distribution.latestRelease?.releasedAt ?? null,
+    ],
+    enabled: isLive,
+    queryFn: async (): Promise<OtaIntegration | null> => {
+      const response = await requireOk(
+        await distributionsApi()[":distributionId"].integration.$get({
+          param: { ...scope, distributionId: distribution.id },
+        }),
+        intl.formatMessage(messages.loadFailed),
+      );
+      return ((await response.json()) as { integration: OtaIntegration | null }).integration;
+    },
+  });
+
+  if (distribution.revokedAt !== null) {
+    return (
+      <Alert announce="static" intent="neutral">
+        <AlertTitle>
+          <FormattedMessage {...messages.revokedTitle} />
+        </AlertTitle>
+        <AlertDescription>
+          <FormattedMessage {...messages.revokedBody} />
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  if (isLive && integrationQuery.isPending) {
+    return <ReleasesLoadingRows />;
+  }
+  if (integrationQuery.isError) {
+    return (
+      <Alert announce="urgent" intent="destructive">
+        <AlertTitle>
+          <FormattedMessage {...messages.loadFailed} />
+        </AlertTitle>
+        <AlertDescription>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void integrationQuery.refetch()}
+          >
+            <FormattedMessage {...messages.retry} />
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  if (!integrationQuery.data) {
+    return (
+      <Alert announce="static" intent="info">
+        <AlertTitle>
+          <FormattedMessage {...messages.unreleasedTitle} />
+        </AlertTitle>
+        <AlertDescription className="flex flex-col items-start gap-3">
+          <FormattedMessage {...messages.unreleasedBody} />
+          <Button type="button" size="sm" onClick={onReview}>
+            <FormattedMessage {...messages.reviewFirst} />
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <IntegrationSetup
+      scope={scope}
+      distribution={distribution}
+      integration={integrationQuery.data}
+    />
+  );
+}
+
+function IntegrationSetup({
+  scope,
+  distribution,
+  integration,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  integration: OtaIntegration;
+}) {
+  const [chosenLocale, setLocale] = useState<string | null>(null);
+  const locales = integration.locales.map((item) => item.locale);
+  // The live release may have dropped the chosen locale since.
+  const locale =
+    chosenLocale !== null && locales.includes(chosenLocale) ? chosenLocale : (locales[0] ?? "");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-medium">
+            <FormattedMessage {...messages.title} />
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={<a href={integration.manifestUrl} target="_blank" rel="noreferrer" />}
+            >
+              <FormattedMessage {...messages.openManifest} />
+              <ArrowSquareOutIcon data-icon="inline-end" />
+            </Button>
+            {OTA_SDK_PUBLISHED ? (
+              <DocsLink href={SDK_DOCS_URL} label={messages.documentation} />
+            ) : (
+              <DocsLink href={CDN_DOCS_URL} label={messages.cdnDocumentation} />
+            )}
+          </div>
+        </div>
+        <CopyableValue label={messages.publicManifest} value={integration.manifestUrl} />
+        <CopyableValue label={messages.hash} value={integration.publicHash} />
+        {integration.hosted ? null : (
+          <>
+            <CopyableValue label={messages.baseUrl} value={integration.baseUrl} />
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.customBase} />
+            </TypographyP>
+          </>
+        )}
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <SetupPanels
+          scope={scope}
+          distribution={distribution}
+          integration={integration}
+          locale={locale}
+        />
+        <LiveRelease
+          scope={scope}
+          distribution={distribution}
+          integration={integration}
+          locale={locale}
+          onLocaleChange={setLocale}
+        />
+      </div>
+    </div>
+  );
+}
+
+function DocsLink({ href, label }: { href: string; label: MessageDescriptor }) {
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      nativeButton={false}
+      render={<a href={href} target="_blank" rel="noreferrer" />}
+    >
+      <BookOpenIcon data-icon="inline-start" />
+      <FormattedMessage {...label} />
+    </Button>
+  );
+}
+
+function SetupPanels({
+  scope: { organizationSlug },
+  distribution,
+  integration,
+  locale,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  integration: OtaIntegration;
+  locale: string;
+}) {
+  const intl = useIntl();
+  const isJson = integration.format === "json";
+  return (
+    <Tabs defaultValue="javascript" className="min-w-0">
+      <TabsList variant="line" aria-label={intl.formatMessage(messages.panelsLabel)}>
+        <TabsTrigger value="javascript">
+          <FormattedMessage {...messages.panelJavaScript} />
+        </TabsTrigger>
+        <TabsTrigger value="http">
+          <FormattedMessage {...messages.panelHttp} />
+        </TabsTrigger>
+        <TabsTrigger value="hyperlab">
+          <FormattedMessage {...messages.panelHyperlab} />
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="javascript" className="flex flex-col gap-4 pt-4">
+        {OTA_SDK_PUBLISHED ? (
+          <>
+            <Step title={messages.install}>
+              <CodeBlock snippet={{ fileName: "npm", code: OTA_SDK_INSTALL }} />
+            </Step>
+            <CodeBlock snippet={sdkSnippet(integration, locale)} />
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...(isJson ? messages.sdkFallback : messages.sdkRaw)} />
+            </TypographyP>
+          </>
+        ) : (
+          <>
+            <Alert announce="static" intent="info">
+              <AlertTitle>
+                <FormattedMessage {...messages.sdkUnpublishedTitle} />
+              </AlertTitle>
+              <AlertDescription>
+                <FormattedMessage
+                  {...(isJson ? messages.sdkUnpublishedBody : messages.sdkUnpublishedNative)}
+                />
+              </AlertDescription>
+            </Alert>
+            {isJson ? <CodeBlock snippet={fetchSnippet(integration)} /> : null}
+          </>
+        )}
+      </TabsContent>
+
+      <TabsContent value="http" className="flex flex-col gap-4 pt-4">
+        <Step title={messages.httpRead} hint={messages.httpReadHint}>
+          <CodeBlock snippet={curlSnippet(integration, locale)} />
+        </Step>
+        <Step title={FORMAT_HEADINGS[integration.format]}>
+          <CodeBlock snippet={formatSnippet(integration, locale)} />
+        </Step>
+        {isJson ? null : (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.httpNative} />
+          </TypographyP>
+        )}
+      </TabsContent>
+
+      <TabsContent value="hyperlab" className="flex flex-col gap-4 pt-4">
+        <Step title={messages.hyperlabAsk} hint={messages.hyperlabAskHint}>
+          <CodeBlock snippet={hyperlabRequestSnippet()} />
+        </Step>
+        <Step title={messages.hyperlabAnswer} hint={messages.hyperlabAnswerHint}>
+          <CodeBlock snippet={hyperlabResponseSnippet(integration, distribution.branchName)} />
+        </Step>
+        {integration.hosted ? (
+          <TypographyP size="small" tone="subtle" className="break-words">
+            <FormattedMessage
+              {...messages.hyperlabHosted}
+              values={{ url: <code className="font-mono">{DEFAULT_OTA_PUBLIC_BASE_URL}</code> }}
+            />
+          </TypographyP>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={buildHyperlabKeysPath(organizationSlug)} />}
+          >
+            <FormattedMessage {...messages.manageKeys} />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={buildHyperlabPath(organizationSlug, "flags")} />}
+          >
+            <FormattedMessage {...messages.openFlags} />
+          </Button>
+        </div>
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function Step({
+  title,
+  hint,
+  children,
+}: {
+  title: MessageDescriptor;
+  hint?: MessageDescriptor;
+  children: ReactNode;
+}) {
+  return (
+    <section className="grid gap-2">
+      <h4 className="text-sm font-medium">
+        <FormattedMessage {...title} />
+      </h4>
+      {hint ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...hint} />
+        </TypographyP>
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+function CodeBlock({ snippet }: { snippet: Snippet }) {
+  const intl = useIntl();
+  return (
+    <figure className="min-w-0 overflow-hidden rounded-lg border bg-muted/40" dir="ltr">
+      <figcaption className="flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-xs text-muted-foreground">
+        {snippet.fileName}
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-label={intl.formatMessage(messages.copyLabel, { name: snippet.fileName })}
+          onClick={() => void copyToClipboard(intl, snippet.code)}
+        >
+          <CopyIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.copy} />
+        </Button>
+      </figcaption>
+      <pre className="overflow-x-auto p-3 font-mono text-xs leading-5" tabIndex={0}>
+        <code>{snippet.code}</code>
+      </pre>
+    </figure>
+  );
+}
+
+function LiveRelease({
+  scope,
+  distribution,
+  integration,
+  locale,
+  onLocaleChange,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  integration: OtaIntegration;
+  locale: string;
+  onLocaleChange: (locale: string) => void;
+}) {
+  const intl = useIntl();
+  const items = integration.locales.map((item) => {
+    const name = intl.formatDisplayName(item.locale, { type: "language", fallback: "none" });
+    return { value: item.locale, label: name ? `${name} (${item.locale})` : item.locale };
+  });
+  const files = integration.locales.find((item) => item.locale === locale)?.files ?? [];
+
+  return (
+    <aside className="flex min-w-0 flex-col gap-4">
+      <h3 className="flex items-center gap-2 text-base font-medium">
+        <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
+        <Badge intent="success">
+          <FormattedMessage {...messages.live} />
+        </Badge>
+      </h3>
+      <Field>
+        <FieldLabel htmlFor="integration-locale">
+          <FormattedMessage {...messages.previewLocale} />
+        </FieldLabel>
+        <Select value={locale} items={items} onValueChange={(next) => next && onLocaleChange(next)}>
+          <SelectTrigger id="integration-locale" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value} label={item.label}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </Field>
+      {files.length === 0 ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.noFiles} />
+        </TypographyP>
+      ) : (
+        <ul
+          aria-label={intl.formatMessage(messages.files)}
+          className="max-h-72 divide-y overflow-y-auto text-sm"
+        >
+          {files.map((file) => {
+            const name = file.path.split("/").at(-1) ?? file.path;
+            return (
+              <li key={file.path} className="flex items-center gap-2 py-2">
+                <FileTextIcon aria-hidden className="shrink-0" />
+                <span className="min-w-0 flex-1 font-mono text-xs break-all">{name}</span>
+                <a
+                  href={`${file.url}?t=${integration.timestamp}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={intl.formatMessage(messages.openFileLabel, { name })}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  <FormattedMessage {...messages.openFile} />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <section className="grid gap-2">
+        <h3 className="text-sm font-medium">
+          <FormattedMessage {...messages.behaviour} />
+        </h3>
+        <TypographyP size="small">
+          <FormattedMessage
+            {...(OTA_SDK_PUBLISHED ? messages.behaviourSdk : messages.behaviourHttp)}
+          />{" "}
+          <FormattedMessage {...messages.behaviourCache} />{" "}
+          {integration.hosted ? null : <FormattedMessage {...messages.behaviourCustomCache} />}
+        </TypographyP>
+        <TypographyP size="small">
+          <FormattedMessage {...messages.behaviourFallback} />
+        </TypographyP>
+      </section>
+      <AccessTest
+        key={`${locale}:${integration.timestamp}`}
+        scope={scope}
+        distribution={distribution}
+        integration={integration}
+        locale={locale}
+      />
+      {OTA_SDK_PUBLISHED && integration.format === "json" ? (
+        <div className="flex flex-wrap gap-2">
+          <DocsLink href={`${SDK_DOCS_URL}#offline-and-revoked-hashes`} label={messages.offline} />
+          <DocsLink href={`${SDK_DOCS_URL}#react-intl`} label={messages.libraries} />
+        </div>
+      ) : null}
+    </aside>
+  );
+}
+
+function AccessTest({
+  scope,
+  distribution,
+  integration,
+  locale,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  integration: OtaIntegration;
+  locale: string;
+}) {
+  const intl = useIntl();
+  const test = useMutation({
+    mutationFn: async (): Promise<OtaAccessCheck> => {
+      const response = await requireOk(
+        await distributionsApi()[":distributionId"]["access-check"][":locale"].$get({
+          param: { ...scope, distributionId: distribution.id, locale },
+        }),
+        intl.formatMessage(messages.accessFailed),
+      );
+      return ((await response.json()) as { check: OtaAccessCheck }).check;
+    },
+  });
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={test.isPending}
+        onClick={() => test.mutate()}
+      >
+        {test.isPending ? <Spinner data-icon="inline-start" /> : null}
+        <FormattedMessage {...(test.isPending ? messages.testing : messages.testAccess)} />
+      </Button>
+      <div role="status" className="w-full">
+        {test.isError ? (
+          <Alert announce="static" intent="destructive">
+            <AlertDescription>
+              <FormattedMessage {...messages.accessFailed} />
+            </AlertDescription>
+          </Alert>
+        ) : test.data ? (
+          <AccessResult
+            storageHref={storageSettingsPath(scope.organizationSlug, {
+              destination: distribution.destinationId ?? undefined,
+            })}
+            results={test.data.results}
+            hosted={integration.hosted}
+            locale={locale}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function AccessResult({
+  storageHref,
+  results,
+  hosted,
+  locale,
+}: {
+  storageHref: string;
+  results: OtaAccessCheck["results"];
+  hosted: boolean;
+  locale: string;
+}) {
+  const problems = results.flatMap(({ url, status }) => (status === "ok" ? [] : [{ url, status }]));
+  const blocksBrowsers = results.some((result) => result.status === "ok" && !result.allowsBrowsers);
+  if (problems.length === 0) {
+    return (
+      <Alert announce="static" intent={blocksBrowsers ? "warning" : "success"}>
+        <AlertTitle>
+          <FormattedMessage {...messages.accessOk} />
+        </AlertTitle>
+        <AlertDescription>
+          {blocksBrowsers ? (
+            <FormattedMessage {...messages.accessCors} />
+          ) : (
+            <FormattedMessage {...messages.accessOkBody} values={{ locale }} />
+          )}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  const onlyOutdated = problems.every((problem) => problem.status === "outdated");
+  return (
+    <Alert announce="static" intent="destructive">
+      <AlertTitle>
+        <FormattedMessage {...messages.accessBad} />
+      </AlertTitle>
+      <AlertDescription className="flex min-w-0 flex-col items-start gap-3">
+        <ul className="flex flex-col gap-1">
+          {problems.map(({ url, status }) => (
+            <li key={url}>
+              <FormattedMessage {...STATUS_MESSAGES[status]} />
+              <span className="block font-mono text-xs break-all">{url}</span>
+            </li>
+          ))}
+        </ul>
+        <span>
+          <FormattedMessage
+            {...(hosted
+              ? messages.recoverHosted
+              : onlyOutdated
+                ? messages.recoverOutdated
+                : messages.recoverCustom)}
+          />
+        </span>
+        {hosted ? null : (
+          <Button
+            size="sm"
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={storageHref} />}
+          >
+            <FormattedMessage {...messages.openStorage} />
+          </Button>
+        )}
+      </AlertDescription>
+    </Alert>
+  );
+}

@@ -30,11 +30,6 @@ export const hyperlabMessages = defineMessages({
     id: "96aLwrrFye",
     description: "Retry button after a Hyperlab load error",
   },
-  view: {
-    defaultMessage: "Open",
-    id: "KRf115Q8cE",
-    description: "Primary row action to open a Hyperlab resource",
-  },
   openHomeCard: {
     defaultMessage: "Open",
     id: "QHAFy1/kgR",
@@ -147,11 +142,6 @@ export const hyperlabMessages = defineMessages({
     id: "gRhG9VDHId",
     description: "Copy button for the Hyperlab endpoint URL",
   },
-  copied: {
-    defaultMessage: "Copied",
-    id: "yJXWaRawBn",
-    description: "Confirmation after copying a Hyperlab value",
-  },
   flagsTitle: {
     defaultMessage: "Flags",
     id: "mnIDIyLJHl",
@@ -177,11 +167,6 @@ export const hyperlabMessages = defineMessages({
     id: "Zr6ABmqsLb",
     description: "Dialog title for creating a flag",
   },
-  createFlagDescription: {
-    defaultMessage: "Give it a short name your site can look up. You can add a note after.",
-    id: "7AaTo1l2gW",
-    description: "Dialog description for creating a flag",
-  },
   flagKeyLabel: {
     defaultMessage: "Name on the site",
     id: "Rg6nvXN/ax",
@@ -192,51 +177,11 @@ export const hyperlabMessages = defineMessages({
     id: "5BOsFF/PTB",
     description: "Hint under the flag key field",
   },
-  flagKindLabel: {
-    defaultMessage: "How you will use it",
-    id: "AfQNtHreD6",
-    description: "Label for a flag kind field",
-  },
-  flagDescriptionLabel: {
-    defaultMessage: "Note",
-    id: "v2DBFLNBst",
-    description: "Label for a flag description field",
-  },
-  flagKindExperiment: {
-    defaultMessage: "Used in a test",
-    id: "wbZzuI7+7/",
-    description: "Flag kind option for experiment flags",
-  },
-  flagKindConfig: {
-    defaultMessage: "Always-on setting",
-    id: "Lv2+QrpmOq",
-    description: "Flag kind option for config flags",
-  },
   flagKindHint: {
     defaultMessage:
       "Use a test flag when you want to try versions. Use an always-on setting for a value the site should always read.",
     id: "LJMSAlSEpI",
     description: "Hint explaining flag kinds",
-  },
-  flagColumnName: {
-    defaultMessage: "Name",
-    id: "NplBzrBWM2",
-    description: "Flags table column for the flag key",
-  },
-  flagColumnKind: {
-    defaultMessage: "Type",
-    id: "NcLDNmoL2r",
-    description: "Flags table column for flag kind",
-  },
-  flagColumnNote: {
-    defaultMessage: "Note",
-    id: "J1Vxfqf4RG",
-    description: "Flags table column for flag description",
-  },
-  flagColumnUpdated: {
-    defaultMessage: "Updated",
-    id: "FrlMkt20b4",
-    description: "Flags table column for updated date",
   },
   save: {
     defaultMessage: "Save",
@@ -675,16 +620,6 @@ export const hyperlabMessages = defineMessages({
     id: "gwnHlCz/3j",
     description: "Primary action to create an audience",
   },
-  createAudienceTitle: {
-    defaultMessage: "New audience",
-    id: "62W/+huMer",
-    description: "Dialog title for creating an audience",
-  },
-  createAudienceDescription: {
-    defaultMessage: "Name the group. You will add the rules on the next screen.",
-    id: "Ib0P2u7+iJ",
-    description: "Dialog description for creating an audience",
-  },
   audienceNameLabel: {
     defaultMessage: "Name",
     id: "nhCef6BJRC",
@@ -704,11 +639,6 @@ export const hyperlabMessages = defineMessages({
     defaultMessage: "Who is in this group",
     id: "XYc39kK48R",
     description: "Heading for the audience rule builder",
-  },
-  audienceRulesHint: {
-    defaultMessage: "Add rules your site already knows, like country or plan.",
-    id: "5136tas9La",
-    description: "Hint above the audience rule builder",
   },
   matchAll: {
     defaultMessage: "Match all rules",
@@ -770,11 +700,6 @@ export const hyperlabMessages = defineMessages({
     id: "dxFuzry7hR",
     description: "Link to edit the selected audience",
   },
-  audienceColumnRules: {
-    defaultMessage: "Rules",
-    id: "ubB8x9yhxY",
-    description: "Audiences table column for rule summary",
-  },
   criterionLabel: {
     defaultMessage: "Rules",
     id: "jDQFCCUjVA",
@@ -785,95 +710,15 @@ export const hyperlabMessages = defineMessages({
     id: "ZgIfEPK18j",
     description: "Hint showing a sample audience rule",
   },
-  keysTitle: {
-    defaultMessage: "API keys",
-    id: "QhNCkDX/2a",
-    description: "Client keys page title",
-  },
-  keysEmptyTitle: {
-    defaultMessage: "No API keys yet",
-    id: "uWVRoUcFw2",
-    description: "Empty state title for the keys list",
-  },
-  keysEmpty: {
-    defaultMessage: "Create a key when you are ready for your site to start reading tests.",
-    id: "rRY5jwW8rj",
-    description: "Empty state for the client keys list",
-  },
-  createKey: {
-    defaultMessage: "New key",
-    id: "RLmOisnuYl",
-    description: "Primary action to create a client key",
-  },
-  createKeyTitle: {
-    defaultMessage: "New API key",
-    id: "9s0L4hgi9B",
-    description: "Dialog title for creating a client key",
-  },
-  createKeyDescription: {
-    defaultMessage: "Name it after the site or environment, like Production website.",
-    id: "Phw7lnT5pT",
-    description: "Dialog description for creating a client key",
-  },
-  keyNameLabel: {
-    defaultMessage: "Name",
-    id: "lItQnsuCw5",
-    description: "Label for a client key name field",
-  },
-  keyNamePlaceholder: {
-    defaultMessage: "Production website",
-    id: "dHzZzNJO6i",
-    description: "Placeholder for a client key name field",
-  },
-  keyPrefixColumn: {
-    defaultMessage: "Key",
-    id: "xAF/zzu4cl",
-    description: "Keys table column for the key prefix",
-  },
-  revoke: {
-    defaultMessage: "Turn off",
-    id: "RSG9yRsAq1",
-    description: "Button to revoke a client key",
-  },
-  revoked: {
-    defaultMessage: "Turned off",
-    id: "S7OxA75SUN",
-    description: "Badge for a revoked client key",
-  },
-  copySecret: {
-    defaultMessage: "Copy this key now. You will not see it again.",
-    id: "NccsQq74zH",
-    description: "Warning shown after creating a client key",
-  },
   copyKey: {
     defaultMessage: "Copy key",
     id: "iz+EA2j9GK",
     description: "Button to copy a newly created client key",
   },
-  configJsonLabel: {
-    defaultMessage: "Always-on value",
-    id: "8w1VI67lB8",
-    description: "Label for a config flag JSON value",
-  },
-  configJsonHint: {
-    defaultMessage: "Your developer will tell you the shape. Paste the value they need.",
-    id: "2+cYRmg3ua",
-    description: "Hint for the config flag JSON field",
-  },
-  invalidJson: {
-    defaultMessage: "This needs to be valid JSON.",
-    id: "M6Srmv7irr",
-    description: "Error when config JSON cannot be parsed",
-  },
   assignmentsTitle: {
     defaultMessage: "Used in",
     id: "oMMt65+GLA",
     description: "Heading for flag-to-variant assignments on a flag",
-  },
-  noAssignments: {
-    defaultMessage: "This flag is not on any experiment yet. Add it from an experiment version.",
-    id: "eWXns7I3vJ",
-    description: "Empty state when a flag has no assignments",
   },
   attachVariant: {
     defaultMessage: "Attach version",
@@ -909,21 +754,6 @@ export const hyperlabMessages = defineMessages({
     defaultMessage: "None",
     id: "0MYRurYa5M",
     description: "Empty option for optional selectors",
-  },
-  generalCardTitle: {
-    defaultMessage: "About this flag",
-    id: "/RGHw4Nz6E",
-    description: "Heading for flag details card",
-  },
-  deleteFlagTitle: {
-    defaultMessage: "Delete this flag?",
-    id: "CvmhaODhjB",
-    description: "Confirm dialog title for deleting a flag",
-  },
-  deleteFlagBody: {
-    defaultMessage: "“{name}” will be removed. Experiments that use it will lose this change.",
-    id: "ZrnNriGcCC",
-    description: "Confirm dialog body for deleting a flag",
   },
   advancedSettings: {
     defaultMessage: "More options",

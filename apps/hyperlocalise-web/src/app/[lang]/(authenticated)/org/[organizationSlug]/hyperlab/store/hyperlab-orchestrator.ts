@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import type {
-  HyperlabAudience,
   HyperlabExperiment,
   HyperlabFlag,
   HyperlabFlagConfig,
@@ -30,10 +29,6 @@ export class HyperlabWorkspaceOrchestrator {
 
   ingestFlag(flag: HyperlabFlag, config: HyperlabFlagConfig) {
     this.flag.applyServer(flag, config);
-  }
-
-  ingestAudience(audience: HyperlabAudience) {
-    this.audience.applyServer(audience);
   }
 
   ingestExperiment(experiment: HyperlabExperiment, variants: HyperlabVariant[]) {

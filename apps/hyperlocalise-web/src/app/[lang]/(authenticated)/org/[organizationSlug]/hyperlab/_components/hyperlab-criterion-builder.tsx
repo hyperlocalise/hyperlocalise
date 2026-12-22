@@ -16,7 +16,7 @@ import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -31,28 +31,41 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
-import type { ExperimentCriterionMatch } from "@/lib/database/schema/experiments";
+import type {
+  ExperimentCriterionAttributeNode,
+  ExperimentCriterionMatch,
+} from "@/lib/database/schema/experiments";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
+import { hyperlabLibraryMessages as libraryMessages } from "./hyperlab-library.messages";
 import {
   attributeValueToInput,
   emptyAttributeRule,
   HYPERLAB_ATTRIBUTE_PRESETS,
   HYPERLAB_MATCH_OPTIONS,
+  ruleProblem,
   summarizeCriterion,
   type HyperlabRuleGroup,
 } from "./hyperlab-criterion";
 
 const CUSTOM_ATTRIBUTE = "__custom";
 
+/** Editing a rule saved with a number keeps it a number: "5" does not match a visitor's 5. */
+function keepNumber(previous: ExperimentCriterionAttributeNode["value"], text: string) {
+  return typeof previous === "number" && String(Number(text)) === text ? Number(text) : text;
+}
+
 export function HyperlabCriterionBuilder({
   group,
   onChange,
   disabled,
+  showProblems = false,
 }: {
   group: HyperlabRuleGroup;
   onChange: (next: HyperlabRuleGroup) => void;
   disabled?: boolean;
+  /** Marks rules that cannot be saved. Off until the first try, so a new rule is not an error. */
+  showProblems?: boolean;
 }) {
   const intl = useIntl();
   const combinerItems = [
@@ -113,12 +126,10 @@ export function HyperlabCriterionBuilder({
               })),
               { value: CUSTOM_ATTRIBUTE, label: intl.formatMessage(messages.customAttribute) },
             ];
+            const problem = showProblems ? ruleProblem(rule) : null;
             const matchOption = HYPERLAB_MATCH_OPTIONS.find((item) => item.value === rule.match);
             return (
-              <div
-                key={`${rule.name}-${index}`}
-                className="rounded-xl bg-muted/40 p-4 ring-1 ring-border"
-              >
+              <div key={index} className="rounded-xl bg-muted/40 p-4 ring-1 ring-border">
                 <FieldGroup>
                   <Columns spacing="1.5u" collapseBelow="small">
                     <Column width="1/3">
@@ -193,14 +204,28 @@ export function HyperlabCriterionBuilder({
                             <FormattedMessage {...messages.ruleValueLabel} />
                           </FieldLabel>
                           <Input
+                            aria-label={intl.formatMessage(messages.ruleValueLabel)}
+                            aria-invalid={problem === "value" || problem === "number"}
                             value={attributeValueToInput(rule)}
                             disabled={disabled}
                             onChange={(event) => {
                               const nextRules = group.rules.slice();
-                              nextRules[index] = { ...rule, value: event.target.value };
+                              nextRules[index] = {
+                                ...rule,
+                                value: keepNumber(rule.value, event.target.value),
+                              };
                               onChange({ ...group, rules: nextRules });
                             }}
                           />
+                          {problem === "value" || problem === "number" ? (
+                            <FieldError>
+                              <FormattedMessage
+                                {...(problem === "number"
+                                  ? libraryMessages.ruleNumberProblem
+                                  : libraryMessages.ruleValueProblem)}
+                              />
+                            </FieldError>
+                          ) : null}
                           {matchOption.multi ? (
                             <FieldDescription>
                               <FormattedMessage {...messages.ruleValueHint} />
@@ -220,6 +245,7 @@ export function HyperlabCriterionBuilder({
                       <Input
                         id={`hyperlab-custom-attribute-${index}`}
                         value={rule.name}
+                        aria-invalid={problem === "name"}
                         disabled={disabled}
                         onChange={(event) => {
                           const nextRules = group.rules.slice();
@@ -227,6 +253,11 @@ export function HyperlabCriterionBuilder({
                           onChange({ ...group, rules: nextRules });
                         }}
                       />
+                      {problem === "name" ? (
+                        <FieldError>
+                          <FormattedMessage {...libraryMessages.ruleNameProblem} />
+                        </FieldError>
+                      ) : null}
                     </Field>
                   ) : null}
                   {disabled ? null : (

@@ -14,12 +14,15 @@ import type {
   HyperlabAllocation,
   HyperlabAssignment,
   HyperlabAudience,
+  HyperlabAudienceListItem,
   HyperlabClientKey,
   HyperlabExperiment,
   HyperlabExperimentListItem,
   HyperlabFlag,
   HyperlabFlagConfig,
+  HyperlabFlagListItem,
   HyperlabOtaDistribution,
+  HyperlabUsage,
   HyperlabVariant,
 } from "./hyperlab-api";
 
@@ -160,8 +163,6 @@ export const hyperlabProductionKey: HyperlabClientKey = {
   createdAt,
 };
 
-export const hyperlabAudiencesFixture = [hyperlabJapanAudience, hyperlabPaidAudience];
-export const hyperlabFlagsFixture = [hyperlabCheckoutFlag, hyperlabThemeFlag];
 export const hyperlabCheckoutPack: HyperlabOtaDistribution = {
   id: "cdcdcdcd-0001-4000-8000-000000000001",
   name: "Checkout strings",
@@ -206,6 +207,64 @@ export const hyperlabExperimentsFixture: HyperlabExperimentListItem[] = [
     variants: [{ key: "control", isControl: true, rolloutPercentage: 10000 }],
   },
 ];
+/** One running experiment uses the audience for every variant. */
+export const hyperlabAudienceUsage: HyperlabUsage = {
+  revision: "audience-usage-1",
+  experiments: [
+    {
+      id: hyperlabAbExperiment.id,
+      name: hyperlabAbExperiment.name,
+      status: hyperlabAbExperiment.status,
+      startAt: hyperlabAbExperiment.startAt,
+      endAt: hyperlabAbExperiment.endAt,
+      audienceName: hyperlabJapanAudience.name,
+      wholeExperiment: true,
+      variants: [],
+      projects: [{ id: hyperlabCheckoutPack.projectId, name: "Store" }],
+      hiddenProjectCount: 0,
+    },
+  ],
+};
+
+export const hyperlabFlagUsage: HyperlabUsage = {
+  revision: "flag-usage-1",
+  experiments: hyperlabAudienceUsage.experiments.map((experiment) => ({
+    ...experiment,
+    wholeExperiment: false,
+    variants: [
+      {
+        id: hyperlabAbTreatmentVariant.id,
+        key: hyperlabAbTreatmentVariant.key,
+        rolloutPercentage: hyperlabAbTreatmentVariant.rolloutPercentage,
+        isControl: false,
+        assignmentId: hyperlabCheckoutAssignment.id,
+        enabled: true,
+        payload: { label: "Buy now" },
+        distribution: {
+          id: hyperlabTrialPack.id,
+          name: hyperlabTrialPack.name,
+          branchName: hyperlabTrialPack.branch,
+          projectId: hyperlabTrialPack.projectId,
+          releaseSequence: hyperlabTrialPack.releaseSequence,
+        },
+        distributionHidden: false,
+      },
+    ],
+  })),
+};
+
+export const hyperlabNoUsage: HyperlabUsage = { revision: "none", experiments: [] };
+
+export const hyperlabAudiencesFixture: HyperlabAudienceListItem[] = [
+  { ...hyperlabJapanAudience, usage: hyperlabAudienceUsage },
+  { ...hyperlabPaidAudience, usage: hyperlabNoUsage },
+];
+
+export const hyperlabFlagsFixture: HyperlabFlagListItem[] = [
+  { ...hyperlabCheckoutFlag, usage: hyperlabFlagUsage, configPreview: null },
+  { ...hyperlabThemeFlag, usage: hyperlabNoUsage, configPreview: '{"palette": "grove"}' },
+];
+
 export const hyperlabAssignmentsFixture = [hyperlabCheckoutAssignment];
 export const hyperlabKeysFixture = [hyperlabProductionKey];
 

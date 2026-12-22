@@ -55,3 +55,12 @@ export function resolveReleasesAccess(input: {
     hyperlab,
   };
 }
+
+/** Encoded external TMS ids (`ext:provider:id`) may still be percent-encoded in the segment. */
+export function decodeProjectId(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}

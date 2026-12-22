@@ -231,6 +231,32 @@ describe("otaDistributionRoutes", () => {
       `https://ota.test/${createdBody.distribution.publicHash}/manifest.json`,
     );
 
+    const integration = await distributionsApi[":distributionId"].integration.$get(
+      { param: { ...routeParam, distributionId: createdBody.distribution.id } },
+      auth,
+    );
+    const base = `https://ota.test/${createdBody.distribution.publicHash}`;
+    expect(await integration.json()).toMatchObject({
+      integration: {
+        baseUrl: "https://ota.test",
+        hosted: true,
+        manifestUrl: `${base}/manifest.json`,
+        sequence: 1,
+        format: "json",
+        locales: [
+          {
+            locale: "fr-FR",
+            files: [
+              {
+                path: "/content/fr-FR/messages.json",
+                url: `${base}/content/fr-FR/messages.json`,
+              },
+            ],
+          },
+        ],
+      },
+    });
+
     const publicManifest = await app.request(
       `http://localhost/api/ota/${createdBody.distribution.publicHash}/manifest.json`,
     );
@@ -241,6 +267,11 @@ describe("otaDistributionRoutes", () => {
       auth,
     );
     expect(revoked.status).toBe(200);
+    const revokedIntegration = await distributionsApi[":distributionId"].integration.$get(
+      { param: { ...routeParam, distributionId: createdBody.distribution.id } },
+      auth,
+    );
+    expect(await revokedIntegration.json()).toEqual({ integration: null });
     expect(enqueueConfigurationActivityMock.mock.calls.map(([event]) => event.eventType)).toEqual(
       expect.arrayContaining([
         "ota_distribution_created",

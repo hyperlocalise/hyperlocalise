@@ -53,10 +53,8 @@ export const UsedInATest: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "japan-checkout-cta" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("About this flag")).toBeInTheDocument();
-    await expect(canvas.getByDisplayValue("japan-checkout-cta")).toBeDisabled();
     await expect(canvas.getByDisplayValue("Japan checkout button")).toBeInTheDocument();
-    await expect(canvas.getByText("Used in")).toBeInTheDocument();
+    await expect(canvas.getByText("Variant assignments")).toBeInTheDocument();
     await expect(
       await canvas.findByRole("link", { name: /Japan checkout headline/ }),
     ).toBeInTheDocument();
@@ -79,12 +77,7 @@ export const AlwaysOn: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "homepage-theme" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Always-on value")).toBeInTheDocument();
-    await expect(canvas.getByText("Used in")).toBeInTheDocument();
-    await expect(
-      canvas.getByText(
-        "This flag is not on any experiment yet. Add it from an experiment version.",
-      ),
-    ).toBeInTheDocument();
+    await expect(canvas.getByRole("textbox", { name: "JSON value" })).toBeInTheDocument();
+    await expect(canvas.getByText("Valid JSON")).toBeInTheDocument();
   },
 };

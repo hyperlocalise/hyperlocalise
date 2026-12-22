@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { buildHyperlabKeysPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -124,7 +125,7 @@ OpenFeature.setProvider(
       query: flagsQuery,
     },
     {
-      href: `/org/${organizationSlug}/hyperlab/keys`,
+      href: buildHyperlabKeysPath(organizationSlug),
       title: messages.homeConnectionTitle,
       body: messages.homeConnectionBody,
     },

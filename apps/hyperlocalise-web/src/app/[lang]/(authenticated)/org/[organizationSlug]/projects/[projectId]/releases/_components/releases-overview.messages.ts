@@ -164,25 +164,10 @@ export const releasesOverviewMessages = defineMessages({
     id: "AeNx1msKO4",
     description: "Accessible label and placeholder for the experiment search on the Releases page",
   },
-  searchAudiences: {
-    defaultMessage: "Search audiences",
-    id: "Gb/Tg00YMb",
-    description: "Accessible label and placeholder for the audience search on the Releases page",
-  },
-  searchFlags: {
-    defaultMessage: "Search flags",
-    id: "wnL58but8R",
-    description: "Accessible label and placeholder for the flag search on the Releases page",
-  },
   columnName: {
     defaultMessage: "Name",
     id: "zwkAllKwci",
     description: "Releases page table column header for a resource name",
-  },
-  columnKey: {
-    defaultMessage: "Key",
-    id: "oBVTRQfle4",
-    description: "Releases page flags table column header for the flag key",
   },
   columnKind: {
     defaultMessage: "Type",
@@ -198,11 +183,6 @@ export const releasesOverviewMessages = defineMessages({
     defaultMessage: "Rollout",
     id: "vLnJFwS5ef",
     description: "Releases page experiments table column header for the rollout percentage",
-  },
-  columnDescription: {
-    defaultMessage: "Description",
-    id: "ugAz6KPh0v",
-    description: "Releases page table column header for a resource description",
   },
   columnUpdated: {
     defaultMessage: "Updated",
@@ -224,21 +204,6 @@ export const releasesOverviewMessages = defineMessages({
     id: "5iz52ViP4a",
     description: "Type of a Hyperlab experiment that compares variants",
   },
-  flagKindExperiment: {
-    defaultMessage: "Experiment",
-    id: "O/syZLjV1P",
-    description: "Type of a Hyperlab flag driven by an experiment",
-  },
-  flagKindConfig: {
-    defaultMessage: "Config",
-    id: "rwhToDVTZO",
-    description: "Type of a Hyperlab flag that holds a configuration value",
-  },
-  noDescription: {
-    defaultMessage: "No description",
-    id: "79oyMz9IKX",
-    description: "Placeholder in the Releases page tables when a resource has no description",
-  },
   experimentsEmptyTitle: {
     defaultMessage: "No experiments yet",
     id: "CL1H4bdMB9",
@@ -249,26 +214,6 @@ export const releasesOverviewMessages = defineMessages({
       "Run an experiment to compare translations or roll out a release to part of your audience.",
     id: "VVdz7flnbh",
     description: "First-use guidance on the Releases page experiments tab",
-  },
-  audiencesEmptyTitle: {
-    defaultMessage: "No audiences yet",
-    id: "8HujfpvNIB",
-    description: "First-use title on the Releases page audiences tab",
-  },
-  audiencesEmptyDescription: {
-    defaultMessage: "Create an audience to target experiments at specific locales, apps or users.",
-    id: "6bH93nzLzc",
-    description: "First-use guidance on the Releases page audiences tab",
-  },
-  flagsEmptyTitle: {
-    defaultMessage: "No flags yet",
-    id: "DGDBGJU/FP",
-    description: "First-use title on the Releases page flags tab",
-  },
-  flagsEmptyDescription: {
-    defaultMessage: "Flags let your apps read experiment variants and configuration values.",
-    id: "3wpTxsn+1l",
-    description: "First-use guidance on the Releases page flags tab",
   },
   createInHyperlab: {
     defaultMessage: "Create in Hyperlab",

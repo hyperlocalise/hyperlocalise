@@ -15,6 +15,31 @@
 import { defineMessages } from "react-intl";
 
 export const apiKeysPageContentMessages = defineMessages({
+  pageDescriptionWithHyperlab: {
+    defaultMessage: "Manage personal access tokens and workspace keys for Hyperlab.",
+    id: "DckHy9vSgO",
+    description: "API keys settings description in workspaces with Hyperlab",
+  },
+  createTokenButton: {
+    defaultMessage: "Create token",
+    id: "Fk42v0zecP",
+    description: "Creates a personal access token, next to the button for a Hyperlab key",
+  },
+  viewAll: {
+    defaultMessage: "All keys",
+    id: "8EW8PQnBir",
+    description: "API keys view with every kind of key",
+  },
+  viewTokens: {
+    defaultMessage: "Personal access tokens",
+    id: "97dHSzH8CV",
+    description: "API keys view with personal access tokens only",
+  },
+  viewHyperlab: {
+    defaultMessage: "Hyperlab keys",
+    id: "hmci01JsOM",
+    description: "API keys view with Hyperlab keys only",
+  },
   permissionsLabel: {
     defaultMessage: "Permissions",
     id: "TnIYP+cqC4",

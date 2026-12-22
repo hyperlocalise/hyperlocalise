@@ -173,9 +173,9 @@ describe("HyperlabFlagDetail leave guard", () => {
     renderFlag();
 
     await user.type(await findField("hyperlab-flag-description"), " v2");
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Delete flag" }));
     await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }),
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete flag" }),
     );
 
     await waitFor(() => {
