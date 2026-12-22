@@ -151,9 +151,12 @@ export class QaFindingsTableStore {
     this.classifyingId = null;
   }
 
-  /** After a bulk ignore succeeds: the ignored rows leave the selection and the form closes. */
-  finishBulkIgnore() {
-    this.clearSelection();
-    this.closeIgnore();
+  /**
+   * After a bulk ignore: the ignored rows leave the selection, and the form closes once nothing is
+   * left in it. A retry can finish while other rows are selected, and those stay.
+   */
+  finishBulkIgnore(ignoredIds: readonly string[]) {
+    this.setManySelected(ignoredIds, false);
+    if (this.isBulkIgnoring && this.selectedIds.size === 0) this.closeIgnore();
   }
 }

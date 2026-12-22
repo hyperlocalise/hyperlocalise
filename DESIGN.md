@@ -29,6 +29,33 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).
   <!-- 2026-12-19: "this isn't just workspace header, but rather a design system component / pattern" -->
 
+## Progress and waiting
+
+- **Anything that can take longer than a second names what it is doing and shows [`OperationProgress`](apps/hyperlocalise-web/src/components/ui/operation-progress.tsx) next to the control that started it. A bare spinner is only for waits under a second. What it shows depends on what the code really knows:**
+
+  | What reports back                                   | What to show                                                 | Props                 |
+  | --------------------------------------------------- | ------------------------------------------------------------ | --------------------- |
+  | Each item or batch, out of a known total            | Bar and count: "Deleting screenshots, 12 of 50"              | `completed`, `total`  |
+  | Each batch, but the total is unknown or an estimate | Count only: "Approving entries, 4,000 so far"                | `completed`           |
+  | One request for many items                          | The size in the label, no bar: "Updating 40 jobs"            | `label`               |
+  | One slow request (publish, import preview, export)  | The work in the label, and a line after ten seconds          | `label`, `slowHint`   |
+  | A page or list that is loading                      | `Skeleton` in the shape of the content, not this component   |                       |
+
+  Never move a bar on a timer or pass an estimate as `total`. To get a real count, send the work in batches or have the server report progress.
+  Why: "is it stuck?" is the question a spinner cannot answer, and a bar that lies once is not believed again.
+  Example: [`operation-progress.stories.tsx`](apps/hyperlocalise-web/src/components/ui/operation-progress.stories.tsx).
+  <!-- 2026-12-22: "it's just a simple loading, can we have a pattern to show progress", then "i mean progress pattern for bulk or slow loading" -->
+
+- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one [`toastBulkResult`](apps/hyperlocalise-web/src/components/ui/bulk-result-toast.ts). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the toast says "48 of 50" and offers "Try again" for just those.**
+  Why: two toasts, or a cleared selection, leave people to work out for themselves which items still need doing.
+  Example: [`project-screenshots-page-content.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.tsx).
+  <!-- 2026-12-22: same request -->
+
+- **Offer Stop when more than one request is left to send. It takes effect after the current request, and what is saved stays saved. While a run is going, disable the controls that would start another one or change the selection, do not let its dialog close, and keep its progress on screen even when nothing is selected.**
+  Why: long runs started by mistake need a way out, and a closed dialog hides work that is still going on.
+  Example: the delete dialog in [`tm-entry-explorer.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.tsx).
+  <!-- 2026-12-22: same request -->
+
 ## Motion
 
 Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md#motion).

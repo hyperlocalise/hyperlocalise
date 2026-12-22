@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
@@ -141,13 +142,19 @@ export function GlossaryImportReview({
           <div>{chooseAnotherFile}</div>
         </>
       ) : !preview ? (
-        <p
-          className="flex items-center justify-center gap-2 rounded-xl border border-border py-16 text-sm text-muted-foreground"
-          aria-live="polite"
+        <Box
+          display="flex"
+          alignX="center"
+          border="standard"
+          borderRadius="panel"
+          paddingX="2u"
+          paddingY="8u"
         >
-          <Spinner />
-          <FormattedMessage {...messages.reviewPreparing} />
-        </p>
+          <OperationProgress
+            label={<FormattedMessage {...messages.reviewPreparing} />}
+            slowHint={<FormattedMessage {...messages.reviewPreparingSlow} />}
+          />
+        </Box>
       ) : (
         <>
           <PreviewCounts run={run} />

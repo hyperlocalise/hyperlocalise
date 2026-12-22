@@ -23,7 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
@@ -221,10 +221,10 @@ export function IssueBulkActionBar({
       </div>
 
       {isPending ? (
-        <div className="ms-auto flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner className="size-4" />
-          <FormattedMessage {...messages.bulkPending} />
-        </div>
+        <OperationProgress
+          layout="inline"
+          label={<FormattedMessage {...messages.bulkPending} values={{ count: selectedCount }} />}
+        />
       ) : null}
     </div>
   );
