@@ -19,6 +19,8 @@ const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf
 const MIN_TEXT_CONTRAST = 4.5;
 /** Enough to see where a muted area ends. Plain `muted` used to be 1.00:1 on dark cards. */
 const MIN_MUTED_CONTRAST = 1.1;
+/** A step above dividers, still below the 3:1 of WCAG 1.4.11. See HL-1839. */
+const MIN_FIELD_BORDER_CONTRAST = 1.5;
 const COLOR_ALIAS = /^var\((--[\w-]+)\)$/;
 const OKLCH_COLOR = /^oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+)\)$/;
 const TRANSLUCENT_OKLCH_COLOR = /^(oklch\([\d.]+%\s+[\d.]+\s+[\d.]+)\s*\/\s*([\d.]+)\)$/;
@@ -147,4 +149,16 @@ describe.each(["light", "dark"])("%s semantic contrast", (theme) => {
       );
     }
   });
+
+  it.each(["--background", "--card", "--popover"])(
+    "field borders stand out more than dividers on %s",
+    (surfaceToken) => {
+      const surface = toSrgb(resolveColor(tokens, surfaceToken));
+      const contrastOf = (token: string) =>
+        contrastRatio(paintOver(resolveColor(tokens, token), surface), surface);
+
+      expect(contrastOf("--input-border")).toBeGreaterThanOrEqual(MIN_FIELD_BORDER_CONTRAST);
+      expect(contrastOf("--input-border")).toBeGreaterThan(contrastOf("--border"));
+    },
+  );
 });

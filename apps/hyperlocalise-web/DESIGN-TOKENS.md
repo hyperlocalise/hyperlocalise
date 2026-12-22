@@ -76,9 +76,13 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 | `accent` / `accent-foreground`       | Hover and selected fill: list rows, menu items, ghost buttons, tabs | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
 | `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
 | `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
-| `input`                              | Form field borders                                                  | gray-alpha-400             | gray-alpha-500             |
+| `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
 | `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
 | `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+
+`border-input` is stronger than `border`, so a field does not look like a divider. It is still below the
+3:1 that WCAG 1.4.11 asks for: about 1.6:1 in light mode and 1.9:1 in dark mode. `bg-input/30` fills
+use the separate, fainter `--input` value.
 
 ## Intent tokens
 

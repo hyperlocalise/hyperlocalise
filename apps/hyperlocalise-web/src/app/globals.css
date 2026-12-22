@@ -184,6 +184,8 @@
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
+  /* `border-input` only. `bg-input/30` fills keep the fainter `--input`. */
+  --border-color-input: var(--input-border);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -451,6 +453,7 @@ html {
   --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
   --input: var(--ds-gray-alpha-400);
+  --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
   --chart-1: var(--ds-blue-600);
   --chart-2: var(--ds-green-600);
@@ -673,6 +676,7 @@ html {
   --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
   --input: var(--ds-gray-alpha-500);
+  --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
   --sidebar: var(--ds-gray-100);
   --sidebar-foreground: var(--ds-gray-1000);
