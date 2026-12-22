@@ -165,6 +165,7 @@ The AI mock works out each reply from the request:
 | A string in a file that contains `MOCK_AI_FAIL_de-DE` | An error for `de-DE` only, so you can test one failed language |
 | A string in a file that contains `MOCK_AI_DROP_TAGS` | The translation without its inline tags, every time |
 | A string in a file that contains `MOCK_AI_DROP_TAGS_ONCE` | The translation without its inline tags, until `hl` asks again because its checks failed |
+| A run of an automation | A call of each tool the automation plans, in order, with only the input the tool needs. **Create issue** files one issue, `Filed by <automation name>`. `MOCK_AI_FAIL` in the automation's name makes the run fail. |
 | Anything else | An error. The text is in `docker logs hyperlocalise-e2e-ai-mock-1`. |
 
 A new workspace is on the Growth plan, with every feature open. To try the Free plan, take the workspace's id from the `organizations` table and change its plan:
@@ -353,6 +354,8 @@ Start from these helpers:
 | `helpers/project-template-fixture.ts` | Read what a project template gives new projects and what a project has, in one shape to compare, and count a project's files, strings and jobs. |
 | `helpers/members.ts` | Invite a person, change a role, remove a member or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
 | `helpers/activity-log-fixture.ts` | Open the activity log, find an entry by its sentence, read or wait for the stored events of one type, and add entries with chosen times. |
+| `helpers/automation-fixture.ts` | Add an automation that runs when a source file is uploaded, open an automation, choose from the menus of its form, open a run in its history, read or wait for its runs, and wait until an upload has started everything it starts. |
+| `helpers/visual-workflow-fixture.ts` | Describe, add, change and publish a visual workflow, send its webhook, open it in the editor, and read or wait for its runs and what each step did. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
 | `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, call a tool, and list the projects it can open. |

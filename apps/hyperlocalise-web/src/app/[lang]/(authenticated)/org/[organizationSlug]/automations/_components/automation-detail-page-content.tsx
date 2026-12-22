@@ -189,6 +189,8 @@ export function AutomationDetailPageContent({
   } | null>(null);
   // What the latest save stored, so its own refetch is not taken for a change made elsewhere.
   const submittedFormRef = useRef<WorkspaceAutomationFormState | null>(null);
+  // The version the form's edits are made on. It moves on with a save, before the refetch does.
+  const formVersionRef = useRef(0);
 
   const runRedo = () => {
     const step = historyRef.current.redoStep;
@@ -272,6 +274,7 @@ export function AutomationDetailPageContent({
     const saved = createWorkspaceAutomationFormStateFromRecord(record);
     const previous = previousSavedRef.current;
     previousSavedRef.current = { automationId, saved };
+    formVersionRef.current = Math.max(formVersionRef.current, record.configVersion);
     if (!previous || previous.automationId !== automationId) {
       history.reset(saved);
       return;
@@ -307,6 +310,7 @@ export function AutomationDetailPageContent({
       // Another automation's page starts with an empty history.
       previousSavedRef.current = null;
       submittedFormRef.current = null;
+      formVersionRef.current = 0;
       historyRef.current.reset(null);
     },
     [automationId],
@@ -351,11 +355,14 @@ export function AutomationDetailPageContent({
           ":automationId"
         ].$patch({
           param: { organizationSlug, automationId },
-          json: payload,
+          json: { ...payload, expectedConfigVersion: formVersionRef.current },
         });
 
         if (response.status !== 200) {
           const body = await response.json();
+          if ("error" in body && body.error === "version_conflict") {
+            throw new Error("version_conflict");
+          }
           if ("error" in body && typeof body.error === "string") {
             setErrors(mapWorkspaceAutomationApiErrorToFieldErrors(body.error));
           }
@@ -372,6 +379,7 @@ export function AutomationDetailPageContent({
     onSuccess: (saved) => {
       // The server trims and fills in fields, so the record it returns is what the refetch brings.
       submittedFormRef.current = createWorkspaceAutomationFormStateFromRecord(saved.automation);
+      formVersionRef.current = saved.automation.configVersion;
       toast.success(intl.formatMessage(automationDetailPageContentMessages.updateSuccess));
       void queryClient.invalidateQueries({
         queryKey: ["workspace-automation", organizationSlug, automationId],
@@ -380,9 +388,22 @@ export function AutomationDetailPageContent({
         queryKey: ["workspace-automations", organizationSlug],
       });
     },
-    onError: (error) => {
+    onError: async (error) => {
       if (error.message === "validation_failed" || error.message === "delete_in_progress") {
         return;
+      }
+      if (error.message === "version_conflict") {
+        // Brings the other person's version into the form, with this person's edits one undo away.
+        const latest = await automationQuery.refetch();
+        if (!latest.isError) {
+          toast.error(intl.formatMessage(automationDetailPageContentMessages.updateConflictTitle), {
+            description: intl.formatMessage(
+              automationDetailPageContentMessages.updateConflictDescription,
+            ),
+            action: { label: intl.formatMessage(automationUndoMessages.undo), onClick: runUndo },
+          });
+          return;
+        }
       }
       toast.error(intl.formatMessage(automationDetailPageContentMessages.updateError));
     },
@@ -736,6 +757,7 @@ export function AutomationDetailPageContent({
         // With the assistant offered the page is two panes that fill the app's content area.
         className={assistantEnabled ? AUTOMATION_ASSISTANT_PAGE_CLASS : "max-w-5xl"}
         data-undo-root="automation"
+        data-testid="page-automation"
       >
         <WorkspaceAutomationEditor
           mode="detail"

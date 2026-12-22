@@ -126,6 +126,45 @@ func TestWorkspaceAutomationCRUD(t *testing.T) {
 	require.Contains(t, eventTypes, "automation_deleted")
 }
 
+func TestWorkspaceAutomationRefusesStaleEdits(t *testing.T) {
+	testenv.Require(t)
+	f := newAutomationFixture(t, "admin")
+	path := f.scope.OrgPath("/automations")
+	create := f.request(http.MethodPost, path, `{"name": "Shared", "instructions": "First version."}`)
+	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
+	var body struct {
+		Automation workspaceAutomationRecord `json:"automation"`
+	}
+	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &body))
+	first := body.Automation
+	path += "/" + first.ID
+
+	saved := f.request(http.MethodPatch, path, `{"instructions": "Second version.", "expectedConfigVersion": 1}`)
+	require.Equal(t, http.StatusOK, saved.Code, saved.Body.String())
+
+	stale := f.request(http.MethodPatch, path, `{"name": "Stale", "instructions": "Stale.", "expectedConfigVersion": 1}`)
+	require.Equal(t, http.StatusConflict, stale.Code, stale.Body.String())
+	require.Contains(t, stale.Body.String(), `"version_conflict"`)
+
+	// A write that read the first version before the second was saved is not reported as saved.
+	write, err := parseWorkspaceAutomationUpdate(
+		httptest.NewRequest(http.MethodPatch, path, strings.NewReader(`{"instructions": "Raced."}`)), first)
+	require.NoError(t, err)
+	_, err = f.api.updateWorkspaceAutomation(t.Context(), f.scope.OrganizationID, first, write)
+	var failure *automationError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, http.StatusConflict, failure.status)
+
+	invalid := f.request(http.MethodPatch, path, `{"name": "Bad", "expectedConfigVersion": 0}`)
+	require.Equal(t, http.StatusBadRequest, invalid.Code, invalid.Body.String())
+
+	detail := f.request(http.MethodGet, path, "")
+	require.NoError(t, json.Unmarshal(detail.Body.Bytes(), &body))
+	require.Equal(t, "Shared", body.Automation.Name)
+	require.Equal(t, "Second version.", body.Automation.Instructions)
+	require.Equal(t, 2, body.Automation.ConfigVersion)
+}
+
 func TestWorkspaceAutomationListIncludesLatestAgentRun(t *testing.T) {
 	testenv.Require(t)
 	f := newAutomationFixture(t, "admin")

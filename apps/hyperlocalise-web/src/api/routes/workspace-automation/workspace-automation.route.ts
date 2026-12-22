@@ -48,7 +48,7 @@ import {
 } from "@/lib/agents/workspace-automations";
 import { resolveContentSyncRepositoryTarget } from "@/lib/agents/content-sync/content-sync-config";
 import {
-  type WorkspaceAutomationConfigValidationError,
+  type UpdateWorkspaceAutomationError,
   type WorkspaceAutomationKind,
   type WorkspaceAutomationRepositoryTarget,
   type WorkspaceAutomationToolConfig,
@@ -381,8 +381,11 @@ function mapAutomationError(c: Parameters<typeof badRequestResponse>[0], error: 
 
 function mapAutomationConfigValidationError(
   c: Parameters<typeof badRequestResponse>[0],
-  error: WorkspaceAutomationConfigValidationError,
+  error: UpdateWorkspaceAutomationError,
 ) {
+  if (error.code === "version_conflict") {
+    return conflictResponse(c, error.code, error.message);
+  }
   return badRequestResponse(c, error.code, error.message);
 }
 
@@ -739,6 +742,7 @@ export function createWorkspaceAutomationRoutes(
           syncConfig: payload.syncConfig,
           nextRunAt: parseNextRunAt(payload.nextRunAt),
           authorUserId: payload.authorUserId,
+          expectedConfigVersion: payload.expectedConfigVersion,
         };
         const shouldEnforceAutomationLimit =
           existing.status === "archived" && payload.status && payload.status !== "archived";

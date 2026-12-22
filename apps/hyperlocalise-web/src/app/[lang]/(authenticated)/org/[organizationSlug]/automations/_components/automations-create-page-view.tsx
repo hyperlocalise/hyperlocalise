@@ -240,7 +240,7 @@ export function AutomationsCreatePageView({
     : categoryTemplates.slice(0, COLLAPSED_TEMPLATE_COUNT);
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid="page-automations-create">
       <PageHeader title={intl.formatMessage(messages.pageTitle)} />
 
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">

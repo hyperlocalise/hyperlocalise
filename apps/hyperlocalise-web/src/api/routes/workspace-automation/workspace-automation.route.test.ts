@@ -382,6 +382,37 @@ describe("workspace automation routes", () => {
       recentRuns: [],
     });
 
+    // Edits made on the first version are refused, and nothing of them is stored.
+    const staleResponse = await client.api.orgs[":organizationSlug"].automations[
+      ":automationId"
+    ].$patch(
+      {
+        param: { organizationSlug, automationId: createdBody.automation.id },
+        json: { name: "Stale", instructions: "Stale instructions.", expectedConfigVersion: 1 },
+      },
+      { headers },
+    );
+    expect(staleResponse.status).toBe(409);
+    await expect(staleResponse.json()).resolves.toMatchObject({ error: "version_conflict" });
+
+    const currentResponse = await client.api.orgs[":organizationSlug"].automations[
+      ":automationId"
+    ].$patch(
+      {
+        param: { organizationSlug, automationId: createdBody.automation.id },
+        json: { name: "Repository translation check", expectedConfigVersion: 2 },
+      },
+      { headers },
+    );
+    expect(currentResponse.status).toBe(200);
+    await expect(currentResponse.json()).resolves.toMatchObject({
+      automation: {
+        name: "Repository translation check",
+        instructions: "Run the updated repository translation checks.",
+        configVersion: 2,
+      },
+    });
+
     const readResponse = await client.api.orgs[":organizationSlug"].automations[
       ":automationId"
     ].$get(
