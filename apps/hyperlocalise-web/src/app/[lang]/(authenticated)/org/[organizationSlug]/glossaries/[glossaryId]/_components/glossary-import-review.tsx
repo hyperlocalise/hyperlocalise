@@ -22,6 +22,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
@@ -92,15 +93,22 @@ export function GlossaryImportReview({
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
-      <Box display="flex" flexWrap="wrap" alignY="end" alignX="spaceBetween" spacing="2u">
-        <div className="min-w-0">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
+        <Box minWidth="0">
           <TypographyH1>
             <FormattedMessage {...messages.reviewTitle} />
           </TypographyH1>
           <Text tone="subtle" breakBehavior="anywhere">
             {[glossaryName, run.sourceFilename].filter(Boolean).join(" · ")}
           </Text>
-        </div>
+        </Box>
         <Button
           variant="outline"
           nativeButton={false}
@@ -108,7 +116,7 @@ export function GlossaryImportReview({
         >
           <FormattedMessage {...messages.backToGlossary} />
         </Button>
-      </Box>
+      </Row>
 
       {run.status === "failed" ? (
         <>
@@ -166,9 +174,9 @@ export function GlossaryImportReview({
                     <FormattedMessage {...messages.beforeNothingChanged} />
                   </li>
                   {isReplace(run) ? (
-                    <li className="text-destructive">
+                    <Text tagName="li" tone="critical" size="inherit">
                       <FormattedMessage {...messages.beforeReplace} />
-                    </li>
+                    </Text>
                   ) : null}
                   {preview.skipped.length > 0 ? (
                     <li>
@@ -193,7 +201,7 @@ export function GlossaryImportReview({
               {goSvcErrorMessage(commit.error, intl.formatMessage(messages.commitFailed))}
             </Text>
           ) : null}
-          <Box display="flex" flexWrap="wrap" alignX="end" spacing="1u">
+          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
             {chooseAnotherFile}
             {run.committedRunId ? null : (
               <Button
@@ -206,7 +214,7 @@ export function GlossaryImportReview({
                 <FormattedMessage {...messages.importConcepts} values={{ count: conceptCount }} />
               </Button>
             )}
-          </Box>
+          </Row>
         </>
       )}
     </main>
@@ -225,9 +233,15 @@ function PreviewCounts({ run }: { run: GlossaryInterchangeRun }) {
   return (
     <dl className="grid grid-cols-2 gap-3 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
       {counts.map(({ key, label }) => (
-        <div
+        <Box
           key={key}
-          className="flex flex-col-reverse justify-end gap-1 rounded-xl border border-border p-4"
+          display="flex"
+          flexDirection="column-reverse"
+          alignX="end"
+          spacing="0.5u"
+          borderRadius="panel"
+          border="standard"
+          padding="2u"
         >
           <dt className="text-sm text-muted-foreground">
             <FormattedMessage {...label} />
@@ -235,7 +249,7 @@ function PreviewCounts({ run }: { run: GlossaryInterchangeRun }) {
           <dd className="text-2xl font-semibold tabular-nums">
             {intl.formatNumber(count(run, key))}
           </dd>
-        </div>
+        </Box>
       ))}
     </dl>
   );
@@ -243,7 +257,7 @@ function PreviewCounts({ run }: { run: GlossaryInterchangeRun }) {
 
 function PreviewTable({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <Box overflow="scrollX" borderRadius="panel" border="standard">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-muted/40 text-xs text-muted-foreground">
           <tr>
@@ -258,7 +272,7 @@ function PreviewTable({ headers, children }: { headers: ReactNode[]; children: R
         </thead>
         <tbody className="divide-y divide-border">{children}</tbody>
       </table>
-    </div>
+    </Box>
   );
 }
 

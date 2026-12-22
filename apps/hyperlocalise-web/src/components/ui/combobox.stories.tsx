@@ -100,7 +100,7 @@ export const Single: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
     await expect(input).toHaveValue("");
     await userEvent.type(input, "zz");
-    await expect(await page.findByText("No locales found")).toBeVisible();
+    await waitFor(() => expect(page.getByText("No locales found")).toBeVisible());
   },
 };
 

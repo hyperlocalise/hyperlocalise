@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
@@ -233,7 +233,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
         ) : null}
 
         {isLoaded && status ? (
-          <Box display="flex" flexWrap="wrap" spacing="1u">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {status.projects.map((project) => (
               <Button
                 key={project.id}
@@ -248,7 +248,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
                 />
               </Button>
             ))}
-          </Box>
+          </Row>
         ) : null}
 
         {statusQuery.isError ? (

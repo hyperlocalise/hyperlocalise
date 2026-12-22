@@ -19,6 +19,7 @@ import { Columns } from "./columns";
 import { Grid } from "./grid";
 import { Row } from "./row";
 import { Rows } from "./rows";
+import { Text } from "../typography";
 
 const meta = {
   title: "UI/Layout",
@@ -277,5 +278,66 @@ export const RowCollapses: Story = {
     const row = canvas.getByText("Stacked below it").closest('[data-slot="row"]') as HTMLElement;
     const wide = window.matchMedia("(min-width: 768px)").matches;
     await expect(row).toHaveStyle({ flexDirection: wide ? "row" : "column" });
+  },
+};
+
+export const RowsInsideRows: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Row spacing="2u" alignX="spaceBetween" alignY="center">
+        <Row spacing="1u" width="auto" minWidth="0" alignY="center">
+          <Cell>Key</Cell>
+          <Text tagName="span" size="small" lineClamp={1} data-testid="long-key">
+            checkout.payment.confirmation.summary.pay_button.accessibility_label_for_screen_readers
+          </Text>
+        </Row>
+        <Row spacing="1u" width="auto" data-testid="actions">
+          <Cell>Edit</Cell>
+        </Row>
+      </Row>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const key = canvas.getByTestId("long-key");
+    await expect(key.scrollWidth).toBeGreaterThan(key.clientWidth);
+    await expect(canvas.getByTestId("actions").clientWidth).toBeLessThan(200);
+  },
+};
+
+export const WrapWithoutConstrainingChildren: Story = {
+  render: () => (
+    <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+      <Text tagName="span" size="small" lineClamp={1}>
+        A label that stays on one line
+      </Text>
+      <Cell>Next to it</Cell>
+    </Row>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("A label that stays on one line")).toHaveStyle({
+      whiteSpace: "nowrap",
+    });
+  },
+};
+
+export const SingleSideBordersAndPanels: Story = {
+  render: () => (
+    <Box border="standard" borderRadius="panel" overflow="hidden">
+      <Box padding="2u" border="bottom" data-testid="header">
+        Header
+      </Box>
+      <Box padding="2u" overflow="scrollX">
+        Wide content scrolls sideways
+      </Box>
+      <Box padding="2u" border="top">
+        Footer
+      </Box>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("header")).toHaveStyle({
+      borderTopWidth: "0px",
+      borderBottomWidth: "1px",
+    });
   },
 };

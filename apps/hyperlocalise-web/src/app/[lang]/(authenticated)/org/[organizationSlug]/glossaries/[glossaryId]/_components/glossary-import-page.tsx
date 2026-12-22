@@ -24,6 +24,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -212,7 +213,14 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
       className="mx-auto grid w-full max-w-3xl gap-6 py-8"
       data-testid="page-glossary-import-new"
     >
-      <Box display="flex" flexWrap="wrap" alignY="end" alignX="spaceBetween" spacing="2u">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div>
           <TypographyH1>
             <FormattedMessage {...messages.title} />
@@ -226,7 +234,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
         >
           <FormattedMessage {...messages.backToGlossary} />
         </Button>
-      </Box>
+      </Row>
 
       {!canManage ? (
         <Alert announce="polite">
@@ -294,10 +302,10 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
                 <>
                   <FormattedMessage {...MODE_MESSAGES[mode].label} />
                   {mode === "merge" ? (
-                    <span className="font-normal text-muted-foreground">
+                    <Text tagName="span" weight="regular" tone="subtle" size="inherit">
                       {" · "}
                       <FormattedMessage {...detailMessages.importModeRecommended} />
-                    </span>
+                    </Text>
                   ) : null}
                 </>
               ),
@@ -307,7 +315,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
             }))}
           />
 
-          <Box display="flex" alignY="start" spacing="1u">
+          <Row spacing="1u" alignY="start" width="auto">
             <Checkbox
               id="glossary-import-deduplicate"
               checked={store.deduplicate}
@@ -322,14 +330,22 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
                 <FormattedMessage {...detailMessages.importDeduplicateDescription} />
               </Text>
             </Box>
-          </Box>
+          </Row>
 
           {startPreview.isError ? (
             <Text size="small" tone="critical" role="alert">
               {goSvcErrorMessage(startPreview.error, intl.formatMessage(messages.previewFailed))}
             </Text>
           ) : null}
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            alignY="center"
+            alignX="end"
+            spacing="1.5u"
+            border="top"
+            paddingTop="2u"
+          >
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.previewHint} />
             </Text>
@@ -341,7 +357,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
               {busy ? <Spinner data-icon="inline-start" /> : null}
               <FormattedMessage {...messages.previewImport} />
             </Button>
-          </div>
+          </Box>
         </>
       )}
     </main>

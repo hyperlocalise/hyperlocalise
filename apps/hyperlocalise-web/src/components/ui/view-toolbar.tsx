@@ -649,7 +649,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
         sideOffset={6}
         className={cn(
           "relative w-72 max-w-[calc(100vw-2rem)] gap-2 overflow-visible bg-popover/95 p-2.5 backdrop-blur-xl backdrop-saturate-150",
-          openedByShortcut && "animate-none! duration-0!",
+          openedByShortcut && "transition-none",
         )}
       >
         {/* Desktop cascading flyout to the inline-start side (logical end-full mirrors cleanly in RTL) */}

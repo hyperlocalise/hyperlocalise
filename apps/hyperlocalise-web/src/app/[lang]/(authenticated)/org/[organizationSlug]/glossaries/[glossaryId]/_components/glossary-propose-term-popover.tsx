@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Popover,
   PopoverContent,
@@ -185,7 +185,7 @@ export function GlossaryProposeTermPopover({
               onChange={(event) => setReason(event.currentTarget.value)}
             />
           </Field>
-          <Box display="flex" alignX="end" spacing="1u">
+          <Row spacing="1u" alignX="end" width="auto">
             <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
               <FormattedMessage {...messages.cancel} />
             </Button>
@@ -193,7 +193,7 @@ export function GlossaryProposeTermPopover({
               {propose.isPending ? <Spinner data-icon="inline-start" /> : null}
               <FormattedMessage {...messages.submit} />
             </Button>
-          </Box>
+          </Row>
         </form>
       </PopoverContent>
     </Popover>

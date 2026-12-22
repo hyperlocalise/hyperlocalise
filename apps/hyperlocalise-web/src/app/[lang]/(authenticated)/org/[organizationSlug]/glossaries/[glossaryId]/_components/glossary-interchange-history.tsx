@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyH1 } from "@/components/ui/typography";
@@ -74,7 +75,7 @@ function RunCard({
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1">
-        <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Text weight="medium">{runName}</Text>
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
           {run.mode === "preview" ? (
@@ -83,7 +84,7 @@ function RunCard({
             </Badge>
           ) : null}
           <StatusBadge status={run.status} />
-        </Box>
+        </Row>
         <Text size="xsmall" tone="subtle">
           {intl.formatDate(new Date(run.createdAt), { dateStyle: "medium", timeStyle: "short" })}
         </Text>
@@ -150,7 +151,14 @@ export function GlossaryInterchangeHistory({
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-imports">
-      <Box display="flex" flexWrap="wrap" alignY="end" alignX="spaceBetween" spacing="2u">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div>
           <TypographyH1>
             <FormattedMessage {...messages.title} />
@@ -173,7 +181,7 @@ export function GlossaryInterchangeHistory({
         >
           <FormattedMessage {...messages.back} />
         </Button>
-      </Box>
+      </Row>
       {loading || query.isPending ? (
         <Box display="grid" spacing="1.5u" aria-label={intl.formatMessage(messages.loading)}>
           {[1, 2, 3].map((item) => (
@@ -211,7 +219,7 @@ export function GlossaryInterchangeHistory({
             />
           ))}
           {query.hasNextPage ? (
-            <Box display="flex" alignX="center">
+            <Row spacing="0" alignX="center" width="auto">
               <Button
                 type="button"
                 variant="outline"
@@ -220,7 +228,7 @@ export function GlossaryInterchangeHistory({
               >
                 <FormattedMessage {...messages.loadMore} />
               </Button>
-            </Box>
+            </Row>
           ) : null}
         </Box>
       ) : null}

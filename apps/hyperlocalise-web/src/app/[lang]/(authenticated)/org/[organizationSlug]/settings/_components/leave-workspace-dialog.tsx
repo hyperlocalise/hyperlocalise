@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 
 import { leaveWorkspaceDialogMessages as messages } from "./leave-workspace-dialog.messages";
@@ -149,9 +150,9 @@ export function LeaveWorkspaceDialog({
 
         <div className="space-y-4 text-sm">
           {preview.isPending ? (
-            <p className="text-muted-foreground" role="status">
+            <Text tone="subtle" size="inherit" role="status">
               <FormattedMessage {...messages.checking} />
-            </p>
+            </Text>
           ) : null}
 
           {isNoLongerMember ? (
@@ -162,9 +163,9 @@ export function LeaveWorkspaceDialog({
 
           {preview.isError && !isNoLongerMember ? (
             <Row spacing="1.5u" alignX="spaceBetween" alignY="center" role="alert">
-              <p className="text-destructive">
+              <Text tone="critical" size="inherit">
                 <FormattedMessage {...messages.checkFailed} />
-              </p>
+              </Text>
               <Button type="button" variant="outline" size="sm" onClick={() => preview.refetch()}>
                 <FormattedMessage {...messages.tryAgain} />
               </Button>
@@ -179,12 +180,12 @@ export function LeaveWorkspaceDialog({
 
           {!isLastAdmin && preview.data && preview.data.apiKeys.length > 0 ? (
             <section className="space-y-1.5">
-              <p className="font-medium">
+              <Text weight="medium" size="inherit">
                 <FormattedMessage
                   {...messages.apiKeys}
                   values={{ count: preview.data.apiKeyTotal }}
                 />
-              </p>
+              </Text>
               <ul className="space-y-1 text-muted-foreground">
                 {preview.data.apiKeys.map((key) => (
                   <li key={key.keyPrefix} className="flex min-w-0 gap-2">
@@ -199,17 +200,17 @@ export function LeaveWorkspaceDialog({
 
           {!isLastAdmin && preview.data && preview.data.automations.length > 0 ? (
             <section className="space-y-1.5">
-              <p className="font-medium">
+              <Text weight="medium" size="inherit">
                 <FormattedMessage
                   {...messages.automations}
                   values={{ count: preview.data.automationTotal }}
                 />
-              </p>
+              </Text>
               <ul className="space-y-1 text-muted-foreground">
                 {preview.data.automations.map((automation) => (
-                  <li key={automation.id} className="truncate">
+                  <Text tagName="li" key={automation.id} lineClamp={1} size="inherit">
                     {automation.name}
-                  </li>
+                  </Text>
                 ))}
                 <MoreItems
                   total={preview.data.automationTotal}
@@ -220,9 +221,9 @@ export function LeaveWorkspaceDialog({
           ) : null}
 
           {leave.isError && !(leave.error instanceof LastAdminError) ? (
-            <p className="text-destructive" role="alert">
+            <Text tone="critical" size="inherit" role="alert">
               <FormattedMessage {...messages.leaveFailed} />
-            </p>
+            </Text>
           ) : null}
         </div>
 

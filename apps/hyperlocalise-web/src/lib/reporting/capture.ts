@@ -15,7 +15,7 @@ import { and, eq, desc, inArray, isNull, lte, sql, type SQL } from "drizzle-orm"
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { listAttachedProjectMemoryIds } from "@/lib/memory/ensure-default-native-project-memory";
 import { countSourceCharacters, countSourceWords, matchBucket } from "./word-analysis";
-import { OPEN_TASK_STATUSES, type CompletionSource } from "./report-units";
+import { OPEN_TASK_STATUSES, type CompletionSource, type ReportStep } from "./report-units";
 import { sourceSimilarity } from "./memory-match-index";
 import {
   findBestMemoryMatches,
@@ -76,14 +76,8 @@ export async function resolveReportingRate(
           ),
         )
     : [];
-  // Compared in the database: a JavaScript date drops the microseconds of the moment priced.
-  if (taskRate?.rateCardName)
-    return rateLine(
-      database,
-      input,
-      taskRate.rateCardName,
-      sql`(select priced_at from reporting_task_rates where id = ${taskRate.id})`,
-    );
+  const taskCard = cardOf(taskRate, undefined);
+  if (taskCard) return rateLine(database, input, taskCard.name, taskCard.asOf);
   const [budget] = await database
     .select()
     .from(schema.reportingBudgets)
@@ -93,8 +87,23 @@ export async function resolveReportingRate(
         eq(schema.reportingBudgets.projectId, input.projectId),
       ),
     );
-  if (!budget?.rateCardName) return null;
-  return rateLine(database, input, budget.rateCardName, null);
+  const budgetCard = cardOf(undefined, budget);
+  return budgetCard ? rateLine(database, input, budgetCard.name, budgetCard.asOf) : null;
+}
+
+/** The card that prices work: the task's own, as of when it was priced, else its budget's, now. */
+function cardOf(
+  taskRate: { id: string; rateCardName: string | null } | undefined,
+  budget: { rateCardName: string | null } | undefined,
+): { name: string; taskRateId?: string; asOf: SQL | null } | null {
+  if (taskRate?.rateCardName)
+    return {
+      name: taskRate.rateCardName,
+      taskRateId: taskRate.id,
+      // Compared in the database: a JavaScript date drops the microseconds of the moment priced.
+      asOf: sql`(select priced_at from reporting_task_rates where id = ${taskRate.id})`,
+    };
+  return budget?.rateCardName ? { name: budget.rateCardName, asOf: null } : null;
 }
 
 /** A card's line for a language pair and step, as of the time `asOf` reads (now when null). */
@@ -166,11 +175,8 @@ export function rememberMemoryScores(
   for (const [text, score] of scores) cache.scores.set(`${key}\u0000${text}`, score);
 }
 
-/**
- * Scores a project's source texts against its memories into the run's cache in one pass, so the
- * groups of saves that follow do not each load a memory that has to be read in slices.
- */
-export async function prepareMemoryScores(
+/** Scores a project's source texts against its attached memories, 0 to 100, in one pass. */
+export async function scoreProjectTexts(
   input: {
     organizationId?: string;
     projectId: string;
@@ -180,9 +186,9 @@ export async function prepareMemoryScores(
   },
   cache: MemoryScoreCache,
   signal?: AbortSignal,
-) {
+): Promise<Map<string, number>> {
   const memoryIds = await listAttachedProjectMemoryIds(input.projectId);
-  await scoreAgainstMemory({ ...input, memoryIds }, { cache, signal });
+  return scoreAgainstMemory({ ...input, memoryIds }, { cache, signal });
 }
 
 type AnalysisInput = {
@@ -280,6 +286,21 @@ export async function recordAnalysis(
   await writeReportingAnalysis(input, { ...options, strict: true });
 }
 
+/** Those of a workspace's jobs that no other TMS runs, with their projects. */
+function nativeJobs(organizationId: string, jobIds: string[]) {
+  return db
+    .select({ id: schema.jobs.id, projectId: schema.jobs.projectId })
+    .from(schema.jobs)
+    .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
+    .where(
+      and(
+        inArray(schema.jobs.id, jobIds),
+        eq(schema.jobs.organizationId, organizationId),
+        isNull(schema.externalJobDetails.jobId),
+      ),
+    );
+}
+
 /** Writes the analyses and marks their strings for the daily summary. */
 async function writeReportingAnalysis(
   input: AnalysisInput,
@@ -287,19 +308,8 @@ async function writeReportingAnalysis(
 ): Promise<void> {
   await reportingStart(input.organizationId);
   if (input.jobId) {
-    const [job] = await db
-      .select({ id: schema.jobs.id })
-      .from(schema.jobs)
-      .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-      .where(
-        and(
-          eq(schema.jobs.id, input.jobId),
-          eq(schema.jobs.organizationId, input.organizationId),
-          eq(schema.jobs.projectId, input.projectId),
-          isNull(schema.externalJobDetails.jobId),
-        ),
-      );
-    if (!job) return;
+    const [job] = await nativeJobs(input.organizationId, [input.jobId]);
+    if (job?.projectId !== input.projectId) return;
   }
   const step = input.step ?? "translation";
   let memoryIds: string[] | null = null;
@@ -367,106 +377,170 @@ async function writeReportingAnalysis(
       ? IN_CONTEXT_MEMORY_MATCH_SCORE
       : score;
   };
-  const revisionOf = (sourceText: string) => createHash("sha256").update(sourceText).digest("hex");
-  await db.transaction(async (tx) => {
-    // One writer at a time per job (or, outside a job, project), language and step. Without it,
-    // two captures of different source texts for one string can each mark the old row stale
-    // before either new row exists, and both new rows stay current. Matching runs before this,
-    // so the lock is held only for the reads and writes below.
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${analysisScopeLockKey({ ...input, step })}, 0))`,
-    );
-    const recordedEarlier = await revisionsRecordedEarlier(
-      {
-        ...input,
-        step,
-        segmentIds: Object.keys(input.sourceEntries),
-        revisions: uniqueTexts.map(revisionOf),
-      },
-      tx,
-    );
-    // A copy is a repetition by the same key within this call as across runs: the hash of the
-    // raw text, which is also the row's identity. A string that differs only in spacing is not one.
-    const seen = new Set<string>();
-    const rows = Object.entries(input.sourceEntries).map(([segmentId, sourceText]) => {
+  await db.transaction((tx) =>
+    writeAnalysisGroups(tx, input.organizationId, [
+      { ...input, step, scoreOf: memoryIds ? scoreOf : null },
+    ]),
+  );
+}
+
+/** Strings of one task (or, outside a task, one project), language and step, recorded together. */
+type AnalysisGroup = Omit<AnalysisInput, "organizationId" | "segmentContexts"> & {
+  step: ReportStep;
+  /** A string's memory score; null when the memory could not be read. */
+  scoreOf: ((segmentId: string, sourceText: string) => number | null) | null;
+};
+
+const revisionOf = (sourceText: string) => createHash("sha256").update(sourceText).digest("hex");
+
+/** Rows in lots of the size one statement writes. */
+function* batches<T>(rows: T[]): Generator<T[]> {
+  for (let offset = 0; offset < rows.length; offset += REPORTING_BATCH_SIZE)
+    yield rows.slice(offset, offset + REPORTING_BATCH_SIZE);
+}
+
+/**
+ * Writes the analyses of any number of groups in a few statements and marks their strings for the
+ * daily summary, with the rows that writing the groups one after another would leave.
+ */
+async function writeAnalysisGroups(
+  tx: DatabaseClient,
+  organizationId: string,
+  groups: AnalysisGroup[],
+) {
+  const scopes = new Map(
+    groups.map((group) => [analysisScopeLockKey({ organizationId, ...group }), group]),
+  );
+  // One writer at a time per job (or, outside a job, project), language and step. Without it,
+  // two captures of different source texts for one string can each mark the old row stale
+  // before either new row exists, and both new rows stay current. Matching runs before this,
+  // so the lock is held only for the reads and writes below. Taken in a stable order, so two
+  // writers of the same scopes cannot wait for each other.
+  await tx.execute(sql`
+    select pg_advisory_xact_lock(hashtextextended(key, 0))
+    from (select key from unnest(${sql.param([...scopes.keys()].sort())}::text[]) as k(key) order by key) keys
+  `);
+  const recorded = await recordedRevisions(tx, organizationId, groups);
+  // The other way round: under which of those keys each string is recorded.
+  const keysOf = new Map<string, Set<string>>();
+  const record = (scope: string, segmentId: string, key: string) => {
+    const identity = `${scope}\u0000${segmentId}`;
+    recorded.set(key, (recorded.get(key) ?? new Set()).add(segmentId));
+    keysOf.set(identity, (keysOf.get(identity) ?? new Set()).add(key));
+  };
+  for (const [key, holders] of recorded) {
+    const scope = key.slice(0, key.lastIndexOf("\u0000"));
+    for (const segmentId of holders) record(scope, segmentId, key);
+  }
+  const rows = new Map<string, typeof schema.reportingAnalyses.$inferInsert>();
+  for (const group of groups) {
+    const { projectId, jobId, step, sourceLocale, targetLocale } = group;
+    const scope = analysisScopeLockKey({ organizationId, ...group });
+    // A copy is a repetition by the same key within this group as across groups and runs: the
+    // hash of the raw text, which is also the row's identity. A string that differs only in
+    // spacing is not one.
+    const repeated = new Map<string, boolean>();
+    for (const [segmentId, sourceText] of Object.entries(group.sourceEntries)) {
       const sourceRevision = revisionOf(sourceText);
-      const repetition = seen.has(sourceRevision) || recordedEarlier.has(sourceRevision);
-      seen.add(sourceRevision);
-      const score = memoryIds ? scoreOf(segmentId, sourceText) : null;
-      const characters = countSourceCharacters(sourceText, input.sourceLocale);
-      return {
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        jobId: input.jobId ?? null,
+      // The first copy in the group is new unless another string held the text before.
+      const repetition =
+        repeated.get(sourceRevision) ??
+        [...(recorded.get(`${scope}\u0000${sourceRevision}`) ?? [])].some(
+          (holder) => !Object.hasOwn(group.sourceEntries, holder),
+        );
+      repeated.set(sourceRevision, true);
+      const identity = `${scope}\u0000${segmentId}`;
+      const written = rows.get(identity);
+      if (written) {
+        // Two groups hold the string: the second finds the first's row, as a re-save does.
+        written.billable = written.billable || (group.billable ?? false);
+        continue;
+      }
+      const score = group.scoreOf ? group.scoreOf(segmentId, sourceText) : null;
+      const characters = countSourceCharacters(sourceText, sourceLocale);
+      rows.set(identity, {
+        organizationId,
+        projectId,
+        jobId: jobId ?? null,
         step,
         segmentId,
         sourceRevision,
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        words: countSourceWords(sourceText, input.sourceLocale),
+        sourceLocale,
+        targetLocale,
+        words: countSourceWords(sourceText, sourceLocale),
         characters: characters.withoutSpaces,
         charactersWithSpaces: characters.withSpaces,
-        billable: input.billable ?? false,
+        billable: group.billable ?? false,
         matchScore: score,
         bucket: matchBucket(score, repetition),
         algorithmVersion: MATCH_ALGORITHM_VERSION,
-        createdAt: input.occurredAt?.[segmentId],
-      };
-    });
-    const jobScope = input.jobId
-      ? eq(schema.reportingAnalyses.jobId, input.jobId)
-      : isNull(schema.reportingAnalyses.jobId);
-    const versions = (pairs: { segmentId: string; sourceRevision: string }[]) =>
-      sql.join(
-        pairs.map((pair) => sql`(${pair.segmentId}, ${pair.sourceRevision})`),
-        sql`, `,
-      );
-    for (let offset = 0; offset < rows.length; offset += REPORTING_BATCH_SIZE) {
-      const batch = rows.slice(offset, offset + REPORTING_BATCH_SIZE);
-      // Only a current analysis of a different text stops being current: a re-save of the same
-      // text keeps its row as it is.
-      await tx
-        .update(schema.reportingAnalyses)
-        .set({ isCurrent: false })
-        .where(
-          and(
-            jobScope,
-            eq(schema.reportingAnalyses.organizationId, input.organizationId),
-            inArray(
-              schema.reportingAnalyses.segmentId,
-              batch.map((row) => row.segmentId),
-            ),
-            eq(schema.reportingAnalyses.targetLocale, input.targetLocale),
-            eq(schema.reportingAnalyses.step, step),
-            eq(schema.reportingAnalyses.isCurrent, true),
-            sql`(${schema.reportingAnalyses.segmentId}, ${schema.reportingAnalyses.sourceRevision}) not in (${versions(batch)})`,
-          ),
-        );
-      await tx
-        .insert(schema.reportingAnalyses)
-        .values(batch)
-        .onConflictDoUpdate({
-          target: [
-            schema.reportingAnalyses.organizationId,
-            schema.reportingAnalyses.jobId,
-            schema.reportingAnalyses.segmentId,
-            schema.reportingAnalyses.sourceRevision,
-            schema.reportingAnalyses.targetLocale,
-            schema.reportingAnalyses.step,
-          ],
-          set: { isCurrent: true, ...(input.billable ? { billable: true } : {}) },
-        });
+        createdAt: group.occurredAt?.[segmentId],
+      });
     }
-    await markSummaryStrings(
-      tx,
-      input.organizationId,
-      input.projectId,
-      Object.keys(input.sourceEntries),
-    );
-  });
+    // What the next group of the scope finds recorded: each string under its new text only.
+    for (const [segmentId, sourceText] of Object.entries(group.sourceEntries)) {
+      const identity = `${scope}\u0000${segmentId}`;
+      for (const key of keysOf.get(identity) ?? []) recorded.get(key)?.delete(segmentId);
+      keysOf.delete(identity);
+      record(scope, segmentId, `${scope}\u0000${revisionOf(sourceText)}`);
+    }
+  }
+  for (const batch of batches([...rows.values()])) {
+    // Only a current analysis of a different text stops being current: a re-save of the same
+    // text keeps its row as it is.
+    await tx.execute(sql`
+      update reporting_analyses a set is_current = false
+      from unnest(
+        ${sql.param(batch.map((row) => row.jobId))}::text[],
+        ${sql.param(batch.map((row) => row.segmentId))}::text[],
+        ${sql.param(batch.map((row) => row.sourceRevision))}::text[],
+        ${sql.param(batch.map((row) => row.targetLocale))}::text[],
+        ${sql.param(batch.map((row) => row.step))}::text[]
+      ) as w(job_id, segment_id, source_revision, target_locale, step)
+      where a.organization_id = ${organizationId} and a.segment_id = w.segment_id
+        and a.target_locale = w.target_locale and a.step = w.step
+        and a.job_id is not distinct from w.job_id
+        and a.is_current and a.source_revision <> w.source_revision
+    `);
+    await tx
+      .insert(schema.reportingAnalyses)
+      .values(batch)
+      .onConflictDoUpdate({
+        target: [
+          schema.reportingAnalyses.organizationId,
+          schema.reportingAnalyses.jobId,
+          schema.reportingAnalyses.segmentId,
+          schema.reportingAnalyses.sourceRevision,
+          schema.reportingAnalyses.targetLocale,
+          schema.reportingAnalyses.step,
+        ],
+        set: {
+          isCurrent: true,
+          billable: sql`${schema.reportingAnalyses.billable} or excluded.billable`,
+        },
+      });
+  }
+  await markStringsByProject(tx, organizationId, rows.values());
 }
 
-/** Names the scope that `writeReportingAnalysis` serializes its writes on. */
+/** Marks strings for the daily summary, project by project. */
+async function markStringsByProject(
+  tx: DatabaseClient,
+  organizationId: string,
+  strings: Iterable<{ projectId?: string | null; segmentId: string }>,
+) {
+  const byProject = new Map<string, string[]>();
+  for (const { projectId, segmentId } of strings) {
+    if (!projectId) continue;
+    const segments = byProject.get(projectId);
+    if (segments) segments.push(segmentId);
+    else byProject.set(projectId, [segmentId]);
+  }
+  for (const [projectId, segments] of byProject)
+    await markSummaryStrings(tx, organizationId, projectId, segments);
+}
+
+/** Names the scope that `writeAnalysisGroups` serializes its writes on. */
 export function analysisScopeLockKey(input: {
   organizationId: string;
   projectId: string;
@@ -481,54 +555,71 @@ export function analysisScopeLockKey(input: {
 }
 
 /**
- * Source revisions that already have a current analysis under another segment of the same job (or,
- * outside a job, the same project), language and step. A copy recorded earlier makes this one a
- * repetition, even when the two were saved and recorded in different runs.
+ * The strings that hold each of the groups' source revisions in a current analysis of the same job
+ * (or, outside a job, the same project), language and step, by scope and revision. A copy recorded
+ * earlier makes a string a repetition, even when the two were saved and recorded in different runs.
  */
-async function revisionsRecordedEarlier(
-  input: {
-    organizationId: string;
-    projectId: string;
-    jobId?: string;
-    targetLocale: string;
-    step: "translation" | "review";
-    segmentIds: string[];
-    revisions: string[];
-  },
-  database: DatabaseClient,
-): Promise<Set<string>> {
-  const ownSegments = new Set(input.segmentIds);
-  const found = new Set<string>();
-  for (let offset = 0; offset < input.revisions.length; offset += REPORTING_BATCH_SIZE) {
-    const rows = await database
-      .select({
-        segmentId: schema.reportingAnalyses.segmentId,
-        sourceRevision: schema.reportingAnalyses.sourceRevision,
-      })
-      .from(schema.reportingAnalyses)
-      .where(
-        and(
-          eq(schema.reportingAnalyses.organizationId, input.organizationId),
-          input.jobId
-            ? eq(schema.reportingAnalyses.jobId, input.jobId)
-            : and(
-                isNull(schema.reportingAnalyses.jobId),
-                eq(schema.reportingAnalyses.projectId, input.projectId),
-              ),
-          eq(schema.reportingAnalyses.targetLocale, input.targetLocale),
-          eq(schema.reportingAnalyses.step, input.step),
-          eq(schema.reportingAnalyses.isCurrent, true),
-          inArray(
-            schema.reportingAnalyses.sourceRevision,
-            input.revisions.slice(offset, offset + REPORTING_BATCH_SIZE),
+async function recordedRevisions(
+  tx: DatabaseClient,
+  organizationId: string,
+  groups: AnalysisGroup[],
+): Promise<Map<string, Set<string>>> {
+  const holders = new Map<string, Set<string>>();
+  const analyses = schema.reportingAnalyses;
+  const read = async (of: AnalysisGroup[], inScope: SQL | undefined) => {
+    const revisions = new Set(
+      of.flatMap((group) => Object.values(group.sourceEntries).map(revisionOf)),
+    );
+    for (const batch of batches([...revisions])) {
+      // Rows of another group's scope can come along; they are kept under their own scope.
+      const rows = await tx
+        .select({
+          projectId: analyses.projectId,
+          jobId: analyses.jobId,
+          targetLocale: analyses.targetLocale,
+          step: analyses.step,
+          segmentId: analyses.segmentId,
+          sourceRevision: analyses.sourceRevision,
+        })
+        .from(analyses)
+        .where(
+          and(
+            eq(analyses.organizationId, organizationId),
+            inScope,
+            inArray(analyses.targetLocale, [...new Set(of.map((group) => group.targetLocale))]),
+            inArray(analyses.step, [...new Set(of.map((group) => group.step))]),
+            eq(analyses.isCurrent, true),
+            inArray(analyses.sourceRevision, batch),
           ),
-        ),
-      );
-    for (const row of rows) {
-      if (!ownSegments.has(row.segmentId)) found.add(row.sourceRevision);
+        );
+      for (const row of rows) {
+        const scope = analysisScopeLockKey({
+          organizationId,
+          projectId: row.projectId ?? "",
+          jobId: row.jobId ?? undefined,
+          targetLocale: row.targetLocale,
+          step: row.step,
+        });
+        const key = `${scope}\u0000${row.sourceRevision}`;
+        const segments = holders.get(key);
+        if (segments) segments.add(row.segmentId);
+        else holders.set(key, new Set([row.segmentId]));
+      }
     }
-  }
-  return found;
+  };
+  const inJobs = groups.filter((group) => group.jobId);
+  if (inJobs.length > 0)
+    await read(inJobs, inArray(analyses.jobId, [...new Set(inJobs.map((group) => group.jobId!))]));
+  const outside = groups.filter((group) => !group.jobId);
+  if (outside.length > 0)
+    await read(
+      outside,
+      and(
+        isNull(analyses.jobId),
+        inArray(analyses.projectId, [...new Set(outside.map((group) => group.projectId))]),
+      ),
+    );
+  return holders;
 }
 
 type CompletionsInput = {
@@ -587,108 +678,123 @@ async function writeReportingCompletions(
         inArray(schema.reportingAnalyses.segmentId, segmentIds),
       ),
     );
-  const finishedAnalyses = analyses.filter((analysis) => {
-    const source = input.sourceEntries[analysis.segmentId];
-    return (
-      source !== undefined &&
-      createHash("sha256").update(source).digest("hex") === analysis.sourceRevision
-    );
-  });
-  const analysisById = new Map(finishedAnalyses.map((analysis) => [analysis.id, analysis]));
-  const returnedCompletion = { analysisId: schema.reportingActivity.analysisId };
-  await database.transaction(async (tx) => {
-    const finished: typeof finishedAnalyses = [];
-    // A person's work is priced when it is finished, at the rate in force then, as the estimate
-    // prices it: the task's own card as it was when the task was priced, else its project
-    // budget's card now.
-    const rates = new Map<string, Awaited<ReturnType<typeof resolveReportingRate>>>();
-    const rateFor = async (analysis: { projectId: string | null; sourceLocale: string }) => {
-      if (!analysis.projectId) return null;
-      const key = `${analysis.projectId}\u0000${analysis.sourceLocale}`;
-      let rate = rates.get(key);
-      if (rate === undefined) {
-        rate = await resolveReportingRate(
-          {
-            organizationId: input.organizationId,
-            projectId: analysis.projectId,
-            jobId: input.jobId,
-            sourceLocale: analysis.sourceLocale,
-            targetLocale: input.targetLocale,
-            step,
-          },
-          tx,
-        );
-        rates.set(key, rate);
-      }
-      return rate;
-    };
-    const finish = (completion: { analysisId: string | null }) => {
-      const analysis = completion.analysisId ? analysisById.get(completion.analysisId) : undefined;
-      if (analysis) finished.push(analysis);
-    };
-    const markFinished = async () => {
-      // The analyses of a job, or of none, can be of more than one project.
-      const byProject = new Map<string, string[]>();
-      for (const { projectId, segmentId } of finished) {
-        if (!projectId) continue;
-        const segments = byProject.get(projectId);
-        if (segments) segments.push(segmentId);
-        else byProject.set(projectId, [segmentId]);
-      }
-      for (const [projectId, segments] of byProject) {
-        await markSummaryStrings(tx, input.organizationId, projectId, segments);
-      }
-    };
-    if (input.provenance === "automated") {
-      const rows = finishedAnalyses.map((analysis) => ({
-        organizationId: input.organizationId,
-        projectId: analysis.projectId,
-        jobId: input.jobId ?? null,
-        operationKey: `completion:${analysis.id}:${step}`,
-        kind: "completion" as const,
-        step,
-        targetLocale: input.targetLocale,
-        analysisId: analysis.id,
-        source: input.sources?.[analysis.segmentId] ?? input.source ?? null,
-        unchanged: input.unchanged?.[analysis.segmentId] ?? null,
-        createdAt: input.occurredAt?.[analysis.segmentId],
-      }));
-      for (let offset = 0; offset < rows.length; offset += REPORTING_BATCH_SIZE) {
-        const inserted = await tx
-          .insert(schema.reportingActivity)
-          .values(rows.slice(offset, offset + REPORTING_BATCH_SIZE))
-          .onConflictDoNothing()
-          .returning(returnedCompletion);
-        inserted.forEach(finish);
-      }
-      await markFinished();
-      return;
-    }
-    const postEditScoreOf = (segmentId: string) => input.postEditScores?.[segmentId] ?? null;
-    const postEditBucketOf = (segmentId: string) => {
-      const score = postEditScoreOf(segmentId);
-      return score === null ? null : matchBucket(score);
-    };
-    for (const analysis of finishedAnalyses) {
-      const operationKey = `completion:${analysis.id}:${step}`;
-      const written = await tx
+  const completions = analyses
+    .filter((analysis) => {
+      const source = input.sourceEntries[analysis.segmentId];
+      return source !== undefined && revisionOf(source) === analysis.sourceRevision;
+    })
+    .map((analysis) => completionOf(input, analysis));
+  await database.transaction((tx) => writeCompletions(tx, input.organizationId, completions));
+}
+
+type Analysis = Pick<
+  typeof schema.reportingAnalyses.$inferSelect,
+  | "id"
+  | "projectId"
+  | "jobId"
+  | "segmentId"
+  | "sourceLocale"
+  | "targetLocale"
+  | "step"
+  | "words"
+  | "characters"
+  | "charactersWithSpaces"
+  | "bucket"
+>;
+
+/** One finished string: the analysis it finishes, by whom and how. */
+type Completion = {
+  analysis: Analysis;
+  human: boolean;
+  actorUserId: string | null;
+  source: CompletionSource | null;
+  unchanged: boolean | null;
+  postEditScore: number | null;
+  createdAt: Date | undefined;
+};
+
+function completionOf(
+  input: Pick<
+    CompletionsInput,
+    | "provenance"
+    | "actorUserId"
+    | "sources"
+    | "source"
+    | "unchanged"
+    | "postEditScores"
+    | "occurredAt"
+  >,
+  analysis: Analysis,
+): Completion {
+  const { segmentId } = analysis;
+  const human = input.provenance === "human";
+  return {
+    analysis,
+    human,
+    actorUserId: human ? (input.actorUserId ?? null) : null,
+    source: input.sources?.[segmentId] ?? input.source ?? null,
+    unchanged: input.unchanged?.[segmentId] ?? null,
+    postEditScore: human ? (input.postEditScores?.[segmentId] ?? null) : null,
+    createdAt: input.occurredAt?.[segmentId],
+  };
+}
+
+const postEditBucketOf = ({ postEditScore }: Completion) =>
+  postEditScore === null ? null : matchBucket(postEditScore);
+
+/**
+ * Writes finished strings and what people's work on them costs, and marks the strings for the
+ * daily summary. Two completions of one analysis are written in the order given.
+ */
+async function writeCompletions(
+  tx: DatabaseClient,
+  organizationId: string,
+  completions: Completion[],
+) {
+  // One statement cannot write a row twice, so an analysis's second completion goes into a second
+  // round, after the first is written.
+  const rounds: Completion[][] = [];
+  const times = new Map<string, number>();
+  for (const completion of completions) {
+    const round = times.get(completion.analysis.id) ?? 0;
+    times.set(completion.analysis.id, round + 1);
+    (rounds[round] ??= []).push(completion);
+  }
+  const finished: Completion[] = [];
+  const paid: Completion[][] = [];
+  for (const round of rounds) {
+    const byAnalysis = new Map(round.map((completion) => [completion.analysis.id, completion]));
+    const written = (rows: { analysisId: string | null }[]) =>
+      rows.flatMap(({ analysisId }) => byAnalysis.get(analysisId ?? "") ?? []);
+    const valuesOf = (completion: Completion) => ({
+      organizationId,
+      projectId: completion.analysis.projectId,
+      jobId: completion.analysis.jobId,
+      operationKey: `completion:${completion.analysis.id}:${completion.analysis.step}`,
+      kind: "completion" as const,
+      step: completion.analysis.step,
+      targetLocale: completion.analysis.targetLocale,
+      analysisId: completion.analysis.id,
+      actorUserId: completion.actorUserId,
+      source: completion.source,
+      unchanged: completion.unchanged,
+      postEditScore: completion.postEditScore,
+      postEditBucket: postEditBucketOf(completion),
+      createdAt: completion.createdAt,
+    });
+    for (const batch of batches(round.filter((completion) => !completion.human))) {
+      const rows = await tx
         .insert(schema.reportingActivity)
-        .values({
-          organizationId: input.organizationId,
-          projectId: analysis.projectId,
-          jobId: input.jobId ?? null,
-          operationKey,
-          kind: "completion",
-          step,
-          targetLocale: input.targetLocale,
-          analysisId: analysis.id,
-          actorUserId: input.actorUserId ?? null,
-          source: input.sources?.[analysis.segmentId] ?? input.source ?? null,
-          unchanged: input.unchanged?.[analysis.segmentId] ?? null,
-          postEditScore: postEditScoreOf(analysis.segmentId),
-          postEditBucket: postEditBucketOf(analysis.segmentId),
-          createdAt: input.occurredAt?.[analysis.segmentId],
-        })
+        .values(batch.map(valuesOf))
+        .onConflictDoNothing()
+        .returning({ analysisId: schema.reportingActivity.analysisId });
+      finished.push(...written(rows));
+    }
+    const byPeople: Completion[] = [];
+    for (const batch of batches(round.filter((completion) => completion.human))) {
+      const rows = await tx
+        .insert(schema.reportingActivity)
+        .values(batch.map(valuesOf))
         // One completion per analysis and step: when a person finishes a string a job already
         // completed (a post-edit), the person is added to that completion rather than dropped,
         // and it is dated by the person's save: the work is theirs, done then, not on the job's
@@ -712,34 +818,129 @@ async function writeReportingCompletions(
               and excluded.created_at >= ${schema.reportingActivity.createdAt}
           )`,
         })
-        .returning(returnedCompletion);
-      written.forEach(finish);
-      if (written.length === 0) continue;
-      if (input.provenance !== "human") continue;
-      if (input.jobId) {
-        const [taskRate] = await tx
+        .returning({ analysisId: schema.reportingActivity.analysisId });
+      byPeople.push(...written(rows));
+    }
+    finished.push(...byPeople);
+    paid.push(byPeople);
+  }
+  const rates = await completionRates(tx, organizationId, paid.flat());
+  for (const round of paid) await writePeoplesCosts(tx, organizationId, round, rates);
+  await markStringsByProject(
+    tx,
+    organizationId,
+    finished.map(({ analysis }) => analysis),
+  );
+}
+
+type CompletionRates = {
+  /** The task has a fixed fee for the step, charged when it succeeds instead of by the string. */
+  hasFixedFee: (analysis: Analysis) => boolean;
+  rateFor: (analysis: Analysis) => ReturnType<typeof rateLine>;
+};
+
+/**
+ * What prices the completions, read once for all of them. A person's work is priced when it is
+ * finished, at the rate in force then, as the estimate prices it (`resolveReportingRate`): the
+ * task's own card as it was when the task was priced, else its project budget's card now.
+ */
+async function completionRates(
+  tx: DatabaseClient,
+  organizationId: string,
+  completions: Completion[],
+): Promise<CompletionRates> {
+  const idsOf = (key: "jobId" | "projectId") => [
+    ...new Set(completions.flatMap(({ analysis }) => analysis[key] ?? [])),
+  ];
+  const [jobIds, projectIds] = [idsOf("jobId"), idsOf("projectId")];
+  const taskRates =
+    jobIds.length === 0
+      ? []
+      : await tx
           .select()
           .from(schema.reportingTaskRates)
           .where(
             and(
-              eq(schema.reportingTaskRates.jobId, input.jobId),
-              eq(schema.reportingTaskRates.step, step),
+              eq(schema.reportingTaskRates.organizationId, organizationId),
+              inArray(schema.reportingTaskRates.jobId, jobIds),
             ),
           );
-        if (taskRate?.overrideUsd !== null && taskRate?.overrideUsd !== undefined) continue;
+  const budgets =
+    projectIds.length === 0
+      ? []
+      : await tx
+          .select()
+          .from(schema.reportingBudgets)
+          .where(
+            and(
+              eq(schema.reportingBudgets.organizationId, organizationId),
+              inArray(schema.reportingBudgets.projectId, projectIds),
+            ),
+          );
+  const taskRateOf = new Map(taskRates.map((rate) => [`${rate.jobId}\u0000${rate.step}`, rate]));
+  const budgetOf = new Map(budgets.map((budget) => [budget.projectId, budget]));
+  const lines = new Map<string, ReturnType<typeof rateLine>>();
+  return {
+    hasFixedFee: (analysis) =>
+      (taskRateOf.get(`${analysis.jobId}\u0000${analysis.step}`)?.overrideUsd ?? null) !== null,
+    rateFor: async (analysis) => {
+      if (!analysis.projectId) return null;
+      const card = cardOf(
+        taskRateOf.get(`${analysis.jobId}\u0000${analysis.step}`),
+        budgetOf.get(analysis.projectId),
+      );
+      if (!card) return null;
+      const { sourceLocale, targetLocale, step } = analysis;
+      const key = [card.name, card.taskRateId ?? "", sourceLocale, targetLocale, step].join(
+        "\u0000",
+      );
+      let line = lines.get(key);
+      if (!line) {
+        line = rateLine(
+          tx,
+          { organizationId, sourceLocale, targetLocale, step },
+          card.name,
+          card.asOf,
+        );
+        lines.set(key, line);
       }
-      const rate = await rateFor(analysis);
-      // An hourly line prices the time logged on the task, not its strings.
-      if (rate?.basis === "hour") continue;
-      // Priced in the rate's own unit, whatever unit a report later shows.
-      const units =
-        rate?.basis === "character"
-          ? analysis.characters
-          : rate?.basis === "character_with_spaces"
-            ? analysis.charactersWithSpaces
-            : analysis.words;
-      const priced = rate && units !== null;
-      const amountUsd = priced
+      return line;
+    },
+  };
+}
+
+/** Prices people's finished strings: at most one completion of each analysis. */
+async function writePeoplesCosts(
+  tx: DatabaseClient,
+  organizationId: string,
+  completions: Completion[],
+  { hasFixedFee, rateFor }: CompletionRates,
+) {
+  const costs: (typeof schema.reportingCosts.$inferInsert)[] = [];
+  for (const completion of completions) {
+    const { analysis } = completion;
+    if (hasFixedFee(analysis)) continue;
+    const rate = await rateFor(analysis);
+    // An hourly line prices the time logged on the task, not its strings.
+    if (rate?.basis === "hour") continue;
+    // Priced in the rate's own unit, whatever unit a report later shows.
+    const units =
+      rate?.basis === "character"
+        ? analysis.characters
+        : rate?.basis === "character_with_spaces"
+          ? analysis.charactersWithSpaces
+          : analysis.words;
+    const priced = rate && units !== null;
+    costs.push({
+      organizationId,
+      projectId: analysis.projectId,
+      jobId: analysis.jobId,
+      operationKey: `human:${analysis.id}:${analysis.step}`,
+      kind: "human",
+      step: analysis.step,
+      targetLocale: analysis.targetLocale,
+      rateId: rate?.id ?? null,
+      amountUsd: priced
         ? unitCost(
             rate.rate,
             units,
@@ -748,39 +949,103 @@ async function writeReportingCompletions(
               // A post-edit line pays by how much the person changed the text they were given;
               // without a score (nothing given, or too long to score), by the memory band.
               rate.pricing === "post_edit"
-                ? (postEditBucketOf(analysis.segmentId) ?? analysis.bucket)
+                ? (postEditBucketOf(completion) ?? analysis.bucket)
                 : analysis.bucket,
             ),
           )
-        : null;
+        : null,
+      basis: priced ? "rate" : "unpriced",
+      createdAt: completion.createdAt,
+    });
+  }
+  // A cost whose completion has no time of its own keeps the day it was first recorded.
+  for (const dated of [true, false]) {
+    for (const batch of batches(costs.filter((cost) => (cost.createdAt !== undefined) === dated))) {
       await tx
         .insert(schema.reportingCosts)
-        .values({
-          organizationId: input.organizationId,
-          projectId: analysis.projectId,
-          jobId: input.jobId ?? null,
-          operationKey: `human:${analysis.id}:${step}`,
-          kind: "human",
-          step,
-          targetLocale: input.targetLocale,
-          rateId: rate?.id,
-          amountUsd,
-          basis: priced ? "rate" : "unpriced",
-          createdAt: input.occurredAt?.[analysis.segmentId],
-        })
+        .values(batch)
         .onConflictDoUpdate({
           target: [schema.reportingCosts.organizationId, schema.reportingCosts.operationKey],
           set: {
-            rateId: rate?.id ?? null,
-            amountUsd,
-            basis: priced ? "rate" : "unpriced",
-            createdAt: input.occurredAt?.[analysis.segmentId],
+            rateId: sql`excluded.rate_id`,
+            amountUsd: sql`excluded.amount_usd`,
+            basis: sql`excluded.basis`,
+            ...(dated ? { createdAt: sql`excluded.created_at` } : {}),
           },
         });
     }
-    await markFinished();
+  }
+}
+
+/** Saves of one task or project, language, step and person, with what finishing them records. */
+export type SavedWork = Omit<AnalysisGroup, "scoreOf"> &
+  Pick<
+    CompletionsInput,
+    "provenance" | "actorUserId" | "sources" | "unchanged" | "postEditScores"
+  > & {
+    /** The memory score of each source text. */
+    scores: ReadonlyMap<string, number>;
+  };
+
+/**
+ * Records content editor saves, each both arrived and finished, in one transaction whose number of
+ * statements does not grow with the number of groups. The groups are recorded in the order given.
+ */
+export async function recordSavedWork(organizationId: string, groups: SavedWork[]): Promise<void> {
+  if (groups.length === 0) return;
+  await reportingStart(organizationId);
+  const jobIds = [...new Set(groups.flatMap((group) => group.jobId ?? []))];
+  const jobs = jobIds.length === 0 ? [] : await nativeJobs(organizationId, jobIds);
+  const projectOfJob = new Map(jobs.map((job) => [job.id, job.projectId]));
+  // A job another TMS runs is not analysed here. A string it holds that was analysed before
+  // can still be finished.
+  const analysed = groups.filter(
+    (group) => !group.jobId || projectOfJob.get(group.jobId) === group.projectId,
+  );
+  const strings = groups.flatMap((group) =>
+    Object.entries(group.sourceEntries).map(([segmentId, sourceText]) => ({
+      group,
+      segmentId,
+      sourceRevision: revisionOf(sourceText),
+    })),
+  );
+  await db.transaction(async (tx) => {
+    if (analysed.length > 0)
+      await writeAnalysisGroups(
+        tx,
+        organizationId,
+        analysed.map((group) => ({
+          ...group,
+          scoreOf: (_, sourceText) => group.scores.get(sourceText) ?? null,
+        })),
+      );
+    const completions: Completion[] = [];
+    for (const batch of batches(strings)) {
+      const analyses = await tx.execute<Analysis & { position: number }>(sql`
+        select w.position::integer as position, a.id, a.project_id as "projectId", a.job_id as "jobId",
+          a.segment_id as "segmentId", a.source_locale as "sourceLocale",
+          a.target_locale as "targetLocale", a.step, a.words, a.characters,
+          a.characters_with_spaces as "charactersWithSpaces", a.bucket
+        from unnest(
+          ${sql.param(batch.map(({ group }) => group.jobId ?? null))}::text[],
+          ${sql.param(batch.map(({ segmentId }) => segmentId))}::text[],
+          ${sql.param(batch.map(({ sourceRevision }) => sourceRevision))}::text[],
+          ${sql.param(batch.map(({ group }) => group.targetLocale))}::text[],
+          ${sql.param(batch.map(({ group }) => group.step))}::text[]
+        ) with ordinality as w(job_id, segment_id, source_revision, target_locale, step, position)
+        join reporting_analyses a on a.organization_id = ${organizationId}
+          and a.segment_id = w.segment_id and a.target_locale = w.target_locale and a.step = w.step
+          and a.source_revision = w.source_revision and a.job_id is not distinct from w.job_id
+          and a.is_current
+        order by w.position
+      `);
+      for (const { position, ...analysis } of analyses.rows)
+        completions.push(completionOf(batch[position - 1].group, analysis));
+    }
+    await writeCompletions(tx, organizationId, completions);
   });
 }
+
 /**
  * What Reports does when a task changes status: starts Reports for the workspace, charges a fixed
  * fee when the task succeeds, and recounts its strings when it is no longer open.

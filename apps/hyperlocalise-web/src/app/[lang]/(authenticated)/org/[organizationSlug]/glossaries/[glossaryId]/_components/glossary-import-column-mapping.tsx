@@ -25,6 +25,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type {
   GlossaryImportColumnTarget,
@@ -64,7 +66,7 @@ export function GlossaryImportColumnMapping({
   onTargetChange: (header: string, target: GlossaryImportColumnTarget) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <Box overflow="scrollX" borderRadius="panel" border="standard">
       <table className="w-full min-w-[640px] table-fixed text-sm">
         <thead className="bg-muted/40 text-start text-xs text-muted-foreground">
           <tr>
@@ -88,7 +90,9 @@ export function GlossaryImportColumnMapping({
                   {column.header}
                 </th>
                 <td className="px-3 py-2.5 text-muted-foreground">
-                  <span className="line-clamp-2 wrap-anywhere">{column.sample.join(" · ")}</span>
+                  <Text tagName="span" lineClamp={2} breakBehavior="anywhere" size="inherit">
+                    {column.sample.join(" · ")}
+                  </Text>
                 </td>
                 <td className="px-3 py-2.5">
                   <ColumnTargetPicker
@@ -105,7 +109,7 @@ export function GlossaryImportColumnMapping({
           })}
         </tbody>
       </table>
-    </div>
+    </Box>
   );
 }
 

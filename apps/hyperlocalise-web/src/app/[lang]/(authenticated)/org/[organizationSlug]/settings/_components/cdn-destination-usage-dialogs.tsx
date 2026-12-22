@@ -85,7 +85,7 @@ function UsageList({
       <ul className="max-h-60 divide-y overflow-y-auto rounded-lg border">
         {distributions.map((distribution) => (
           <li key={distribution.id} className="flex items-center justify-between gap-3 px-3 py-2">
-            <div className="grid min-w-0 gap-0.5">
+            <Box display="grid" minWidth="0" spacing="0.25u">
               <Link
                 className="truncate text-sm font-medium underline-offset-4 hover:underline"
                 aria-label={intl.formatMessage(messages.openDistribution, {
@@ -98,7 +98,7 @@ function UsageList({
               <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
                 {distribution.projectName}
               </Text>
-            </div>
+            </Box>
             <span className="shrink-0 text-xs text-muted-foreground">
               {distribution.lastReleasedAt && distribution.lastReleaseSequence !== null ? (
                 <FormattedMessage
@@ -342,9 +342,9 @@ export function CdnDestinationEditImpact({
               <ul className="grid max-h-60 gap-2 overflow-y-auto">
                 {active.map((item) => (
                   <li key={item.id} className="grid gap-1">
-                    <span className="font-medium">
+                    <Text tagName="span" weight="medium" size="inherit">
                       {item.name} · {item.projectName}
-                    </span>
+                    </Text>
                     {baseUrlChanged && change.publicBaseUrl && item.lastReleaseSequence !== null ? (
                       <dl className="grid gap-x-2 text-xs sm:grid-cols-[auto_1fr]">
                         <dt>

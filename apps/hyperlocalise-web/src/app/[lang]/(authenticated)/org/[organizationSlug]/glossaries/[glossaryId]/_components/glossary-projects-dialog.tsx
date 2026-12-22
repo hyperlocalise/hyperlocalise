@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text, Title } from "@/components/ui/typography";
@@ -150,7 +151,9 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
                     onClick={() => store.add(project)}
                   >
                     <PlusIcon data-icon="inline-start" />
-                    <span className="truncate">{project.name}</span>
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {project.name}
+                    </Text>
                   </Button>
                 </li>
               ))}
@@ -265,7 +268,7 @@ const ProjectRow = observer(function ProjectRow({
 
   return (
     <li className="grid gap-3 px-3 py-2.5">
-      <Box display="flex" alignY="start" spacing="1.5u">
+      <Row spacing="1.5u" alignY="start" width="auto">
         <FolderSimpleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <Column alignY="start">
           <Text size="small" weight="medium" breakBehavior="anywhere">
@@ -310,7 +313,7 @@ const ProjectRow = observer(function ProjectRow({
         >
           <FormattedMessage {...messages.remove} />
         </Button>
-      </Box>
+      </Row>
       {expanded && canOrder ? (
         <div className="grid gap-2 ps-7">
           <Text size="small" wrapStyle="pretty" tone="subtle">

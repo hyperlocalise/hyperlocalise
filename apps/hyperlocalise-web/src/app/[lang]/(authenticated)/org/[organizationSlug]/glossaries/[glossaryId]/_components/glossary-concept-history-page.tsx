@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -182,7 +183,13 @@ export function GlossaryConceptHistoryPage({
           <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
           <FormattedMessage {...messages.back} />
         </OrgNavLink>
-        <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="1.5u">
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="start"
+          wrap="wrap"
+          constrainChildren={false}
+        >
           <TypographyH1 size="small" breakBehavior="anywhere" className="min-w-0">
             {conceptName ? (
               <FormattedMessage {...messages.title} values={{ term: conceptName }} />
@@ -199,7 +206,7 @@ export function GlossaryConceptHistoryPage({
             <ColumnsIcon data-icon="inline-start" />
             <FormattedMessage {...messages.compare} />
           </Button>
-        </Box>
+        </Row>
         <div>
           <ViewToolbar className="bg-transparent px-0">
             <ViewToolbarViews
@@ -362,17 +369,21 @@ function HistoryEntry({
         userId={event.actorUserId}
         avatarUrl={event.actorAvatarUrl}
       />
-      <div className="grid min-w-0 flex-1 gap-2">
+      <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <div className="min-w-0">
-            <p className="text-pretty wrap-anywhere">
-              <span className="font-medium">{event.actorDisplayName}</span>{" "}
-              <span className="text-muted-foreground">{summary}</span>
-            </p>
+          <Box minWidth="0">
+            <Text wrapStyle="pretty" breakBehavior="anywhere" size="inherit">
+              <Text tagName="span" weight="medium" size="inherit">
+                {event.actorDisplayName}
+              </Text>{" "}
+              <Text tagName="span" tone="subtle" size="inherit">
+                {summary}
+              </Text>
+            </Text>
             <time dateTime={event.occurredAt} className="text-xs text-muted-foreground">
               {intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
             </time>
-          </div>
+          </Box>
           <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
             <GlossaryCategoryBadge category={event.category} />
             {canRestore && event.restorable ? (
@@ -399,7 +410,7 @@ function HistoryEntry({
           </Text>
         ) : null}
         <GlossaryChangeList changes={event.changes} />
-      </div>
+      </Box>
     </article>
   );
 }

@@ -277,18 +277,21 @@ lighter background.
 
 ## Overlay layers
 
-| Utility     | Value | Use for                                 |
-| ----------- | ----- | --------------------------------------- |
-| `z-overlay` | 40    | Backdrop inside a modal portal          |
-| `z-dialog`  | 45    | Panel inside a modal portal             |
-| `z-popover` | 50    | Floating Select and Popover positioners |
-| `z-modal`   | 55    | Modal portal stacking context           |
-| `z-toast`   | 60    | Toast viewport                          |
+| Utility     | Value | Use for                                |
+| ----------- | ----- | -------------------------------------- |
+| `z-overlay` | 40    | Backdrop inside a modal portal         |
+| `z-dialog`  | 45    | Panel inside a modal portal            |
+| `z-popover` | 50    | Floating content outside the top layer |
+| `z-modal`   | 55    | Modal portal stacking context          |
+| `z-toast`   | 60    | Toast viewport                         |
 
 Each modal portal keeps its backdrop, panel, and nested floating content together. A nested
 modal portal stacks above its parent panel and floating content. Use `bg-overlay` for the
 backdrop. When a surface pins its theme, pass a container inside that surface to the modal
 so the backdrop and panel inherit the pinned palette.
+
+Menus, selects, tooltips, popovers and hover cards open in the browser's top layer, above every
+z-index here. Don't open a Base UI popup from inside one: it would show behind it.
 
 ## Motion
 

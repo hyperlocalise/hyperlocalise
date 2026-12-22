@@ -67,13 +67,20 @@ const maxWidthClassNames = {
   workspace: "max-w-[96rem]",
 } as const;
 
+const minHeightClassNames = {
+  "0": "min-h-0",
+  screen: "min-h-screen",
+} as const;
+
 const flexSizeClassNames = {
   fill: "min-h-0 min-w-0 flex-1",
   fixed: "shrink-0",
+  grow: "flex-1",
 } as const;
 
 const overflowClassNames = {
   hidden: "overflow-hidden",
+  scrollX: "overflow-x-auto",
   scrollY: "overflow-y-auto",
 } as const;
 
@@ -87,12 +94,15 @@ const backgroundClassNames = {
 const borderClassNames = {
   none: "border-0",
   standard: "border border-border",
+  top: "border-t border-border",
+  bottom: "border-b border-border",
 } as const;
 
 const borderRadiusClassNames = {
   none: "rounded-none",
   standard: "rounded-md",
   medium: "rounded-lg",
+  panel: "rounded-xl",
   large: "rounded-2xl",
   full: "rounded-full",
 } as const;
@@ -128,11 +138,16 @@ export type BoxProps = LayoutProps & {
   alignX?: BoxJustifyContent;
   alignY?: BoxAlignItems;
   maxWidth?: keyof typeof maxWidthClassNames;
-  /** Fill remaining space and allow shrinking, or keep the intrinsic size. */
+  /**
+   * `fill` takes the remaining space and can shrink below its content, `grow` takes it without
+   * shrinking below its content, and `fixed` keeps the intrinsic size.
+   */
   flexSize?: keyof typeof flexSizeClassNames;
   overflow?: keyof typeof overflowClassNames;
   centered?: boolean;
-  minHeight?: "screen";
+  /** `0` lets a flex or grid child shrink, so its own content can scroll or truncate. */
+  minHeight?: keyof typeof minHeightClassNames;
+  minWidth?: "0";
   textColor?: "foreground";
   width?: BoxSize;
   height?: BoxSize;
@@ -164,6 +179,7 @@ function Box({
   overflow,
   centered,
   minHeight,
+  minWidth,
   textColor,
   width,
   height,
@@ -187,9 +203,9 @@ function Box({
       flexSize && flexSizeClassNames[flexSize],
       overflow && overflowClassNames[overflow],
       centered ? "mx-auto" : undefined,
-      minHeight === "screen" ? "min-h-screen" : undefined,
+      minHeight && minHeightClassNames[minHeight],
       textColor === "foreground" ? "text-foreground" : undefined,
-      maxWidth ? "min-w-0" : undefined,
+      maxWidth || minWidth === "0" ? "min-w-0" : undefined,
       flexDirection ? flexDirectionClassNames[flexDirection] : undefined,
       flexWrap ? flexWrapClassNames[flexWrap] : undefined,
       verticalAlignment ? alignItemsClassNames[verticalAlignment] : undefined,

@@ -164,7 +164,7 @@ export const Searchable: Story = {
     await waitFor(() => expect(search).toHaveFocus());
     await expect(page.getAllByRole("option", { name: "GPT-6 Luna" })).toHaveLength(2);
     await userEvent.type(search, "missing");
-    await expect(await page.findByText("No models found")).toBeVisible();
+    await waitFor(() => expect(page.getByText("No models found")).toBeVisible());
     await userEvent.clear(search);
     await userEvent.type(search, "Astra");
     await userEvent.keyboard("{ArrowDown}{Enter}");

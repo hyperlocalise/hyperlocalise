@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import {
   Select,
@@ -171,12 +172,12 @@ export function CdnDestinationFormSheet(props: FormProps) {
       />
       <label className="flex items-start justify-between gap-4 text-sm">
         <span className="grid gap-0.5">
-          <span className="font-medium">
+          <Text tagName="span" weight="medium" size="inherit">
             <FormattedMessage {...messages.pathStyleLabel} />
-          </span>
-          <span className="text-muted-foreground">
+          </Text>
+          <Text tagName="span" tone="subtle" size="inherit">
             <FormattedMessage {...messages.pathStyleHelp} />
-          </span>
+          </Text>
         </span>
         <Switch
           checked={draft.usePathStyle}
@@ -293,8 +294,12 @@ export function CdnDestinationFormSheet(props: FormProps) {
             </Disclosure>
           )}
 
-          <section
-            className="grid gap-4 border-t pt-4"
+          <Box
+            tagName="section"
+            display="grid"
+            spacing="2u"
+            border="top"
+            paddingTop="2u"
             aria-label={intl.formatMessage(messages.credentials)}
           >
             <Box display="grid" spacing="0.5u">
@@ -339,7 +344,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
                 onChange={update}
               />
             ) : null}
-          </section>
+          </Box>
 
           {props.destination
             ? props.renderImpact?.({
@@ -373,7 +378,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
                   : messages.shared)}
             />
           </Text>
-          <Box display="flex" flexWrap="wrap" alignX="end" spacing="1u">
+          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
             <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
               <FormattedMessage {...messages.cancel} />
             </Button>
@@ -382,7 +387,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
                 {...(isSubmitting ? messages.verifying : failure ? messages.retry : submitLabel)}
               />
             </Button>
-          </Box>
+          </Row>
         </SheetFooter>
       </SheetContent>
     </Sheet>

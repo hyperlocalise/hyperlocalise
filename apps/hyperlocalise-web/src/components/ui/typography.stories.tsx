@@ -266,3 +266,21 @@ export const ArabicAndHebrew: Story = {
     await expect(getComputedStyle(title).fontFamily).toMatch(/^"?Google Sans"?,/);
   },
 };
+
+/** Text inside other text keeps its size and changes only what it sets. */
+export const InheritedSize: Story = {
+  render: () => (
+    <Text size="small" tone="subtle">
+      Assigned to{" "}
+      <Text tagName="span" size="inherit" weight="semibold" tone="content">
+        Localization team
+      </Text>
+    </Text>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Localization team")).toHaveStyle({
+      fontSize: "14px",
+      fontWeight: "600",
+    });
+  },
+};

@@ -24,6 +24,8 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
@@ -111,7 +113,9 @@ function RoleSelectItem({
       className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
     >
       <div className="flex min-w-0 flex-col gap-0.5 text-start">
-        <span className="font-medium">{getRoleLabel(role, intl)}</span>
+        <Text tagName="span" weight="medium" size="inherit">
+          {getRoleLabel(role, intl)}
+        </Text>
         <p className="text-pretty text-xs leading-5 wrap-break-word text-muted-foreground">
           {getRoleDescription(role, intl)}
         </p>
@@ -247,7 +251,7 @@ function MemberProjects({
 function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
   const intl = useIntl();
   return (
-    <Box role="columnheader" display="flex" alignY="center" spacing="0.5u">
+    <Row role="columnheader" spacing="0.5u" alignY="center" width="auto">
       <FormattedMessage {...membersPageContentMessages.columnLastActive} />
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
         <span aria-hidden>·</span>
@@ -270,7 +274,7 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
         </Button>
       ) : null}
       {lastActive.status === "loading" ? <Spinner className="size-3" /> : null}
-    </Box>
+    </Row>
   );
 }
 
@@ -304,11 +308,11 @@ function MembersTableHeader({
         </div>
       ) : null}
       {lastActive ? <LastActiveHeader lastActive={lastActive} /> : null}
-      <div role="columnheader" className="text-end">
-        <span className="sr-only">
+      <Text tagName="div" role="columnheader" alignment="end" size="inherit">
+        <VisuallyHidden>
           <FormattedMessage {...membersPageContentMessages.columnActions} />
-        </span>
-      </div>
+        </VisuallyHidden>
+      </Text>
     </div>
   );
 }
@@ -682,9 +686,10 @@ export function MembersPageView({
         }
       />
 
-      <section
+      <Box
+        tagName="section"
         aria-label={intl.formatMessage(membersPageContentMessages.sectionAriaLabel)}
-        className="min-w-0"
+        minWidth="0"
       >
         {isLoading ? (
           <Text className="py-8" size="small" tone="subtle">
@@ -740,7 +745,7 @@ export function MembersPageView({
                 </Button>
               ))}
             </div>
-            <div role="table" className="min-w-0 border-t border-border">
+            <Box role="table" minWidth="0" border="top">
               <MembersTableHeader lastActive={lastActive} projectAccess={projectAccess} />
               {filteredMembers.map((member) => {
                 const status = member.status ?? "active";
@@ -754,7 +759,7 @@ export function MembersPageView({
                       membersGrid(lastActive, projectAccess),
                     )}
                   >
-                    <div role="cell" className="flex min-w-0 items-center gap-3">
+                    <Row role="cell" spacing="1.5u" alignY="center" width="auto" minWidth="0">
                       <MemberAvatar
                         displayName={member.displayName}
                         avatarUrl={member.avatarUrl}
@@ -774,39 +779,39 @@ export function MembersPageView({
                           {member.email}
                         </Text>
                       </div>
-                    </div>
+                    </Row>
 
-                    <div role="cell" className="min-w-0">
+                    <Box role="cell" minWidth="0">
                       <div className="flex items-center justify-between gap-3 md:block">
                         <span className="text-xs text-muted-foreground md:hidden">
                           <FormattedMessage {...membersPageContentMessages.columnStatus} />
                         </span>
                         <StatusText status={status} intl={intl} />
                       </div>
-                    </div>
+                    </Box>
 
-                    <div role="cell" className="min-w-0">
+                    <Box role="cell" minWidth="0">
                       <div className="flex items-center justify-between gap-3 md:block">
                         <span className="text-xs text-muted-foreground md:hidden">
                           <FormattedMessage {...membersPageContentMessages.columnRole} />
                         </span>
                         <RoleText role={member.role} intl={intl} />
                       </div>
-                    </div>
+                    </Box>
 
                     {projectAccess ? (
-                      <div role="cell" className="min-w-0">
+                      <Box role="cell" minWidth="0">
                         <div className="flex items-center justify-between gap-3 md:block">
                           <span className="text-xs text-muted-foreground md:hidden">
                             <FormattedMessage {...membersPageContentMessages.columnProjects} />
                           </span>
                           <MemberProjects projectAccess={projectAccess} member={member} />
                         </div>
-                      </div>
+                      </Box>
                     ) : null}
 
                     {lastActive ? (
-                      <div role="cell" className="min-w-0">
+                      <Box role="cell" minWidth="0">
                         <div className="flex items-center justify-between gap-3 md:block">
                           <span className="text-xs text-muted-foreground md:hidden">
                             <FormattedMessage {...membersPageContentMessages.columnLastActive} />
@@ -816,10 +821,10 @@ export function MembersPageView({
                             workosUserId={member.workosUserId}
                           />
                         </div>
-                      </div>
+                      </Box>
                     ) : null}
 
-                    <Box role="cell" display="flex" alignY="center" alignX="end">
+                    <Row role="cell" spacing="0" alignX="end" alignY="center" width="auto">
                       <MemberRowActions
                         organizationSlug={organizationSlug}
                         member={member}
@@ -830,14 +835,14 @@ export function MembersPageView({
                         onRemove={onRemovingMemberChange}
                         onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
                       />
-                    </Box>
+                    </Row>
                   </div>
                 );
               })}
-            </div>
+            </Box>
           </Rows>
         )}
-      </section>
+      </Box>
 
       <Dialog open={isInviteOpen} onOpenChange={onInviteOpenChange}>
         <DialogContent>

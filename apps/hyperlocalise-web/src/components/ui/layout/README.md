@@ -40,7 +40,13 @@ To stack a row on small screens, set `collapseBelow` to `small`, `medium` or `la
 (as on Columns). Below that breakpoint the children stack and stretch to full width.
 Use Rows for groups that are always vertical.
 
-Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `large` (16px) or `full`.
+Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`rounded-xl`),
+`large` (16px) or `full`. Its `border` is `standard` for all sides, or `top` or `bottom` for one.
+
+Inside another flex group, give Row `width="auto"` so it takes only the space it needs.
+Set `minWidth="0"` on Row, Rows or Box when its content should truncate, and
+`minHeight="0"` on Box when its content should scroll. Set `constrainChildren={false}` on a
+wrapping Row whose children truncate or already handle long text.
 
 Column fractions account for the parent Columns gap. When Columns collapses,
 children use full width and automatic flex basis, including in full-height

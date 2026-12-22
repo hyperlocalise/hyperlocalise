@@ -18,6 +18,7 @@ import { ArrowLeftIcon, CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -77,18 +78,18 @@ const rowMessages = {
 function PermissionMark({ allowed }: { allowed: boolean }) {
   if (!allowed) {
     return (
-      <span className="sr-only">
+      <VisuallyHidden>
         <FormattedMessage {...messages.notAllowed} />
-      </span>
+      </VisuallyHidden>
     );
   }
 
   return (
     <Box display="inline-flex" alignItems="center" justifyContent="center">
       <CheckIcon className="size-4 text-primary" />
-      <span className="sr-only">
+      <VisuallyHidden>
         <FormattedMessage {...messages.allowed} />
-      </span>
+      </VisuallyHidden>
     </Box>
   );
 }
@@ -135,9 +136,9 @@ function MatrixPermissionRow({ row }: { row: RolePermissionRow }) {
     <Columns spacing="1u" alignY="center" role="row">
       <Column width="fluid" role="rowheader">
         <Rows spacing="0.5u">
-          <span className="font-medium text-foreground">
+          <Text tagName="span" weight="medium" tone="content" size="inherit">
             <FormattedMessage {...rowMessages[row.id]} />
-          </span>
+          </Text>
           <span className="font-mono text-2xs leading-4 text-muted-foreground">
             {row.capability}
           </span>

@@ -179,6 +179,11 @@ func isRetryableTranslateError(err error) bool {
 		return true
 	}
 
+	// An answer from the provider carries its status. The text checks below are for other errors.
+	if failure := translator.ClassifyFailure(err); failure.HTTPStatus != 0 {
+		return failure.Transient()
+	}
+
 	var netErr net.Error
 	if errors.As(err, &netErr) {
 		if netErr.Timeout() {

@@ -22,6 +22,7 @@ import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -120,17 +121,17 @@ export function ProviderGlossaryDetail({
             <FormattedMessage {...messages.backToList} />
           </Button>
         </div>
-        <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <BookOpenTextIcon className="size-5 text-muted-foreground" />
           <Badge variant="outline">
             <FormattedMessage {...messages.sourceProvider} />
           </Badge>
           {glossary.languages.map((language) => (
             <Badge key={language.locale} variant="outline">
-              {language.name} <span className="ml-1 text-2xs opacity-70">{language.locale}</span>
+              {language.name} <span className="ms-1 text-2xs opacity-70">{language.locale}</span>
             </Badge>
           ))}
-        </Box>
+        </Row>
         <TypographyH1 className="text-3xl md:text-4xl" weight="bold" wrapStyle="balance">
           {glossary.name}
         </TypographyH1>
@@ -164,8 +165,8 @@ export function ProviderGlossaryDetail({
               isRetrying={conceptsQuery.isFetching}
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full min-w-[640px] text-left text-sm">
+            <Box overflow="scrollX" borderRadius="medium" border="standard">
+              <table className="w-full min-w-[640px] text-start text-sm">
                 <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2">{sourceLanguage.name}</th>
@@ -214,7 +215,7 @@ export function ProviderGlossaryDetail({
                   })}
                 </tbody>
               </table>
-            </div>
+            </Box>
           )}
         </Box>
       ) : (
