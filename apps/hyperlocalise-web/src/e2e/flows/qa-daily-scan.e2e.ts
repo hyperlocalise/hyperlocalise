@@ -34,7 +34,9 @@ import {
   PROBLEM_KEYS,
   provisionQaProject,
   readRuns,
+  RESUMES_ALLOWED,
   runScan,
+  seedStuckScan,
   waitForNextRun,
 } from "../helpers/qa-findings-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -42,9 +44,6 @@ import { uiText } from "../helpers/ui-text";
 const NOTIFIED = { timeout: 30_000, interval: 500 };
 const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 420_000;
-const HOUR_MS = 60 * 60 * 1000;
-/** `MAX_QA_SCAN_RESUMES` in lib/qa/qa-scan-recovery.ts, which loads the scan's whole runtime. */
-const RESUMES_ALLOWED = 3;
 
 /** Who was told what about the project's scans, with each notice's scan and payload. */
 async function readQaNotices(projectId: string) {
@@ -72,28 +71,14 @@ async function runDailyScan(projectId: string) {
  * is how a scan that cannot finish ends.
  */
 async function failStuckScan(project: NativeProjectFixture) {
-  const stoppedAt = new Date(Date.now() - HOUR_MS);
-  const [stuck] = await db
-    .insert(schema.translationQaRuns)
-    .values({
-      organizationId: project.organizationId,
-      projectId: project.projectId,
-      trigger: "manual",
-      status: "running",
-      createdByUserId: project.userId,
-      resumeCount: RESUMES_ALLOWED,
-      summary: { byCheckType: {}, bySeverity: {}, byLocale: {} },
-      startedAt: stoppedAt,
-      updatedAt: stoppedAt,
-    })
-    .returning({ id: schema.translationQaRuns.id });
+  const stuckRunId = await seedStuckScan(project, { resumeCount: RESUMES_ALLOWED });
   await runCron("translation-qa-scan");
   expect((await readRuns(project.projectId))[0]).toMatchObject({
-    id: stuck!.id,
+    id: stuckRunId,
     status: "failed",
     errorCode: "qa_scan_stale",
   });
-  return stuck!.id;
+  return stuckRunId;
 }
 
 describe("scheduled QA scans", () => {

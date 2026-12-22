@@ -54,6 +54,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/job-notifications.e2e.ts",
   // Runs the global translation-qa-scan job, which starts every project's daily scan.
   "src/e2e/flows/qa-daily-scan.e2e.ts",
+  // Runs the global jobs that restart lost uploads, guidelines and scans, and pauses a worker.
+  "src/e2e/flows/recovery-sweeps.e2e.ts",
 ];
 
 const e2eWorkers = parsePositiveInt(process.env.E2E_WORKERS, 4);

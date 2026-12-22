@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
@@ -20,6 +22,7 @@ import { qaFindingsTableMessages } from "@/components/qa/qa-findings-table.messa
 import { qaMessages } from "@/components/qa/qa.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
+import { initialTranslationQaScanProgress } from "@/lib/qa/qa-scan-progress";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openDialog, openPage } from "../fixtures/browser";
@@ -31,6 +34,9 @@ import { BACKGROUND_WORK } from "./public-api";
 import { uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
+const HOUR_MS = 60 * 60 * 1000;
+/** `MAX_QA_SCAN_RESUMES` in lib/qa/qa-scan-recovery.ts, which loads the scan's whole runtime. */
+export const RESUMES_ALLOWED = 3;
 
 /** The string each check finds a problem in, and the check's one finding. */
 export const PROBLEM_KEYS = {
@@ -126,6 +132,42 @@ export async function runScan(page: Page, project: NativeProjectFixture) {
   const run = await waitForNextRun(project.projectId, before);
   await openProjectQa(page, project);
   return run;
+}
+
+/**
+ * Adds a scan that go-svc has saved as running and that no workflow works on, and returns its id.
+ * It last made progress an hour ago unless `lastProgressAt` says otherwise. The scheduled job
+ * restarts a scan after 20 minutes without progress, up to `RESUMES_ALLOWED` times.
+ */
+export async function seedStuckScan(
+  project: NativeProjectFixture,
+  {
+    resumeCount = 0,
+    lastProgressAt = new Date(Date.now() - HOUR_MS),
+  }: { resumeCount?: number; lastProgressAt?: Date } = {},
+) {
+  const [settings] = await db
+    .select({ checkPolicy: schema.projects.qaCheckPolicy })
+    .from(schema.projects)
+    .where(eq(schema.projects.id, project.projectId));
+  const [stuck] = await db
+    .insert(schema.translationQaRuns)
+    .values({
+      organizationId: project.organizationId,
+      projectId: project.projectId,
+      trigger: "manual",
+      status: "running",
+      createdByUserId: project.userId,
+      checkPolicy: settings!.checkPolicy ?? DEFAULT_QA_POLICY,
+      leaseId: randomUUID(),
+      progress: initialTranslationQaScanProgress(),
+      resumeCount,
+      summary: { byCheckType: {}, bySeverity: {}, byLocale: {} },
+      startedAt: lastProgressAt,
+      updatedAt: lastProgressAt,
+    })
+    .returning({ id: schema.translationQaRuns.id });
+  return stuck!.id;
 }
 
 /** A scan's findings by string key. */

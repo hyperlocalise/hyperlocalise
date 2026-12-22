@@ -105,7 +105,11 @@ export async function waitForIdleWorker(worker: string) {
 
 /** Throws away the messages that wait for a worker, as if the queue had lost them. */
 export async function loseMessages(worker: string) {
-  await sqs.send(new PurgeQueueCommand({ QueueUrl: queueUrl(worker) }));
+  // SQS allows one purge of a queue a minute, and refuses the next one until then.
+  await vi.waitFor(
+    () => sqs.send(new PurgeQueueCommand({ QueueUrl: queueUrl(worker) })),
+    BACKGROUND_WORK,
+  );
   await waitForIdleWorker(worker);
 }
 
