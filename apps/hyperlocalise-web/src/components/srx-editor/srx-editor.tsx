@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -57,9 +58,17 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
     }
   };
 
+  const [loadedTemplate, setLoadedTemplate] = useState<{
+    template: SrxBuiltinTemplate;
+    model: SrxDocumentModel;
+  } | null>(null);
+  // Cleared by the first edit, so the same template can be loaded again to undo changes.
+  const currentTemplate = loadedTemplate?.model === model ? loadedTemplate.template : null;
+
   const loadTemplate = (template: SrxBuiltinTemplate) => {
     const loaded = loadBuiltinSrxDocument(template);
     if (loaded.ok) {
+      setLoadedTemplate({ template, model: loaded.model });
       updateModel(loaded.model);
     }
   };
@@ -72,6 +81,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             <FormattedMessage {...messages.loadTemplateLabel} />
           </Label>
           <Select
+            value={currentTemplate}
             disabled={disabled}
             onValueChange={(value) => loadTemplate(value as SrxBuiltinTemplate)}
           >
@@ -143,7 +153,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                 </Label>
                 <Input
                   id={`srx-lang-name-${languageRule.id}`}
-                  className="font-mono text-sm"
+                  font="mono"
                   disabled={disabled}
                   value={languageRule.languageName}
                   onChange={(event) => {
@@ -207,7 +217,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                         updateModel({ ...model, languageRules });
                       }}
                     >
-                      <SelectTrigger id={`srx-rule-break-${rule.id}`} className="h-8 text-xs">
+                      <SelectTrigger id={`srx-rule-break-${rule.id}`} size="sm" className="text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -226,7 +236,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                     </Label>
                     <Input
                       id={`srx-rule-before-${rule.id}`}
-                      className="font-mono text-xs"
+                      font="mono"
                       disabled={disabled}
                       spellCheck={false}
                       value={rule.beforeBreak}
@@ -251,7 +261,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                     </Label>
                     <Input
                       id={`srx-rule-after-${rule.id}`}
-                      className="font-mono text-xs"
+                      font="mono"
                       disabled={disabled}
                       spellCheck={false}
                       value={rule.afterBreak}
@@ -337,7 +347,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
               </Label>
               <Input
                 id={`srx-map-pattern-${map.id}`}
-                className="font-mono text-xs"
+                font="mono"
                 disabled={disabled}
                 spellCheck={false}
                 value={map.languagePattern}
@@ -363,7 +373,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   updateModel({ ...model, languageMaps });
                 }}
               >
-                <SelectTrigger id={`srx-map-target-${map.id}`} className="h-8 text-xs">
+                <SelectTrigger id={`srx-map-target-${map.id}`} size="sm" className="text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -426,7 +436,8 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
         <CollapsibleContent>
           <Textarea
             readOnly
-            className="mt-2 min-h-40 font-mono text-xs"
+            font="mono"
+            className="mt-2 min-h-40"
             value={serializeSrxXml(model)}
             spellCheck={false}
           />

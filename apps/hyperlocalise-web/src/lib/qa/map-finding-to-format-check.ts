@@ -87,6 +87,8 @@ export type TranslationQaFindingLike = {
   key: string;
   targetLocale: string;
   sourcePath?: string | null;
+  /** The guideline text the finding cites, once it is explained. */
+  passageText?: string | null;
   /** Review state of the finding. Absent on responses from before it was returned. */
   status?: "open" | "ignored" | "resolved";
 };
@@ -105,6 +107,7 @@ export function mapQaFindingToFormatCheck(
     message: finding.message,
     category: CHECK_CATEGORIES[finding.checkType],
     relatedTokens: finding.relatedTokens,
+    ...(finding.passageText ? { passageText: finding.passageText } : {}),
   };
 }
 

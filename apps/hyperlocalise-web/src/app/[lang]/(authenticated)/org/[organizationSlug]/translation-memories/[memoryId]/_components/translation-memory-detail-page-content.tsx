@@ -393,21 +393,13 @@ const TranslationMemoryDetailPageContentView = observer(
                 <span aria-hidden="true">·</span>
                 {memory.localeCoverage.length > 0 ? (
                   <Popover>
-                    <PopoverTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="link"
-                          className="text-muted-foreground hover:text-foreground"
-                        />
-                      }
-                    >
+                    <PopoverTrigger render={<Button type="button" variant="link" tone="muted" />}>
                       <FormattedMessage
                         {...messages.languageCount}
                         values={{ count: memory.localeCoverage.length }}
                       />
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-80 gap-2">
+                    <PopoverContent align="start" width="lg" spacing="1u">
                       <TypographyP size="small" weight="medium">
                         <FormattedMessage {...messages.languagesTitle} />
                       </TypographyP>
@@ -433,7 +425,7 @@ const TranslationMemoryDetailPageContentView = observer(
                     <Button
                       type="button"
                       variant="link"
-                      className="text-muted-foreground hover:text-foreground"
+                      tone="muted"
                       onClick={() => pageStore.setProjectsOpen(true)}
                     >
                       <FormattedMessage
@@ -565,7 +557,7 @@ const TranslationMemoryDetailPageContentView = observer(
         />
 
         <Dialog open={addEntryOpen} onOpenChange={(open) => pageStore.setAddEntryOpen(open)}>
-          <DialogContent className="sm:max-w-2xl">
+          <DialogContent size="2xl">
             <DialogHeader>
               <DialogTitle>
                 <FormattedMessage {...messages.addEntryDialogTitle} />
@@ -670,7 +662,7 @@ const TranslationMemoryDetailPageContentView = observer(
         </AlertDialog>
 
         <Dialog open={projectsOpen} onOpenChange={(open) => pageStore.setProjectsOpen(open)}>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent size="lg">
             <DialogHeader>
               <DialogTitle>
                 <FormattedMessage {...messages.assignedProjectsTitle} />

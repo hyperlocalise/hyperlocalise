@@ -51,3 +51,6 @@ featureFlags:
   - slug: workspace-hyperlab
     name: Hyperlab
     default_value: false
+  - slug: workspace-harmonia-reads
+    name: Live editor reads (Harmonia)
+    default_value: false

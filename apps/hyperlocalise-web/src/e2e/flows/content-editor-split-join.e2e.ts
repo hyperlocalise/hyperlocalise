@@ -225,6 +225,10 @@ describe("splitting and joining segments", () => {
       );
       await joinWithNext(page, editorRow(page, FOX));
       await waitForSegments(projectId, [segmentJoinText([FOX, DOG]), SENTENCES]);
+      // The editor opens the joined row. Opening another row before that would be undone.
+      await joinedRow(page)
+        .and(page.locator("[data-focused]"))
+        .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
       await splitBefore(await openSplitDialog(page, editorRow(page, SENTENCES)), "Second");
       const segments = await waitForSegments(projectId, [
         segmentJoinText([FOX, DOG]),

@@ -45,11 +45,12 @@ type subscription struct {
 	deltas   int64
 
 	mu           sync.Mutex
-	failure      *harmoniav1.Error // sent when the subscription ends, if set
+	last         *harmoniav1.ServerMessage // sent when the subscription ends, if set
 	ended        bool
 	cause        string // why it ended, for its closing line
 	peer         harmoniafeed.Peer
 	present      bool
+	away         bool // unlisted because the client went quiet; see updateQuietPresence
 	lastPresence string
 }
 
@@ -136,13 +137,17 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 // rather than failing: the server never acknowledges an Unsubscribe, so the client cannot tell
 // when its id and scope are free again. Waiting, rather than dropping the old entry early, also
 // lets the old subscription leave presence before the new one joins under the same connection.
+// A connection at its limit waits in the same way for any subscription that is ending.
 // ok is false when the connection closed while waiting.
 func (c *connection) admitSubscription(id, key string) (taken, sameScope, full bool, identity Identity, ok bool) {
 	for {
-		var ending *subscription
+		var ending, anyEnding *subscription
 		taken, sameScope = false, false
 		c.mu.Lock()
 		for subID, sub := range c.subs {
+			if sub.ctx.Err() != nil {
+				anyEnding = sub
+			}
 			if subID != id && sub.presenceKey != key {
 				continue
 			}
@@ -159,6 +164,9 @@ func (c *connection) admitSubscription(id, key string) (taken, sameScope, full b
 		full = len(c.subs) >= c.g.cfg.MaxSubscriptionsPerConnection
 		identity = c.identity
 		c.mu.Unlock()
+		if ending == nil && full {
+			ending = anyEnding
+		}
 		if ending == nil || taken || sameScope {
 			return taken, sameScope, full, identity, true
 		}
@@ -172,10 +180,20 @@ func (c *connection) admitSubscription(id, key string) (taken, sameScope, full b
 
 // end stops the subscription. The first cause is the one logged. failure, when set, is the last frame its client gets for it.
 func (s *subscription) end(cause string, failure *harmoniav1.Error) {
+	var last *harmoniav1.ServerMessage
+	if failure != nil {
+		last = errorMessage(0, failure)
+	}
+	s.endWith(cause, last)
+}
+
+// endWith is end with any last frame. finish sends it once the subscription is marked as ending,
+// because the client may subscribe with its id and scope again as soon as it reads the frame.
+func (s *subscription) endWith(cause string, last *harmoniav1.ServerMessage) {
 	s.mu.Lock()
 	if !s.ended {
 		s.ended = true
-		s.failure = failure
+		s.last = last
 		s.cause = cause
 	}
 	s.mu.Unlock()
@@ -322,8 +340,7 @@ func (s *subscription) reset(requestID uint64, reason harmoniav1.ResetReason) {
 	s.c.g.log.InfoContext(s.ctx, "harmonia_subscription_reset", "reason", resetReason(reason), "mode", s.mode,
 		"open_ms", time.Since(s.started).Milliseconds())
 	s.c.totals.resets.Add(1)
-	s.send(resetMessage(requestID, s.id, reason))
-	s.end(causeReset, nil)
+	s.endWith(causeReset, resetMessage(requestID, s.id, reason))
 }
 
 // logOpened records that the client is caught up and now follows the feed live.
@@ -337,28 +354,29 @@ func (s *subscription) logOpened() {
 	s.c.g.log.InfoContext(s.ctx, "harmonia_subscription_opened", attrs...)
 }
 
-// finish removes the subscription from its connection and sends its failure, if any.
+// finish sends the subscription's last frame, if any, and then removes it from its connection. In
+// that order, a new subscription with its id waits in admitSubscription and never gets the frame.
 func (s *subscription) finish() {
 	s.cancel()
 	c := s.c
-	c.mu.Lock()
-	if c.subs[s.id] == s {
-		delete(c.subs, s.id)
-	}
-	c.mu.Unlock()
 	c.g.releaseOrganization(s.scope.GetOrganizationId())
 	s.leavePresence()
 	s.mu.Lock()
-	failure, cause := s.failure, s.cause
+	last, cause := s.last, s.cause
 	s.mu.Unlock()
 	if cause == "" {
 		cause = causeConnectionClosed
 	}
 	c.g.log.InfoContext(s.ctx, "harmonia_subscription_closed", "reason", cause,
 		"duration_ms", time.Since(s.started).Milliseconds(), "changes_delivered", s.changes, "deltas", s.deltas)
-	if failure != nil {
-		c.send(c.ctx, errorMessage(0, failure))
+	if last != nil {
+		c.send(c.ctx, last)
 	}
+	c.mu.Lock()
+	if c.subs[s.id] == s {
+		delete(c.subs, s.id)
+	}
+	c.mu.Unlock()
 }
 
 func (s *subscription) send(message *harmoniav1.ServerMessage) bool {
@@ -422,6 +440,15 @@ func (s *subscription) joinPresence() {
 	if g.cfg.Presence == nil {
 		return
 	}
+	person, err := s.person()
+	if err != nil {
+		// Without it, this person could see someone they may not, so they stay out of presence
+		// until they subscribe again.
+		if s.ctx.Err() == nil {
+			g.log.WarnContext(s.ctx, "harmonia_presence_person_failed", "error", err)
+		}
+		return
+	}
 	g.mu.Lock()
 	local := g.presenceLocal[s.presenceKey]
 	if local == nil {
@@ -432,6 +459,7 @@ func (s *subscription) joinPresence() {
 	g.mu.Unlock()
 	s.mu.Lock()
 	s.present = true
+	s.peer.UserName, s.peer.VendorTeamID = person.Name, person.VendorTeamID
 	peer := s.peer
 	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(s.ctx, presenceTimeout)
@@ -440,6 +468,58 @@ func (s *subscription) joinPresence() {
 		g.log.WarnContext(s.ctx, "harmonia_presence_failed", "error", err)
 	}
 	s.pushPresence()
+}
+
+func (s *subscription) person() (Person, error) {
+	ctx, cancel := context.WithTimeout(s.ctx, presenceTimeout)
+	defer cancel()
+	return s.c.g.cfg.People.Person(ctx, s.peer.UserID, s.scope.GetOrganizationId())
+}
+
+// refreshPerson looks the person up again, since they can join or leave a vendor team while
+// connected.
+func (s *subscription) refreshPerson() {
+	g := s.c.g
+	if g.cfg.Presence == nil {
+		return
+	}
+	s.mu.Lock()
+	present := s.present
+	s.mu.Unlock()
+	if !present {
+		return
+	}
+	person, err := s.person()
+	if err != nil {
+		if s.ctx.Err() == nil {
+			g.log.WarnContext(s.ctx, "harmonia_presence_person_failed", "error", err)
+		}
+		return
+	}
+	s.mu.Lock()
+	changed := s.peer.UserName != person.Name || s.peer.VendorTeamID != person.VendorTeamID
+	s.peer.UserName, s.peer.VendorTeamID = person.Name, person.VendorTeamID
+	s.mu.Unlock()
+	if changed {
+		s.putPresence()
+		s.pushPresence()
+	}
+}
+
+// putPresence lists the subscription's latest peer, unless it left or went quiet.
+func (s *subscription) putPresence() {
+	s.mu.Lock()
+	peer, listed := s.peer, s.present && !s.away
+	s.mu.Unlock()
+	if !listed || s.ctx.Err() != nil {
+		return
+	}
+	g := s.c.g
+	ctx, cancel := context.WithTimeout(s.ctx, presenceTimeout)
+	defer cancel()
+	if _, err := g.cfg.Presence.Put(ctx, s.presenceKey, peer); err != nil && s.ctx.Err() == nil {
+		g.log.WarnContext(s.ctx, "harmonia_presence_failed", "error", err)
+	}
 }
 
 func (s *subscription) leavePresence() {
@@ -489,18 +569,25 @@ func (s *subscription) applyPresence(peers []harmoniafeed.Peer) {
 	if s.ctx.Err() != nil {
 		return
 	}
+	s.mu.Lock()
+	viewer := s.peer
+	s.mu.Unlock()
 	frame := &harmoniav1.Presence{SubscriptionId: s.id}
 	var signature strings.Builder
 	for _, peer := range peers {
+		if !maySeePeer(viewer, peer) {
+			continue
+		}
 		frame.Peers = append(frame.Peers, &harmoniav1.Peer{
 			ConnectionId: peer.ConnectionID,
 			UserId:       peer.UserID,
+			UserName:     peer.UserName,
 			KeyId:        peer.KeyID,
 			Editing:      peer.Editing,
 			ExpiresAt:    timestamppb.New(peer.ExpiresAt),
 		})
 		// Expiry moves on every refresh; only who is where counts as a change.
-		signature.WriteString(peer.ConnectionID + "\x00" + peer.UserID + "\x00" + peer.KeyID)
+		signature.WriteString(peer.ConnectionID + "\x00" + peer.UserID + "\x00" + peer.UserName + "\x00" + peer.KeyID)
 		if peer.Editing {
 			signature.WriteString("\x00e")
 		}
@@ -513,6 +600,12 @@ func (s *subscription) applyPresence(peers []harmoniafeed.Peer) {
 	if changed {
 		s.c.trySend(&harmoniav1.ServerMessage{Body: &harmoniav1.ServerMessage_Presence{Presence: frame}})
 	}
+}
+
+// maySeePeer keeps the workspace's people, and other vendors, from a vendor: they see only the
+// people in their own vendor team. Everyone else sees all of a file's readers.
+func maySeePeer(viewer, peer harmoniafeed.Peer) bool {
+	return viewer.VendorTeamID == "" || viewer.VendorTeamID == peer.VendorTeamID
 }
 
 // presenceRefresh is the one pending re-read of a scope's peers on this node.
@@ -575,13 +668,15 @@ func (g *Gateway) refreshPresence(scope string, refresh *presenceRefresh) {
 	}
 }
 
-// updatePresence records a client's focus. An update that changes nothing is dropped, and
+// updatePresence records a client's focus, which clients repeat while the page is in view: see
+// updateQuietPresence. An update that changes nothing is dropped, and
 // writes are limited per connection: over the limit, the latest focus of each subscription is
 // written once the limiter allows.
 func (c *connection) updatePresence(update *harmoniav1.PresenceUpdate) {
 	if c.g.cfg.Presence == nil {
 		return
 	}
+	c.presenceHeard.Store(time.Now().UnixNano())
 	c.mu.Lock()
 	sub := c.subs[update.GetSubscriptionId()]
 	c.mu.Unlock()
@@ -629,14 +724,34 @@ func (c *connection) flushPresence() {
 		if sub.ctx.Err() != nil {
 			continue
 		}
+		sub.putPresence()
+	}
+}
+
+// updateQuietPresence unlists a client that stopped reporting its focus, and lists it again when
+// it resumes. A lost connection is noticed this way long before its socket times out.
+func (c *connection) updateQuietPresence() {
+	heard := c.presenceHeard.Load()
+	if heard == 0 {
+		return
+	}
+	quiet := time.Since(time.Unix(0, heard)) > c.g.cfg.PresenceQuiet
+	for _, sub := range c.subscriptions() {
 		sub.mu.Lock()
-		peer, present := sub.peer, sub.present
+		changed := sub.present && sub.away != quiet
+		if changed {
+			sub.away = quiet
+		}
 		sub.mu.Unlock()
-		if !present {
+		if !changed {
+			continue
+		}
+		if !quiet {
+			sub.putPresence()
 			continue
 		}
 		ctx, cancel := context.WithTimeout(sub.ctx, presenceTimeout)
-		_, err := c.g.cfg.Presence.Put(ctx, sub.presenceKey, peer)
+		err := c.g.cfg.Presence.Leave(ctx, sub.presenceKey, c.id)
 		cancel()
 		if err != nil && sub.ctx.Err() == nil {
 			c.g.log.WarnContext(sub.ctx, "harmonia_presence_failed", "error", err)
@@ -649,17 +764,23 @@ func (c *connection) flushPresence() {
 func (c *connection) presenceLoop() {
 	ticker := time.NewTicker(c.g.cfg.PresenceRefresh)
 	defer ticker.Stop()
+	// On this goroutine too, so a refresh never lists a peer again just after it went quiet.
+	quiet := time.NewTicker(c.g.cfg.PresenceQuiet / 4)
+	defer quiet.Stop()
 	for {
 		select {
 		case <-c.ctx.Done():
 			return
+		case <-quiet.C:
+			c.updateQuietPresence()
+			continue
 		case <-ticker.C:
 		}
 		for _, sub := range c.subscriptions() {
 			sub.mu.Lock()
-			peer, present := sub.peer, sub.present
+			peer, listed := sub.peer, sub.present && !sub.away
 			sub.mu.Unlock()
-			if !present {
+			if !listed {
 				continue
 			}
 			ctx, cancel := context.WithTimeout(sub.ctx, presenceTimeout)

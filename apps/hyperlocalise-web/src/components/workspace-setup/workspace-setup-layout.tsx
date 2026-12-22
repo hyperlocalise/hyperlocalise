@@ -64,7 +64,7 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
           <span
             key={index}
             className={cn(
-              "h-[3px] w-6 rounded-[2px]",
+              "h-[3px] w-6 rounded-xs",
               index < current ? "bg-foreground" : "bg-border",
             )}
           />
@@ -105,7 +105,8 @@ export function WorkspaceSetupSectionHeading({ children }: { children: ReactNode
       size="xxsmall"
       tone="subtlest"
       capitalization="uppercase"
-      className="text-xs font-medium tracking-wider"
+      weight="medium"
+      className="text-xs tracking-wider"
     >
       {children}
     </Title>
@@ -176,7 +177,7 @@ export function WorkspaceSetupLayout({
 
       <div
         aria-hidden
-        className="relative hidden w-[57%] max-w-[820px] shrink-0 overflow-hidden rounded-3xl bg-primary-solid lg:block"
+        className="relative hidden w-[57%] max-w-[820px] shrink-0 overflow-hidden rounded-2xl bg-primary-solid lg:block"
       >
         <Image
           src={scene}

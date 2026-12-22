@@ -272,7 +272,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                 </div>
 
                 <div className="flex flex-col gap-4">
-                  <TypographyH1 className="max-w-2xl text-balance" size="large">
+                  <TypographyH1 wrapStyle="balance" className="max-w-2xl" size="large">
                     {integration.headline}
                   </TypographyH1>
                   <TypographyP className="max-w-xl" size="large" tone="subtle">

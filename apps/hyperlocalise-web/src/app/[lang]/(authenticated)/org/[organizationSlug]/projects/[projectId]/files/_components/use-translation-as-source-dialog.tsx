@@ -291,7 +291,7 @@ export function UseTranslationAsSourceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
@@ -325,7 +325,7 @@ export function UseTranslationAsSourceDialog({
                 sendMutation.reset();
               }}
             >
-              <SelectTrigger id={selectId} className="w-full min-w-0">
+              <SelectTrigger id={selectId} width="full">
                 <SelectValue className="min-w-0">
                   <span className="truncate" title={destinationLabel(intl, destination)}>
                     {destinationLabel(intl, destination)}

@@ -71,7 +71,7 @@ export default async function SelectOrganizationPage() {
                     : "outline"
                 }
                 nativeButton={false}
-                className="justify-start"
+                align="start"
                 render={
                   <Link
                     href={`/auth/select-organization/${organization.slug}?returnTo=/dashboard`}
@@ -115,7 +115,7 @@ export default async function SelectOrganizationPage() {
           <Button
             variant="ghost"
             nativeButton={false}
-            className="justify-start"
+            align="start"
             render={<Link href="/auth/new-workspace" />}
           >
             {intl.formatMessage({

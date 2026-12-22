@@ -280,7 +280,7 @@ export function ContentEditorKeyTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
@@ -316,7 +316,7 @@ export function ContentEditorKeyTaskDialog({
                   }
                 }}
               >
-                <SelectTrigger id="key-task-type" className="w-full min-w-0">
+                <SelectTrigger id="key-task-type" width="full">
                   <SelectValue>
                     {intl.formatMessage(isAi ? messages.taskTypeAi : messages.taskTypeProofread)}
                   </SelectValue>
@@ -429,7 +429,7 @@ export function ContentEditorKeyTaskDialog({
                 }
               }}
             >
-              <SelectTrigger id="key-task-existing" className="w-full min-w-0">
+              <SelectTrigger id="key-task-existing" width="full">
                 <SelectValue placeholder={intl.formatMessage(messages.chooseTask)} />
               </SelectTrigger>
               <SelectContent>

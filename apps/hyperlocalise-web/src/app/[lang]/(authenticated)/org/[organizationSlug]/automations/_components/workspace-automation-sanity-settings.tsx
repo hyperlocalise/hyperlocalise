@@ -137,7 +137,7 @@ function LocaleCatalogFieldSuggestions({
           type="button"
           variant={current === option ? "secondary" : "outline"}
           size="xs"
-          className="h-6 px-2 font-mono text-xs"
+          className="px-2 font-mono"
           onClick={() => onPick(option)}
         >
           {option}
@@ -610,7 +610,7 @@ export function WorkspaceAutomationSanitySettings({
               });
             }}
           >
-            <SelectTrigger id="sanity-project" className="w-full">
+            <SelectTrigger id="sanity-project" width="full">
               <SelectValue placeholder="Choose a project">
                 {selectedProject?.displayName ?? form.sanityProjectId}
               </SelectValue>
@@ -658,7 +658,7 @@ export function WorkspaceAutomationSanitySettings({
             }}
             disabled={!form.sanityProjectId}
           >
-            <SelectTrigger id="sanity-dataset" className="w-full">
+            <SelectTrigger id="sanity-dataset" width="full">
               <SelectValue placeholder="Choose a dataset">
                 {form.sanityDataset || undefined}
               </SelectValue>
@@ -699,9 +699,9 @@ export function WorkspaceAutomationSanitySettings({
             multiple
             value={selectedDocumentTypes}
             onValueChange={setSelectedDocumentTypes}
-            itemToStringValue={(type) =>
-              `${type.title} ${type.name} ${sanityDocumentI18nModeLabel(type.i18nMode)}`
-            }
+            itemToValue={(type) => type.name}
+            itemToLabel={(type) => type.title}
+            itemToKeywords={(type) => [type.name, sanityDocumentI18nModeLabel(type.i18nMode)]}
             disabled={!sanityConnected}
           >
             <ComboboxChips
@@ -711,7 +711,9 @@ export function WorkspaceAutomationSanitySettings({
             >
               <ComboboxValue>
                 {selectedDocumentTypes.map((type) => (
-                  <ComboboxChip key={type.name}>{type.title}</ComboboxChip>
+                  <ComboboxChip key={type.name} value={type}>
+                    {type.title}
+                  </ComboboxChip>
                 ))}
               </ComboboxValue>
               <ComboboxChipsInput placeholder="Search document types" />
@@ -719,7 +721,7 @@ export function WorkspaceAutomationSanitySettings({
             <ComboboxContent>
               <ComboboxEmpty>No matching document types.</ComboboxEmpty>
               <ComboboxList>
-                {(type) => (
+                {(type: (typeof translatableDocumentTypes)[number]) => (
                   <ComboboxItem key={type.name} value={type}>
                     <span className="min-w-0 flex-1 truncate">
                       <span className="block truncate">{type.title}</span>
@@ -859,7 +861,8 @@ export function WorkspaceAutomationSanitySettings({
                 >
                   <SelectTrigger
                     id="sanity-locale-document-type"
-                    className="w-full font-mono text-sm"
+                    width="full"
+                    className="font-mono text-sm"
                   >
                     <SelectValue placeholder="locale">
                       {localeCatalogFields.documentType}
@@ -882,7 +885,7 @@ export function WorkspaceAutomationSanitySettings({
                   }
                   placeholder={DEFAULT_SANITY_LOCALE_CATALOG.documentType}
                   disabled={!form.sanityDataset}
-                  className="font-mono text-sm"
+                  font="mono"
                   aria-invalid={
                     form.sanityLocaleCatalogDocumentType.trim().length > 0 &&
                     !isValidSanitySchemaFieldName(localeCatalogFields.documentType)
@@ -905,7 +908,7 @@ export function WorkspaceAutomationSanitySettings({
                 }
                 placeholder={DEFAULT_SANITY_LOCALE_CATALOG.tagField}
                 disabled={!form.sanityDataset}
-                className="font-mono text-sm"
+                font="mono"
                 aria-invalid={
                   form.sanityLocaleCatalogTagField.trim().length > 0 &&
                   !isValidSanitySchemaFieldName(localeCatalogFields.tagField)
@@ -933,7 +936,7 @@ export function WorkspaceAutomationSanitySettings({
                 }
                 placeholder={DEFAULT_SANITY_LOCALE_CATALOG.titleField}
                 disabled={!form.sanityDataset}
-                className="font-mono text-sm"
+                font="mono"
                 aria-invalid={
                   form.sanityLocaleCatalogTitleField.trim().length > 0 &&
                   !isValidSanitySchemaFieldName(localeCatalogFields.titleField)
@@ -973,7 +976,7 @@ export function WorkspaceAutomationSanitySettings({
         >
           <SelectTrigger
             id="sanity-source-locale"
-            className="w-full"
+            width="full"
             aria-invalid={Boolean(errors.sanitySourceLocale)}
           >
             <SelectValue placeholder="Choose source locale">
@@ -1063,7 +1066,7 @@ export function WorkspaceAutomationSanitySettings({
             })
           }
         >
-          <SelectTrigger id="sanity-existing-translation-policy" className="w-full">
+          <SelectTrigger id="sanity-existing-translation-policy" width="full">
             <SelectValue>
               {SANITY_EXISTING_TRANSLATION_POLICY_LABELS[form.sanityExistingTranslationPolicy]}
             </SelectValue>

@@ -21,9 +21,10 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { PlanUsageHashScroll } from "@/components/billing/plan-usage-hash-scroll";
 import { clientAnalytics } from "@/lib/analytics/client";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
@@ -42,6 +43,7 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { billingBalanceFeatureIds } from "@/lib/billing/usage-feature-labels";
+import { List, ListItem } from "@/components/ui/list";
 
 import { billingSettingsContentMessages } from "./billing-settings-content.messages";
 import { BillingAiUsageCard } from "./billing-ai-usage-card";
@@ -61,12 +63,12 @@ const workspaceResourceUsageFeatureIds = new Set<string>(workspaceResourceFeatur
 function BillingNotice({ title, description }: { title: ReactNode; description: ReactNode }) {
   return (
     <Rows spacing="1u">
-      <TypographyP size="small" weight="medium" tone="content">
+      <Text size="small" weight="medium" tone="content">
         {title}
-      </TypographyP>
-      <TypographyP wrapStyle="pretty" size="small" tone="subtle">
+      </Text>
+      <Text wrapStyle="pretty" size="small" tone="subtle">
         {description}
-      </TypographyP>
+      </Text>
     </Rows>
   );
 }
@@ -332,13 +334,13 @@ function ConfiguredBillingSettingsPanel({
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6">
+      <Rows spacing="3u">
         <BillingPageHeading />
         <BillingNotice
           title={<FormattedMessage {...billingSettingsContentMessages.loadingTitle} />}
           description={<FormattedMessage {...billingSettingsContentMessages.loadingDescription} />}
         />
-      </div>
+      </Rows>
     );
   }
 
@@ -373,7 +375,7 @@ function ConfiguredBillingSettingsPanel({
     .slice(0, 3);
 
   return (
-    <div className="flex flex-col gap-6" data-testid="page-billing">
+    <Rows spacing="3u" data-testid="page-billing">
       <BillingPageHeading
         action={
           <Button
@@ -394,12 +396,12 @@ function ConfiguredBillingSettingsPanel({
         }
       />
       {!canManageBilling ? (
-        <TypographyP className="-mt-4" size="xsmall" tone="subtle">
+        <Text className="-mt-4" size="xsmall" tone="subtle">
           <FormattedMessage {...billingSettingsContentMessages.adminOnlyPortal} />
-        </TypographyP>
+        </Text>
       ) : null}
 
-      <div className="flex flex-col gap-4 lg:flex-row">
+      <Row spacing="2u" collapseBelow="large">
         <BillingAiCreditCard
           meter={aiCreditMeter}
           cycleStart={activeSubscription?.currentPeriodStart ?? null}
@@ -407,10 +409,10 @@ function ConfiguredBillingSettingsPanel({
         />
 
         <BillingCard className="gap-2 lg:w-70.5 lg:shrink-0" data-testid="billing-plan-card">
-          <p className="text-[0.8125rem] leading-5 font-medium text-muted-foreground">
+          <Text size="small" weight="medium" tone="subtle">
             <FormattedMessage {...billingSettingsContentMessages.currentPlanLabel} />
-          </p>
-          <div className="flex items-center gap-2">
+          </Text>
+          <Row spacing="1u" alignY="center" width="auto">
             <p className="min-w-0 truncate text-2xl leading-7.5 font-semibold text-foreground">
               {planName}
             </p>
@@ -419,9 +421,11 @@ function ConfiguredBillingSettingsPanel({
                 <FormattedMessage {...billingSettingsContentMessages.statusCanceling} />
               </Badge>
             ) : null}
-          </div>
-          <p className="text-[0.8125rem] leading-5 text-muted-foreground">{planCopy}</p>
-          <div className="flex flex-wrap items-center gap-1 pt-2">
+          </Row>
+          <Text size="small" tone="subtle">
+            {planCopy}
+          </Text>
+          <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.5u" paddingTop="1u">
             <Button
               variant="outline"
               size="sm"
@@ -431,9 +435,9 @@ function ConfiguredBillingSettingsPanel({
             </Button>
             {canManageBilling && isScheduledForCancel ? (
               <Button
-                variant="ghost"
+                variant="quiet"
                 size="sm"
-                className="text-muted-foreground"
+
                 disabled={actionPending !== null}
                 onClick={() => void handleUncancelSubscription()}
               >
@@ -446,9 +450,9 @@ function ConfiguredBillingSettingsPanel({
             ) : null}
             {canManageBilling && activeSubscription && !isScheduledForCancel ? (
               <Button
-                variant="ghost"
+                variant="quiet"
                 size="sm"
-                className="text-muted-foreground"
+
                 disabled={actionPending !== null}
                 onClick={() => void handleCancelSubscription()}
               >
@@ -459,11 +463,11 @@ function ConfiguredBillingSettingsPanel({
                 )}
               </Button>
             ) : null}
-          </div>
+          </Box>
         </BillingCard>
-      </div>
+      </Row>
 
-      <div className="flex flex-col gap-4 lg:flex-row">
+      <Row spacing="2u" collapseBelow="large">
         <BillingAiUsageCard
           organizationSlug={organizationSlug}
           cycleStart={activeSubscription?.currentPeriodStart ?? null}
@@ -473,7 +477,7 @@ function ConfiguredBillingSettingsPanel({
           <BillingCardHeader
             title={<FormattedMessage {...billingSettingsContentMessages.workspaceLimits} />}
           />
-          <div className="flex flex-col">
+          <Rows spacing="0">
             {usageRows.map((row) => (
               <BillingCardRow
                 key={row.featureId}
@@ -498,9 +502,9 @@ function ConfiguredBillingSettingsPanel({
                 }
               />
             ))}
-          </div>
+          </Rows>
         </BillingCard>
-      </div>
+      </Row>
 
       <BillingCard>
         <BillingCardHeader
@@ -511,7 +515,7 @@ function ConfiguredBillingSettingsPanel({
                 type="button"
                 disabled={actionPending !== null}
                 onClick={() => void handleOpenPortal()}
-                className="inline-flex items-center gap-1 text-[0.8125rem] leading-5 font-semibold text-primary hover:underline disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               >
                 <FormattedMessage {...billingSettingsContentMessages.viewAllInvoices} />
                 <ArrowUpRightIcon aria-hidden className="size-3.5" />
@@ -520,37 +524,38 @@ function ConfiguredBillingSettingsPanel({
           }
         />
         {invoices.length === 0 ? (
-          <p className="border-t border-border pt-3 text-[0.8125rem] leading-5 text-muted-foreground">
+          <p className="border-t border-border pt-3 text-sm text-muted-foreground">
             <FormattedMessage {...billingSettingsContentMessages.noInvoices} />
           </p>
         ) : (
-          <ul className="flex flex-col">
-            {invoices.map((invoice) => (
-              <li
-                key={invoice.id}
-                className="flex h-8.5 items-center gap-3 border-t border-border text-[0.8125rem] leading-5"
-              >
-                <span className="min-w-0 flex-1 truncate font-medium text-foreground">
-                  {invoice.hostedInvoiceUrl ? (
-                    <a
-                      href={invoice.hostedInvoiceUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:underline"
-                    >
-                      {intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })}
-                    </a>
-                  ) : (
-                    intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
-                  )}
-                </span>
-                <span className="text-muted-foreground tabular-nums">
-                  {formatBillingUsd(intl, invoice.total, invoice.currency)}
-                </span>
-                <InvoiceStatus status={invoice.status} />
-              </li>
-            ))}
-          </ul>
+          <Box border="top">
+            <List variant="divided" density="compact" size="small">
+              {invoices.map((invoice) => (
+                <ListItem key={invoice.id}>
+                  <Row spacing="1.5u" alignY="center">
+                    <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                      {invoice.hostedInvoiceUrl ? (
+                        <a
+                          href={invoice.hostedInvoiceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hover:underline"
+                        >
+                          {intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })}
+                        </a>
+                      ) : (
+                        intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
+                      )}
+                    </span>
+                    <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
+                      {formatBillingUsd(intl, invoice.total, invoice.currency)}
+                    </Text>
+                    <InvoiceStatus status={invoice.status} />
+                  </Row>
+                </ListItem>
+              ))}
+            </List>
+          </Box>
         )}
       </BillingCard>
 
@@ -558,28 +563,23 @@ function ConfiguredBillingSettingsPanel({
         <BillingCardHeader
           title={<FormattedMessage {...billingSettingsContentMessages.availablePlansTitle} />}
         />
-        <div className="flex flex-col pt-3">
+        <Box display="flex" flexDirection="column" paddingTop="1.5u">
           {(plans ?? []).map((plan) => {
             const isCurrentPlan = plan.id === activePlanId;
             return (
-              <div key={plan.id} className="border-t border-border py-3">
+              <Box key={plan.id} border="top" paddingY="1.5u">
                 <Row spacing="2u" align="spaceBetween" alignY="center">
                   <Rows spacing="0.5u">
-                    <TypographyP
-                      className="leading-tight"
-                      size="small"
-                      weight="medium"
-                      tone="content"
-                    >
+                    <Text className="leading-tight" size="small" weight="medium" tone="content">
                       {plan.name}
-                    </TypographyP>
-                    <TypographyP className="leading-tight" size="small" tone="subtle">
+                    </Text>
+                    <Text className="leading-tight" size="small" tone="subtle">
                       {plan.description ?? (
                         <FormattedMessage
                           {...billingSettingsContentMessages.planDescriptionFallback}
                         />
                       )}
-                    </TypographyP>
+                    </Text>
                   </Rows>
                   {isCurrentPlan ? (
                     <Badge variant="secondary">
@@ -600,17 +600,17 @@ function ConfiguredBillingSettingsPanel({
                     </Button>
                   )}
                 </Row>
-              </div>
+              </Box>
             );
           })}
           {!plans?.length ? (
-            <TypographyP className="border-t border-border py-3" size="small" tone="subtle">
+            <Text className="border-t border-border py-3" size="small" tone="subtle">
               <FormattedMessage {...billingSettingsContentMessages.noPlansConfigured} />
-            </TypographyP>
+            </Text>
           ) : null}
-        </div>
+        </Box>
       </BillingCard>
-    </div>
+    </Rows>
   );
 }
 
@@ -665,18 +665,20 @@ function BillingAiCreditCard({
         title={<FormattedMessage {...billingSettingsContentMessages.aiCreditThisCycle} />}
         action={
           cycleLabel ? (
-            <span className="text-[0.8125rem] leading-5 text-muted-foreground">{cycleLabel}</span>
+            <Text tagName="span" size="small" tone="subtle">
+              {cycleLabel}
+            </Text>
           ) : null
         }
       />
       {!meter ? (
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...billingSettingsContentMessages.aiCreditNoAllowance} />
-        </TypographyP>
+        </Text>
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
-            <p className="font-heading text-[2.5rem] leading-11 font-semibold tracking-[-0.04em] text-foreground tabular-nums">
+            <p className="font-heading text-4xl font-semibold tracking-[-0.04em] text-foreground tabular-nums">
               {formatBillingUsd(intl, meter.usage)}
             </p>
             <p className="pb-1 text-sm leading-5 text-muted-foreground">
@@ -712,19 +714,25 @@ function BillingAiCreditCard({
               />
             </div>
           ) : null}
-          <div className="flex justify-between gap-3 text-[0.8125rem] leading-5">
+          <div className="flex justify-between gap-3 text-sm">
             {meter.unlimited ? (
               <span />
             ) : (
-              <span className="font-semibold text-foreground tabular-nums">
+              <Text
+                tagName="span"
+                weight="semibold"
+                tone="content"
+                numeric="tabular"
+                size="inherit"
+              >
                 <FormattedMessage
                   {...billingSettingsContentMessages.usageRemaining}
                   values={{ remaining: formatBillingUsd(intl, meter.remaining) }}
                 />
-              </span>
+              </Text>
             )}
             {meter.resetAt ? (
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...billingSettingsContentMessages.resetsOn}
                   values={{
@@ -734,7 +742,7 @@ function BillingAiCreditCard({
                     }),
                   }}
                 />
-              </span>
+              </Text>
             ) : null}
           </div>
         </>
@@ -745,17 +753,24 @@ function BillingAiCreditCard({
 
 function BillingPageHeading({ action }: { action?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex flex-col gap-1">
+    <Row
+      spacing="2u"
+      alignX="spaceBetween"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+    >
+      <Rows spacing="0.5u">
         <h1 className="font-heading text-3xl leading-9 font-semibold tracking-tight text-foreground">
           <FormattedMessage {...billingSettingsContentMessages.pageTitle} />
         </h1>
         <p className="text-sm leading-5 text-muted-foreground">
           <FormattedMessage {...billingSettingsContentMessages.pageDescription} />
         </p>
-      </div>
+      </Rows>
       {action}
-    </div>
+    </Row>
   );
 }
 
@@ -777,10 +792,10 @@ export function BillingSettingsPageContent({
           organizationSlug={organizationSlug}
         />
       ) : (
-        <div className="flex flex-col gap-6">
+        <Rows spacing="3u">
           <BillingPageHeading />
           <BillingUnavailableCard />
-        </div>
+        </Rows>
       )}
     </div>
   );

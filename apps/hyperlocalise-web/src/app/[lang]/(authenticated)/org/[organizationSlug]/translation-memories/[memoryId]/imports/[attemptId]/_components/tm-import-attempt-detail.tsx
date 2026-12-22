@@ -298,9 +298,9 @@ export function TmImportAttemptDetail({
         className="mx-auto grid w-full max-w-5xl gap-4"
         aria-label={intl.formatMessage(messages.loading)}
       >
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-56 w-full" />
+        <Skeleton height={8} width={48} />
+        <Skeleton height={32} width="full" />
+        <Skeleton height={56} width="full" />
       </main>
     );
   }

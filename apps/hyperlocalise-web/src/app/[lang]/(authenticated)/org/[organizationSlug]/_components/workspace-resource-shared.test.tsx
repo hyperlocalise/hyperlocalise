@@ -102,7 +102,7 @@ describe("WorkspaceFilterField", () => {
           label="A long status label that can wrap"
           renderControl={(props) => (
             <Select defaultValue="active">
-              <WorkspaceFilterSelectTrigger {...props} nativeButton={false} render={<div />}>
+              <WorkspaceFilterSelectTrigger {...props}>
                 <SelectValue>Active</SelectValue>
               </WorkspaceFilterSelectTrigger>
             </Select>

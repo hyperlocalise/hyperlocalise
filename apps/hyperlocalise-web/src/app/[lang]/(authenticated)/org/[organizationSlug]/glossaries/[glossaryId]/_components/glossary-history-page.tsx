@@ -14,7 +14,8 @@
  */
 import { FormattedMessage } from "react-intl";
 
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Text, TypographyH1 } from "@/components/ui/typography";
 
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
 import { glossaryHistoryPageMessages as messages } from "./glossary-history-page.messages";
@@ -32,14 +33,14 @@ export function GlossaryHistoryPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <section className="grid gap-2">
+      <Box tagName="section" display="grid" spacing="1u">
         <TypographyH1>
           <FormattedMessage {...messages.title} />
         </TypographyH1>
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.description} />
-        </TypographyP>
-      </section>
+        </Text>
+      </Box>
       <GlossaryActivityFeed organizationSlug={organizationSlug} glossaryId={glossaryId} />
     </main>
   );

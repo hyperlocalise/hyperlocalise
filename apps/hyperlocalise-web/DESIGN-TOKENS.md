@@ -2,8 +2,12 @@
 
 > Status: **color is live** in `src/app/globals.css`: all six intents with their five slots,
 > the eight categories, the four elevation levels, and the palette in oklch. Tailwind's default colors are off, so only
-> the colors declared there become utilities. Typography, radius, elevation, layers and the
-> names marked _new_ are still proposed.
+> the colors declared there become utilities. **Typography, radius, elevation, overlay layers and
+> motion are live** too: product code uses them, and `cn` merges their class names. The
+> `src/styles/` file split and the lint rules under Enforcement are still proposed.
+>
+> The exceptions are marketing pages, emails, charts and illustrations (such as the visual
+> editor's sample web page), which may use other sizes, radii, shadows and palette steps.
 
 The palette (`--ds-gray-*`, `--ds-blue-*`, `--ds-red-*`, `--ds-amber-*`, `--ds-green-*`,
 `--ds-teal-*`, `--ds-purple-*`, `--ds-pink-*`, `--ds-background-*`) stays as it is. This
@@ -42,14 +46,18 @@ and 900–1000 are text. Semantic tokens follow those roles.
 
 ### Surfaces
 
-| Token        | Use for                                                             | Light          | Dark           |
-| ------------ | ------------------------------------------------------------------- | -------------- | -------------- |
-| `background` | Page canvas                                                         | background-100 | background-100 |
-| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
-| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
-| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
-| `sidebar`    | App navigation                                                      | background-200 | gray-100       |
-| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
+| Token        | Use for                                                             | Light          | Dark            |
+| ------------ | ------------------------------------------------------------------- | -------------- | --------------- |
+| `background` | Page canvas                                                         | background-100 | background-100  |
+| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100        |
+| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200        |
+| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | ink at 5%      | gray-1000 at 5% |
+| `sidebar`    | App navigation                                                      | background-200 | gray-100        |
+| `overlay`    | Backdrop behind dialogs and sheets                                  | black at 50%   | black at 70%    |
+
+`muted` is translucent, so it stands out by the same amount on the page, a card or a popover. When a
+muted element covers something that must not show through, such as a sticky header or a stacked
+avatar, use `bg-muted-opaque`. Don't make `muted` fainter with opacity like `bg-muted/40`.
 
 ### Text
 
@@ -68,9 +76,15 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 | `accent` / `accent-foreground`       | Hover and selected fill: list rows, menu items, ghost buttons, tabs | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
 | `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
 | `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
-| `input`                              | Form field borders                                                  | gray-alpha-400             | gray-alpha-500             |
+| `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
 | `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
+| `accent-muted`                       | Hover on controls whose selected or open state is `accent`          | gray-alpha-100             | gray-alpha-100             |
+| `secondary-hover`                    | Hover on a `secondary` fill                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
 | `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+
+`border-input` is stronger than `border`, so a field does not look like a divider. It is still below the
+3:1 that WCAG 1.4.11 asks for: about 1.6:1 in light mode and 1.9:1 in dark mode. `bg-input/30` fills
+use the separate, fainter `--input` value.
 
 ## Intent tokens
 
@@ -98,6 +112,15 @@ The dark success solid uses green-500 with white text for 7.11:1 contrast in sRG
 up from 3.94:1 with green-600. The contrast test checks both appearances for each intent
 in both themes against the 4.5:1 normal-text minimum. All other pairs passed with
 their existing mappings.
+
+### Hover
+
+Solid and muted fills have a `-hover` token. Use it instead of opacity or a `dark:` override:
+
+- `bg-X-solid hover:bg-X-solid-hover`: 12% darker. `warning` and `neutral` move towards white and the
+  page instead, so their text stays readable.
+- `bg-X-muted hover:bg-X-muted-hover`: palette step 200 (`neutral`: 200 light, 300 dark). In light mode
+  the change is slight, because colored text has to keep 4.5:1. Show `border-X-border` too.
 
 Choosing between tokens:
 
@@ -185,25 +208,25 @@ the intent tokens.
 
 ## Brand (marketing only)
 
-`dew-*`, `ice`, `ink`, `navy`, `slate`, `steel` and `fog` are fixed brand colors that don't
+`ink`, `navy`, `slate`, `steel` and `fog` are fixed brand colors that don't
 change with the theme. Marketing pages, OG images and emails may use them. Product UI may not.
-`ink` is also the fixed dark used for `warning-foreground`, `overlay`, and text on fixed light
+`ink` is also the fixed dark used for `warning-foreground` and text on fixed light
 marketing surfaces (`bg-white text-ink`).
 
 ## Typography
 
 Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (`font-mono`) for code and keys.
 
-| Role                       | Classes                                                          |
-| -------------------------- | ---------------------------------------------------------------- |
-| Page title                 | `text-2xl font-semibold`                                         |
-| Section title              | `text-lg font-semibold`                                          |
-| Card / dialog title        | `text-base font-semibold`                                        |
-| Body                       | `text-sm`                                                        |
-| Label, control, button     | `text-sm font-medium`                                            |
-| Meta, caption, helper text | `text-xs text-muted-foreground`                                  |
-| Micro: badges, counts, kbd | `text-2xs font-medium` _new_ (11px / 16px)                       |
-| Marketing display          | `text-3xl md:text-6xl font-semibold` for the shared display role |
+| Role                       | Classes                                                               |
+| -------------------------- | --------------------------------------------------------------------- |
+| Page title                 | `text-2xl font-semibold`                                              |
+| Section title              | `text-lg font-semibold`                                               |
+| Card / dialog title        | `text-base font-semibold`                                             |
+| Body                       | `text-sm`                                                             |
+| Label, control, button     | `text-sm font-medium`                                                 |
+| Meta, caption, helper text | `text-xs text-muted-foreground`                                       |
+| Micro: badges, counts, kbd | `text-2xs font-medium` (11px / 16px), or `Text` with `size="xxsmall"` |
+| Marketing display          | `text-3xl md:text-6xl font-semibold` for the shared display role      |
 
 Use `Title` with `tagName` for the document outline and `typographyRole` for the visual scale.
 The product roles `page-title`, `section-title`, and `card-title` use the same size across
@@ -226,23 +249,26 @@ level and replacing size overrides with the appropriate role.
 
 - Use the `normal`, `medium` and `semibold` weights only.
 - Don't use arbitrary sizes (`text-[10px]`, `text-[0.68rem]`, `text-[13px]`). Use `text-2xs`,
-  `text-xs` or `text-sm`. The content editor's density tokens (`--editor-font-size`) are the
-  one exception.
+  `text-xs` or `text-sm`. The exceptions are the content editor's density tokens
+  (`--editor-font-size`) and inline code sized in `em`, which has to follow the text around it.
+- Use `Text` props before classes: `font="mono"` for keys and code, `numeric="tabular"` for
+  numbers that line up or change, and `breakBehavior` for long emails, keys and hashes.
 
 ## Radius
 
 | Token          | Size | Use for                                                    |
 | -------------- | ---- | ---------------------------------------------------------- |
+| `rounded-xs`   | 2px  | Legend swatches, progress segments, tiny thumbnails        |
 | `rounded-sm`   | 4px  | Inline marks: kbd, inline code, highlights                 |
 | `rounded-md`   | 6px  | Small controls inside controls: checkbox, tags in an input |
 | `rounded-lg`   | 8px  | Controls: button, input, select trigger, dialog            |
-| `rounded-xl`   | 12px | Menu items, list items in floating layers                  |
+| `rounded-xl`   | 12px | Menu items, list items in floating layers, table frames    |
 | `rounded-2xl`  | 16px | Containers: card, popover, menu, select content            |
 | `rounded-full` | —    | Pills, badges, avatars, dots                               |
 
 Don't use `rounded-[1.75rem]`, `rounded-[1.5rem]`, `rounded-3xl` or arbitrary radii in
-product UI. `--radius` (0.625rem) is set today but nothing reads it: either drive the scale
-above from it, or delete it.
+product UI. There is no plain `--radius` variable: in styles that can't use a class, read
+`var(--radius-lg)` and the other steps.
 
 ## Elevation
 
@@ -266,30 +292,38 @@ lighter background.
   on every level.
 - Don't use `shadow-sm`, `shadow-lg`, `shadow-2xl` or arbitrary `shadow-[…rgba…]` values for
   elevation. A raised surface uses `shadow-raised`, a floating one `shadow-floating`.
+- A 1px or 3px outline is not elevation: use `ring-*` or `inset-ring-*`.
 
 ## Overlay layers
 
-| Utility     | Value | Use for                                 |
-| ----------- | ----- | --------------------------------------- |
-| `z-overlay` | 40    | Backdrop inside a modal portal          |
-| `z-dialog`  | 45    | Panel inside a modal portal             |
-| `z-popover` | 50    | Floating Select and Popover positioners |
-| `z-modal`   | 55    | Modal portal stacking context           |
-| `z-toast`   | 60    | Toast viewport                          |
+| Utility     | Value | Use for                                |
+| ----------- | ----- | -------------------------------------- |
+| `z-overlay` | 40    | Backdrop inside a modal portal         |
+| `z-dialog`  | 45    | Panel inside a modal portal            |
+| `z-popover` | 50    | Floating content outside the top layer |
+| `z-modal`   | 55    | Modal portal stacking context          |
+| `z-toast`   | 60    | Toast viewport                         |
 
 Each modal portal keeps its backdrop, panel, and nested floating content together. A nested
 modal portal stacks above its parent panel and floating content. Use `bg-overlay` for the
 backdrop. When a surface pins its theme, pass a container inside that surface to the modal
 so the backdrop and panel inherit the pinned palette.
 
+Menus, selects, tooltips, popovers and hover cards open in the browser's top layer, above every
+z-index here. Don't open a Base UI popup from inside one: it would show behind it.
+
 ## Motion
 
-| Token              | Value | Use for           |
-| ------------------ | ----- | ----------------- |
-| `--duration-exit`  | 120ms | Elements leaving  |
-| `--duration-enter` | 160ms | Elements entering |
+| Token                 | Value                            | Use for                                                 |
+| --------------------- | -------------------------------- | ------------------------------------------------------- |
+| `--duration-exit`     | 120ms                            | Elements leaving                                        |
+| `--duration-enter`    | 160ms                            | Elements entering                                       |
+| `--duration-feedback` | 150ms                            | Hover, press and selected states                        |
+| `--duration-move`     | 200ms                            | Things that change size or position: accordion, sidebar |
+| `--ease-out-quint`    | `cubic-bezier(0.23, 1, 0.32, 1)` | The default curve for all of the above                  |
 
-Use `duration-enter` and `duration-exit` for overlay entry and exit. With reduced motion, keep the opacity change and drop movement.
+Use `duration-enter` and `duration-exit` for overlay entry and exit. DropdownMenu (100ms) and Tooltip (125ms)
+stay faster on purpose, because people open them all day. Never use `ease-in`. With reduced motion, keep the opacity change and drop movement.
 
 ## Spacing and layout
 
@@ -327,7 +361,8 @@ src/app/globals.css  imports, base layer, keyframes only
 | `zinc-*`, `neutral-*`, `stone-*`, `slate-*` _(done)_                   | `gray-*` palette steps; next, the neutral tokens above         |
 | `violet-*`, `fuchsia-*` _(done)_                                       | `purple-*` palette steps                                       |
 | `bud-*`, `spruce-*`, `clay-*`, categorical hues _(done)_               | `category-*`                                                   |
-| `text-[10px]`, `text-[11px]`, `text-[0.68rem]` …                       | `text-2xs`                                                     |
+| `text-[9px]`–`text-[11px]`, `text-[0.68rem]` … _(done)_                | `text-2xs`                                                     |
+| `text-[13px]`, `text-[15px]` _(done)_                                  | `text-sm`                                                      |
 
 ## Enforcement
 
@@ -338,3 +373,16 @@ src/app/globals.css  imports, base layer, keyframes only
 - Load `eslint-plugin-better-tailwindcss` through `vp lint` `jsPlugins` with
   `no-unregistered-classes` and an arbitrary-value ban for color, font size, radius and
   shadow. Allow palette steps only under chart, illustration and marketing paths.
+
+## Right-to-left languages
+
+`<html dir>` follows the app locale. To see a story in RTL, use the Direction toolbar in Storybook or
+set `globals: { direction: "rtl" }` on the story.
+
+- Use start/end classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`), not left/right.
+- Add `rtl:rotate-180` to arrows and carets that point forward or back.
+- In JavaScript, read the direction with `useDirection` from
+  [`direction.tsx`](src/components/ui/direction.tsx).
+- Wrap key sequences in `KbdGroup`, which keeps them left to right.
+- Put `dir="auto"` on fields and text that hold a translation. Arabic and Hebrew text then gets its
+  font (Google Sans) and no letter spacing, also on an English page.

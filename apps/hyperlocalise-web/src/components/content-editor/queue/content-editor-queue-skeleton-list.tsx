@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 
@@ -47,14 +48,20 @@ export function ContentEditorQueueSkeletonList({
             key={`content-editor-queue-skeleton-${index}`}
             className="flex min-h-(--editor-item-min-h) items-start gap-3 rounded-lg px-2 py-(--editor-item-py)"
           >
-            <Skeleton className="mt-0.5 size-4 shrink-0 rounded bg-skeleton" />
-            <Skeleton className="mt-0.5 h-4 w-5 shrink-0 rounded bg-skeleton" />
+            <Box flexSize="fixed" paddingTop="0.25u">
+              <Skeleton shape="tile" size={4} />
+            </Box>
+            <Box flexSize="fixed" paddingTop="0.25u">
+              <Skeleton shape="tile" height={4} width={5} />
+            </Box>
             <div className="min-w-0 flex-1 space-y-2">
-              <Skeleton className="h-4 w-full rounded-full bg-skeleton" />
-              <Skeleton className="h-4 w-4/5 rounded-full bg-skeleton" />
-              <Skeleton className="h-3 w-2/5 rounded-full bg-skeleton" />
+              <Skeleton shape="round" height={4} width="full" />
+              <Skeleton shape="round" height={4} width="4/5" />
+              <Skeleton shape="round" height={3} width="2/5" />
             </div>
-            <Skeleton className="mt-1 size-2 shrink-0 rounded-full bg-skeleton" />
+            <Box flexSize="fixed" paddingTop="0.5u">
+              <Skeleton shape="round" size={2} />
+            </Box>
           </li>
         ))}
       </ul>

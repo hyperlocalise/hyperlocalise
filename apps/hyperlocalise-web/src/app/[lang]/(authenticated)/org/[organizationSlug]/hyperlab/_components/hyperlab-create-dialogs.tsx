@@ -162,7 +162,7 @@ export const HyperlabCreateFlagDialog = observer(function HyperlabCreateFlagDial
                   }
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger width="full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

@@ -30,8 +30,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -39,6 +40,7 @@ import {
   isSampleGuideline,
   SAMPLE_GUIDELINE_DOCUMENTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
+import { List, ListItem } from "@/components/ui/list";
 
 import { SampleWorkspaceRow } from "./sample-workspace-row";
 import { sampleWorkspaceSectionMessages as messages } from "./sample-workspace-section.messages";
@@ -210,29 +212,31 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
     >
       <Rows spacing="3u">
         {showSteps ? (
-          <ul className="flex flex-col gap-2">
+          <List spacing="1u" size="small">
             {STEPS.map((step) => (
-              <li key={step.id} className="flex items-center gap-2 text-sm">
-                <StepIcon state={steps[step.id]} />
-                <span
-                  className={
-                    steps[step.id] === "pending" ? "text-subtle-foreground" : "text-foreground"
-                  }
-                >
-                  <FormattedMessage {...step.label} />
-                </span>
-                {steps[step.id] === "skipped" ? (
-                  <Badge variant="outline">
-                    <FormattedMessage {...messages.stepSkipped} />
-                  </Badge>
-                ) : null}
-              </li>
+              <ListItem key={step.id}>
+                <Row spacing="1u" alignY="center">
+                  <StepIcon state={steps[step.id]} />
+                  <span
+                    className={
+                      steps[step.id] === "pending" ? "text-subtle-foreground" : "text-foreground"
+                    }
+                  >
+                    <FormattedMessage {...step.label} />
+                  </span>
+                  {steps[step.id] === "skipped" ? (
+                    <Badge variant="outline">
+                      <FormattedMessage {...messages.stepSkipped} />
+                    </Badge>
+                  ) : null}
+                </Row>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ) : null}
 
         {isLoaded && status ? (
-          <div className="flex flex-wrap gap-2">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {status.projects.map((project) => (
               <Button
                 key={project.id}
@@ -247,13 +251,13 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
                 />
               </Button>
             ))}
-          </div>
+          </Row>
         ) : null}
 
         {statusQuery.isError ? (
-          <TypographyP size="small" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.statusFailed} />
-          </TypographyP>
+          </Text>
         ) : null}
       </Rows>
 

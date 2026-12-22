@@ -209,8 +209,8 @@ export function ContentEditorLinkedIssuesDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
-          <DialogHeader className="border-b border-border px-6 py-4">
+        <DialogContent size="lg" scroll="body" padding="0" spacing="0">
+          <DialogHeader inset="standard" divider>
             <DialogTitle>
               <FormattedMessage {...messages.title} />
             </DialogTitle>
@@ -230,41 +230,35 @@ export function ContentEditorLinkedIssuesDialog({
                 >
                   <FormattedMessage {...messages.linkExisting} />
                 </PopoverTrigger>
-                <PopoverContent className="w-80 p-0" align="start">
-                  <Command shouldFilter={false}>
-                    <CommandInput
-                      placeholder={intl.formatMessage(messages.searchIssues)}
-                      value={linkSearch}
-                      onValueChange={setLinkSearch}
-                    />
+                <PopoverContent width="lg" padding="0" align="start">
+                  <Command filter={false} query={linkSearch} onQueryChange={setLinkSearch}>
+                    <CommandInput placeholder={intl.formatMessage(messages.searchIssues)} />
                     <CommandList>
-                      {searchIssuesQuery.isLoading ? (
-                        <div className="flex justify-center py-6">
-                          <Spinner className="size-4" />
-                        </div>
-                      ) : (
-                        <>
-                          <CommandEmpty>
-                            <FormattedMessage {...messages.noMatches} />
-                          </CommandEmpty>
-                          <CommandGroup>
-                            {linkCandidates.map((issue) => (
-                              <CommandItem
-                                key={issue.id}
-                                value={issue.id}
-                                disabled={linkIssue.isPending}
-                                onSelect={() => linkIssue.mutate(issue.id)}
-                              >
-                                <span className="truncate">{issue.title}</span>
-                                <span className="ms-auto text-xs text-muted-foreground">
-                                  {issue.status}
-                                </span>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </>
+                      {searchIssuesQuery.isLoading ? null : (
+                        <CommandGroup>
+                          {linkCandidates.map((issue) => (
+                            <CommandItem
+                              key={issue.id}
+                              value={issue.id}
+                              disabled={linkIssue.isPending}
+                              onSelect={() => linkIssue.mutate(issue.id)}
+                            >
+                              <span className="truncate">{issue.title}</span>
+                              <span className="ms-auto text-xs text-muted-foreground">
+                                {issue.status}
+                              </span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
                       )}
                     </CommandList>
+                    <CommandEmpty>
+                      {searchIssuesQuery.isLoading ? (
+                        <Spinner className="mx-auto size-4" />
+                      ) : (
+                        <FormattedMessage {...messages.noMatches} />
+                      )}
+                    </CommandEmpty>
                   </Command>
                 </PopoverContent>
               </Popover>

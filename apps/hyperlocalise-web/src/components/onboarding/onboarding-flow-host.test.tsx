@@ -126,6 +126,8 @@ describe("OnboardingFlowHost", () => {
 
     expect(await screen.findByText("This is the button")).toBeInTheDocument();
     expect(screen.getByText("1 of 2")).toBeInTheDocument();
+    // Focus moves in, so a screen reader announces the tip.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Skip tour" })).toHaveFocus());
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Target" })).toHaveAttribute(
         ONBOARDING_HIGHLIGHT_ATTRIBUTE,
@@ -144,6 +146,22 @@ describe("OnboardingFlowHost", () => {
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(store.active).toBeNull();
     expect(store.hasSeen("tour")).toBe(true);
+  });
+
+  it("skips a tour with Escape, but keeps it open when people press elsewhere", async () => {
+    const user = userEvent.setup();
+    const store = createStore();
+    renderHost(store);
+
+    act(() => {
+      store.startFlow("tour");
+    });
+    await screen.findByText("This is the button");
+    await user.click(screen.getByRole("button", { name: "Target" }));
+    expect(screen.getByText("This is the button")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(store.active).toBeNull();
   });
 
   it("ends a tour from its Skip button", async () => {

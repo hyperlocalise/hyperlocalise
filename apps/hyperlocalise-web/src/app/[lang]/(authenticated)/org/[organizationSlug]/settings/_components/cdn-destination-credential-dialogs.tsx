@@ -26,9 +26,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import type { CdnDestination } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import { CredentialFields, DestinationFailure } from "./cdn-destination-fields";
 import { cdnDestinationFormMessages as formMessages } from "./cdn-destination-form.messages";
@@ -89,9 +92,9 @@ export function ReplaceCredentialsDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent scroll="content">
         <DialogHeader>
-          <DialogTitle className="break-words">
+          <DialogTitle>
             <FormattedMessage {...formMessages.replaceTitle} values={{ name: destination.name }} />
           </DialogTitle>
           <DialogDescription>
@@ -170,33 +173,35 @@ export function TestConnectionDialog({
                   : messages.testRunningTitle)}
             />
           </DialogTitle>
-          <DialogDescription className="break-words">
+          <DialogDescription>
             {destination.name} · {destination.bucket}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4" aria-live="polite" aria-busy={isRunning}>
+        <Box display="grid" spacing="2u" aria-live="polite" aria-busy={isRunning}>
           {isRunning ? (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...formMessages.testing} />
-            </TypographyP>
+            </Text>
           ) : test.isError ? (
             <DestinationFailure error={test.error} />
           ) : (
             <>
-              <ul className="grid gap-2 text-sm">
+              <List spacing="1u" size="small">
                 {CHECKS.map((check) => (
-                  <li key={check.id} className="flex items-center gap-2">
-                    <CheckCircleIcon aria-hidden className="size-4 shrink-0 text-success" />
-                    <FormattedMessage {...check} />
-                  </li>
+                  <ListItem key={check.id}>
+                    <Row spacing="1u" alignY="center">
+                      <CheckCircleIcon aria-hidden className="size-4 shrink-0 text-success" />
+                      <FormattedMessage {...check} />
+                    </Row>
+                  </ListItem>
                 ))}
-              </ul>
-              <TypographyP size="small" tone="subtle">
+              </List>
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.publicUrlNotTested} />
-              </TypographyP>
+              </Text>
             </>
           )}
-        </div>
+        </Box>
         <DialogFooter>
           {test.isError ? (
             <Button type="button" variant="outline" onClick={() => mutate()}>

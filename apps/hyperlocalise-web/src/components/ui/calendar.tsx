@@ -18,6 +18,7 @@ import { DayPicker } from "react-day-picker";
 import { useIntl } from "react-intl";
 
 import { buttonVariants } from "@/components/ui/button";
+import { useDirection } from "@/components/ui/direction";
 import { cn } from "@/lib/primitives/cn";
 
 import { calendarMessages as messages } from "./calendar.messages";
@@ -35,6 +36,7 @@ function Calendar({
   ...props
 }: React.ComponentProps<typeof DayPicker>) {
   const intl = useIntl();
+  const direction = useDirection();
   const longDate = (date: Date) =>
     intl.formatDate(date, {
       weekday: "long",
@@ -46,6 +48,7 @@ function Calendar({
   return (
     <DayPicker
       lang={intl.locale}
+      dir={direction}
       showOutsideDays={showOutsideDays}
       timeZone={timeZone}
       className={cn("w-fit text-sm", className)}
@@ -92,10 +95,10 @@ function Calendar({
           "inline-flex size-8 items-center justify-center rounded-md hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none",
         selected: "bg-accent text-accent-foreground first:rounded-s-md last:rounded-e-md",
         range_start:
-          "rounded-s-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid/80",
+          "rounded-s-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid-hover",
         range_middle: "rounded-none bg-accent text-accent-foreground",
         range_end:
-          "rounded-e-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid/80",
+          "rounded-e-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid-hover",
         today: "font-semibold",
         outside: "text-muted-foreground",
         disabled: "text-muted-foreground opacity-40",

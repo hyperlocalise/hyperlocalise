@@ -144,8 +144,8 @@ export function ContentEditorHubspotPushDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="flex max-h-[80vh] flex-col gap-4 overflow-hidden sm:max-w-xl">
-        <DialogHeader className="shrink-0 gap-1.5">
+      <DialogContent size="xl" scroll="body" spacing="2u">
+        <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.selectItemsTitle} />
           </DialogTitle>
@@ -170,7 +170,7 @@ export function ContentEditorHubspotPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="hubspot-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="hubspot-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -196,7 +196,8 @@ export function ContentEditorHubspotPushDialog({
               <Button
                 type="button"
                 variant="link"
-                className="h-auto px-0 text-xs underline"
+                underline="always"
+                size="xs"
                 disabled={items.length === 0 || pending}
                 onClick={() => setSelectedSourcePaths(items.map((item) => item.sourcePath))}
               >
@@ -205,7 +206,8 @@ export function ContentEditorHubspotPushDialog({
               <Button
                 type="button"
                 variant="link"
-                className="h-auto px-0 text-xs underline"
+                underline="always"
+                size="xs"
                 disabled={selectedSourcePaths.length === 0 || pending}
                 onClick={() => setSelectedSourcePaths([])}
               >
@@ -251,7 +253,7 @@ export function ContentEditorHubspotPushDialog({
             )}
           </div>
         </div>
-        <DialogFooter className="shrink-0">
+        <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             <FormattedMessage {...messages.cancelItemSelection} />
           </Button>

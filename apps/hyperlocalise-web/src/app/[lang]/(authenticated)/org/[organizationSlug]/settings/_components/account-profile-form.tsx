@@ -24,6 +24,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { accountProfileFormMessages as messages } from "./account-profile-form.messages";
 
@@ -89,7 +91,9 @@ export function AccountProfileForm({
       <SettingsItem label={intl.formatMessage(messages.firstName)}>
         {editing === "first" ? null : (
           <>
-            <span className="text-sm text-muted-foreground">{first}</span>
+            <Text tagName="span" size="small" tone="subtle">
+              {first}
+            </Text>
             <Button
               type="button"
               variant="quiet"
@@ -106,7 +110,7 @@ export function AccountProfileForm({
         )}
       </SettingsItem>
       {editing === "first" ? (
-        <div className="flex flex-wrap items-center gap-2 pb-4">
+        <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingBottom="2u">
           <Input
             aria-label={intl.formatMessage(messages.firstName)}
             autoFocus
@@ -132,12 +136,14 @@ export function AccountProfileForm({
           <Button type="button" onClick={persist} disabled={saveMutation.isPending}>
             {intl.formatMessage(messages.save)}
           </Button>
-        </div>
+        </Box>
       ) : null}
       <SettingsItem label={intl.formatMessage(messages.lastName)}>
         {editing === "last" ? null : (
           <>
-            <span className="text-sm text-muted-foreground">{last}</span>
+            <Text tagName="span" size="small" tone="subtle">
+              {last}
+            </Text>
             <Button
               type="button"
               variant="quiet"
@@ -154,7 +160,7 @@ export function AccountProfileForm({
         )}
       </SettingsItem>
       {editing === "last" ? (
-        <div className="flex flex-wrap items-center gap-2 pb-4">
+        <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingBottom="2u">
           <Input
             aria-label={intl.formatMessage(messages.lastName)}
             autoFocus
@@ -180,10 +186,12 @@ export function AccountProfileForm({
           <Button type="button" onClick={persist} disabled={saveMutation.isPending}>
             {intl.formatMessage(messages.save)}
           </Button>
-        </div>
+        </Box>
       ) : null}
       <SettingsItem label={intl.formatMessage(messages.email)}>
-        <span className="text-sm text-muted-foreground">{email}</span>
+        <Text tagName="span" size="small" tone="subtle">
+          {email}
+        </Text>
       </SettingsItem>
     </SettingsSection>
   );

@@ -234,19 +234,19 @@ function ActivityEntry({
           <Box display="flex" flexWrap="wrap" alignItems="center" gap="1u">
             <span
               className={cn(
-                "rounded-full border px-1.5 text-[11px] leading-4 font-medium",
+                "rounded-full border px-1.5 text-2xs leading-4 font-medium",
                 visual.badgeClassName,
               )}
             >
               {intl.formatMessage(visual.label)}
             </span>
             {editedAfterApproval ? (
-              <span className="rounded-full border border-warning-border bg-warning-muted px-1.5 text-[11px] leading-4 font-medium text-warning">
+              <span className="rounded-full border border-warning-border bg-warning-muted px-1.5 text-2xs leading-4 font-medium text-warning">
                 {intl.formatMessage(messages.editedAfterApproval)}
               </span>
             ) : null}
             {origin && origin !== "unknown" ? (
-              <span className="rounded-full border border-border px-1.5 text-[11px] leading-4 text-muted-foreground">
+              <span className="rounded-full border border-border px-1.5 text-2xs leading-4 text-muted-foreground">
                 {intl.formatMessage(translationOriginMessages[origin])}
               </span>
             ) : null}

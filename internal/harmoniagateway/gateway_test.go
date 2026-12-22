@@ -438,6 +438,9 @@ func TestResetMarkerEndsSubscription(t *testing.T) {
 	}})
 	require.Equal(t, harmoniav1.ResetReason_RESET_REASON_BULK_CHANGE, c.next().GetReset_().GetReason(),
 		"a reset of another branch is skipped; this branch's resets the scope")
+	// The client subscribes again as soon as it reads the reset, with the same id and scope.
+	c.write(subscribe(3, "s1", ""))
+	require.NotNil(t, c.next().GetSnapshot())
 }
 
 func TestSubscribeDenied(t *testing.T) {
@@ -835,6 +838,74 @@ func (p *fakePresence) only(scope string) harmoniafeed.Peer {
 	return harmoniafeed.Peer{}
 }
 
+// slowLeave holds every Leave until release closes, so a subscription stays between its end and
+// its last frame.
+type slowLeave struct {
+	*fakePresence
+	leaving chan struct{}
+	release chan struct{}
+}
+
+func (p slowLeave) Leave(ctx context.Context, scope, connectionID string) error {
+	select {
+	case p.leaving <- struct{}{}:
+	default:
+	}
+	<-p.release
+	return p.fakePresence.Leave(ctx, scope, connectionID)
+}
+
+// slowLeaveClient has the subscription s1 to testScope, on a connection that may have only one.
+func slowLeaveClient(t *testing.T) (*client, *fakeFeedSub, slowLeave) {
+	t.Helper()
+	presence := slowLeave{newFakePresence(), make(chan struct{}, 1), make(chan struct{})}
+	h := newHarness(t, func(cfg *Config) {
+		cfg.Presence = presence
+		cfg.People = fakePeople{Person{Name: "Ada Lovelace"}}
+		cfg.MaxSubscriptionsPerConnection = 1
+	})
+	c := h.connect(t, testToken)
+	c.write(subscribe(2, "s1", cursor(t, testCursorA)))
+	sub := h.feed.next(t)
+	require.Eventually(t, func() bool { return presence.only(presenceScope(testScope)).ConnectionID != "" }, 2*time.Second, 5*time.Millisecond)
+	return c, sub, presence
+}
+
+// nextOf returns the next message that is neither a presence frame nor a delta.
+func nextOf(c *client) *harmoniav1.ServerMessage {
+	for {
+		if message := c.next(); message.GetPresence() == nil && message.GetDelta() == nil {
+			return message
+		}
+	}
+}
+
+func TestResetComesBeforeTheNextSubscriptionWithItsID(t *testing.T) {
+	c, sub, presence := slowLeaveClient(t)
+	sub.send(harmoniafeed.Batch{Cursor: testCursorB, Changes: []harmoniafeed.Change{{Kind: harmoniafeed.KindReset, Branch: "main"}}})
+	<-presence.leaving
+	c.write(&harmoniav1.ClientMessage{RequestId: 3, Body: &harmoniav1.ClientMessage_Unsubscribe{Unsubscribe: &harmoniav1.Unsubscribe{SubscriptionId: "s1"}}})
+	c.write(subscribe(4, "s1", ""))
+	time.AfterFunc(100*time.Millisecond, func() { close(presence.release) })
+
+	require.NotNil(t, nextOf(c).GetReset_(), "a reset after the new snapshot would make the client drop it")
+	require.Equal(t, uint64(4), nextOf(c).GetRequestId())
+}
+
+func TestEndingSubscriptionDoesNotUseUpTheConnectionLimit(t *testing.T) {
+	c, _, presence := slowLeaveClient(t)
+	c.write(&harmoniav1.ClientMessage{RequestId: 3, Body: &harmoniav1.ClientMessage_Unsubscribe{Unsubscribe: &harmoniav1.Unsubscribe{SubscriptionId: "s1"}}})
+	<-presence.leaving
+	other := subscribe(4, "s2", "")
+	other.GetSubscribe().Scope = &harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-2", Branch: "main", FileId: "file-1", Locale: "fr"}
+	c.write(other)
+	time.AfterFunc(100*time.Millisecond, func() { close(presence.release) })
+
+	message := nextOf(c)
+	require.Nil(t, message.GetError())
+	require.Equal(t, "s2", message.GetSnapshot().GetSubscriptionId())
+}
+
 func presenceUpdate(keyID string, editing bool) *harmoniav1.ClientMessage {
 	return &harmoniav1.ClientMessage{Body: &harmoniav1.ClientMessage_PresenceUpdate{PresenceUpdate: &harmoniav1.PresenceUpdate{
 		SubscriptionId: "s1",
@@ -843,11 +914,25 @@ func presenceUpdate(keyID string, editing bool) *harmoniav1.ClientMessage {
 	}}}
 }
 
+// fakePeople gives everyone the same name and vendor team.
+type fakePeople struct{ person Person }
+
+func (p fakePeople) Person(context.Context, string, string) (Person, error) { return p.person, nil }
+
 // presenceHarness opens one connection subscribed to testScope and waits until it is listed.
 func presenceHarness(t *testing.T) (*harness, *fakePresence, *client) {
 	t.Helper()
+	return presenceHarnessFor(t, fakePeople{Person{Name: "Ada Lovelace"}}, 0)
+}
+
+func presenceHarnessFor(t *testing.T, people People, quiet time.Duration) (*harness, *fakePresence, *client) {
+	t.Helper()
 	presence := newFakePresence()
-	h := newHarness(t, func(cfg *Config) { cfg.Presence = presence })
+	h := newHarness(t, func(cfg *Config) {
+		cfg.Presence = presence
+		cfg.People = people
+		cfg.PresenceQuiet = quiet
+	})
 	require.Eventually(t, func() bool {
 		presence.mu.Lock()
 		defer presence.mu.Unlock()
@@ -920,4 +1005,69 @@ func TestPresenceChangesAreMergedPerScope(t *testing.T) {
 	}, 2*time.Second, 5*time.Millisecond)
 	_, after := presence.counts()
 	require.Equal(t, 1, after-before, "a burst of changes reads the scope once")
+}
+
+// peersUntil reads frames until a Presence whose peers match, and returns them.
+func (c *client) peersUntil(match func(peers []*harmoniav1.Peer) bool) []*harmoniav1.Peer {
+	c.t.Helper()
+	for {
+		if frame := c.next().GetPresence(); frame != nil && match(frame.GetPeers()) {
+			return frame.GetPeers()
+		}
+	}
+}
+
+func TestPresenceNamesPeople(t *testing.T) {
+	_, presence, c := presenceHarness(t)
+	_, err := presence.Put(t.Context(), presenceScope(testScope), harmoniafeed.Peer{
+		ConnectionID: "other", UserID: "grace", UserName: "Grace Hopper", KeyID: "k2", Editing: true,
+	})
+	require.NoError(t, err)
+	names := map[string]string{}
+	for _, peer := range c.peersUntil(func(peers []*harmoniav1.Peer) bool { return len(peers) == 2 }) {
+		names[peer.GetUserId()] = peer.GetUserName()
+	}
+	require.Equal(t, map[string]string{"ada": "Ada Lovelace", "grace": "Grace Hopper"}, names)
+}
+
+func TestMaySeePeer(t *testing.T) {
+	member := harmoniafeed.Peer{UserID: "member"}
+	vendor := harmoniafeed.Peer{UserID: "vendor", VendorTeamID: "team-1"}
+	teammate := harmoniafeed.Peer{UserID: "teammate", VendorTeamID: "team-1"}
+	otherVendor := harmoniafeed.Peer{UserID: "other", VendorTeamID: "team-2"}
+	require.True(t, maySeePeer(member, vendor))
+	require.True(t, maySeePeer(member, member))
+	require.True(t, maySeePeer(vendor, teammate))
+	require.False(t, maySeePeer(vendor, member))
+	require.False(t, maySeePeer(vendor, otherVendor))
+}
+
+func TestPresenceHidesOthersFromVendors(t *testing.T) {
+	_, presence, c := presenceHarnessFor(t, fakePeople{Person{Name: "Ada Lovelace", VendorTeamID: "team-1"}}, 0)
+	scope := presenceScope(testScope)
+	for id, team := range map[string]string{"member": "", "other-vendor": "team-2", "teammate": "team-1"} {
+		_, err := presence.Put(t.Context(), scope, harmoniafeed.Peer{ConnectionID: id, UserID: id, VendorTeamID: team})
+		require.NoError(t, err)
+	}
+	var users []string
+	for _, peer := range c.peersUntil(func(peers []*harmoniav1.Peer) bool { return len(peers) > 1 }) {
+		users = append(users, peer.GetUserId())
+	}
+	require.ElementsMatch(t, []string{"ada", "teammate"}, users)
+}
+
+func TestQuietClientLeavesPresence(t *testing.T) {
+	_, presence, c := presenceHarnessFor(t, fakePeople{}, 80*time.Millisecond)
+	scope := presenceScope(testScope)
+	time.Sleep(200 * time.Millisecond)
+	require.NotEmpty(t, presence.only(scope).ConnectionID, "a client that never reports its focus stays listed")
+
+	c.write(presenceUpdate("k1", true))
+	require.Eventually(t, func() bool { return presence.only(scope).KeyID == "k1" }, 2*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return presence.only(scope).ConnectionID == "" }, 2*time.Second, 5*time.Millisecond,
+		"it stopped repeating its focus")
+
+	c.write(presenceUpdate("k1", true))
+	require.Eventually(t, func() bool { return presence.only(scope).KeyID == "k1" }, 2*time.Second, 5*time.Millisecond,
+		"it is listed again, though its focus did not change")
 }

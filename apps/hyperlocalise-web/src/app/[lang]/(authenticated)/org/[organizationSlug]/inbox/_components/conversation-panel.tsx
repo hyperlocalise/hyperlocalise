@@ -335,19 +335,19 @@ function ConversationPanelSkeleton() {
       <header className="border-b border-border">
         <Box paddingX="3u" paddingY="1.5u">
           <div className="flex flex-col gap-2">
-            <Skeleton className="h-5 w-52 bg-muted" />
-            <Skeleton className="h-4 w-36 bg-muted" />
+            <Skeleton height={5} width={52} />
+            <Skeleton height={4} width={36} />
           </div>
         </Box>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 py-5">
         {Array.from({ length: 3 }).map((_, index) => (
           <div key={index} className="flex gap-3">
-            <Skeleton className="size-8 shrink-0 rounded-full bg-muted" />
+            <Skeleton shape="round" size={8} fixed />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <Skeleton className="h-4 w-24 bg-muted" />
-              <Skeleton className="h-3 w-full bg-muted" />
-              <Skeleton className="h-3 w-4/5 bg-muted" />
+              <Skeleton height={4} width={24} />
+              <Skeleton height={3} width="full" />
+              <Skeleton height={3} width="4/5" />
             </div>
           </div>
         ))}

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext } from "react";
+import { createContext, type Ref, useCallback, useContext, useState } from "react";
 
 /**
  * The document of the popout window a subtree renders into, or null in the main window.
@@ -29,4 +29,42 @@ export function usePopoutPortalContainer(): HTMLElement | undefined {
   const document = useContext(PopoutDocumentContext);
   const insideModal = useContext(ModalPortalContext);
   return insideModal ? undefined : document?.body;
+}
+
+/** The panel of the open modal around a subtree. Null outside a modal, and until it mounts. */
+export const ModalPanelContext = createContext<HTMLElement | null>(null);
+
+/** Tracks a modal's panel for `ModalPanelContext`, and passes the element on to `ref`. */
+export function useModalPanel(ref: Ref<HTMLElement> | undefined) {
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const panelRef = useCallback(
+    (element: HTMLElement | null) => {
+      setPanel(element);
+      const cleanup = typeof ref === "function" ? ref(element) : undefined;
+      if (ref && typeof ref === "object") ref.current = element;
+      return () => {
+        setPanel(null);
+        if (cleanup) cleanup();
+        else if (typeof ref === "function") ref(null);
+        else if (ref) ref.current = null;
+      };
+    },
+    [ref],
+  );
+  return [panel, panelRef] as const;
+}
+
+/**
+ * Where ui-sdk popups should render. They show in place by default, so they would inherit the
+ * parent's styles, such as the opacity of a hover-only toolbar, and their fields would belong to
+ * a form around the trigger. A modal makes everything outside itself inert, so there they render
+ * at the end of its panel.
+ */
+export function useTopLayerContainer(): HTMLElement | undefined {
+  const popoutDocument = useContext(PopoutDocumentContext);
+  const insideModal = useContext(ModalPortalContext);
+  const modalPanel = useContext(ModalPanelContext);
+  if (insideModal) return modalPanel ?? undefined;
+  if (typeof document === "undefined") return undefined;
+  return (popoutDocument ?? document).body;
 }

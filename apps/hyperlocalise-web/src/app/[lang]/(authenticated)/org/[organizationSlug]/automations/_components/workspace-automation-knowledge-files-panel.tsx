@@ -197,7 +197,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
           type="button"
           variant="secondary"
           size="sm"
-          className="h-8 rounded-full px-3"
+          shape="pill"
           disabled={disabled || uploadMutation.isPending || atLimit}
           onClick={() => inputRef.current?.click()}
         >
@@ -224,7 +224,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
               <FileIcon className="size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs text-foreground">{file.filename}</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   {formatByteSize(file.byteSize)}
                   {file.extractedCharacterCount > 0
                     ? ` · ${intl.formatMessage(workspaceAutomationFormMessages.knowledgeFileExtracted, { count: file.extractedCharacterCount })}`
@@ -233,9 +233,9 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
               </div>
               <Button
                 type="button"
-                variant="ghost"
+                variant="quiet"
                 size="icon-sm"
-                className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
+
                 disabled={disabled || deleteMutation.isPending}
                 aria-label={intl.formatMessage(
                   workspaceAutomationFormMessages.removeKnowledgeFile,

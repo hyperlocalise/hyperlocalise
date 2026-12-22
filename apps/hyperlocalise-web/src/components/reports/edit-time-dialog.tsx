@@ -91,7 +91,7 @@ export function EditTimeDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open || busy ? null : onClose())}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{intl.formatMessage(messages.editTimeTitle)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.editTimeDescription)}</DialogDescription>
@@ -146,7 +146,7 @@ export function EditTimeDialog({
           </Field>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
         </div>
-        <DialogFooter className="sm:justify-between">
+        <DialogFooter align="spaceBetween">
           <Button
             variant="destructive"
             disabled={busy}

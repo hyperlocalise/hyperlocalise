@@ -19,8 +19,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH1 } from "@/components/ui/typography";
 import type { GlossaryInterchangeRun } from "@/lib/go-svc/go-svc-client.types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -73,8 +75,8 @@ function RunCard({
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <TypographyP weight="medium">{runName}</TypographyP>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+          <Text weight="medium">{runName}</Text>
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
           {run.mode === "preview" ? (
             <Badge variant="outline">
@@ -82,14 +84,14 @@ function RunCard({
             </Badge>
           ) : null}
           <StatusBadge status={run.status} />
-        </div>
-        <TypographyP size="xsmall" tone="subtle">
+        </Row>
+        <Text size="xsmall" tone="subtle">
           {intl.formatDate(new Date(run.createdAt), { dateStyle: "medium", timeStyle: "short" })}
-        </TypographyP>
+        </Text>
         {run.errorMessage ? (
-          <TypographyP size="xsmall" tone="critical">
+          <Text size="xsmall" tone="critical">
             {run.errorMessage}
-          </TypographyP>
+          </Text>
         ) : null}
       </div>
       <Button
@@ -149,21 +151,28 @@ export function GlossaryInterchangeHistory({
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-imports">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div>
           <TypographyH1>
             <FormattedMessage {...messages.title} />
           </TypographyH1>
-          <TypographyP tone="subtle">
+          <Text tone="subtle">
             <FormattedMessage {...messages.description} />
-          </TypographyP>
+          </Text>
           {glossaryQuery.data?.glossary.name ? (
-            <TypographyP size="xsmall" tone="subtle">
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage
                 {...messages.glossary}
                 values={{ name: glossaryQuery.data.glossary.name }}
               />
-            </TypographyP>
+            </Text>
           ) : null}
         </div>
         <Button
@@ -172,13 +181,13 @@ export function GlossaryInterchangeHistory({
         >
           <FormattedMessage {...messages.back} />
         </Button>
-      </div>
+      </Row>
       {loading || query.isPending ? (
-        <div className="grid gap-3" aria-label={intl.formatMessage(messages.loading)}>
+        <Box display="grid" spacing="1.5u" aria-label={intl.formatMessage(messages.loading)}>
           {[1, 2, 3].map((item) => (
-            <Skeleton key={item} className="h-24 w-full" />
+            <Skeleton key={item} height={24} width="full" />
           ))}
-        </div>
+        </Box>
       ) : null}
       {query.isError ? (
         <Alert variant="destructive">
@@ -194,13 +203,13 @@ export function GlossaryInterchangeHistory({
       ) : null}
       {!loading && !query.isPending && !query.isError && runs.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
-          <TypographyP>
+          <Text>
             <FormattedMessage {...messages.empty} />
-          </TypographyP>
+          </Text>
         </div>
       ) : null}
       {runs.length > 0 ? (
-        <div className="grid gap-3">
+        <Box display="grid" spacing="1.5u">
           {runs.map((run) => (
             <RunCard
               key={run.id}
@@ -210,7 +219,7 @@ export function GlossaryInterchangeHistory({
             />
           ))}
           {query.hasNextPage ? (
-            <div className="flex justify-center">
+            <Row spacing="0" alignX="center" width="auto">
               <Button
                 type="button"
                 variant="outline"
@@ -219,9 +228,9 @@ export function GlossaryInterchangeHistory({
               >
                 <FormattedMessage {...messages.loadMore} />
               </Button>
-            </div>
+            </Row>
           ) : null}
-        </div>
+        </Box>
       ) : null}
     </main>
   );

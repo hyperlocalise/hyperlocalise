@@ -24,6 +24,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
@@ -144,7 +145,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
             }
           }}
         >
-          <SelectTrigger id="braze-campaigns-source-locale" className="w-full">
+          <SelectTrigger id="braze-campaigns-source-locale" width="full">
             <SelectValue>
               {form.brazeSourceLocale
                 ? formatLocaleOptionLabel(intl, form.brazeSourceLocale)
@@ -215,7 +216,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
             onChange({ ...form, brazeExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="braze-campaigns-existing-translation-policy" className="w-full">
+          <SelectTrigger id="braze-campaigns-existing-translation-policy" width="full">
             <SelectValue>
               {BRAZE_EXISTING_TRANSLATION_POLICY_LABELS[form.brazeExistingTranslationPolicy]}
             </SelectValue>
@@ -298,7 +299,9 @@ function LibraryPicker({
                 type="button"
                 variant="outline"
                 disabled={!connected || items.length === 0}
-                className="w-full justify-between font-normal"
+                width="full"
+                align="between"
+                className="font-normal"
                 id={id}
               />
             }
@@ -307,28 +310,32 @@ function LibraryPicker({
               {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
             </span>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-[var(--anchor-width)] p-0">
+          <PopoverContent align="start" width="anchor" padding="0">
             <Command>
               <CommandInput placeholder="Search" />
-              <CommandList label={label} aria-multiselectable={true}>
-                <CommandEmpty>No items found.</CommandEmpty>
+              <CommandList aria-label={label} aria-multiselectable={true}>
                 <CommandGroup>
-                  {items.map((item) => {
-                    const checked = selectedIds.includes(item.id);
-                    return (
-                      <CommandItem
-                        key={item.id}
-                        value={`${item.id} ${item.name}`}
-                        data-checked={checked || undefined}
-                        aria-checked={checked}
-                        onSelect={() => onToggle(item.id)}
-                      >
-                        <span className="truncate">{item.name}</span>
-                      </CommandItem>
-                    );
-                  })}
+                  <CommandItems
+                    items={items}
+                    search={(item) => ({ label: item.name, keywords: [item.id] })}
+                  >
+                    {(item) => {
+                      const checked = selectedIds.includes(item.id);
+                      return (
+                        <CommandItem
+                          key={item.id}
+                          value={item.id}
+                          checked={checked}
+                          onSelect={() => onToggle(item.id)}
+                        >
+                          <span className="truncate">{item.name}</span>
+                        </CommandItem>
+                      );
+                    }}
+                  </CommandItems>
                 </CommandGroup>
               </CommandList>
+              <CommandEmpty>No items found.</CommandEmpty>
             </Command>
           </PopoverContent>
         </Popover>

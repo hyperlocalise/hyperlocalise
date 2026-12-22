@@ -36,6 +36,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { List, ListItem } from "@/components/ui/list";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -386,7 +390,9 @@ function ActivityLogRow({
         {item.actor.displayName}
       </button>
     ) : (
-      <span className="font-medium text-foreground">{item.actor.displayName}</span>
+      <Text tagName="span" weight="medium" tone="content" size="inherit">
+        {item.actor.displayName}
+      </Text>
     );
 
   const targetNode = displayName ? (
@@ -400,7 +406,9 @@ function ActivityLogRow({
           {displayName}
         </Link>
       ) : (
-        <span className="font-medium text-foreground">{displayName}</span>
+        <Text tagName="span" weight="medium" tone="content" size="inherit">
+          {displayName}
+        </Text>
       )}
     </>
   ) : (
@@ -417,168 +425,163 @@ function ActivityLogRow({
     : null;
 
   return (
-    <li
-      className={cn(
-        "flex gap-3",
-        variant === "plain"
-          ? density === "compact"
-            ? "px-1 py-2"
-            : "px-1 py-3"
-          : density === "compact"
-            ? "px-4 py-2 md:px-6"
-            : "px-4 py-3.5 md:px-6",
-      )}
-    >
-      <div
-        className={cn(
-          "mt-0.5 grid shrink-0 place-content-center rounded-full",
-          density === "compact" ? "size-6" : "size-7",
-          visual.className,
-        )}
-        aria-hidden="true"
-      >
-        {createElement(visual.icon, { size: density === "compact" ? 12 : 14 })}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-3">
-          <p className="min-w-0 flex-1 text-sm leading-5 break-words text-muted-foreground">
-            {intl.formatMessage(messages.eventDescription, {
-              actor: actorNode,
-              action: intl.formatMessage(actionMessage),
-              target: targetNode,
-            })}
-          </p>
-          <time
-            className="shrink-0 pt-0.5 text-xs whitespace-nowrap text-muted-foreground"
-            dateTime={item.createdAt}
-            title={occurredAt}
-          >
-            {intl.formatRelativeTime(relative.value, relative.unit, { numeric: "auto" })}
-          </time>
-        </div>
+    <ListItem>
+      <div className={cn("flex gap-3", variant === "plain" ? "px-1" : "px-4 md:px-6")}>
         <div
           className={cn(
-            "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
-            density === "compact" ? "mt-0.5" : "mt-1",
+            "mt-0.5 grid shrink-0 place-content-center rounded-full",
+            density === "compact" ? "size-6" : "size-7",
+            visual.className,
           )}
+          aria-hidden="true"
         >
-          {targetLocale ? <span className="font-mono">{targetLocale}</span> : null}
-          {modelId ? (
-            <span title={modelId}>
-              {intl.formatMessage(messages.translationModel, { model: formatModelName(modelId) })}
-            </span>
-          ) : null}
-          {organizationSlug && projectId && jobId ? (
-            <Link
-              className={linkClassName}
-              href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`}
-            >
-              {intl.formatMessage(messages.viewJob)}
-            </Link>
-          ) : null}
-          {apiKeyText ? (
-            item.actor.credentialId && onActorFilter ? (
-              <button
-                type="button"
-                className={linkClassName}
-                onClick={() => onActorFilter(`api_key:${item.actor.credentialId}`)}
-                aria-label={intl.formatMessage(messages.filterByApiKey, { name: keyLabel })}
-              >
-                {apiKeyText}
-              </button>
-            ) : (
-              <span>{apiKeyText}</span>
-            )
-          ) : null}
-          {organizationSlug && item.actor.credentialId ? (
-            <Link className={linkClassName} href={`/org/${organizationSlug}/settings/api-keys`}>
-              {intl.formatMessage(messages.viewApiKeys)}
-            </Link>
-          ) : null}
-          <button
-            type="button"
-            className="inline-flex items-center gap-1 hover:text-foreground"
-            aria-expanded={detailsOpen}
-            aria-controls={detailsId}
-            onClick={() => setDetailsOpen((open) => !open)}
-          >
-            <CaretRightIcon
-              size={10}
-              weight="bold"
-              aria-hidden="true"
-              className={cn("transition-transform", detailsOpen && "rotate-90")}
-            />
-            {intl.formatMessage(messages.showDetails)}
-          </button>
+          {createElement(visual.icon, { size: density === "compact" ? 12 : 14 })}
         </div>
-        {detailsOpen ? (
-          <dl
-            id={detailsId}
-            className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-muted/50 p-3 text-xs"
-            aria-label={intl.formatMessage(messages.detailsLabel)}
+        <Box minWidth="0" flexSize="grow">
+          <Row spacing="1.5u" alignY="start">
+            <p className="min-w-0 flex-1 text-sm leading-5 break-words text-muted-foreground">
+              {intl.formatMessage(messages.eventDescription, {
+                actor: actorNode,
+                action: intl.formatMessage(actionMessage),
+                target: targetNode,
+              })}
+            </p>
+            <time
+              className="shrink-0 pt-0.5 text-xs whitespace-nowrap text-muted-foreground"
+              dateTime={item.createdAt}
+              title={occurredAt}
+            >
+              {intl.formatRelativeTime(relative.value, relative.unit, { numeric: "auto" })}
+            </time>
+          </Row>
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
+              density === "compact" ? "mt-0.5" : "mt-1",
+            )}
           >
-            <DetailRow
-              label={intl.formatMessage(messages.actorKindDetail)}
-              value={item.actor.kind}
-            />
-            {item.actor.userId ? (
-              <DetailRow
-                label={intl.formatMessage(messages.userIdDetail)}
-                value={item.actor.userId}
-              />
+            {targetLocale ? (
+              <Text tagName="span" font="mono" size="inherit">
+                {targetLocale}
+              </Text>
             ) : null}
-            {item.actor.credentialId ? (
-              <DetailRow
-                label={intl.formatMessage(messages.credentialIdDetail)}
-                value={item.actor.credentialId}
-              />
+            {modelId ? (
+              <span title={modelId}>
+                {intl.formatMessage(messages.translationModel, { model: formatModelName(modelId) })}
+              </span>
             ) : null}
-            {item.actor.credentialName ? (
+            {organizationSlug && projectId && jobId ? (
+              <Link
+                className={linkClassName}
+                href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`}
+              >
+                {intl.formatMessage(messages.viewJob)}
+              </Link>
+            ) : null}
+            {apiKeyText ? (
+              item.actor.credentialId && onActorFilter ? (
+                <button
+                  type="button"
+                  className={linkClassName}
+                  onClick={() => onActorFilter(`api_key:${item.actor.credentialId}`)}
+                  aria-label={intl.formatMessage(messages.filterByApiKey, { name: keyLabel })}
+                >
+                  {apiKeyText}
+                </button>
+              ) : (
+                <span>{apiKeyText}</span>
+              )
+            ) : null}
+            {organizationSlug && item.actor.credentialId ? (
+              <Link className={linkClassName} href={`/org/${organizationSlug}/settings/api-keys`}>
+                {intl.formatMessage(messages.viewApiKeys)}
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 hover:text-foreground"
+              aria-expanded={detailsOpen}
+              aria-controls={detailsId}
+              onClick={() => setDetailsOpen((open) => !open)}
+            >
+              <CaretRightIcon
+                size={10}
+                weight="bold"
+                aria-hidden="true"
+                className={cn("transition-transform", detailsOpen && "rotate-90")}
+              />
+              {intl.formatMessage(messages.showDetails)}
+            </button>
+          </div>
+          {detailsOpen ? (
+            <dl
+              id={detailsId}
+              className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-muted/50 p-3 text-xs"
+              aria-label={intl.formatMessage(messages.detailsLabel)}
+            >
               <DetailRow
-                label={intl.formatMessage(messages.credentialNameDetail)}
+                label={intl.formatMessage(messages.actorKindDetail)}
+                value={item.actor.kind}
+              />
+              {item.actor.userId ? (
+                <DetailRow
+                  label={intl.formatMessage(messages.userIdDetail)}
+                  value={item.actor.userId}
+                />
+              ) : null}
+              {item.actor.credentialId ? (
+                <DetailRow
+                  label={intl.formatMessage(messages.credentialIdDetail)}
+                  value={item.actor.credentialId}
+                />
+              ) : null}
+              {item.actor.credentialName ? (
+                <DetailRow
+                  label={intl.formatMessage(messages.credentialNameDetail)}
+                  mono={false}
+                  value={item.actor.credentialName}
+                />
+              ) : null}
+              {item.actor.keyPrefix ? (
+                <DetailRow
+                  label={intl.formatMessage(messages.keyPrefixDetail)}
+                  value={item.actor.keyPrefix}
+                />
+              ) : null}
+              <DetailRow
+                label={intl.formatMessage(messages.eventTypeDetail)}
+                value={item.eventType}
+              />
+              <DetailRow
+                label={intl.formatMessage(messages.targetKindDetail)}
+                value={item.target.kind}
+              />
+              {item.target.id ? (
+                <DetailRow
+                  label={intl.formatMessage(messages.targetIdDetail)}
+                  value={item.target.id}
+                />
+              ) : null}
+              <DetailRow
+                label={intl.formatMessage(messages.occurredAtDetail)}
                 mono={false}
-                value={item.actor.credentialName}
+                value={occurredAt}
               />
-            ) : null}
-            {item.actor.keyPrefix ? (
-              <DetailRow
-                label={intl.formatMessage(messages.keyPrefixDetail)}
-                value={item.actor.keyPrefix}
-              />
-            ) : null}
-            <DetailRow
-              label={intl.formatMessage(messages.eventTypeDetail)}
-              value={item.eventType}
-            />
-            <DetailRow
-              label={intl.formatMessage(messages.targetKindDetail)}
-              value={item.target.kind}
-            />
-            {item.target.id ? (
-              <DetailRow
-                label={intl.formatMessage(messages.targetIdDetail)}
-                value={item.target.id}
-              />
-            ) : null}
-            <DetailRow
-              label={intl.formatMessage(messages.occurredAtDetail)}
-              mono={false}
-              value={occurredAt}
-            />
-            {details.length > 0 ? (
-              <>
-                <dt className="col-span-2 mt-2 font-medium text-foreground">
-                  {intl.formatMessage(messages.payloadDetail)}
-                </dt>
-                {details.map(([key, value]) => (
-                  <DetailRow key={key} label={key} mono={false} value={value} />
-                ))}
-              </>
-            ) : null}
-          </dl>
-        ) : null}
+              {details.length > 0 ? (
+                <>
+                  <dt className="col-span-2 mt-2 font-medium text-foreground">
+                    {intl.formatMessage(messages.payloadDetail)}
+                  </dt>
+                  {details.map(([key, value]) => (
+                    <DetailRow key={key} label={key} mono={false} value={value} />
+                  ))}
+                </>
+              ) : null}
+            </dl>
+          ) : null}
+        </Box>
       </div>
-    </li>
+    </ListItem>
   );
 }
 
@@ -598,7 +601,7 @@ export function ActivityLogList({
   density?: "list" | "compact";
 }) {
   const list = (
-    <ol className="divide-y divide-border">
+    <List ordered variant="divided" density={density === "compact" ? "compact" : "default"}>
       {activityLogs.map((item) => (
         <ActivityLogRow
           key={item.id}
@@ -610,7 +613,7 @@ export function ActivityLogList({
           variant={variant}
         />
       ))}
-    </ol>
+    </List>
   );
 
   if (variant === "plain") {

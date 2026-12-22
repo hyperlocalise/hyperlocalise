@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { inboxUnreadBadgeClassName } from "@/components/app-shell/inbox-unread-badge";
 
@@ -98,5 +98,23 @@ export const Overview: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Inbox")).toBeInTheDocument();
     await expect(canvas.getByText("9+")).toBeInTheDocument();
+  },
+};
+
+/** The panel, its reserved space and its border all move to the right edge. */
+export const RightToLeft: Story = {
+  ...Overview,
+  globals: { direction: "rtl" },
+  play: async ({ canvasElement }) => {
+    const box = (slot: string) =>
+      canvasElement.querySelector(`[data-slot="${slot}"]`)!.getBoundingClientRect();
+    await waitFor(() => expect(document.documentElement.dir).toBe("rtl"));
+    await expect(Math.round(box("sidebar-container").right)).toBe(
+      document.documentElement.clientWidth,
+    );
+    // Allows for the 16px the canvas adds around a story.
+    await expect(box("sidebar-inset").right).toBeLessThanOrEqual(
+      box("sidebar-container").left + 17,
+    );
   },
 };

@@ -40,8 +40,9 @@ export function ContentEditorShowMoreFade({
       <Button
         type="button"
         variant="outline"
-        size="sm"
-        className="h-7 rounded-full bg-background px-3 text-xs shadow-resting"
+        size="compact"
+        shape="pill"
+        className="bg-background px-3 shadow-resting"
         aria-expanded={false}
         onClick={onClick}
       >
@@ -65,9 +66,10 @@ export function ContentEditorShowLessButton({
     <div className={cn("flex justify-center", className)}>
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
-        className="h-7 rounded-full px-3 text-xs text-muted-foreground"
+        variant="quiet"
+        size="compact"
+        shape="pill"
+        className="px-3"
         aria-expanded
         onClick={onClick}
       >

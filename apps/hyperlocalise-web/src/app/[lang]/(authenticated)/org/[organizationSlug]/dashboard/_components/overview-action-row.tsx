@@ -88,7 +88,7 @@ export function OverviewActionRow({
   return (
     <li
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card px-3.5 py-[11px] sm:flex-row sm:items-center sm:gap-3.5"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3.5"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <span
@@ -104,20 +104,13 @@ export function OverviewActionRow({
             {title}
           </h3>
           {detail ? (
-            <p className="text-[13px] leading-[18px] text-pretty wrap-anywhere text-muted-foreground">
-              {detail}
-            </p>
+            <p className="text-sm text-pretty wrap-anywhere text-muted-foreground">{detail}</p>
           ) : null}
         </div>
       </div>
       {status || linkProps ? (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:justify-end">
-          <span
-            className={cn(
-              "text-[13px] leading-[18px] font-medium tabular-nums",
-              STATUS_CLASSES[statusTone],
-            )}
-          >
+          <span className={cn("text-sm font-medium tabular-nums", STATUS_CLASSES[statusTone])}>
             {status}
           </span>
           {linkProps ? (

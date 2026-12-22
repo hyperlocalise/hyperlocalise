@@ -68,7 +68,7 @@ function ProjectFilesPanelFallback({
       <div className="flex items-start gap-2">
         <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
         <div className="space-y-1">
-          <TypographyP className="text-destructive" size="small" weight="medium">
+          <TypographyP tone="critical" size="small" weight="medium">
             {scope === "tree" ? (
               <FormattedMessage {...messages.treeFailed} />
             ) : (
@@ -84,7 +84,7 @@ function ProjectFilesPanelFallback({
         type="button"
         variant="outline"
         size="sm"
-        className="w-fit"
+        width="content"
         onClick={resetErrorBoundary}
       >
         <FormattedMessage {...messages.tryAgain} />

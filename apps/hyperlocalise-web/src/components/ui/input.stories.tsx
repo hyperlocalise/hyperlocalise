@@ -17,6 +17,7 @@ import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { Input } from "./input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group";
 import { PasswordInput } from "./password-input";
+import { Textarea } from "./textarea";
 
 const meta = {
   title: "UI/Input",
@@ -134,5 +135,24 @@ export const SizesAndControls: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Hide key" }));
     await expect(key).toHaveAttribute("type", "password");
     await expect(key).toHaveValue("sample");
+  },
+};
+
+export const FontAndNumbers: Story = {
+  render: () => (
+    <div className="flex max-w-sm flex-col gap-4 p-6">
+      <Input aria-label="Key" font="mono" defaultValue="checkout.pay_button" />
+      <Input aria-label="Compact key" font="mono" size="compact" defaultValue="cart.title" />
+      <Input aria-label="Budget" numeric="tabular" defaultValue="1,240.00" />
+      <Textarea aria-label="Template" font="mono" defaultValue={'{ "locale": "fr" }'} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const sans = getComputedStyle(canvas.getByLabelText("Budget")).fontFamily;
+    await expect(getComputedStyle(canvas.getByLabelText("Key")).fontFamily).not.toBe(sans);
+    await expect(getComputedStyle(canvas.getByLabelText("Template")).fontFamily).not.toBe(sans);
+    await expect(canvas.getByLabelText("Budget")).toHaveStyle({
+      fontVariantNumeric: "tabular-nums",
+    });
   },
 };

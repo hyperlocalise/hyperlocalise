@@ -245,7 +245,7 @@ export function ContentEditorFindReplaceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent size="xl">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
@@ -324,7 +324,7 @@ export function ContentEditorFindReplaceDialog({
                   }
                 }}
               >
-                <SelectTrigger id={`${fieldId}-scope`} className="w-full min-w-0">
+                <SelectTrigger id={`${fieldId}-scope`} width="full">
                   <SelectValue>{intl.formatMessage(SCOPE_LABELS[scope])}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -467,7 +467,7 @@ export function ContentEditorFindReplaceDialog({
           </p>
         ) : null}
 
-        <DialogFooter className="flex-wrap gap-2">
+        <DialogFooter wrap>
           {confirming ? (
             <>
               <Button type="button" variant="outline" onClick={() => setConfirming(false)}>

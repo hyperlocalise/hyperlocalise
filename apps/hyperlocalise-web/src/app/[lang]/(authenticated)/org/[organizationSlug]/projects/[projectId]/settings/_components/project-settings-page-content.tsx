@@ -513,7 +513,7 @@ export function ProjectSettingsPageContent({
   if (projectQuery.isError || !project) {
     return (
       <ProjectPageShell>
-        <TypographyP className="text-destructive" size="small">
+        <TypographyP tone="critical" size="small">
           <FormattedMessage {...projectSettingsPageContentMessages.loadError} />
         </TypographyP>
       </ProjectPageShell>
@@ -623,7 +623,8 @@ export function ProjectSettingsPageContent({
                       id="project-identifier"
                       value={values.identifier}
                       disabled={isSavingSection("general")}
-                      className="font-mono uppercase"
+                      font="mono"
+                      className="uppercase"
                       onChange={(event) =>
                         updateField("identifier", event.target.value.toUpperCase())
                       }

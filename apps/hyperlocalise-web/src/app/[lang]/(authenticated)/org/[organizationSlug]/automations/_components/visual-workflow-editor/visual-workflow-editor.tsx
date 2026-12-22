@@ -1480,7 +1480,7 @@ export function VisualWorkflowEditor({
                       >
                         <SlidersHorizontalIcon />
                       </PopoverTrigger>
-                      <PopoverContent align="center" side="top" className="w-80">
+                      <PopoverContent align="center" side="top" width="lg">
                         <PopoverHeader>
                           <PopoverTitle>{intl.formatMessage(messages.testSettings)}</PopoverTitle>
                           <PopoverDescription>

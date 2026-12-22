@@ -282,7 +282,8 @@ export function ContentOpsBrandPanel({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-8 gap-1.5 rounded-full bg-background text-xs font-medium"
+                  shape="pill"
+                  className="h-8 gap-1.5 bg-background text-xs font-medium"
                   onClick={startPlayback}
                 >
                   <FileMagnifyingGlassIcon className="size-3.5" />
@@ -393,12 +394,7 @@ export function ContentOpsBrandPanel({
                   )}
                 </p>
                 {phase === "done" ? (
-                  <Button
-                    type="submit"
-                    size="sm"
-                    variant="secondary"
-                    className="h-8 rounded-full px-3"
-                  >
+                  <Button type="submit" size="sm" variant="secondary" shape="pill">
                     <ArrowClockwiseIcon data-icon="inline-start" className="size-3.5" />
                     <FormattedMessage {...contentOpsMockStageMessages.brandReplay} />
                   </Button>
@@ -406,7 +402,7 @@ export function ContentOpsBrandPanel({
                   <Button
                     type="submit"
                     size="sm"
-                    className="h-8 rounded-full px-3"
+                    shape="pill"
                     disabled={isBusy}
                     aria-label={intl.formatMessage(contentOpsMockStageMessages.brandSend)}
                   >

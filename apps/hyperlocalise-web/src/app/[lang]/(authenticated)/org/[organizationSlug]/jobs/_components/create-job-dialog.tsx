@@ -47,6 +47,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -172,8 +173,8 @@ const propertyTriggerClassName =
   "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground";
 
 const kindTriggerClassName = {
-  translation: "text-blue-700 hover:text-blue-800",
-  proofread: "text-purple-900 hover:text-purple-900",
+  translation: "text-info hover:text-info",
+  proofread: "text-category-2 hover:text-category-2",
 } as const;
 
 /** The end of the day picked in the calendar, in the viewer's time zone. */
@@ -265,7 +266,6 @@ function CreateJobPropertyPicker({
   disabled?: boolean;
   multiple?: boolean;
 }) {
-  const intl = useIntl();
   const [open, setOpen] = useState(false);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -285,7 +285,7 @@ function CreateJobPropertyPicker({
         {isLoading ? <Spinner data-icon="inline-start" /> : <Icon data-icon="inline-start" />}
         <span className="min-w-0 truncate">{triggerLabel}</span>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0" sideOffset={6}>
+      <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
         {loadError && items.length > 0 ? (
           <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
             {loadError}
@@ -293,14 +293,7 @@ function CreateJobPropertyPicker({
         ) : null}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
-          <CommandList label={ariaLabel} aria-multiselectable={multiple ? true : undefined}>
-            <CommandEmpty>
-              {isLoading ? (
-                <FormattedMessage {...createJobDialogMessages.loading} />
-              ) : (
-                (loadError ?? emptyLabel)
-              )}
-            </CommandEmpty>
+          <CommandList aria-label={ariaLabel} aria-multiselectable={multiple ? true : undefined}>
             {multiple && items.length > 0 ? (
               <>
                 <CommandGroup>
@@ -332,9 +325,8 @@ function CreateJobPropertyPicker({
               <>
                 <CommandGroup>
                   <CommandItem
-                    value={`${intl.formatMessage(createJobDialogMessages.unassigned)} unassigned`}
-                    data-checked={selectedIds.length === 0 || undefined}
-                    aria-checked={selectedIds.length === 0}
+                    value="unassigned"
+                    checked={selectedIds.length === 0}
                     onSelect={() => {
                       onClear?.();
                       setOpen(false);
@@ -347,34 +339,48 @@ function CreateJobPropertyPicker({
               </>
             ) : null}
             <CommandGroup>
-              {items.map((item) => {
-                const checked = selectedSet.has(item.id);
-                return (
-                  <CommandItem
-                    key={item.id}
-                    value={item.searchValue ?? `${item.id} ${item.label} ${item.secondary ?? ""}`}
-                    data-checked={checked || undefined}
-                    aria-checked={checked}
-                    onSelect={() => {
-                      onToggle(item.id);
-                      if (!multiple) {
-                        setOpen(false);
-                      }
-                    }}
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{item.label}</span>
-                      {item.secondary ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {item.secondary}
-                        </span>
-                      ) : null}
-                    </span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={items}
+                search={(item) => ({
+                  label: item.label,
+                  keywords: [item.secondary, item.searchValue].filter((text) => text != null),
+                })}
+              >
+                {(item) => {
+                  const checked = selectedSet.has(item.id);
+                  return (
+                    <CommandItem
+                      key={item.id}
+                      value={item.id}
+                      checked={checked}
+                      onSelect={() => {
+                        onToggle(item.id);
+                        if (!multiple) {
+                          setOpen(false);
+                        }
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="block truncate">{item.label}</span>
+                        {item.secondary ? (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {item.secondary}
+                          </span>
+                        ) : null}
+                      </span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {isLoading ? (
+              <FormattedMessage {...createJobDialogMessages.loading} />
+            ) : (
+              (loadError ?? emptyLabel)
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>
@@ -1196,17 +1202,17 @@ export function CreateJobDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+      <DialogContent size="xl" scroll="body" padding="0" spacing="0">
         <form
           onSubmit={submit}
           onKeyDown={handleFormKeyDown}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <DialogHeader className="px-5 pt-4 pb-2">
-            <DialogTitle className="text-sm font-medium text-muted-foreground">
+          <DialogHeader inset="compact">
+            <DialogTitle variant="label">
               <FormattedMessage {...createJobDialogMessages.title} />
             </DialogTitle>
-            <DialogDescription className="sr-only">
+            <DialogDescription visuallyHidden>
               <FormattedMessage {...createJobDialogMessages.description} />
             </DialogDescription>
           </DialogHeader>
@@ -1426,7 +1432,7 @@ export function CreateJobDialog({
                         })
                       : intl.formatMessage(createJobDialogMessages.noDueDate)}
                   </PopoverTrigger>
-                  <PopoverContent align="start" className="w-auto gap-0 p-0" sideOffset={6}>
+                  <PopoverContent align="start" width="auto" padding="0" spacing="0" sideOffset={6}>
                     <Calendar
                       mode="single"
                       selected={dueDate}
@@ -1443,7 +1449,7 @@ export function CreateJobDialog({
                           type="button"
                           variant="ghost"
                           size="xs"
-                          className="w-full"
+                          width="full"
                           onClick={() => {
                             setDueDate(undefined);
                             setDueDateOpen(false);
@@ -1466,7 +1472,8 @@ export function CreateJobDialog({
                   disabled={createJob.isPending}
                   className={cn(
                     propertyTriggerClassName,
-                    withReviewStep && "bg-purple-100 text-purple-900 hover:bg-purple-200",
+                    withReviewStep &&
+                      "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
                   )}
                   onClick={() => setWithReviewStep((current) => !current)}
                 >
@@ -1541,7 +1548,7 @@ export function CreateJobDialog({
             ) : null}
           </div>
 
-          <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-border px-5 py-3 sm:justify-end">
+          <DialogFooter inset="compact" divider layout="row">
             <p
               aria-live="polite"
               className={cn(

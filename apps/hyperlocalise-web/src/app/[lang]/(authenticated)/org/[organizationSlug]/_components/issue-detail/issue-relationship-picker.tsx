@@ -103,14 +103,14 @@ export function IssueRelationshipPicker({
         <PlusIcon className="size-3.5" />
         <FormattedMessage {...messages.addButton} />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0" sideOffset={4}>
+      <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
         <div className="border-b border-border p-2">
           <Select
             value={kind}
             items={kindItems}
             onValueChange={(value) => setKind(value as IssueRelationshipRequestKind)}
           >
-            <SelectTrigger className="h-8 w-full text-sm">
+            <SelectTrigger size="sm" width="full" className="text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -122,20 +122,9 @@ export function IssueRelationshipPicker({
             </SelectContent>
           </Select>
         </div>
-        <Command shouldFilter={false}>
-          <CommandInput
-            placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            value={query}
-            onValueChange={setQuery}
-          />
+        <Command filter={false} query={query} onQueryChange={setQuery}>
+          <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {searchQuery.isFetching ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               {results.map((issue) => (
                 <CommandItem
@@ -153,6 +142,13 @@ export function IssueRelationshipPicker({
               ))}
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {searchQuery.isFetching ? (
+              <FormattedMessage {...messages.loading} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

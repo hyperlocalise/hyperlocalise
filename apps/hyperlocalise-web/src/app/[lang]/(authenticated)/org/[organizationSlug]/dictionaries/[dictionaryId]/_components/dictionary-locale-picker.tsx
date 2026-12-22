@@ -86,7 +86,8 @@ export function DictionaryLocalePicker({
           <Button
             type="button"
             variant="outline"
-            className="h-10 justify-between gap-3 bg-background px-3 font-normal"
+            align="between"
+            className="h-10 gap-3 bg-background font-normal"
             aria-label={intl.formatMessage(messages.triggerLabel, { locale })}
           />
         }
@@ -100,15 +101,10 @@ export function DictionaryLocalePicker({
         </span>
         <CaretUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-88 p-0" sideOffset={6}>
-        <Command shouldFilter={false}>
-          <CommandInput
-            value={query}
-            onValueChange={setQuery}
-            placeholder={intl.formatMessage(messages.search)}
-          />
+      <PopoverContent align="start" padding="0" className="w-88" sideOffset={6}>
+        <Command filter={false} query={query} onQueryChange={setQuery}>
+          <CommandInput placeholder={intl.formatMessage(messages.search)} />
           <CommandList>
-            <CommandEmpty>{intl.formatMessage(messages.noMatch)}</CommandEmpty>
             {visibleCounted.length > 0 ? (
               <CommandGroup heading={intl.formatMessage(messages.inDictionary)}>
                 {visibleCounted.map((entry) => (
@@ -157,6 +153,7 @@ export function DictionaryLocalePicker({
               </CommandItem>
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>{intl.formatMessage(messages.noMatch)}</CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

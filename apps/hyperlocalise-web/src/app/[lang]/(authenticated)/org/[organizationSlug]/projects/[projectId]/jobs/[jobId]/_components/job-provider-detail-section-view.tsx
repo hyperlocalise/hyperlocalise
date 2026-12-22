@@ -19,6 +19,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { Box } from "@/components/ui/layout/box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -172,7 +173,7 @@ export function JobProviderDetailSectionView({
             <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
               <FormattedMessage {...messages.providerDetailsHeading} />
             </TypographyH2>
-            <Badge variant="outline" className="rounded-full capitalize">
+            <Badge variant="outline" className="capitalize">
               {job.externalProviderKind}
             </Badge>
           </div>
@@ -321,7 +322,11 @@ export function JobProviderDetailSectionView({
         <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
           <FormattedMessage {...messages.agentActivityHeading} />
         </TypographyH2>
-        {agentRunsLoading ? <Skeleton className="mt-4 h-20 w-full bg-skeleton" /> : null}
+        {agentRunsLoading ? (
+          <Box paddingTop="2u">
+            <Skeleton height={20} width="full" />
+          </Box>
+        ) : null}
         {agentRunsError ? (
           <p className="mt-4 text-sm text-destructive">
             {agentRunsError instanceof Error ? (
@@ -387,7 +392,7 @@ export function JobProviderDetailSectionView({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {hasProposals ? (
-                      <Badge variant="outline" className="rounded-full">
+                      <Badge variant="outline">
                         <FormattedMessage {...messages.reviewProposals} />
                       </Badge>
                     ) : null}

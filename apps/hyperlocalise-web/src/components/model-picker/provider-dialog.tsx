@@ -142,10 +142,9 @@ export function ProviderDialog({
         if (!open) close();
       }}
     >
-      <DialogContent className="sm:max-w-[476px]">
+      <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {provider && <ProviderLogo provider={provider} large />}
+          <DialogTitle icon={provider ? <ProviderLogo provider={provider} large /> : undefined}>
             {provider
               ? t(
                   saved
@@ -172,12 +171,7 @@ export function ProviderDialog({
         {!provider ? (
           <div className="flex flex-col gap-1">
             {visibleProviders.map((p) => (
-              <Button
-                key={p}
-                variant="ghost"
-                className="justify-start"
-                onClick={() => setProvider(p)}
-              >
+              <Button key={p} variant="ghost" align="start" onClick={() => setProvider(p)}>
                 <ProviderLogo provider={p} />
                 {catalog[p].label}
               </Button>

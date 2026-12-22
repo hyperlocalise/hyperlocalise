@@ -1,0 +1,165 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { observer } from "mobx-react-lite";
+import { useId, useState } from "react";
+import { useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+
+import type { ContentEditorCellNotice } from "../project-file/live-sync/content-editor-conflicts-store";
+import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
+import { useCopyText } from "../sync-status/use-copy-text";
+import { contentEditorConflictNoticeMessages as messages } from "./content-editor-conflict-notice.messages";
+
+/**
+ * Under a translation input: what someone else did to its string while the person was working on
+ * it. The input keeps the person's text until they choose.
+ */
+export const ContentEditorConflictNotice = observer(function ContentEditorConflictNotice({
+  segmentIds,
+  targetLocale,
+}: {
+  segmentIds: readonly string[];
+  targetLocale: string;
+}) {
+  // Reads the store through a method: the React Compiler would cache its answer.
+  "use no memo";
+  const notice = useContentEditorLiveSync()?.edits.conflicts.noticeOn(segmentIds, targetLocale);
+  if (!notice) return null;
+  return notice.kind === "deleted" ? (
+    <DeletedNotice notice={notice} />
+  ) : (
+    <ChangedNotice key={`${notice.segmentId}:${notice.kind}`} notice={notice} />
+  );
+});
+
+const noticeClassName =
+  "mt-1.5 flex flex-col gap-2 rounded-lg border border-warning-border bg-warning-muted p-2.5 text-xs";
+
+const DeletedNotice = observer(function DeletedNotice({
+  notice,
+}: {
+  notice: ContentEditorCellNotice;
+}) {
+  "use no memo";
+  const intl = useIntl();
+  const copyText = useCopyText();
+  const text = useContentEditorLiveSync()?.edits.conflicts.unsavedText(notice);
+  return (
+    <div data-testid="content-editor-conflict-notice" className={noticeClassName}>
+      <p role="alert" className="text-pretty">
+        {intl.formatMessage(text ? messages.deletedWithText : messages.deleted)}
+      </p>
+      {text ? (
+        <div>
+          <Button type="button" variant="outline" size="xs" onClick={() => void copyText(text)}>
+            {intl.formatMessage(messages.copyMine)}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+});
+
+function ChangedNotice({
+  notice,
+}: {
+  notice: Extract<ContentEditorCellNotice, { theirs: string }>;
+}) {
+  const intl = useIntl();
+  const liveSync = useContentEditorLiveSync();
+  const labelId = useId();
+  const [isOpen, setIsOpen] = useState(notice.kind === "conflict");
+  const [isSaving, setIsSaving] = useState(false);
+
+  const keepMine = async () => {
+    setIsSaving(true);
+    let failure: string | undefined;
+    try {
+      const isKept = await liveSync?.keepMine(notice);
+      if (!isKept) failure = intl.formatMessage(messages.keepFailed);
+    } catch (error) {
+      // The QA checks say why the text may not be saved.
+      failure = error instanceof Error ? error.message : intl.formatMessage(messages.keepFailed);
+    }
+    setIsSaving(false);
+    if (failure) toast.error(failure);
+  };
+
+  let message = intl.formatMessage(messages.changed);
+  if (notice.kind === "conflict") {
+    message = notice.changedBy
+      ? intl.formatMessage(messages.conflictBy, { name: notice.changedBy })
+      : intl.formatMessage(messages.conflict);
+  }
+
+  return (
+    <div data-testid="content-editor-conflict-notice" className={noticeClassName}>
+      <p role={notice.kind === "conflict" ? "alert" : "status"} className="text-pretty">
+        {message}
+      </p>
+      {isOpen ? (
+        <div role="group" aria-labelledby={labelId}>
+          <p id={labelId} className="text-muted-foreground">
+            {intl.formatMessage(messages.savedText)}
+          </p>
+          <p
+            dir="auto"
+            lang={notice.targetLocale}
+            className="max-h-40 overflow-y-auto text-sm break-words whitespace-pre-wrap"
+          >
+            {notice.theirs || intl.formatMessage(messages.emptyText)}
+          </p>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-1">
+        {isOpen ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={isSaving}
+              onClick={() => void keepMine()}
+            >
+              {intl.formatMessage(messages.keepMine)}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={isSaving}
+              onClick={() => liveSync?.takeTheirs(notice)}
+            >
+              {intl.formatMessage(messages.takeTheirs)}
+            </Button>
+          </>
+        ) : null}
+        {notice.kind === "changed" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            {intl.formatMessage(isOpen ? messages.hideNew : messages.viewNew)}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

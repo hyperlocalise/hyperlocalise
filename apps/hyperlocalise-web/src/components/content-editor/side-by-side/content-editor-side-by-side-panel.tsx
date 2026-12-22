@@ -46,6 +46,7 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
+import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
@@ -69,7 +70,7 @@ function LocaleTag({ locale }: { locale?: string }) {
   }
   const flag = getLocaleFlagEmoji(locale);
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-muted px-1 py-px font-mono text-[10px] font-normal tracking-normal normal-case">
+    <span className="inline-flex items-center gap-1 rounded bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
       {flag ? <span aria-hidden="true">{flag}</span> : null}
       {locale}
     </span>
@@ -163,7 +164,7 @@ function SideBySideFileToolbar({
         {filename}
       </p>
       {totalCount !== null ? (
-        <Badge variant="outline" className="shrink-0 font-mono tabular-nums">
+        <Badge variant="outline" font="mono" className="tabular-nums">
           <FormattedMessage
             {...contentEditorSideBySidePanelMessages.stringCount}
             values={{ count: totalCount }}
@@ -175,8 +176,8 @@ function SideBySideFileToolbar({
         <Button
           type="button"
           variant="outline"
-          size="icon-sm"
-          className="size-7"
+          size="icon-compact"
+
           disabled={!onPrevious}
           onClick={onPrevious}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.previousString)}
@@ -192,8 +193,8 @@ function SideBySideFileToolbar({
         <Button
           type="button"
           variant="outline"
-          size="icon-sm"
-          className="size-7"
+          size="icon-compact"
+
           disabled={!onNext}
           onClick={onNext}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.nextString)}
@@ -408,6 +409,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         onNext={hasNextSegment ? onNextSegment : undefined}
       />
       <ContentEditorDensityPrompt />
+      <ContentEditorNewStringsNotice />
       <SideBySideColumnHeader
         sourceLocale={fileContext.sourceLocale}
         targetLocale={fileContext.targetLocale}
@@ -504,8 +506,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           {hasMoreQueue && onLoadMoreQueue ? (
             <Button
               variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs"
+              size="compact"
+              className="px-2"
               onClick={onLoadMoreQueue}
               disabled={isFetchingPage}
             >

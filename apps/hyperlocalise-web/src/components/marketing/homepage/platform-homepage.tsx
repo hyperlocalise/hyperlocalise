@@ -91,7 +91,7 @@ function SectionHeading({
 function PrimaryCta({ source }: { source: string }) {
   const { user, loading } = useAuth();
   const locale = useAppLocale();
-  if (loading) return <Skeleton className="h-11 w-40" />;
+  if (loading) return <Skeleton height={11} width={40} />;
   if (user) {
     return (
       <Button

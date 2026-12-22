@@ -692,6 +692,8 @@ func (api *issueSheetAPI) loadIssue(ctx context.Context, actor issueSheetActor, 
 	if err != nil {
 		return nil, err
 	}
+	// Give the connection back before the next query asks the pool for one.
+	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}

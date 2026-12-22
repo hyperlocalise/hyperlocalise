@@ -99,7 +99,9 @@ export function ContentEditorVisualEditorCanvas({
           <Input
             readOnly
             value={previewUrl}
-            className="h-8 min-w-0 flex-1 bg-muted/50 font-mono text-xs"
+            font="mono"
+            size="sm"
+            className="min-w-0 flex-1 bg-muted/50"
           />
           <Button
             size="icon-sm"

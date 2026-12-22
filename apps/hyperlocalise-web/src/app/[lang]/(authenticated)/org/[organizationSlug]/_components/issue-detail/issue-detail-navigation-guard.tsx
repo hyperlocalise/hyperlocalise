@@ -36,6 +36,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { signOutIfLeadsThere } from "@/lib/navigation/sign-out";
 import { getInternalNavigationHrefFromClick } from "@/lib/navigation/use-leave-attempt-guard";
 
 import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
@@ -131,7 +132,7 @@ export function IssueDetailNavigationGuard({
   const requestNavigate = useCallback(
     (href: string) => {
       requestLeave(() => {
-        router.push(href);
+        if (!signOutIfLeadsThere(href)) router.push(href);
       });
     },
     [requestLeave, router],

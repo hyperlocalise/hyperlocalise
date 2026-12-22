@@ -1,0 +1,38 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import { ContentEditorPresenceStore } from "./content-editor-presence-store";
+
+const peer = (userId: string, keyId = "", editing = false) => ({
+  userId,
+  userName: userId.toUpperCase(),
+  keyId,
+  editing,
+});
+
+describe("ContentEditorPresenceStore", () => {
+  it("counts a person with two tabs once, and puts those who type first", () => {
+    const store = new ContentEditorPresenceStore();
+    store.setPeers("f1", "fr", [peer("ada", "k1"), peer("bo", "k1", true), peer("ada", "k2")]);
+    store.setPeers("f2", "fr", [peer("ada"), peer("cy")]);
+    store.setPeers("f1-de", "de", [peer("dee", "k1")]);
+    expect(store.peopleIn("fr").map(({ name }) => name)).toEqual(["ADA", "BO", "CY"]);
+    expect(store.peopleOn(["k1"], "fr").map(({ userId }) => userId)).toEqual(["bo", "ada"]);
+    expect(store.peopleOn(["k1", "k2"], "fr")).toHaveLength(2);
+    store.setPeers("f1", "fr", []);
+    expect(store.peopleOn(["k1"], "fr")).toEqual([]);
+    store.clear();
+    expect(store.peopleIn("de")).toEqual([]);
+  });
+});

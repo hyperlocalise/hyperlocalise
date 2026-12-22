@@ -94,11 +94,12 @@ func applyConcepts(ctx context.Context, tx pgx.Tx, glossaryID, mode string, conc
 	}
 	savedIDs := make([]string, 0, len(concepts))
 	skipped := skippedByDiagnostics(diagnostics)
-	for _, concept := range concepts {
-		saved, err := saveConcept(ctx, tx, glossaryID, concept, mode, options)
-		if err != nil {
-			return applied, err
-		}
+	results, err := saveConcepts(ctx, tx, glossaryID, concepts, mode, options)
+	if err != nil {
+		return applied, err
+	}
+	for i, concept := range concepts {
+		saved := results[i]
 		applied.mutations.add(saved.importMutationCounts)
 		if saved.SkipCode != "" {
 			skipped = append(skipped, skippedByMode(concept, saved.SkipCode))

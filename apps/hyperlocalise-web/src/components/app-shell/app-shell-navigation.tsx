@@ -305,7 +305,7 @@ function ProjectNavigation({
         </SidebarGroupLabel>
         <div className="px-3 pb-1 group-data-[collapsible=icon]:hidden">
           {!projectName && projectQuery.isLoading ? (
-            <Skeleton className="h-5 w-4/5" />
+            <Skeleton height={5} width="4/5" />
           ) : (
             <p className="truncate text-sm font-semibold text-foreground">{resolvedProjectName}</p>
           )}
@@ -445,7 +445,7 @@ function ResourceScopedNavigation({
         </SidebarGroupLabel>
         <div className="px-3 pb-1 group-data-[collapsible=icon]:hidden">
           {isNameLoading ? (
-            <Skeleton className="h-5 w-4/5" />
+            <Skeleton height={5} width="4/5" />
           ) : (
             <p className="truncate text-sm font-semibold text-foreground">{resourceName}</p>
           )}
@@ -671,7 +671,7 @@ function NavigationGroupItems({
                 })}
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {badge && !dynamicBadge ? (
-                  <span className="ms-auto inline-flex shrink-0 items-center rounded-full border border-sidebar-border bg-sidebar px-1.5 py-0.5 text-[0.625rem] leading-none font-medium tracking-normal text-muted-foreground group-data-[collapsible=icon]:hidden">
+                  <span className="ms-auto inline-flex shrink-0 items-center rounded-full border border-sidebar-border bg-sidebar px-1.5 py-0.5 text-2xs leading-none font-medium tracking-normal text-muted-foreground group-data-[collapsible=icon]:hidden">
                     {badge}
                   </span>
                 ) : null}
@@ -703,7 +703,7 @@ function NavigationGroupItems({
 
 function navigationButtonClass(isActive: boolean) {
   return cn(
-    "h-8 rounded-md px-2.5 text-[0.8125rem] font-medium text-sidebar-muted-foreground hover:text-sidebar-foreground",
+    "h-8 rounded-md px-2.5 text-sm font-medium text-sidebar-muted-foreground hover:text-sidebar-foreground",
     // The collapsed rail draws each item as a 36px square with a 20px icon.
     "group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:text-subtle-foreground",
     isActive &&

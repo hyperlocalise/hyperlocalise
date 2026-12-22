@@ -93,15 +93,16 @@ func (api *qaReportAPI) explainFindingHandler(r *http.Request, actor qaReportAct
 		return nil, 0, qaReportFailure(502, "guideline_explain_failed", "No explanation was available for this finding")
 	}
 	message := qaGuidelineMessage(explained)
+	passageText := qaCitedPassageText(result.Passages, explained.PassageID)
 	tokens := qaGuidelineRelatedTokens(row.TargetText, explained)
 	rawTokens, err := json.Marshal(tokens)
 	if err != nil {
 		return nil, 0, err
 	}
 	tag, err := api.pool.Exec(r.Context(), `update translation_qa_findings
-        set message = $3, related_tokens = $4::jsonb, reasoning_available = false
+        set message = $3, related_tokens = $4::jsonb, passage_text = $5, reasoning_available = false
         where id = $1 and organization_id = $2 and check_type = 'guideline' and reasoning_available = true`,
-		id, actor.organizationID, message, rawTokens)
+		id, actor.organizationID, message, rawTokens, passageText)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -112,6 +113,7 @@ func (api *qaReportAPI) explainFindingHandler(r *http.Request, actor qaReportAct
 		"id":                 id.String(),
 		"message":            message,
 		"relatedTokens":      tokens,
+		"passageText":        passageText,
 		"reasoningAvailable": false,
 	}}, http.StatusOK, nil
 }
@@ -151,6 +153,17 @@ func firstExplainedTargetFinding(findings []check.Finding, segmentID string) (ch
 		return finding, true
 	}
 	return check.Finding{}, false
+}
+
+// qaCitedPassageText returns the guideline text a finding cites, or nil when the
+// result does not have it.
+func qaCitedPassageText(passages []check.Passage, passageID string) *string {
+	for _, passage := range passages {
+		if text := strings.TrimSpace(passage.Text); passage.ID == passageID && text != "" {
+			return &text
+		}
+	}
+	return nil
 }
 
 func qaGuidelineMessage(finding check.Finding) string {

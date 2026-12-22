@@ -91,7 +91,7 @@ export function WorkspaceAutomationMailchimpSettings({
             onChange({ ...form, mailchimpExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="mailchimp-existing-translation-policy" className="w-full">
+          <SelectTrigger id="mailchimp-existing-translation-policy" width="full">
             <SelectValue>
               {
                 MAILCHIMP_EXISTING_TRANSLATION_POLICY_LABELS[

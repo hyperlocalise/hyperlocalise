@@ -78,7 +78,7 @@ function FilterSelect({
       // Lets the trigger show the chosen option's wording instead of its value.
       items={[{ value: noneValue, label: placeholder }, ...items]}
     >
-      <SelectTrigger id={id} size="sm" className="w-full min-w-0">
+      <SelectTrigger id={id} size="sm" width="full">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -123,7 +123,9 @@ function DateRangeFields({
         aria-label={fromLabel}
         aria-invalid={invalid || undefined}
         onChange={(event) => onFromChange(event.target.value || undefined)}
-        className="h-8 w-full min-w-0 tabular-nums sm:flex-1 [@media(pointer:coarse)]:text-base"
+        numeric="tabular"
+        size="sm"
+        className="min-w-0 sm:flex-1 [@media(pointer:coarse)]:text-base"
       />
       <span className="hidden shrink-0 text-muted-foreground sm:inline" aria-hidden>
         –
@@ -135,7 +137,9 @@ function DateRangeFields({
         aria-label={toLabel}
         aria-invalid={invalid || undefined}
         onChange={(event) => onToChange(event.target.value || undefined)}
-        className="h-8 w-full min-w-0 tabular-nums sm:flex-1 [@media(pointer:coarse)]:text-base"
+        numeric="tabular"
+        size="sm"
+        className="min-w-0 sm:flex-1 [@media(pointer:coarse)]:text-base"
       />
     </div>
   );
@@ -170,7 +174,9 @@ function LabelMultiSelect({
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 w-full min-w-0 justify-start font-normal tabular-nums"
+            width="full"
+            align="start"
+            className="min-w-0 font-normal tabular-nums"
             aria-label={intl.formatMessage(messages.selectLabels)}
             title={summary}
           />
@@ -178,7 +184,7 @@ function LabelMultiSelect({
       >
         <span className="min-w-0 truncate">{summary}</span>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 max-w-[calc(100vw-2rem)] p-2">
+      <PopoverContent align="start" width="sm" padding="1u">
         <div className="flex max-h-56 flex-col gap-1 overflow-y-auto overscroll-contain">
           {isLoading ? (
             <div className="flex flex-col gap-1" aria-busy="true">
@@ -345,7 +351,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[min(40rem,calc(100dvh-4rem))] overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [scrollbar-gutter:stable] sm:max-w-lg sm:pb-4">
+      <DialogContent size="lg" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
@@ -365,7 +371,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
           }}
         >
           <div className="flex flex-col gap-4">
-            <p className="text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
+            <p className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
               <FormattedMessage {...messages.stringsSection} />
             </p>
 
@@ -434,7 +440,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   >
-                    <SelectTrigger size="sm" className="w-full min-w-0">
+                    <SelectTrigger size="sm" width="full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -470,7 +476,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   >
-                    <SelectTrigger size="sm" className="w-full min-w-0">
+                    <SelectTrigger size="sm" width="full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

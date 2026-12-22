@@ -144,7 +144,7 @@ export function ContentEditorCustomerIoPushDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="flex max-h-[80vh] flex-col sm:max-w-xl">
+      <DialogContent size="xl" scroll="body">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.selectItemsTitle} />
@@ -178,7 +178,7 @@ export function ContentEditorCustomerIoPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="customer-io-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="customer-io-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -202,7 +202,8 @@ export function ContentEditorCustomerIoPushDialog({
             <Button
               type="button"
               variant="link"
-              className="h-auto px-0 text-xs underline"
+              underline="always"
+              size="xs"
               disabled={items.length === 0 || pending}
               onClick={() => setSelectedSourcePaths(items.map((item) => item.sourcePath))}
             >
@@ -211,7 +212,8 @@ export function ContentEditorCustomerIoPushDialog({
             <Button
               type="button"
               variant="link"
-              className="h-auto px-0 text-xs underline"
+              underline="always"
+              size="xs"
               disabled={selectedSourcePaths.length === 0 || pending}
               onClick={() => setSelectedSourcePaths([])}
             >

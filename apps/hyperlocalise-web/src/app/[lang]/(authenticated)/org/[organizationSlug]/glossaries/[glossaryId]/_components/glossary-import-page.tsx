@@ -24,9 +24,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
 import type { GlossaryImportMode, TmsGlossariesResponse } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -185,8 +187,8 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
   if (glossaryQuery.isPending) {
     return (
       <main className="mx-auto grid w-full max-w-3xl gap-4 py-8" aria-busy="true">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full" />
+        <Skeleton height={10} width={64} />
+        <Skeleton height={64} width="full" />
       </main>
     );
   }
@@ -211,12 +213,19 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
       className="mx-auto grid w-full max-w-3xl gap-6 py-8"
       data-testid="page-glossary-import-new"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div>
           <TypographyH1>
             <FormattedMessage {...messages.title} />
           </TypographyH1>
-          <TypographyP tone="subtle">{glossary.name}</TypographyP>
+          <Text tone="subtle">{glossary.name}</Text>
         </div>
         <Button
           variant="outline"
@@ -225,7 +234,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
         >
           <FormattedMessage {...messages.backToGlossary} />
         </Button>
-      </div>
+      </Row>
 
       {!canManage ? (
         <Alert announce="polite">
@@ -293,10 +302,10 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
                 <>
                   <FormattedMessage {...MODE_MESSAGES[mode].label} />
                   {mode === "merge" ? (
-                    <span className="font-normal text-muted-foreground">
+                    <Text tagName="span" weight="regular" tone="subtle" size="inherit">
                       {" · "}
                       <FormattedMessage {...detailMessages.importModeRecommended} />
-                    </span>
+                    </Text>
                   ) : null}
                 </>
               ),
@@ -306,32 +315,40 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
             }))}
           />
 
-          <div className="flex items-start gap-2">
+          <Row spacing="1u" alignY="start" width="auto">
             <Checkbox
               id="glossary-import-deduplicate"
               checked={store.deduplicate}
               disabled={busy}
               onCheckedChange={(checked) => store.setDeduplicate(checked === true)}
             />
-            <div className="grid gap-0.5">
+            <Box display="grid" spacing="0.25u">
               <Label htmlFor="glossary-import-deduplicate" className="text-sm font-normal">
                 <FormattedMessage {...detailMessages.importDeduplicate} />
               </Label>
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...detailMessages.importDeduplicateDescription} />
-              </p>
-            </div>
-          </div>
+              </Text>
+            </Box>
+          </Row>
 
           {startPreview.isError ? (
-            <p className="text-sm text-destructive" role="alert">
+            <Text size="small" tone="critical" role="alert">
               {goSvcErrorMessage(startPreview.error, intl.formatMessage(messages.previewFailed))}
-            </p>
+            </Text>
           ) : null}
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
-            <TypographyP size="small" tone="subtle">
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            alignY="center"
+            alignX="end"
+            spacing="1.5u"
+            border="top"
+            paddingTop="2u"
+          >
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.previewHint} />
-            </TypographyP>
+            </Text>
             <Button
               type="button"
               disabled={!store.canPreview || busy || uploadFile.isPending}
@@ -340,7 +357,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
               {busy ? <Spinner data-icon="inline-start" /> : null}
               <FormattedMessage {...messages.previewImport} />
             </Button>
-          </div>
+          </Box>
         </>
       )}
     </main>
@@ -435,7 +452,7 @@ const FileStep = observer(function FileStep({
   const locked = disabled || uploading !== null;
 
   return (
-    <section className="grid gap-4">
+    <Box tagName="section" display="grid" spacing="2u">
       <div>
         <input
           id="glossary-file-import"
@@ -471,36 +488,43 @@ const FileStep = observer(function FileStep({
           ) : (
             <UploadSimpleIcon aria-hidden className="size-5" />
           )}
-          <span className="text-sm font-medium wrap-anywhere text-foreground" aria-live="polite">
+          <Text
+            tagName="span"
+            size="small"
+            weight="medium"
+            breakBehavior="anywhere"
+            tone="content"
+            aria-live="polite"
+          >
             {uploading !== null ? (
               <FormattedMessage {...messages.readingFile} values={{ filename: uploading }} />
             ) : (
               (upload?.filename ?? <FormattedMessage {...detailMessages.selectGlossaryFile} />)
             )}
-          </span>
-          <span className="text-xs text-muted-foreground">
+          </Text>
+          <Text tagName="span" size="xsmall" tone="subtle">
             {upload ? (
               <FormattedMessage {...messages.chooseAnotherFile} />
             ) : (
               <FormattedMessage {...detailMessages.importFormats} />
             )}
-          </span>
+          </Text>
         </label>
       </div>
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <Text size="small" tone="critical" role="alert">
           {error}
-        </p>
+        </Text>
       ) : null}
       {upload && !store.needsMapping ? (
-        <div className="grid gap-1">
-          <TypographyP size="small">
+        <Box display="grid" spacing="0.5u">
+          <Text size="small">
             <FormattedMessage
               {...(upload.inspection.layout === "tbx" ? messages.tbxLayout : messages.longLayout)}
             />
-          </TypographyP>
+          </Text>
           {upload.inspection.locales.length > 0 ? (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...messages.fileLanguages}
                 values={{
@@ -509,19 +533,19 @@ const FileStep = observer(function FileStep({
                   ),
                 }}
               />
-            </TypographyP>
+            </Text>
           ) : null}
-        </div>
+        </Box>
       ) : null}
       {upload && store.needsMapping ? (
-        <div className="grid gap-3">
+        <Box display="grid" spacing="1.5u">
           <div>
             <TypographyH2 size="small">
               <FormattedMessage {...messages.mappingTitle} />
             </TypographyH2>
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.mappingDescription} />
-            </TypographyP>
+            </Text>
           </div>
           <GlossaryImportColumnMapping
             inspection={upload.inspection}
@@ -532,24 +556,24 @@ const FileStep = observer(function FileStep({
             onTargetChange={(header, target) => store.setColumnTarget(header, target)}
           />
           {store.missesSourceLanguage ? (
-            <p className="text-sm text-destructive" role="alert">
+            <Text size="small" tone="critical" role="alert">
               <FormattedMessage
                 {...messages.missingSourceLanguage}
                 values={{ language: getLocaleLabel(upload.inspection.sourceLocale) }}
               />
-            </p>
+            </Text>
           ) : null}
           {store.unmatchedColumns.length > 0 ? (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...messages.unmatchedColumns}
                 values={{ count: store.unmatchedColumns.length }}
               />
-            </TypographyP>
+            </Text>
           ) : null}
-        </div>
+        </Box>
       ) : null}
-    </section>
+    </Box>
   );
 });
 

@@ -13,8 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
-import { CaretUpDownIcon, FolderOpenIcon, StackIcon } from "@phosphor-icons/react";
+import { FolderOpenIcon, StackIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type {
@@ -38,14 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@/components/ui/combobox";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -191,7 +182,9 @@ export function ContentEditorFileTreePicker({
           <Button
             variant="outline"
             size="sm"
-            className="h-8 w-full max-w-44 justify-start font-mono text-xs"
+            width="full"
+            align="start"
+            className="h-8 max-w-44 font-mono text-xs"
             title={triggerTitle}
             aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.sourceFileAriaLabel)}
           />
@@ -200,8 +193,8 @@ export function ContentEditorFileTreePicker({
         <FilePickerIcon className="size-4 text-muted-foreground" />
         <span className="min-w-0 truncate">{triggerLabel}</span>
       </DialogTrigger>
-      <DialogContent className="flex h-[min(720px,calc(100svh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
-        <DialogHeader className="shrink-0 gap-2 px-6 pt-6 pe-12 pb-4">
+      <DialogContent size="3xl" padding="0" spacing="0" scroll="body" height="tall">
+        <DialogHeader inset="standard">
           <DialogTitle>
             <FormattedMessage {...contentEditorHeaderPickersMessages.chooseSourceFileTitle} />
           </DialogTitle>
@@ -215,7 +208,7 @@ export function ContentEditorFileTreePicker({
             <Button
               type="button"
               variant={dialogAllFiles ? "default" : "outline"}
-              className="h-9 shrink-0 justify-start"
+              align="start"
               onClick={() => {
                 setDialogAllFiles(true);
                 setDialogSourcePath("");
@@ -227,7 +220,7 @@ export function ContentEditorFileTreePicker({
 
           {showRepositorySelect && repositoryFullNames ? (
             <div className="flex shrink-0 flex-col gap-1.5">
-              <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="text-2xs font-medium tracking-wide text-muted-foreground uppercase">
                 <FormattedMessage {...contentEditorHeaderPickersMessages.repositoryDialogLabel} />
               </p>
               <ContentEditorRepositorySelect
@@ -256,7 +249,7 @@ export function ContentEditorFileTreePicker({
           </div>
         </div>
 
-        <DialogFooter className="shrink-0 gap-2 border-t border-border px-6 pt-4 pb-6 sm:justify-end">
+        <DialogFooter inset="standard" divider>
           <Button variant="outline" onClick={() => setOpen(false)}>
             <FormattedMessage {...contentEditorHeaderPickersMessages.cancel} />
           </Button>
@@ -293,53 +286,52 @@ export function ContentEditorLocaleSelect({
   const selectedOption = options.find((option) => option.locale === selectedTargetLocale) ?? null;
 
   return (
-    <Combobox
-      items={options}
-      value={selectedOption}
+    <Select
+      value={selectedOption?.locale ?? null}
       onValueChange={(next) => {
         if (next) {
-          onTargetLocaleChange(next.locale);
+          onTargetLocaleChange(next);
         }
       }}
-      itemToStringLabel={(option) => option.searchValue}
-      isItemEqualToValue={(item, value) => item.locale === value.locale}
+      items={options.map((option) => ({
+        value: option.locale,
+        label: option.label,
+        keywords: [option.searchValue],
+      }))}
       disabled={targetLocales.length <= 1}
     >
-      <ComboboxPrimitive.Trigger
-        className="flex h-8 w-auto max-w-36 shrink-0 lg:w-32 items-center gap-1.5 rounded-lg border border-input bg-input/30 px-3 font-mono text-xs whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-input/50"
+      <SelectTrigger
+        size="sm"
+        leading={<LocaleOptionFlag flag={selectedOption?.flag ?? null} />}
+        className="max-w-36 shrink-0 font-mono text-xs lg:w-32"
         aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)}
       >
-        <LocaleOptionFlag flag={selectedOption?.flag ?? null} />
-        <span className="truncate">
+        <span className="flex-1 truncate text-start">
           {selectedTargetLocale ||
             intl.formatMessage(contentEditorHeaderPickersMessages.localePlaceholder)}
         </span>
-        <CaretUpDownIcon className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
-      </ComboboxPrimitive.Trigger>
-      <ComboboxContent className="w-max min-w-[17rem] max-w-[min(22rem,calc(100vw-2rem))]">
-        <ComboboxInput
-          showTrigger={false}
-          placeholder={intl.formatMessage(contentEditorHeaderPickersMessages.searchLocales)}
-          aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.searchLocales)}
-        />
-        <ComboboxEmpty>
-          <FormattedMessage {...contentEditorHeaderPickersMessages.noMatchingLocales} />
-        </ComboboxEmpty>
-        <ComboboxList>
-          {(option: ContentEditorLocaleOption) => (
-            <ComboboxItem key={option.locale} value={option}>
-              <LocaleOptionFlag flag={option.flag} />
-              <span className="truncate">{option.label}</span>
-              <span className="font-mono text-muted-foreground">
-                {intl.formatMessage(contentEditorHeaderPickersMessages.localeCode, {
-                  locale: option.locale,
-                })}
-              </span>
-            </ComboboxItem>
-          )}
-        </ComboboxList>
-      </ComboboxContent>
-    </Combobox>
+      </SelectTrigger>
+      <SelectContent
+        width="content"
+        align="start"
+        searchPlaceholder={intl.formatMessage(contentEditorHeaderPickersMessages.searchLocales)}
+        empty={<FormattedMessage {...contentEditorHeaderPickersMessages.noMatchingLocales} />}
+      >
+        {options.map((option) => (
+          <SelectItem
+            key={option.locale}
+            value={option.locale}
+            label={option.label}
+            leading={<LocaleOptionFlag flag={option.flag} />}
+            trailing={intl.formatMessage(contentEditorHeaderPickersMessages.localeCode, {
+              locale: option.locale,
+            })}
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -427,7 +419,9 @@ export function ContentEditorRepositorySelect({
       disabled={repositoryFullNames.length <= 1}
     >
       <SelectTrigger
-        className="h-8 w-full min-w-0 font-mono text-xs"
+        size="sm"
+        width="full"
+        className="font-mono text-xs"
         aria-label={intl.formatMessage(
           contentEditorHeaderPickersMessages.githubRepositoryAriaLabel,
         )}

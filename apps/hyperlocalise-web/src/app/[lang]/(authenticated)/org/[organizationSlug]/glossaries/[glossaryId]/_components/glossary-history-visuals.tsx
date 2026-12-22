@@ -17,6 +17,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 
 import {
   CATEGORY_BADGES,
@@ -38,7 +40,7 @@ export function GlossaryPersonAvatar({
   return (
     <Avatar className="size-6 shrink-0" aria-hidden>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-      <AvatarFallback className={cn("text-[10px]", identityTintClass(userId ?? name))}>
+      <AvatarFallback className={cn("text-2xs", identityTintClass(userId ?? name))}>
         {identityInitials(name)}
       </AvatarFallback>
     </Avatar>
@@ -67,16 +69,20 @@ export function GlossaryChangeList({ changes }: { changes: GlossaryHistoryChange
   const visible = changes.filter(({ before, after }) => !isBlank(before) || !isBlank(after));
   if (visible.length === 0) return null;
   return (
-    <dl className="grid gap-x-4 gap-y-1.5 rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] sm:grid-cols-[10rem_minmax(0,1fr)]">
+    <DescriptionList labelWidth="wide" frame="muted">
       {visible.map(({ field, before, after }) => (
-        <div key={field} className="contents">
-          <dt className="text-muted-foreground first-letter:uppercase">
-            {glossaryFieldLabel(field, intl)}
-          </dt>
-          <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 wrap-anywhere">
+        <DescriptionItem
+          key={field}
+          label={
+            <span className="inline-block first-letter:uppercase">
+              {glossaryFieldLabel(field, intl)}
+            </span>
+          }
+        >
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 wrap-anywhere">
             {isBlank(before) ? null : (
               <del className="text-muted-foreground decoration-muted-foreground/60">
-                <span className="sr-only">{intl.formatMessage(messages.changeBefore)} </span>
+                <VisuallyHidden>{intl.formatMessage(messages.changeBefore)} </VisuallyHidden>
                 {glossaryFieldValue(field, before, intl)}
               </del>
             )}
@@ -88,14 +94,14 @@ export function GlossaryChangeList({ changes }: { changes: GlossaryHistoryChange
             )}
             {isBlank(after) ? null : (
               <ins className="text-foreground no-underline">
-                <span className="sr-only">{intl.formatMessage(messages.changeAfter)} </span>
+                <VisuallyHidden>{intl.formatMessage(messages.changeAfter)} </VisuallyHidden>
                 {glossaryFieldValue(field, after, intl)}
               </ins>
             )}
-          </dd>
-        </div>
+          </span>
+        </DescriptionItem>
       ))}
-    </dl>
+    </DescriptionList>
   );
 }
 

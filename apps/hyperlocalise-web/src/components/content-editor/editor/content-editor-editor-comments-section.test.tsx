@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { observable } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
@@ -61,6 +62,22 @@ function renderCommentsSection(
 }
 
 describe("ContentEditorEditorCommentsSection", () => {
+  it("shows a comment that reaches the store while the string stays open", () => {
+    const store = observable({ comments: [] as ContentEditorSegmentComment[] }, undefined, {
+      deep: false,
+    });
+    const segment = Object.defineProperty(createCatEditorCommentsSegment(), "comments", {
+      get: () => store.comments,
+    });
+    const { text } = contentEditorEditorCommentsFixture[0]!;
+    renderCommentsSection({ segment });
+    expect(screen.queryByText(text)).not.toBeInTheDocument();
+    act(() => {
+      store.comments = contentEditorEditorCommentsFixture;
+    });
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it("shows the Issue Sheet CTA when the segment has issue comments", () => {
     renderCommentsSection({
       segment: createCatEditorCommentsSegment({

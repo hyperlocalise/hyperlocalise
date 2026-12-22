@@ -318,7 +318,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                 {canManage ? (
                   uploadButton
                 ) : isLoading ? (
-                  <Skeleton className="rounded-lg" />
+                  <Skeleton shape="control" />
                 ) : isError ? null : (
                   <ViewOnlyButton />
                 )}
@@ -599,7 +599,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           if (!open) setDeleteTarget(null);
         }}
       >
-        <AlertDialogContent className="rounded-xl">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
               <FormattedMessage
@@ -695,9 +695,9 @@ function SelectionRowSkeleton() {
       aria-hidden="true"
       className="flex min-h-8 items-center gap-2"
     >
-      <Skeleton className="size-4 rounded" />
-      <Skeleton className="h-3.5 w-28 rounded" />
-      <Skeleton className="ms-auto h-3.5 w-24 rounded" />
+      <Skeleton shape="tile" size={4} />
+      <Skeleton shape="tile" height={3.5} width={28} />
+      <Skeleton shape="tile" height={3.5} width={24} align="end" />
     </div>
   );
 }
@@ -706,18 +706,18 @@ function ScreenshotCardSkeleton() {
   return (
     <div data-slot="screenshot-card-skeleton" aria-hidden="true" className={CARD_CLASS}>
       <div className={CARD_PREVIEW_CLASS}>
-        <Skeleton className="size-full rounded-none" />
+        <Skeleton shape="square" width="full" height="full" />
       </div>
       <div className={CARD_DETAILS_CLASS}>
         <div className={CARD_NAME_ROW_CLASS}>
-          <Skeleton className="h-4 w-2/5 rounded" />
-          <Skeleton className="size-5 rounded" />
+          <Skeleton shape="tile" height={4} width="2/5" />
+          <Skeleton shape="tile" size={5} />
         </div>
         <div className={CARD_STRINGS_ROW_CLASS}>
-          <Skeleton className="h-3.5 w-1/4 rounded" />
+          <Skeleton shape="tile" height={3.5} width="1/4" />
         </div>
         <div className={CARD_ORIGIN_ROW_CLASS}>
-          <Skeleton className="h-3 w-3/5 rounded" />
+          <Skeleton shape="tile" height={3} width="3/5" />
         </div>
       </div>
     </div>
@@ -762,7 +762,7 @@ function UploadDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-xl sm:max-w-lg">
+      <DialogContent size="lg" scroll="content" spacing="2u">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.uploadButton} />
@@ -868,7 +868,7 @@ function UploadQueue({
   return (
     <section
       aria-label={intl.formatMessage(messages.uploadQueueTitle)}
-      className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm md:fixed md:end-6 md:bottom-6 md:z-20 md:w-96 md:shadow-lg"
+      className="overflow-hidden rounded-xl border bg-card text-card-foreground md:fixed md:end-6 md:bottom-6 md:z-20 md:w-96 md:shadow-raised"
     >
       <div className="flex flex-col gap-2 border-b px-4 py-3">
         <div className="flex justify-between gap-2">
@@ -1258,7 +1258,7 @@ function RenameDialog({
         if (!open) onCancel();
       }}
     >
-      <DialogContent className="rounded-xl sm:max-w-md">
+      <DialogContent>
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {

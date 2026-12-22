@@ -3,6 +3,9 @@
 Prefer `spacing`, `alignX`, and `alignY`. Spacing uses `LayoutSpace` tokens;
 `spacingX` and `spacingY` override the corresponding Grid gap.
 
+One unit is 8px. The steps are `0`, `0.25u` (2px), `0.5u`, `0.75u` (6px), `1u`,
+`1.25u` (10px), `1.5u`, `2u`, `2.5u` (20px), `3u`, `4u`, `6u`, `8u` and `12u`.
+
 | Component                        | `alignX`                                      | `alignY`                       |
 | -------------------------------- | --------------------------------------------- | ------------------------------ |
 | Row / Columns                    | `justify-content` across the horizontal group | `align-items` vertically       |
@@ -32,6 +35,18 @@ bounded by available width. `wrap="wrap"` moves children to additional lines,
 keeps the same token gap on both axes, and constrains each child's width and text
 wrapping. Children with fixed heights should allow height to grow for multiline
 labels, as the integration badges and filters do.
+
+To stack a row on small screens, set `collapseBelow` to `small`, `medium` or `large`
+(as on Columns). Below that breakpoint the children stack and stretch to full width.
+Use Rows for groups that are always vertical.
+
+Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`rounded-xl`),
+`large` (16px) or `full`. Its `border` is `standard` for all sides, or `top` or `bottom` for one.
+
+Inside another flex group, give Row `width="auto"` so it takes only the space it needs.
+Set `minWidth="0"` on Row, Rows or Box when its content should truncate, and
+`minHeight="0"` on Box when its content should scroll. Set `constrainChildren={false}` on a
+wrapping Row whose children truncate or already handle long text.
 
 Column fractions account for the parent Columns gap. When Columns collapses,
 children use full width and automatic flex basis, including in full-height

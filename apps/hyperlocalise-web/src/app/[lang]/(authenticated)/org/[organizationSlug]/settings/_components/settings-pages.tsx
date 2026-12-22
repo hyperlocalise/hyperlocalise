@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text, Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
@@ -73,22 +74,22 @@ export async function AccountSettingsPageContent({
   return (
     <SettingsPageBody width="form" data-testid="page-settings-account">
       <Rows spacing="4u">
-        <header className="flex flex-col gap-2">
-          <h1 className="text-[28px] leading-9 font-semibold text-foreground">
+        <Rows tagName="header" spacing="1u">
+          <Title tagName="h1" typographyRole="page-title" tone="content">
             {intl.formatMessage({
               defaultMessage: "Account",
               id: "LRlVY40lAz",
               description: "Account settings page heading",
             })}
-          </h1>
-          <p className="text-[15px] leading-[22px] text-muted-foreground">
+          </Title>
+          <Text size="small" tone="subtle">
             {intl.formatMessage({
               defaultMessage: "Manage your profile and account notifications.",
               id: "j71kJkkovr",
               description: "Account settings page description",
             })}
-          </p>
-        </header>
+          </Text>
+        </Rows>
         <AccountProfileForm email={userEmail} firstName={firstName} lastName={lastName} />
         <NotificationPreferencesSection organizationSlug={organizationSlug} />
       </Rows>

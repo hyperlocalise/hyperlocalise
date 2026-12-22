@@ -160,7 +160,7 @@ export function CostEstimateTab({
           onClose={() => setQuoting(false)}
         />
       ) : null}
-      <ReportSectionState query={estimate} skeletonHeight={360}>
+      <ReportSectionState query={estimate} skeletonHeight={90}>
         {(data) => (
           <EstimateBody
             data={data}
@@ -346,7 +346,7 @@ function EstimateBody({
         }}
       />
       {data.fixedFees.length ? (
-        <div className="flex flex-col gap-1 text-[13px]">
+        <div className="flex flex-col gap-1 text-sm">
           <p className="font-medium">{intl.formatMessage(messages.fixedFees)}</p>
           <ul className="flex flex-col gap-0.5 text-muted-foreground">
             {data.fixedFees.map((fee) => (
@@ -357,7 +357,7 @@ function EstimateBody({
           </ul>
         </div>
       ) : null}
-      <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
+      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
         {unrated.map(({ card, languages }) => (
           <p key={card === null ? "none" : `card:${card}`}>
             {card

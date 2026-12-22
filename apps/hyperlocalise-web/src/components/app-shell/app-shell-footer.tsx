@@ -261,9 +261,9 @@ export function AppShellFooter({
                   <ChatDockFooterControls organizationSlug={organizationSlug} />
                 ) : null}
                 <Button
-                  variant="ghost"
+                  variant="quiet"
                   size="compact"
-                  className="text-muted-foreground"
+
                   render={<a href={`mailto:${SUPPORT_EMAIL}`} />}
                   aria-label={intl.formatMessage(appShellFooterMessages.emailSupportAriaLabel)}
                 >

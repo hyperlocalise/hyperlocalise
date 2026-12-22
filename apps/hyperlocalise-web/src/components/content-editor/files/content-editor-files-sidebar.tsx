@@ -156,9 +156,9 @@ export function ContentEditorFilesSidebar({
           {onHiddenFilesHiddenChange ? (
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="icon-sm"
-              className="size-8 shrink-0 text-muted-foreground"
+
               aria-pressed={hiddenFilesHidden}
               aria-label={intl.formatMessage(
                 hiddenFilesHidden
@@ -188,7 +188,7 @@ export function ContentEditorFilesSidebar({
             type="button"
             aria-pressed={allFilesSelected}
             className={cn(
-              "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-[13px] outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
+              "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
               allFilesSelected
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",

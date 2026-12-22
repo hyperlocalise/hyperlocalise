@@ -362,7 +362,7 @@ export function FigmaConnectionPanel({
                     }
                   }}
                 >
-                  <SelectTrigger className="h-9 w-full">
+                  <SelectTrigger width="full">
                     <SelectValue
                       placeholder={intl.formatMessage(
                         figmaConnectionPanelMessages.apiKeyPlaceholder,
@@ -424,7 +424,7 @@ export function FigmaConnectionPanel({
           }
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...figmaConnectionPanelMessages.tokenDialogTitle} />

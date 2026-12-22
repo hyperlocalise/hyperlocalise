@@ -81,13 +81,13 @@ function StackedForm({
         <label htmlFor={fieldId} className="inline-flex items-baseline gap-1.5">
           <span className="font-mono text-xs font-medium text-foreground">{form.key}</span>
           {form.isExact || !form.example ? null : (
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-2xs text-muted-foreground tabular-nums">
               {formatPluralFormExample(intl, form)}
             </span>
           )}
         </label>
         {form.isExact ? (
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-2xs text-muted-foreground">
             {intl.formatMessage(messages.exactMatch, { number: form.example })}
           </span>
         ) : null}
@@ -95,7 +95,7 @@ function StackedForm({
       <p className="text-sm text-pretty text-muted-foreground [overflow-wrap:anywhere]">
         {form.sourceText}
         {form.sourceFromOther ? (
-          <span className="ms-1.5 text-[11px] text-subtle-foreground">
+          <span className="ms-1.5 text-2xs text-subtle-foreground">
             ({intl.formatMessage(messages.sourceFromOther, { form: form.key })})
           </span>
         ) : null}

@@ -48,6 +48,11 @@ export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translat
  * go-svc reads the same flag. See `docs/contributing/usage-metering.mdx`.
  */
 export const WORKSPACE_USAGE_BILLING_FLAG = "workspace-usage-billing";
+/**
+ * The content editor follows translations, strings, comments and locks through Harmonia instead of
+ * reading them again. Off until the gateway runs in production.
+ */
+export const WORKSPACE_HARMONIA_READS_FLAG = "workspace-harmonia-reads";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

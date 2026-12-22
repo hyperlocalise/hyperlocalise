@@ -20,21 +20,25 @@ import { cn } from "@/lib/primitives/cn";
  * mode, so the initials stay readable on either.
  */
 const AUTHOR_TINTS = [
-  "bg-category-1-muted text-category-1",
-  "bg-category-6-muted text-category-6",
-  "bg-category-5-muted text-category-5",
-  "bg-category-7-muted text-category-7",
-  "bg-category-2-muted text-category-2",
-  "bg-category-3-muted text-category-3",
+  { fill: "bg-category-1-muted text-category-1", border: "border-category-1-solid" },
+  { fill: "bg-category-6-muted text-category-6", border: "border-category-6-solid" },
+  { fill: "bg-category-5-muted text-category-5", border: "border-category-5-solid" },
+  { fill: "bg-category-7-muted text-category-7", border: "border-category-7-solid" },
+  { fill: "bg-category-2-muted text-category-2", border: "border-category-2-solid" },
+  { fill: "bg-category-3-muted text-category-3", border: "border-category-3-solid" },
 ] as const;
 
 /** The same person always gets the same tint, keyed by their user id where there is one. */
-export function contentEditorCommentAuthorTint(identity: string) {
+export function contentEditorPersonTint(identity: string) {
   let hash = 0;
   for (const character of identity) {
     hash = (hash * 31 + (character.codePointAt(0) ?? 0)) >>> 0;
   }
-  return AUTHOR_TINTS[hash % AUTHOR_TINTS.length];
+  return AUTHOR_TINTS[hash % AUTHOR_TINTS.length]!;
+}
+
+export function contentEditorCommentAuthorTint(identity: string) {
+  return contentEditorPersonTint(identity).fill;
 }
 
 /** Up to two initials: "Linh Tran" → "LT", "sam" → "S". */
@@ -64,7 +68,7 @@ export function ContentEditorCommentAvatar({
     <Avatar size="sm" aria-hidden className={cn("mt-0.5", className)}>
       <AvatarFallback
         className={cn(
-          "text-[10px] font-semibold",
+          "text-2xs font-semibold",
           identity ? contentEditorCommentAuthorTint(identity) : null,
         )}
       >

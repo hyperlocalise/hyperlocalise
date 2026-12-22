@@ -22,11 +22,17 @@ import {
   CircleNotchIcon,
 } from "@phosphor-icons/react";
 
+import { useDirection } from "@/components/ui/direction";
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
 
+  const direction = useDirection();
+
   return (
     <Sonner
+      dir={direction}
+      position={direction === "rtl" ? "bottom-left" : "bottom-right"}
       theme={theme as ToasterProps["theme"]}
       className="toaster group z-toast!"
       closeButton
@@ -43,7 +49,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-bg": "var(--card)",
           "--normal-text": "var(--foreground)",
           "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--border-radius": "var(--radius-xl)",
           "--width": "300px",
         } as React.CSSProperties
       }

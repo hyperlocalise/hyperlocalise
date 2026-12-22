@@ -101,11 +101,7 @@ export function ChartLegend({
     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
       {Object.entries(config).map(([key, entry]) => (
         <span key={key} className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="size-2.5 rounded-[3px]"
-            style={{ background: entry.color }}
-          />
+          <span aria-hidden className="size-2.5 rounded-xs" style={{ background: entry.color }} />
           {entry.label}
         </span>
       ))}

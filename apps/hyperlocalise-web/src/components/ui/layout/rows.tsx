@@ -28,13 +28,27 @@ export type RowsProps = LayoutProps & {
   /** @deprecated Use alignX. */
   align?: RowsAlign;
   alignX?: RowsAlign;
+  /** `0` lets the stack shrink inside a flex or grid parent, so its content can truncate. */
+  minWidth?: "0";
 };
 
-function Rows({ spacing, align = "stretch", alignX, tagName = "div", ...props }: RowsProps) {
+function Rows({
+  spacing,
+  align = "stretch",
+  alignX,
+  minWidth,
+  tagName = "div",
+  ...props
+}: RowsProps) {
   return React.createElement(tagName, {
     ...withoutLayoutOverrides(props),
     "data-slot": "rows",
-    className: cn("flex flex-col", gapClassNames[spacing], alignItemsClassNames[alignX ?? align]),
+    className: cn(
+      "flex flex-col",
+      minWidth === "0" && "min-w-0",
+      gapClassNames[spacing],
+      alignItemsClassNames[alignX ?? align],
+    ),
   });
 }
 

@@ -346,8 +346,8 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             {!tab.isPending ? (
               <Button
                 variant="ghost"
-                size="sm"
-                className="h-7 gap-1 px-2 text-xs"
+                size="compact"
+                className="gap-1 px-2"
                 render={<Link href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
               >
                 <FormattedMessage {...chatDockMessages.openInInbox} />

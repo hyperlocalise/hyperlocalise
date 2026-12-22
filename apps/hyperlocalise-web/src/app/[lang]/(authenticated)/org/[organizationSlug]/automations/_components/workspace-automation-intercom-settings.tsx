@@ -24,6 +24,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
@@ -315,7 +316,7 @@ export function WorkspaceAutomationIntercomSettings({
           >
             <SelectTrigger
               id="intercom-help-center"
-              className="w-full"
+              width="full"
               aria-invalid={Boolean(errors.intercomHelpCenterId)}
             >
               <SelectValue placeholder="Select a help center">
@@ -356,7 +357,7 @@ export function WorkspaceAutomationIntercomSettings({
         >
           <SelectTrigger
             id="intercom-source-locale"
-            className="w-full"
+            width="full"
             aria-invalid={Boolean(errors.intercomSourceLocale)}
           >
             <SelectValue placeholder="Select a source locale">
@@ -418,7 +419,9 @@ export function WorkspaceAutomationIntercomSettings({
                   type="button"
                   variant="outline"
                   disabled={!intercomConnected || collections.length === 0}
-                  className="w-full justify-between font-normal"
+                  width="full"
+                  align="between"
+                  className="font-normal"
                   id="intercom-collections"
                 />
               }
@@ -429,28 +432,35 @@ export function WorkspaceAutomationIntercomSettings({
                   : "All collections"}
               </span>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[var(--anchor-width)] p-0">
+            <PopoverContent align="start" width="anchor" padding="0">
               <Command>
                 <CommandInput placeholder="Search collections" />
-                <CommandList label="Collections" aria-multiselectable={true}>
-                  <CommandEmpty>No collections found.</CommandEmpty>
+                <CommandList aria-label="Collections" aria-multiselectable={true}>
                   <CommandGroup>
-                    {collections.map((collection) => {
-                      const checked = form.intercomCollectionIds.includes(collection.id);
-                      return (
-                        <CommandItem
-                          key={collection.id}
-                          value={`${collection.id} ${collection.name}`}
-                          data-checked={checked || undefined}
-                          aria-checked={checked}
-                          onSelect={() => toggleCollection(collection.id)}
-                        >
-                          <span className="truncate">{collection.name}</span>
-                        </CommandItem>
-                      );
-                    })}
+                    <CommandItems
+                      items={collections}
+                      search={(collection) => ({
+                        label: collection.name,
+                        keywords: [collection.id],
+                      })}
+                    >
+                      {(collection) => {
+                        const checked = form.intercomCollectionIds.includes(collection.id);
+                        return (
+                          <CommandItem
+                            key={collection.id}
+                            value={collection.id}
+                            checked={checked}
+                            onSelect={() => toggleCollection(collection.id)}
+                          >
+                            <span className="truncate">{collection.name}</span>
+                          </CommandItem>
+                        );
+                      }}
+                    </CommandItems>
                   </CommandGroup>
                 </CommandList>
+                <CommandEmpty>No collections found.</CommandEmpty>
               </Command>
             </PopoverContent>
           </Popover>
@@ -485,7 +495,7 @@ export function WorkspaceAutomationIntercomSettings({
             onChange({ ...form, intercomExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="intercom-existing-translation-policy" className="w-full">
+          <SelectTrigger id="intercom-existing-translation-policy" width="full">
             <SelectValue>
               {INTERCOM_EXISTING_TRANSLATION_POLICY_LABELS[form.intercomExistingTranslationPolicy]}
             </SelectValue>

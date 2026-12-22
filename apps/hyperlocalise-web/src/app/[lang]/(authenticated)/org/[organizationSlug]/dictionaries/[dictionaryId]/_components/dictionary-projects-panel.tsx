@@ -34,6 +34,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -108,8 +109,8 @@ export function DictionaryProjectsPanel({
         <div className="grid divide-y divide-border rounded-lg border border-border">
           {[0, 1].map((index) => (
             <div key={index} className="flex items-center gap-2 px-3 py-2.5">
-              <Skeleton className="size-5 rounded-md" />
-              <Skeleton className="h-3.5 w-28" />
+              <Skeleton shape="tile" size={5} />
+              <Skeleton height={3.5} width={28} />
             </div>
           ))}
         </div>
@@ -142,7 +143,7 @@ export function DictionaryProjectsPanel({
                   aria-label={intl.formatMessage(messages.remove, { name: project.name })}
                   disabled={removing}
                   onClick={() => setConfirming(project)}
-                  className="size-7 shrink-0"
+                  className="size-7"
                 >
                   <XIcon weight="bold" />
                 </Button>
@@ -234,7 +235,7 @@ function AssignProjectPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         disabled={assigning}
-        render={<Button type="button" variant="outline" className="w-fit" />}
+        render={<Button type="button" variant="outline" width="content" />}
       >
         {assigning ? (
           <Spinner data-icon="inline-start" />
@@ -244,7 +245,7 @@ function AssignProjectPicker({
         <FormattedMessage {...messages.assign} />
         <CaretDownIcon data-icon="inline-end" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0" sideOffset={6}>
+      <PopoverContent align="start" padding="0" sideOffset={6}>
         {assignable.length === 0 ? (
           <div className="grid justify-items-center gap-1 px-4 py-6 text-center">
             <FolderSimpleIcon aria-hidden className="mb-1 size-5 text-muted-foreground" />
@@ -267,30 +268,32 @@ function AssignProjectPicker({
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.search)} />
             <CommandList>
-              <CommandEmpty>{intl.formatMessage(messages.noMatch)}</CommandEmpty>
               <CommandGroup>
-                {assignable.map((project) => (
-                  <CommandItem
-                    key={project.id}
-                    value={`${project.name} ${project.id}`}
-                    onSelect={() => {
-                      onAssign(project.id);
-                      setOpen(false);
-                    }}
-                    className="gap-2.5"
-                  >
-                    <ProjectIconTile
-                      icon={resolveProjectIcon(project.icon, project.id)}
-                      size="xs"
-                    />
-                    <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {intl.formatMessage(messages.localeCount, { count: project.localeCount })}
-                    </span>
-                  </CommandItem>
-                ))}
+                <CommandItems items={assignable} search={(project) => ({ label: project.name })}>
+                  {(project) => (
+                    <CommandItem
+                      key={project.id}
+                      value={project.id}
+                      onSelect={() => {
+                        onAssign(project.id);
+                        setOpen(false);
+                      }}
+                      className="gap-2.5"
+                    >
+                      <ProjectIconTile
+                        icon={resolveProjectIcon(project.icon, project.id)}
+                        size="xs"
+                      />
+                      <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {intl.formatMessage(messages.localeCount, { count: project.localeCount })}
+                      </span>
+                    </CommandItem>
+                  )}
+                </CommandItems>
               </CommandGroup>
             </CommandList>
+            <CommandEmpty>{intl.formatMessage(messages.noMatch)}</CommandEmpty>
           </Command>
         )}
       </PopoverContent>

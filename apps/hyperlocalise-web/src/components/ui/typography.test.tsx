@@ -25,6 +25,16 @@ import {
 } from "./typography";
 
 describe("typography components", () => {
+  it("leaves size, line height and font alone when Text inherits them", () => {
+    const markup = renderToStaticMarkup(
+      <Text tagName="span" size="inherit" weight="semibold" tone="subtle" display="block">
+        12 strings
+      </Text>,
+    );
+
+    expect(markup).toContain('class="block font-semibold text-muted-foreground"');
+  });
+
   it("maps Text token props onto size, tone, alignment, and weight classes", () => {
     const markup = renderToStaticMarkup(
       React.createElement(

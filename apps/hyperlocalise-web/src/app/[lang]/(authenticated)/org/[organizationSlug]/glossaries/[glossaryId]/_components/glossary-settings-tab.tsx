@@ -25,8 +25,12 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
@@ -35,6 +39,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
+import { List, ListItem } from "@/components/ui/list";
 
 import { projectPriorityLabel } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectMessages } from "./glossary-projects-dialog.messages";
@@ -105,11 +110,11 @@ export function GlossarySettingsTab({
         />
       </SettingsSection>
       <SettingsSection title={messages.requiredTitle} description={messages.requiredDescription}>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           {settings.requiredLocales.length === 0 ? (
-            <span className="text-sm text-muted-foreground">
+            <Text tagName="span" size="small" tone="subtle">
               <FormattedMessage {...messages.requiredEmpty} />
-            </span>
+            </Text>
           ) : null}
           {settings.requiredLocales.map((locale) => (
             <span
@@ -122,7 +127,8 @@ export function GlossarySettingsTab({
                   type="button"
                   variant="quiet"
                   size="icon-xs"
-                  className="size-5 rounded-full"
+                  shape="pill"
+                  className="size-5"
                   disabled={disabled}
                   aria-label={intl.formatMessage(messages.removeLanguage, {
                     language: languageName(locale),
@@ -156,9 +162,9 @@ export function GlossarySettingsTab({
               }
             />
           ) : null}
-        </div>
+        </Row>
         {missingRequiredLocaleCount > 0 ? (
-          <p className="flex items-center gap-2 text-[13px] text-warning">
+          <p className="flex items-center gap-2 text-sm text-warning">
             <WarningIcon aria-hidden weight="duotone" className="size-4 shrink-0" />
             <FormattedMessage
               {...messages.missing}
@@ -178,26 +184,25 @@ export function GlossarySettingsTab({
       </SettingsSection>
       <SettingsSection title={messages.priorityTitle} description={messages.priorityDescription}>
         {projects.length > 0 ? (
-          <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+          <List variant="divided" density="compact" frame="outline" size="small">
             {projects.map((project) => (
-              <li
-                key={project.projectId}
-                className="flex items-center justify-between gap-3 px-3 py-2"
-              >
-                <span className="min-w-0 truncate">{project.projectName}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {projectPriorityLabel(project.glossaries ?? [], glossary.id, intl)}
-                </span>
-              </li>
+              <ListItem key={project.projectId}>
+                <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+                  <span className="min-w-0 truncate">{project.projectName}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {projectPriorityLabel(project.glossaries ?? [], glossary.id, intl)}
+                  </span>
+                </Row>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...projectMessages.empty} />
-          </p>
+          </Text>
         )}
         {canManage ? (
-          <Button type="button" variant="link" className="w-fit px-0" onClick={onManageProjects}>
+          <Button type="button" variant="link" width="content" onClick={onManageProjects}>
             <FormattedMessage {...projectMessages.manage} />
           </Button>
         ) : null}
@@ -218,16 +223,16 @@ function SettingsSection({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="grid gap-4 py-6 first:pt-0">
-      <div className="grid gap-0.5">
-        <h2 id={headingId} className="text-sm font-semibold">
+      <Box display="grid" spacing="0.25u">
+        <Title tagName="h2" id={headingId} size="xxsmall">
           <FormattedMessage {...title} />
-        </h2>
+        </Title>
         {description ? (
-          <p className="text-sm text-pretty text-muted-foreground">
+          <Text size="small" wrapStyle="pretty" tone="subtle">
             <FormattedMessage {...description} />
-          </p>
+          </Text>
         ) : null}
-      </div>
+      </Box>
       {children}
     </section>
   );
@@ -248,15 +253,15 @@ function SettingSwitch({
 }) {
   const id = useId();
   return (
-    <div className="flex items-start justify-between gap-6">
-      <div className="grid gap-0.5">
+    <Row spacing="3u" alignX="spaceBetween" alignY="start" width="auto">
+      <Box display="grid" spacing="0.25u">
         <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
           <FormattedMessage {...label} />
         </label>
-        <p id={`${id}-help`} className="text-[13px] text-pretty text-muted-foreground">
+        <Text id={`${id}-help`} size="small" wrapStyle="pretty" tone="subtle">
           <FormattedMessage {...help} />
-        </p>
-      </div>
+        </Text>
+      </Box>
       <Switch
         id={id}
         aria-labelledby={`${id}-label`}
@@ -265,7 +270,7 @@ function SettingSwitch({
         disabled={disabled}
         onCheckedChange={onChange}
       />
-    </div>
+    </Row>
   );
 }
 
@@ -284,37 +289,47 @@ function AddLanguageMenu({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         disabled={disabled}
-        render={<Button type="button" variant="outline" size="xs" className="rounded-full" />}
+        render={<Button type="button" variant="outline" size="xs" shape="pill" />}
       >
         <PlusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.addLanguage} />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0">
+      <PopoverContent align="start" padding="0">
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchLanguages)} />
-          <CommandList label={intl.formatMessage(messages.addLanguage)}>
-            <CommandEmpty>
-              <FormattedMessage {...messages.noLanguages} />
-            </CommandEmpty>
+          <CommandList aria-label={intl.formatMessage(messages.addLanguage)}>
             <CommandGroup>
-              {locales.map((locale) => {
-                const name = formatLocaleDisplayName(intl, locale);
-                return (
-                  <CommandItem
-                    key={locale}
-                    value={`${name} ${locale}`}
-                    onSelect={() => {
-                      setOpen(false);
-                      onAdd(locale);
-                    }}
-                  >
-                    <span className="truncate">{name}</span>
-                    <span className="ms-auto text-xs text-muted-foreground">{locale}</span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={locales}
+                search={(locale) => ({
+                  label: formatLocaleDisplayName(intl, locale),
+                  keywords: [locale],
+                })}
+              >
+                {(locale) => {
+                  const name = formatLocaleDisplayName(intl, locale);
+                  return (
+                    <CommandItem
+                      key={locale}
+                      value={locale}
+                      onSelect={() => {
+                        setOpen(false);
+                        onAdd(locale);
+                      }}
+                    >
+                      <Text tagName="span" lineClamp={1} size="inherit">
+                        {name}
+                      </Text>
+                      <span className="ms-auto text-xs text-muted-foreground">{locale}</span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            <FormattedMessage {...messages.noLanguages} />
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

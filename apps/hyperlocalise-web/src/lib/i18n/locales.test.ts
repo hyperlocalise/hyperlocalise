@@ -18,6 +18,7 @@ import {
   getLocaleFlagEmoji,
   getLocaleLabel,
   isRtlLocale,
+  localeDirection,
   normalizeProjectLocalePatch,
   normalizeProjectLocales,
   normalizeTargetLocales,
@@ -106,5 +107,7 @@ describe("locales", () => {
   it("detects rtl locales", () => {
     expect(isRtlLocale("ar-SA")).toBe(true);
     expect(isRtlLocale("en-US")).toBe(false);
+    expect(localeDirection("he-IL")).toBe("rtl");
+    expect(localeDirection("fr-FR")).toBe("ltr");
   });
 });

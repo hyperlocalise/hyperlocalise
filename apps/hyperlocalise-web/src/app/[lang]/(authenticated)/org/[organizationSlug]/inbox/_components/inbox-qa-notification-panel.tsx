@@ -84,7 +84,7 @@ export function InboxQaNotificationPanel({
           render={<Link href={buildProjectPath(organizationSlug, notification.projectId, "qa")} />}
           size="sm"
           variant="outline"
-          className="w-fit"
+          width="content"
         >
           {intl.formatMessage(messages.reviewQa)}
         </Button>

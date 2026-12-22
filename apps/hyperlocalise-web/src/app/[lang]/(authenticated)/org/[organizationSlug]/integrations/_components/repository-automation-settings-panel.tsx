@@ -138,7 +138,7 @@ function ProjectSelectField({
         }}
         disabled={disabled}
       >
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} width="full">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
@@ -431,9 +431,9 @@ export function RepositoryAutomationSettingsPanel({
   if (settingsQuery.isLoading || !form) {
     return (
       <div className="flex flex-col gap-3">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
+        <Skeleton height={8} width="2/3" />
+        <Skeleton height={24} width="full" />
+        <Skeleton height={24} width="full" />
       </div>
     );
   }
@@ -696,13 +696,14 @@ export function RepositoryAutomationSettingsPanel({
               {form.pushBranches.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {form.pushBranches.map((branch) => (
-                    <Badge key={branch} variant="secondary" className="gap-1 pe-1">
+                    <Badge key={branch} variant="secondary" className="pe-1">
                       {branch}
                       <Button
                         type="button"
                         variant="quiet"
                         size="icon-xs"
-                        className="size-4 rounded-full"
+                        shape="pill"
+                        className="size-4"
                         disabled={formDisabled}
                         aria-label={intl.formatMessage(
                           repositoryAutomationSettingsPanelMessages.removeBranchPatternAriaLabel,

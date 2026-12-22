@@ -144,7 +144,7 @@ export function ContentEditorLoopsPushDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="flex max-h-[80vh] flex-col sm:max-w-xl">
+      <DialogContent size="xl" scroll="body">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.selectItemsTitle} />
@@ -181,7 +181,7 @@ export function ContentEditorLoopsPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="loops-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="loops-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -205,7 +205,8 @@ export function ContentEditorLoopsPushDialog({
             <Button
               type="button"
               variant="link"
-              className="h-auto px-0 text-xs underline"
+              underline="always"
+              size="xs"
               disabled={items.length === 0 || pending}
               onClick={() => setSelectedSourcePaths(items.map((item) => item.sourcePath))}
             >
@@ -214,7 +215,8 @@ export function ContentEditorLoopsPushDialog({
             <Button
               type="button"
               variant="link"
-              className="h-auto px-0 text-xs underline"
+              underline="always"
+              size="xs"
               disabled={selectedSourcePaths.length === 0 || pending}
               onClick={() => setSelectedSourcePaths([])}
             >

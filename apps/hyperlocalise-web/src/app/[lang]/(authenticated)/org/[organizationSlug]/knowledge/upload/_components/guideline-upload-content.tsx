@@ -139,9 +139,10 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
         <Button
           type="button"
           nativeButton={false}
-          variant="ghost"
+          variant="quiet"
           size="sm"
-          className="-ms-2 w-fit text-muted-foreground"
+          width="content"
+          className="-ms-2"
           render={<Link href={backHref} />}
         >
           <ArrowLeftIcon data-icon="inline-start" />

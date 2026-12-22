@@ -163,7 +163,7 @@ function SearchResultRow({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8"
+
               onClick={() => void copyTarget()}
             >
               {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
@@ -174,7 +174,7 @@ function SearchResultRow({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8"
+
                 onClick={() => {
                   // At the cursor in the target editor when there is one, else at the end.
                   if (!insertTextIntoActiveContentEditorTarget(target)) {
@@ -210,7 +210,7 @@ function ResultGroup({
     <section className="overflow-hidden rounded-lg border border-border" aria-label={title}>
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
         <h4 className="text-xs font-medium text-foreground">{title}</h4>
-        <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-medium">
+        <Badge variant="outline" size="sm">
           {intl.formatMessage(messages.resultCount, { count })}
         </Badge>
       </div>
@@ -289,7 +289,7 @@ function SearchResults({
             canInsert={!term.forbidden}
             badge={
               term.forbidden ? (
-                <Badge variant="destructive" className="h-5 px-1.5 text-[10px] font-medium">
+                <Badge variant="destructive" size="sm">
                   <FormattedMessage {...messages.forbiddenTerm} />
                 </Badge>
               ) : null

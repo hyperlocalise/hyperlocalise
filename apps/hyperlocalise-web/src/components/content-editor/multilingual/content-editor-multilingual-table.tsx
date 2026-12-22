@@ -40,7 +40,11 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
 } from "@/components/content-editor/shared/types";
+import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
+import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
 import {
   ContentEditorSegmentCheckbox,
@@ -293,7 +297,11 @@ const TranslationCell = observer(function TranslationCell({
     }
   }, [active]);
   if (pending || query.isPending)
-    return <Skeleton className="row-start-2 mx-4 h-4 w-3/4 self-center" />;
+    return (
+      <div className="row-start-2 self-center px-4">
+        <Skeleton height={4} width="3/4" />
+      </div>
+    );
   if (query.isError && query.data === undefined) {
     return (
       <Button
@@ -336,31 +344,33 @@ const TranslationCell = observer(function TranslationCell({
           }
         }}
       >
-        <ContentEditorPluralFormsGate
-          layout="condensed"
-          sourceText={segment.sourceText}
-          messageFormat={segment.messageFormat}
-          value={draft.text}
-          locale={locale}
-          autoFocus
-          className="px-3 py-2"
-          onChange={(text) => draft.change(text)}
-          renderRaw={() => (
-            <ContentEditorTargetEditor
-              sourceText={segment.sourceText}
-              sourcePath={segment.sourcePath}
-              value={draft.text}
-              maxLength={segment.maxLength}
-              messageFormat={segment.messageFormat}
-              placeholderPatterns={segment.placeholderPatterns}
-              onChange={(text) => draft.change(text)}
-              compact
-              inline
-              autoFocus
-              ariaLabel={label}
-            />
-          )}
-        />
+        <ContentEditorPresenceField segmentIds={[segment.id]} targetLocale={locale}>
+          <ContentEditorPluralFormsGate
+            layout="condensed"
+            sourceText={segment.sourceText}
+            messageFormat={segment.messageFormat}
+            value={draft.text}
+            locale={locale}
+            autoFocus
+            className="px-3 py-2"
+            onChange={(text) => draft.change(text)}
+            renderRaw={() => (
+              <ContentEditorTargetEditor
+                sourceText={segment.sourceText}
+                sourcePath={segment.sourcePath}
+                value={draft.text}
+                maxLength={segment.maxLength}
+                messageFormat={segment.messageFormat}
+                placeholderPatterns={segment.placeholderPatterns}
+                onChange={(text) => draft.change(text)}
+                compact
+                inline
+                autoFocus
+                ariaLabel={label}
+              />
+            )}
+          />
+        </ContentEditorPresenceField>
         {draft.error ? (
           <p role="alert" className="px-3 py-1 text-xs text-destructive">
             {draft.error}
@@ -474,7 +484,7 @@ function LocaleColumnHeader({
       {isSource ? (
         <span
           aria-hidden
-          className="shrink-0 rounded bg-muted px-1.5 py-px text-[10px] font-medium tracking-wide text-muted-foreground uppercase"
+          className="shrink-0 rounded bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
         >
           {intl.formatMessage(messages.sourceTag)}
         </span>
@@ -498,7 +508,7 @@ function LocaleColumnHeader({
               style={{ width: `${Math.min(100, progress.approved)}%` }}
             />
           </div>
-          <span aria-hidden className="text-[11px] font-normal text-muted-foreground tabular-nums">
+          <span aria-hidden className="text-2xs font-normal text-muted-foreground tabular-nums">
             {intl.formatNumber(progress.translated / 100, {
               style: "percent",
               maximumFractionDigits: 0,
@@ -528,7 +538,7 @@ function MultilingualHelpPopover() {
       >
         <QuestionIcon className="size-4" aria-hidden />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 gap-3">
+      <PopoverContent align="end" spacing="1.5u">
         <p className="text-xs font-medium text-muted-foreground">
           {intl.formatMessage(messages.shortcutsTitle)}
         </p>
@@ -723,6 +733,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   };
   const rows = rowVirtualizer.getVirtualItems();
   const virtualColumns = columnVirtualizer.getVirtualItems();
+  useContentEditorLiveLocales(
+    virtualColumns.flatMap(({ index }) => (index > 0 ? [columns[index]!] : [])),
+  );
   const lastRow = rows.at(-1)?.index ?? -1;
   const checkForNearEnd = useNearEndPagination({
     hasMore,
@@ -802,6 +815,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           </DropdownMenu>
         </div>
       </div>
+      <ContentEditorNewStringsNotice />
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-auto [overflow-anchor:none]"
@@ -1014,6 +1028,15 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                           finishEditing(row.index, columns[column.index], direction)
                         }
                         onOpenTranslation={onOpenTranslation}
+                      />
+                    )}
+                    {column.index === 0 ||
+                    (activeCell?.id === segment.id &&
+                      activeCell.locale === columns[column.index]) ? null : (
+                      <ContentEditorPresenceMarker
+                        segmentIds={pluralForms?.map((form) => form.id) ?? [segment.id]}
+                        targetLocale={columns[column.index]}
+                        tag="corner"
                       />
                     )}
                   </div>

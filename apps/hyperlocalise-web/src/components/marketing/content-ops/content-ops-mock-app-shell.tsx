@@ -313,7 +313,7 @@ function MockEditorFooter() {
 
       <footer className="flex h-10 shrink-0 items-stretch border-t border-border px-2">
         <div className="flex h-10 w-full min-w-0 items-center gap-2">
-          <Button type="button" variant="outline" size="xs" tabIndex={-1} className="shrink-0">
+          <Button type="button" variant="outline" size="xs" tabIndex={-1}>
             <CreditCardIcon data-icon="inline-start" />
             <span className="max-w-40 truncate">
               <FormattedMessage {...contentOpsMockStageMessages.mockShellPlanButton} />
@@ -325,7 +325,7 @@ function MockEditorFooter() {
               type="button"
               variant="ghost"
               size="xs"
-              className="shrink-0 gap-1.5 px-2"
+              className="gap-1.5 px-2"
               aria-expanded={openPanel === "glossary"}
               onClick={() => togglePanel("glossary")}
             >
@@ -345,7 +345,7 @@ function MockEditorFooter() {
               type="button"
               variant="ghost"
               size="xs"
-              className="shrink-0 gap-1.5 px-2"
+              className="gap-1.5 px-2"
               aria-expanded={openPanel === "issues"}
               onClick={() => togglePanel("issues")}
             >
@@ -360,7 +360,7 @@ function MockEditorFooter() {
               type="button"
               variant="ghost"
               size="xs"
-              className="shrink-0 gap-1.5 px-2"
+              className="gap-1.5 px-2"
               aria-expanded={openPanel === "chat"}
               onClick={() => togglePanel("chat")}
             >
@@ -368,13 +368,7 @@ function MockEditorFooter() {
               <FormattedMessage {...chatDockMessages.newChat} />
             </Button>
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              tabIndex={-1}
-              className="shrink-0 gap-1.5 px-2"
-            >
+            <Button type="button" variant="ghost" size="xs" tabIndex={-1} className="gap-1.5 px-2">
               <HeadsetIcon className="size-3.5" />
               <FormattedMessage {...appShellFooterMessages.supportLabel} />
             </Button>

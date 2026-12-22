@@ -81,7 +81,7 @@ export function RecentBlogPostsSection({ posts, lang }: RecentBlogPostsSectionPr
         {posts.length > 0 ? (
           <BlogPostGrid columns={4} lang={lang} posts={posts} />
         ) : (
-          <TypographyP className="text-center" size="small" tone="subtle">
+          <TypographyP alignment="center" size="small" tone="subtle">
             {intl.formatMessage(blogMessages.indexEmptyState)}
           </TypographyP>
         )}

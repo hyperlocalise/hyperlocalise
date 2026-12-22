@@ -118,7 +118,7 @@ export function QuoteDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open || pending ? null : onClose())}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{intl.formatMessage(messages.title)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.description)}</DialogDescription>
@@ -153,7 +153,7 @@ export function QuoteDialog({
           </Field>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
         </div>
-        <DialogFooter className="flex-row flex-wrap justify-end gap-2">
+        <DialogFooter layout="row" wrap>
           <Button variant="outline" disabled={pending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>

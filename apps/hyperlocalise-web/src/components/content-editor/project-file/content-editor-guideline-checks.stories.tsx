@@ -318,6 +318,8 @@ export const ProductNameOmitted: Story = {
 };
 
 const CLASSIFIER_MESSAGE = "This text may not match a project guideline.";
+const CITED_PASSAGE =
+  "Talk to the reader directly as bạn. Do not write khách hàng, which sounds distant.";
 const EXPLAINED_MESSAGE = "Address the reader as bạn, not khách hàng.";
 
 function classifierChecks(targetText: string): ContentEditorFormatCheck[] {
@@ -351,13 +353,13 @@ export const ClassifierNeedsExplain: Story = {
         end: READER_TARGET.indexOf(READER_TOKEN) + READER_TOKEN.length,
         message: EXPLAINED_MESSAGE,
         suggestion: READER_SUGGESTION,
-      }),
+      }).map((check) => ({ ...check, passageText: CITED_PASSAGE })),
   }),
   parameters: {
     docs: {
       description: {
         story:
-          "Jev flags the Vietnamese translation without a quote. Explain asks Luna for the grounded message and suggestion, then Fix becomes available.",
+          "Jev flags the Vietnamese translation without a quote. Explain asks Luna for the grounded message, suggestion and cited guideline text, then Fix becomes available.",
       },
     },
   },
@@ -387,6 +389,7 @@ export const ClassifierNeedsExplain: Story = {
         ).toBeGreaterThan(0),
       { timeout: 4_000 },
     );
+    await expect(canvas.getByText(CITED_PASSAGE)).toBeInTheDocument();
     await expect(canvas.getAllByRole("button", { name: "Fix" }).length).toBeGreaterThan(0);
   },
 };

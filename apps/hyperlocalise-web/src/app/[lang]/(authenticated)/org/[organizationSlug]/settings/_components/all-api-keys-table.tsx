@@ -15,7 +15,10 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { TypographyP } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import type { HyperlabClientKey } from "../../hyperlab/_components/hyperlab-api";
 import { ApiKeyStatusBadge, ViewHyperlabFlagsLink } from "../../hyperlab/_components/hyperlab-keys";
@@ -55,7 +58,7 @@ export function AllApiKeysTable({
   const activeCount = rows.filter((row) => row.item.revokedAt === null).length;
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <HyperlabTable
         headers={[
           <FormattedMessage key="name" {...hyperlabKeysMessages.columnName} />,
@@ -64,9 +67,9 @@ export function AllApiKeysTable({
           <FormattedMessage key="used" {...hyperlabKeysMessages.columnLastUsed} />,
           <FormattedMessage key="status" {...hyperlabKeysMessages.columnStatus} />,
           <span key="actions" className="relative">
-            <span className="sr-only">
+            <VisuallyHidden>
               <FormattedMessage {...hyperlabKeysMessages.columnActions} />
-            </span>
+            </VisuallyHidden>
           </span>,
         ]}
       >
@@ -76,7 +79,9 @@ export function AllApiKeysTable({
           return (
             <HyperlabTableRow key={`${row.kind}:${row.item.id}`}>
               <HyperlabTableCell>
-                <span className="font-medium break-words">{row.item.name}</span>
+                <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
+                  {row.item.name}
+                </Text>
               </HyperlabTableCell>
               <HyperlabTableCell>
                 <FormattedMessage
@@ -100,7 +105,7 @@ export function AllApiKeysTable({
               <HyperlabTableCell>
                 <ApiKeyStatusBadge revoked={row.item.revokedAt !== null} />
               </HyperlabTableCell>
-              <HyperlabTableCell className="px-4 py-3 text-end align-middle whitespace-nowrap">
+              <HyperlabTableCell align="end" overflow="nowrap">
                 {row.kind === "token" && canRevoke ? (
                   <Button
                     type="button"
@@ -116,7 +121,7 @@ export function AllApiKeysTable({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="text-destructive hover:text-destructive"
+                    tone="critical"
                     aria-label={intl.formatMessage(hyperlabKeysMessages.revokeLabel, {
                       name: row.item.name,
                     })}
@@ -132,15 +137,15 @@ export function AllApiKeysTable({
           );
         })}
       </HyperlabTable>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <TypographyP size="small" tone="subtle">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Text size="small" tone="subtle">
           <FormattedMessage
             {...messages.summary}
             values={{ total: rows.length, active: activeCount }}
           />
-        </TypographyP>
+        </Text>
         <ViewHyperlabFlagsLink organizationSlug={organizationSlug} />
-      </div>
-    </div>
+      </Row>
+    </Rows>
   );
 }

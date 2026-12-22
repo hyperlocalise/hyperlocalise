@@ -44,10 +44,10 @@ function PlanUsageSummarySkeleton() {
       className="flex flex-col gap-3 py-2"
       aria-label={intl.formatMessage(planUsageSummaryMessages.loadingPlanUsageAriaLabel)}
     >
-      <Skeleton className="h-4 w-28" />
-      <Skeleton className="h-3 w-40" />
-      <Skeleton className="h-2 w-full" />
-      <Skeleton className="h-3 w-36" />
+      <Skeleton height={4} width={28} />
+      <Skeleton height={3} width={40} />
+      <Skeleton height={2} width="full" />
+      <Skeleton height={3} width={36} />
     </div>
   );
 }
@@ -90,7 +90,7 @@ export function PlanUsageSummaryContent({ summary }: { summary: ResolvedPlanUsag
           className="[&_[data-slot=progress-track]]:h-2"
         />
       ) : null}
-      <TypographyP className="tabular-nums" size="small" tone="subtlest">
+      <TypographyP numeric="tabular" size="small" tone="subtlest">
         {summary.usageSummary}
       </TypographyP>
     </div>
@@ -197,7 +197,7 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
               <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
             </span>
             {isLoading ? (
-              <Skeleton className="h-1 w-14" />
+              <Skeleton height={1} width={14} />
             ) : meter && !hasError ? (
               <AiCreditMeterBar meter={meter} className="w-14" />
             ) : null}
@@ -215,7 +215,7 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
           </Button>
         }
       />
-      <PopoverContent side="top" align="start" sideOffset={8} className="w-93 gap-3">
+      <PopoverContent side="top" align="start" sideOffset={8} spacing="1.5u" className="w-93">
         <AiCreditQuickView
           organizationSlug={organizationSlug}
           isLoading={isLoading}
@@ -249,7 +249,7 @@ function AiCreditQuickView({
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <PopoverTitle className="text-[0.9375rem] leading-5 font-semibold">
+        <PopoverTitle className="text-sm font-semibold">
           <FormattedMessage {...planUsageSummaryMessages.creditThisCycle} />
         </PopoverTitle>
         {planName ? (
@@ -330,7 +330,7 @@ function AiCreditQuickView({
             : buildPlanUsageHref(organizationSlug)
         }
         onClick={onNavigate}
-        className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-[0.8125rem] leading-5 font-semibold text-primary outline-hidden hover:underline focus-visible:underline"
+        className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-sm font-semibold text-primary outline-hidden hover:underline focus-visible:underline"
       >
         {!isLoading && !hasError && !meter && !planName ? (
           <FormattedMessage {...planUsageSummaryMessages.seeAllPlans} />

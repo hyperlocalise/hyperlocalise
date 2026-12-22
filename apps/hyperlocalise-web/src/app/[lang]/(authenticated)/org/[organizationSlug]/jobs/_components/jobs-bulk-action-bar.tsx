@@ -40,6 +40,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -239,19 +240,10 @@ export function JobsBulkActionBar({
               <UserCircleIcon />
               <FormattedMessage {...messages.assign} />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 p-0" sideOffset={4}>
+            <PopoverContent align="end" padding="0" sideOffset={4}>
               <Command>
                 <CommandInput placeholder={intl.formatMessage(messages.searchMembers)} />
                 <CommandList>
-                  <CommandEmpty>
-                    {membersQuery.isLoading ? (
-                      <FormattedMessage {...messages.membersLoading} />
-                    ) : membersQuery.error ? (
-                      membersQuery.error.message
-                    ) : (
-                      <FormattedMessage {...messages.membersEmpty} />
-                    )}
-                  </CommandEmpty>
                   <CommandGroup>
                     <CommandItem value="__unassign__" onSelect={() => assign(null)}>
                       <FormattedMessage {...messages.unassign} />
@@ -259,24 +251,41 @@ export function JobsBulkActionBar({
                   </CommandGroup>
                   {members.length > 0 ? <CommandSeparator /> : null}
                   <CommandGroup heading={intl.formatMessage(messages.membersGroup)}>
-                    {members.map((member) => (
-                      <CommandItem
-                        key={member.workosUserId}
-                        value={`${member.displayName} ${member.email} ${member.workosUserId}`}
-                        onSelect={() => assign(member.workosUserId)}
-                      >
-                        <span className="min-w-0 flex-1 truncate">
-                          <span className="block truncate">{memberLabel(member)}</span>
-                          {memberLabel(member) !== member.email ? (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {member.email}
-                            </span>
-                          ) : null}
-                        </span>
-                      </CommandItem>
-                    ))}
+                    <CommandItems
+                      items={members}
+                      search={(member) => ({
+                        label: memberLabel(member),
+                        keywords: [member.email],
+                      })}
+                    >
+                      {(member) => (
+                        <CommandItem
+                          key={member.workosUserId}
+                          value={member.workosUserId}
+                          onSelect={() => assign(member.workosUserId)}
+                        >
+                          <span className="min-w-0 flex-1 truncate">
+                            <span className="block truncate">{memberLabel(member)}</span>
+                            {memberLabel(member) !== member.email ? (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {member.email}
+                              </span>
+                            ) : null}
+                          </span>
+                        </CommandItem>
+                      )}
+                    </CommandItems>
                   </CommandGroup>
                 </CommandList>
+                <CommandEmpty>
+                  {membersQuery.isLoading ? (
+                    <FormattedMessage {...messages.membersLoading} />
+                  ) : membersQuery.error ? (
+                    membersQuery.error.message
+                  ) : (
+                    <FormattedMessage {...messages.membersEmpty} />
+                  )}
+                </CommandEmpty>
               </Command>
             </PopoverContent>
           </Popover>
@@ -288,7 +297,13 @@ export function JobsBulkActionBar({
               <CalendarBlankIcon />
               <FormattedMessage {...messages.dueDate} />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-64 space-y-3 p-3" sideOffset={4}>
+            <PopoverContent
+              align="end"
+              width="sm"
+              padding="1.5u"
+              className="space-y-3"
+              sideOffset={4}
+            >
               <Input
                 type="date"
                 aria-label={intl.formatMessage(messages.dueDateInputAria)}

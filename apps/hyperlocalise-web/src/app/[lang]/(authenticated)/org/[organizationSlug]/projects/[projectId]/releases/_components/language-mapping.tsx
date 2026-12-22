@@ -33,11 +33,12 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  SelectPicker,
-  SelectPickerContent,
-  SelectPickerItem,
-  SelectPickerTrigger,
-} from "@/components/ui/select-picker";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { OtaDelivery, OtaLocaleRules } from "@/lib/ota/delivery";
@@ -46,6 +47,15 @@ import {
   normalizeOtaLocale,
   resolveOtaLocale,
 } from "@/lib/ota/locale-delivery";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 
 import { deleteMapping, deliveryQueryKey, saveMapping, useDeliveryQuery } from "./delivery-api";
 import { DeliveryLoadState } from "./distribution-delivery";
@@ -167,131 +177,133 @@ export function LanguageMapping({
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full min-w-xl text-sm">
-            <thead className="bg-muted/50 text-left text-muted-foreground rtl:text-right">
-              <tr>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  <FormattedMessage {...messages.columnRequests} />
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  <FormattedMessage {...messages.columnTarget} />
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  <FormattedMessage {...messages.columnStatus} />
-                </th>
-                {canEdit ? <td className="px-4 py-2" /> : null}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {delivery.mappings.map((mapping) => (
-                <MappingRow
-                  key={`rule:${mapping.alias}`}
-                  alias={mapping.alias}
-                  target={mapping.target}
-                  isTargetOff={!mapping.isTargetEnabled && mapping.status !== "unmatched"}
-                  note={
-                    mapping.overridesExportCode ? (
-                      <FormattedMessage
-                        {...messages.overrides}
-                        values={mapping.overridesExportCode}
-                      />
-                    ) : null
-                  }
-                  status={
-                    mapping.status === "live" ? (
-                      <Badge intent="success">
-                        <FormattedMessage {...messages.statusLive} />
-                      </Badge>
-                    ) : mapping.status === "pending" ? (
-                      <Badge intent="warning">
-                        <FormattedMessage {...messages.nextRelease} />
-                      </Badge>
-                    ) : (
-                      <Badge intent="destructive">
-                        <FormattedMessage {...messages.statusUnmatched} />
-                      </Badge>
-                    )
-                  }
-                  actions={
-                    canEdit ? (
-                      <>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          aria-label={intl.formatMessage(messages.editLabel, {
-                            alias: mapping.alias,
-                          })}
-                          onClick={() =>
-                            setEditing({
-                              alias: mapping.alias,
-                              target: mapping.target,
-                              replaces: mapping.alias,
-                            })
-                          }
-                        >
-                          <FormattedMessage {...messages.edit} />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          aria-label={intl.formatMessage(messages.removeLabel, {
-                            alias: mapping.alias,
-                          })}
-                          onClick={() => setRemoving(mapping)}
-                        >
-                          <FormattedMessage {...messages.remove} />
-                        </Button>
-                      </>
-                    ) : null
-                  }
-                />
-              ))}
-              {delivery.exportCodes.map(({ code, locale }) => (
-                <MappingRow
-                  key={`project:${code}`}
-                  alias={code}
-                  target={locale}
-                  isTargetOff={!delivery.next.languages.includes(locale)}
-                  status={
-                    <Badge intent="neutral">
-                      <FormattedMessage {...messages.statusProject} />
+        <Table minWidth="medium" frame="outline">
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnRequests} />
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.columnTarget} />
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.columnStatus} />
+              </TableHead>
+              {canEdit ? (
+                <TableHead hideLabel>
+                  <FormattedMessage {...messages.columnActions} />
+                </TableHead>
+              ) : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {delivery.mappings.map((mapping) => (
+              <MappingRow
+                key={`rule:${mapping.alias}`}
+                alias={mapping.alias}
+                target={mapping.target}
+                isTargetOff={!mapping.isTargetEnabled && mapping.status !== "unmatched"}
+                note={
+                  mapping.overridesExportCode ? (
+                    <FormattedMessage
+                      {...messages.overrides}
+                      values={mapping.overridesExportCode}
+                    />
+                  ) : null
+                }
+                status={
+                  mapping.status === "live" ? (
+                    <Badge intent="success">
+                      <FormattedMessage {...messages.statusLive} />
                     </Badge>
-                  }
-                  actions={
-                    canEdit ? (
+                  ) : mapping.status === "pending" ? (
+                    <Badge intent="warning">
+                      <FormattedMessage {...messages.nextRelease} />
+                    </Badge>
+                  ) : (
+                    <Badge intent="destructive">
+                      <FormattedMessage {...messages.statusUnmatched} />
+                    </Badge>
+                  )
+                }
+                actions={
+                  canEdit ? (
+                    <>
                       <Button
                         type="button"
                         size="sm"
                         variant="ghost"
-                        aria-label={intl.formatMessage(messages.overrideLabel, { alias: code })}
-                        onClick={() => setEditing({ alias: code, target: "" })}
+                        aria-label={intl.formatMessage(messages.editLabel, {
+                          alias: mapping.alias,
+                        })}
+                        onClick={() =>
+                          setEditing({
+                            alias: mapping.alias,
+                            target: mapping.target,
+                            replaces: mapping.alias,
+                          })
+                        }
                       >
-                        <FormattedMessage {...messages.override} />
+                        <FormattedMessage {...messages.edit} />
                       </Button>
-                    ) : null
-                  }
-                />
-              ))}
-              {delivery.removedMappings.map(({ alias, target }) => (
-                <MappingRow
-                  key={`removed:${alias}`}
-                  alias={alias}
-                  target={target}
-                  isTargetOff={false}
-                  status={
-                    <Badge intent="warning">
-                      <FormattedMessage {...messages.statusRemoved} />
-                    </Badge>
-                  }
-                  actions={null}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        aria-label={intl.formatMessage(messages.removeLabel, {
+                          alias: mapping.alias,
+                        })}
+                        onClick={() => setRemoving(mapping)}
+                      >
+                        <FormattedMessage {...messages.remove} />
+                      </Button>
+                    </>
+                  ) : null
+                }
+              />
+            ))}
+            {delivery.exportCodes.map(({ code, locale }) => (
+              <MappingRow
+                key={`project:${code}`}
+                alias={code}
+                target={locale}
+                isTargetOff={!delivery.next.languages.includes(locale)}
+                status={
+                  <Badge intent="neutral">
+                    <FormattedMessage {...messages.statusProject} />
+                  </Badge>
+                }
+                actions={
+                  canEdit ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label={intl.formatMessage(messages.overrideLabel, { alias: code })}
+                      onClick={() => setEditing({ alias: code, target: "" })}
+                    >
+                      <FormattedMessage {...messages.override} />
+                    </Button>
+                  ) : null
+                }
+              />
+            ))}
+            {delivery.removedMappings.map(({ alias, target }) => (
+              <MappingRow
+                key={`removed:${alias}`}
+                alias={alias}
+                target={target}
+                isTargetOff={false}
+                status={
+                  <Badge intent="warning">
+                    <FormattedMessage {...messages.statusRemoved} />
+                  </Badge>
+                }
+                actions={null}
+              />
+            ))}
+          </TableBody>
+        </Table>
       )}
 
       <LocaleTester delivery={delivery} />
@@ -341,14 +353,11 @@ function MappingRow({
   actions: ReactNode;
 }) {
   return (
-    <tr>
-      <th
-        scope="row"
-        className="px-4 py-2 text-left align-top font-mono text-xs font-normal rtl:text-right"
-      >
+    <TableRow alignY="top">
+      <TableRowHeader weight="regular" mono>
         {alias}
-      </th>
-      <td className="px-4 py-2 align-top">
+      </TableRowHeader>
+      <TableCell>
         <span className="flex flex-wrap items-center gap-2">
           {localeName(target)}
           {isTargetOff ? (
@@ -370,10 +379,10 @@ function MappingRow({
             {note}
           </TypographyP>
         ) : null}
-      </td>
-      <td className="px-4 py-2 align-top">{status}</td>
-      {actions ? <td className="px-4 py-2 text-right rtl:text-left">{actions}</td> : null}
-    </tr>
+      </TableCell>
+      <TableCell>{status}</TableCell>
+      {actions ? <TableCell align="end">{actions}</TableCell> : null}
+    </TableRow>
   );
 }
 
@@ -456,7 +465,7 @@ function MappingDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <form
           noValidate
           className="grid gap-4"
@@ -505,7 +514,7 @@ function MappingDialog({
             <FieldLabel id="mapping-target-label">
               <FormattedMessage {...messages.targetLabel} />
             </FieldLabel>
-            <SelectPicker
+            <Select
               value={target}
               onValueChange={(next) => {
                 if (next) {
@@ -513,21 +522,24 @@ function MappingDialog({
                 }
               }}
             >
-              <SelectPickerTrigger
+              <SelectTrigger
+                width="full"
                 aria-labelledby="mapping-target-label"
                 aria-invalid={targetError !== null}
                 aria-describedby={targetError ? "mapping-target-error" : undefined}
               >
-                {target ? localeName(target) : intl.formatMessage(messages.targetPlaceholder)}
-              </SelectPickerTrigger>
-              <SelectPickerContent>
+                <SelectValue placeholder={intl.formatMessage(messages.targetPlaceholder)}>
+                  {target ? localeName(target) : null}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
                 {locales.map((locale) => (
-                  <SelectPickerItem key={locale} value={locale} label={localeName(locale)}>
+                  <SelectItem key={locale} value={locale} label={localeName(locale)}>
                     {localeName(locale)}
-                  </SelectPickerItem>
+                  </SelectItem>
                 ))}
-              </SelectPickerContent>
-            </SelectPicker>
+              </SelectContent>
+            </Select>
             {targetError ? <FieldError id="mapping-target-error">{targetError}</FieldError> : null}
           </Field>
           {exportCode ? (
@@ -628,7 +640,7 @@ function RemoveMappingDialog({
   }
   return (
     <Dialog open onOpenChange={(open) => (open || remove.isPending ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.removeTitle} values={{ alias: mapping.alias }} />

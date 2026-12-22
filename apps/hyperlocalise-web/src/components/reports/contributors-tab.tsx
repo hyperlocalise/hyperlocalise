@@ -15,6 +15,14 @@
 import type { IntlShape } from "react-intl";
 import { useIntl } from "react-intl";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { PostEditBucket } from "@/lib/go-svc/go-svc-reports-api";
 
 import { contributorsTabMessages as messages } from "./contributors-tab.messages";
@@ -26,7 +34,6 @@ import {
   ReportSectionState,
 } from "./report-section";
 import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./report-table";
 import {
   contributorsQuery,
   useContributors,
@@ -80,7 +87,6 @@ export function ContributorsTab({
   const intl = useIntl();
   const csv = useReportCsv(input.organizationSlug);
   const contributors = useContributors(input);
-  const numeric = "text-right tabular-nums";
   const data = contributors.data;
   return (
     <div className="flex flex-col gap-6">
@@ -118,9 +124,7 @@ export function ContributorsTab({
         </ReportStatCards>
       ) : null}
       {data && !data.financial ? (
-        <p className="text-[13px] text-muted-foreground">
-          {intl.formatMessage(messages.ownWorkOnly)}
-        </p>
+        <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.ownWorkOnly)}</p>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <UnitSwitch value={input.state.unit} onChange={(unit) => onChange({ unit })} />
@@ -132,27 +136,21 @@ export function ContributorsTab({
             <ReportEmpty description={intl.formatMessage(messages.noContributors)} />
           ) : (
             <>
-              <Table aria-label={intl.formatMessage(messages.tableLabel)}>
+              <Table
+                density="compact"
+                rowHover
+                aria-label={intl.formatMessage(messages.tableLabel)}
+              >
                 <TableHeader>
                   <TableRow>
                     <TableHead>{intl.formatMessage(messages.personColumn)}</TableHead>
                     <TableHead>{intl.formatMessage(messages.languagesColumn)}</TableHead>
-                    <TableHead className={numeric}>
-                      {intl.formatMessage(messages.finishedColumn)}
-                    </TableHead>
-                    <TableHead className={numeric}>
-                      {intl.formatMessage(messages.unchangedColumn)}
-                    </TableHead>
-                    <TableHead className={numeric}>
-                      {intl.formatMessage(messages.heavyEditColumn)}
-                    </TableHead>
-                    <TableHead className={numeric}>
-                      {intl.formatMessage(messages.timeColumn)}
-                    </TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.finishedColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.unchangedColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.heavyEditColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.timeColumn)}</TableHead>
                     {report.financial ? (
-                      <TableHead className={numeric}>
-                        {intl.formatMessage(messages.spentColumn)}
-                      </TableHead>
+                      <TableHead numeric>{intl.formatMessage(messages.spentColumn)}</TableHead>
                     ) : null}
                   </TableRow>
                 </TableHeader>
@@ -163,14 +161,14 @@ export function ContributorsTab({
                         {row.person ?? intl.formatMessage(messages.removedMember)}
                       </TableCell>
                       <TableCell>{row.languages.join(", ")}</TableCell>
-                      <TableCell className={numeric}>{formatCount(intl, row.finished)}</TableCell>
-                      <TableCell className={numeric}>{formatCount(intl, row.unchanged)}</TableCell>
-                      <TableCell className={numeric}>
+                      <TableCell numeric>{formatCount(intl, row.finished)}</TableCell>
+                      <TableCell numeric>{formatCount(intl, row.unchanged)}</TableCell>
+                      <TableCell numeric>
                         {formatCount(intl, heavilyEdited(row.postEditBands))}
                       </TableCell>
-                      <TableCell className={numeric}>{formatDuration(intl, row.minutes)}</TableCell>
+                      <TableCell numeric>{formatDuration(intl, row.minutes)}</TableCell>
                       {report.financial ? (
-                        <TableCell className={numeric}>{formatUsd(intl, row.spentUsd)}</TableCell>
+                        <TableCell numeric>{formatUsd(intl, row.spentUsd)}</TableCell>
                       ) : null}
                     </TableRow>
                   ))}
@@ -206,23 +204,22 @@ export function PostEditBandsTable({
   total: number;
 }) {
   const intl = useIntl();
-  const numeric = "text-right tabular-nums";
   const shown = POST_EDIT_BUCKETS.filter((bucket) => (bands[bucket] ?? 0) > 0);
   return (
-    <Table aria-label={intl.formatMessage(messages.postEditTableLabel)}>
+    <Table density="compact" rowHover aria-label={intl.formatMessage(messages.postEditTableLabel)}>
       <TableHeader>
         <TableRow>
           <TableHead>{intl.formatMessage(messages.bandColumn)}</TableHead>
-          <TableHead className={numeric}>{intl.formatMessage(messages.unitsColumn)}</TableHead>
-          <TableHead className={numeric}>{intl.formatMessage(messages.shareColumn)}</TableHead>
+          <TableHead numeric>{intl.formatMessage(messages.unitsColumn)}</TableHead>
+          <TableHead numeric>{intl.formatMessage(messages.shareColumn)}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {shown.map((bucket) => (
           <TableRow key={bucket || "none"}>
             <TableCell>{postEditBandLabel(intl, bucket)}</TableCell>
-            <TableCell className={numeric}>{formatCount(intl, bands[bucket] ?? 0)}</TableCell>
-            <TableCell className={numeric}>
+            <TableCell numeric>{formatCount(intl, bands[bucket] ?? 0)}</TableCell>
+            <TableCell numeric>
               {formatShare(intl, total > 0 ? (bands[bucket] ?? 0) / total : null)}
             </TableCell>
           </TableRow>

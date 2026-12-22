@@ -29,6 +29,8 @@ import {
   getCatShortcutLabel,
   type ContentEditorShortcutId,
 } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { ContentEditorPresenceHeaderAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+import { ContentEditorSyncStatus } from "@/components/content-editor/sync-status/content-editor-sync-status";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
@@ -131,7 +133,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
             onTargetLocaleChange={actions.onLocaleChange}
           />
         ) : page.showFileSidebar && !showFilePicker ? (
-          <Skeleton className="hidden h-8 w-32 rounded-lg lg:block" />
+          <Skeleton shape="control" height={8} width={32} hideBelow="large" />
         ) : null}
 
         {showChromeShortcuts &&
@@ -148,6 +150,8 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
       </div>
 
       <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+        <ContentEditorSyncStatus />
+        <ContentEditorPresenceHeaderAvatars />
         {headerTrailing}
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
         <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />
@@ -194,9 +198,7 @@ function ContentEditorPanelToggle({
       </TooltipTrigger>
       <TooltipContent side="bottom" className="flex items-center gap-2">
         <span>{label}</span>
-        <kbd className="font-sans text-[11px] opacity-70">
-          {getCatShortcutLabel(isMac, shortcut)}
-        </kbd>
+        <kbd className="font-sans text-2xs opacity-70">{getCatShortcutLabel(isMac, shortcut)}</kbd>
       </TooltipContent>
     </Tooltip>
   );

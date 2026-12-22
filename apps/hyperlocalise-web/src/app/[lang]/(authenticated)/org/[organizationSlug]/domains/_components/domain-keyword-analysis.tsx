@@ -13,6 +13,8 @@
  * Version 2.0 or later.
  */
 import { useIntl } from "react-intl";
+import { useMemo } from "react";
+import { toJS } from "mobx";
 import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +33,8 @@ export function DomainKeywordAnalysis({
 }) {
   const intl = useIntl();
   const t = intl.formatMessage;
-  const history = keyword?.monthlySearches ?? [];
+  // Recharts freezes the data it is given, and MobX throws when an observable array is frozen.
+  const history = useMemo(() => toJS(keyword?.monthlySearches ?? []), [keyword]);
   return (
     <aside className="flex min-w-0 flex-col gap-4" aria-label={t(messages.serp)}>
       <section className="rounded-lg border border-border p-4">

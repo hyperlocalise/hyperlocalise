@@ -161,16 +161,13 @@ async function openSkillCategory(
   body: ReturnType<typeof within>,
   userEvent: {
     click: (element: Element) => Promise<void>;
-    keyboard: (text: string) => Promise<void>;
-    hover: (element: Element) => Promise<void>;
   },
   category: string,
 ) {
   if (canvas.getByRole("button", { name: "Add Skill" }).getAttribute("aria-expanded") !== "true") {
     await userEvent.click(canvas.getByRole("button", { name: "Add Skill" }));
   }
-  await userEvent.hover(await body.findByRole("menuitem", { name: category }));
-  await userEvent.keyboard("{ArrowRight}");
+  await userEvent.click(await body.findByRole("menuitem", { name: category }));
 }
 
 const meta = {
@@ -321,7 +318,11 @@ export const CreateFromIntercomTemplate: Story = {
       canvas.getByDisplayValue("Translate Intercom Help Center articles"),
     ).toBeInTheDocument();
     await expect(canvas.getByText("Intercom Help Center")).toBeInTheDocument();
-    await expect(await canvas.findByText("Customer Support")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+        "Customer Support",
+      ),
+    );
     await expect(canvas.queryByText(/^Locales:/)).not.toBeInTheDocument();
     await expect(canvas.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
     await expect(canvas.getByLabelText("Collections (optional)")).toHaveTextContent(
@@ -342,7 +343,11 @@ export const CreateIntercomAutopicksHelpCenter: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Customer Support")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+        "Customer Support",
+      ),
+    );
     await expect(canvas.queryByText(/^Locales:/)).not.toBeInTheDocument();
     await expect(canvas.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
     await expect(
@@ -454,7 +459,8 @@ export const DisconnectedSkillIsGreyedOut: Story = {
     );
     const slack = body.getByRole("menuitem", { name: /^Post results to Slack/ });
     await expect(within(slack).getByText("Connect Slack first")).toBeInTheDocument();
-    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.keyboard("{Escape}{Escape}");
+    await waitFor(() => expect(body.queryByRole("menu")).not.toBeInTheDocument());
     await openSkillCategory(canvas, body, userEvent, "Research");
     await expect(
       await body.findByRole("menuitem", { name: /^Research the web/ }),
@@ -657,7 +663,11 @@ export const DetailIntercomRunHistory: Story = {
     ),
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(await canvas.findByText("Customer Support")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+        "Customer Support",
+      ),
+    );
     await userEvent.click(canvas.getByRole("tab", { name: "Run History" }));
     await expect(
       canvas.getByText(/Imported 2 published articles from Customer Support/),

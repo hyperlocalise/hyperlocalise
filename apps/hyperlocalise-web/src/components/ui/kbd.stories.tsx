@@ -11,9 +11,9 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
-import { Kbd } from "./kbd";
+import { Kbd, KbdGroup } from "./kbd";
 
 const meta = {
   title: "UI/Kbd",
@@ -26,19 +26,30 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   render: () => (
     <div className="flex items-center gap-3 p-6">
-      <div className="flex items-center gap-1">
+      <KbdGroup>
         <Kbd>Ctrl</Kbd>
         <Kbd>K</Kbd>
-      </div>
-      <div className="flex items-center gap-1">
+      </KbdGroup>
+      <KbdGroup>
         <Kbd>G</Kbd>
         <Kbd>P</Kbd>
-      </div>
+      </KbdGroup>
       <Kbd>Esc</Kbd>
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Ctrl")).toHaveAttribute("data-slot", "kbd");
-    await expect(canvas.getByText("K")).toHaveAttribute("data-slot", "kbd");
+    await expect(canvas.getByText("Ctrl").closest("kbd")).toHaveAttribute("data-slot", "kbd");
+    await expect(canvas.getByText("K").closest("kbd")).toHaveAttribute("data-slot", "kbd");
+  },
+};
+
+/** Keys keep their left-to-right order on a right-to-left page. */
+export const RightToLeft: Story = {
+  ...Overview,
+  globals: { direction: "rtl" },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(document.documentElement.dir).toBe("rtl"));
+    const left = (key: string) => canvas.getByText(key).getBoundingClientRect().left;
+    await expect(left("Ctrl")).toBeLessThan(left("K"));
   },
 };

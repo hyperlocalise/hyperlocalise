@@ -216,7 +216,8 @@ function HyperlabLibrary<T extends LibraryItem>({
           <ViewToolbarControls>
             <Input
               type="search"
-              className="h-7 w-full rounded-full text-xs sm:w-52"
+              size="compact"
+              className="rounded-full sm:w-52"
               value={filters.query}
               aria-label={intl.formatMessage(searchLabel)}
               placeholder={intl.formatMessage(searchLabel)}
@@ -291,7 +292,7 @@ function UpdatedCell({ value }: { value: string }) {
 
 function ChevronCell() {
   return (
-    <HyperlabTableCell className="w-8 pe-4 text-subtle-foreground">
+    <HyperlabTableCell width="icon" tone="subtlest">
       <CaretRightIcon aria-hidden className="rtl:rotate-180" />
     </HyperlabTableCell>
   );

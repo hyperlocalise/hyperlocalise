@@ -167,7 +167,7 @@ const PinEditor = observer(function PinEditor({
           ))}
         </ul>
       ) : (
-        <p className="px-1 pb-0.5 text-[11px] text-muted-foreground">
+        <p className="px-1 pb-0.5 text-2xs text-muted-foreground">
           {intl.formatMessage(messages.referenceHint)}
         </p>
       )}

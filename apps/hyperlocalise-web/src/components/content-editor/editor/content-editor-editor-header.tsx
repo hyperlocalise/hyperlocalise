@@ -14,6 +14,7 @@
  */
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +34,7 @@ import type { ContentEditorSegment } from "@/components/content-editor/shared/ty
 import { getCatShortcutLabel } from "./content-editor-keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
 
-export function ContentEditorEditorHeader({
+export const ContentEditorEditorHeader = observer(function ContentEditorEditorHeader({
   segment,
   segmentPosition,
   totalSegments,
@@ -116,7 +117,7 @@ export function ContentEditorEditorHeader({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="relative"
+
           onClick={onPrevious}
           disabled={isNavigationBlocked || !hasPreviousSegment}
           aria-label={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentAria)}
@@ -130,7 +131,7 @@ export function ContentEditorEditorHeader({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="relative"
+
           onClick={onNext}
           disabled={isNavigationBlocked || !hasNextSegment}
           aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
@@ -144,4 +145,4 @@ export function ContentEditorEditorHeader({
       </div>
     </div>
   );
-}
+});

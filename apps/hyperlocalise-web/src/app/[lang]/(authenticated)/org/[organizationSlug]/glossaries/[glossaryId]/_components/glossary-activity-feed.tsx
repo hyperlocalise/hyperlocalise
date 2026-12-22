@@ -21,8 +21,9 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -215,7 +216,7 @@ export function GlossaryActivityFeed({
   });
 
   return (
-    <div className="grid gap-5" data-testid="glossary-activity">
+    <Box display="grid" spacing="2.5u" data-testid="glossary-activity">
       <div>
         <ViewToolbar className="bg-transparent px-0">
           <Input
@@ -224,7 +225,8 @@ export function GlossaryActivityFeed({
             onChange={(event) => setSearch(event.currentTarget.value)}
             placeholder={intl.formatMessage(historyMessages.searchPlaceholder)}
             aria-label={intl.formatMessage(historyMessages.searchLabel)}
-            className="h-7 w-56 rounded-full text-xs md:w-64"
+            size="compact"
+            className="w-56 rounded-full md:w-64"
           />
           <ViewToolbarControls>
             <ViewToolbarFilterMenu<ActivityFilterField>
@@ -262,32 +264,32 @@ export function GlossaryActivityFeed({
       </div>
 
       {(historyQuery.isPending || invalidCursor) && days.length === 0 ? (
-        <div className="grid gap-3" aria-busy="true">
+        <Box display="grid" spacing="1.5u" aria-busy="true">
           {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-10 w-full" />
+            <Skeleton key={index} height={10} width="full" />
           ))}
-        </div>
+        </Box>
       ) : historyQuery.isError && !invalidCursor ? (
         <div role="alert" className="grid gap-3 rounded-lg border border-destructive-border p-4">
           <div>
-            <TypographyP weight="medium">
+            <Text weight="medium">
               <FormattedMessage
                 {...(unavailable ? historyMessages.unavailableTitle : historyMessages.errorTitle)}
               />
-            </TypographyP>
-            <TypographyP size="small" tone="subtle">
+            </Text>
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...(unavailable
                   ? historyMessages.unavailableDescription
                   : historyMessages.errorDescription)}
               />
-            </TypographyP>
+            </Text>
           </div>
           {unavailable ? null : (
             <Button
               type="button"
               variant="outline"
-              className="w-fit"
+              width="content"
               onClick={() => void historyQuery.refetch()}
             >
               <FormattedMessage {...historyMessages.retry} />
@@ -296,27 +298,27 @@ export function GlossaryActivityFeed({
         </div>
       ) : days.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border px-5 py-10 text-center">
-          <TypographyP weight="medium">
+          <Text weight="medium">
             <FormattedMessage {...(hasFilters ? messages.noMatches : historyMessages.emptyTitle)} />
-          </TypographyP>
+          </Text>
           {hasFilters ? null : (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...historyMessages.emptyDescription} />
-            </TypographyP>
+            </Text>
           )}
         </div>
       ) : (
-        <div className="grid gap-6">
+        <Box display="grid" spacing="3u">
           {cursorNotice ? (
-            <TypographyP size="small" tone="subtle" role="status">
+            <Text size="small" tone="subtle" role="status">
               {cursorNotice}
-            </TypographyP>
+            </Text>
           ) : null}
           {days.map((day) => (
-            <section key={day.key} className="grid gap-1">
-              <h3 className="text-[13px] font-semibold text-foreground">
+            <Box tagName="section" key={day.key} display="grid" spacing="0.5u">
+              <Title tagName="h3" size="xxsmall" tone="content">
                 {glossaryDayLabel(day.occurredAt, intl)}
-              </h3>
+              </Title>
               <div className="divide-y divide-border">
                 {day.events.map((event) => (
                   <ActivityRow
@@ -326,7 +328,7 @@ export function GlossaryActivityFeed({
                   />
                 ))}
               </div>
-            </section>
+            </Box>
           ))}
           {historyQuery.hasNextPage ? (
             <Button
@@ -339,9 +341,9 @@ export function GlossaryActivityFeed({
               <FormattedMessage {...historyMessages.loadMore} />
             </Button>
           ) : null}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -378,8 +380,12 @@ function ActivityRow({
           avatarUrl={event.actorAvatarUrl}
         />
         <p className="min-w-0 flex-1 basis-64 text-pretty wrap-anywhere">
-          <span className="font-medium">{event.actorDisplayName}</span>{" "}
-          <span className="text-muted-foreground">{summary}</span>
+          <Text tagName="span" weight="medium" size="inherit">
+            {event.actorDisplayName}
+          </Text>{" "}
+          <Text tagName="span" tone="subtle" size="inherit">
+            {summary}
+          </Text>
         </p>
         <GlossaryCategoryBadge category={event.category} />
         <div className="flex shrink-0 items-center justify-end gap-1 sm:min-w-32">
@@ -407,7 +413,7 @@ function ActivityRow({
         </div>
       </div>
       {event.reason ? (
-        <p className="text-[13px] text-muted-foreground sm:ps-28">
+        <p className="text-sm text-muted-foreground sm:ps-28">
           <FormattedMessage {...messages.reason} values={{ reason: event.reason }} />
         </p>
       ) : null}

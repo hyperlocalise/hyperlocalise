@@ -23,6 +23,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -77,21 +78,14 @@ export function IssueSourcePathPicker({
         <span className="min-w-0 truncate text-left">{triggerLabel}</span>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0" sideOffset={4}>
+      <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {filesQuery.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               <CommandItem
-                value={`${CLEAR_SOURCE_PATH_VALUE} no file`}
-                data-checked={!value?.trim() || undefined}
+                value={CLEAR_SOURCE_PATH_VALUE}
+                checked={!value?.trim()}
                 onSelect={() => {
                   onChange(null);
                   setOpen(false);
@@ -101,47 +95,61 @@ export function IssueSourcePathPicker({
               </CommandItem>
             </CommandGroup>
             <CommandSeparator />
-            {filesQuery.isError ? (
-              <div className="grid justify-items-center gap-2 px-3 py-4 text-center">
-                <p className="text-sm text-muted-foreground">
-                  <FormattedMessage {...messages.loadError} />
-                </p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    void filesQuery.refetch();
-                  }}
-                >
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              </div>
-            ) : (
+            {filesQuery.isError ? null : (
               <CommandGroup heading={intl.formatMessage(messages.filesGroup)}>
-                {options.map((file) => (
-                  <CommandItem
-                    key={file.sourcePath}
-                    value={`${file.sourcePath} ${file.filename}`}
-                    data-checked={value === file.sourcePath || undefined}
-                    onSelect={() => {
-                      onChange(file.sourcePath);
-                      setOpen(false);
-                    }}
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{file.filename}</span>
-                      {file.filename !== file.sourcePath ? (
-                        <span className="block truncate font-mono text-xs text-muted-foreground">
-                          {file.sourcePath}
-                        </span>
-                      ) : null}
-                    </span>
-                  </CommandItem>
-                ))}
+                <CommandItems
+                  items={options}
+                  search={(file) => ({ label: file.filename, keywords: [file.sourcePath] })}
+                >
+                  {(file) => (
+                    <CommandItem
+                      key={file.sourcePath}
+                      value={file.sourcePath}
+                      checked={value === file.sourcePath}
+                      onSelect={() => {
+                        onChange(file.sourcePath);
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="block truncate">{file.filename}</span>
+                        {file.filename !== file.sourcePath ? (
+                          <span className="block truncate font-mono text-xs text-muted-foreground">
+                            {file.sourcePath}
+                          </span>
+                        ) : null}
+                      </span>
+                    </CommandItem>
+                  )}
+                </CommandItems>
               </CommandGroup>
             )}
           </CommandList>
+          {filesQuery.isError ? (
+            <div className="grid justify-items-center gap-2 px-3 py-4 text-center">
+              <p className="text-sm text-muted-foreground">
+                <FormattedMessage {...messages.loadError} />
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  void filesQuery.refetch();
+                }}
+              >
+                <FormattedMessage {...messages.retry} />
+              </Button>
+            </div>
+          ) : (
+            <CommandEmpty>
+              {filesQuery.isLoading ? (
+                <FormattedMessage {...messages.loading} />
+              ) : (
+                <FormattedMessage {...messages.empty} />
+              )}
+            </CommandEmpty>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

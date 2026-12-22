@@ -264,7 +264,8 @@ function GuidelinesChat({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 rounded-full bg-background text-xs font-medium"
+                shape="pill"
+                className="h-8 gap-1.5 bg-background text-xs font-medium"
                 onClick={onStart}
               >
                 <FileMagnifyingGlassIcon className="size-3.5" />
@@ -376,12 +377,7 @@ function GuidelinesChat({
                 )}
               </p>
               {phase === "done" ? (
-                <Button
-                  type="submit"
-                  size="sm"
-                  variant="secondary"
-                  className="h-8 rounded-full px-3"
-                >
+                <Button type="submit" size="sm" variant="secondary" shape="pill">
                   <ArrowClockwiseIcon data-icon="inline-start" className="size-3.5" />
                   <FormattedMessage {...messages.replay} />
                 </Button>
@@ -389,7 +385,7 @@ function GuidelinesChat({
                 <Button
                   type="submit"
                   size="sm"
-                  className="h-8 rounded-full px-3"
+                  shape="pill"
                   disabled={isBusy}
                   aria-label={intl.formatMessage(messages.send)}
                 >

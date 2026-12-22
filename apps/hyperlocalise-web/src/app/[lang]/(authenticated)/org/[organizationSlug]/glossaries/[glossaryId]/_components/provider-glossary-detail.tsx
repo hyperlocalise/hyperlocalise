@@ -22,10 +22,22 @@ import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { Text, TypographyH1 } from "@/components/ui/typography";
 import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
@@ -35,9 +47,9 @@ import { useGlossary } from "./use-glossary";
 function ProviderGlossaryDetailSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
-      <Skeleton className="h-12 w-96 max-w-full" />
-      <Skeleton className="h-4 w-full max-w-2xl" />
-      <Skeleton className="h-48 w-full rounded-lg" />
+      <Skeleton height={12} width={96} maxWidth="full" />
+      <Skeleton height={4} width="full" maxWidth={168} />
+      <Skeleton shape="control" height={48} width="full" />
     </main>
   );
 }
@@ -94,9 +106,9 @@ export function ProviderGlossaryDetail({
   }
   if (!glossary) {
     return (
-      <TypographyP className="py-8" size="small" tone="subtle">
+      <Text className="py-8" size="small" tone="subtle">
         <FormattedMessage {...messages.notFound} />
-      </TypographyP>
+      </Text>
     );
   }
 
@@ -105,47 +117,54 @@ export function ProviderGlossaryDetail({
       className="mx-auto flex w-full max-w-7xl flex-col gap-6"
       data-testid="page-provider-glossary"
     >
-      <section className="flex flex-col gap-3">
+      <Rows tagName="section" spacing="1.5u">
         <div>
           <Button
             nativeButton={false}
             render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
-            variant="ghost"
+            variant="quiet"
             size="sm"
-            className="-ms-2 text-muted-foreground"
+            className="-ms-2"
           >
             <ArrowLeftIcon data-icon="inline-start" />
             <FormattedMessage {...messages.backToList} />
           </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <BookOpenTextIcon className="size-5 text-muted-foreground" />
           <Badge variant="outline">
             <FormattedMessage {...messages.sourceProvider} />
           </Badge>
           {glossary.languages.map((language) => (
             <Badge key={language.locale} variant="outline">
-              {language.name} <span className="ml-1 text-[10px] opacity-70">{language.locale}</span>
+              {language.name} <span className="ms-1 text-2xs opacity-70">{language.locale}</span>
             </Badge>
           ))}
-        </div>
+        </Row>
         <TypographyH1 className="text-3xl md:text-4xl" weight="bold" wrapStyle="balance">
           {glossary.name}
         </TypographyH1>
-        <TypographyP className="max-w-3xl leading-6" size="small" tone="subtle">
+        <Text className="max-w-3xl leading-6" size="small" tone="subtle">
           {glossary.description || intl.formatMessage(messages.descriptionFallback)}
-        </TypographyP>
-      </section>
+        </Text>
+      </Rows>
 
       {isLiveCrowdin ? (
-        <section className="grid gap-4 rounded-lg border border-border p-4">
+        <Box
+          tagName="section"
+          display="grid"
+          spacing="2u"
+          borderRadius="medium"
+          border="standard"
+          padding="2u"
+        >
           <div>
-            <TypographyP size="small" weight="medium" tone="content">
+            <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.conceptsTitle} />
-            </TypographyP>
-            <TypographyP size="xsmall" tone="subtle">
+            </Text>
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.providerReadOnly} />
-            </TypographyP>
+            </Text>
           </div>
           {conceptsQuery.isError ? (
             <GlossaryLoadError
@@ -155,65 +174,57 @@ export function ProviderGlossaryDetail({
               isRetrying={conceptsQuery.isFetching}
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2">{sourceLanguage.name}</th>
-                    <th className="px-3 py-2">
-                      <FormattedMessage {...messages.definitionLabel} />
-                    </th>
-                    <th className="px-3 py-2">
-                      <FormattedMessage {...messages.subjectLabel} />
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(conceptsQuery.data ?? []).map((concept) => {
-                    const primary = selectGlossaryPrimaryTerm(
-                      concept.terms.map((term) => ({
-                        id: term.id,
-                        locale: term.locale,
-                        text: term.term,
-                        status: term.status as GlossaryTermStatus,
-                      })),
-                      glossary.sourceLocale,
-                    );
-                    return (
-                      <tr
-                        key={concept.id}
-                        className="cursor-pointer border-b border-border last:border-b-0 hover:bg-muted/20"
-                        onClick={() => router.push(conceptHref(concept.id))}
-                      >
-                        <td className="px-3 py-3 font-medium">
-                          <Link
-                            href={conceptHref(concept.id)}
-                            className="hover:underline"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            {primary?.text ?? concept.primaryTerm}
-                          </Link>
-                        </td>
-                        <td className="max-w-xs truncate px-3 py-3 text-muted-foreground">
-                          {concept.definition || "—"}
-                        </td>
-                        <td className="px-3 py-3 text-muted-foreground">
-                          {concept.subject || "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <Table minWidth="large" frame="outline" rowHover>
+              <TableHeader background="muted">
+                <TableRow>
+                  <TableHead>{sourceLanguage.name}</TableHead>
+                  <TableHead>
+                    <FormattedMessage {...messages.definitionLabel} />
+                  </TableHead>
+                  <TableHead>
+                    <FormattedMessage {...messages.subjectLabel} />
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(conceptsQuery.data ?? []).map((concept) => {
+                  const primary = selectGlossaryPrimaryTerm(
+                    concept.terms.map((term) => ({
+                      id: term.id,
+                      locale: term.locale,
+                      text: term.term,
+                      status: term.status as GlossaryTermStatus,
+                    })),
+                    glossary.sourceLocale,
+                  );
+                  return (
+                    <TableRow key={concept.id} onClick={() => router.push(conceptHref(concept.id))}>
+                      <TableRowHeader>
+                        <Link
+                          href={conceptHref(concept.id)}
+                          className="hover:underline"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          {primary?.text ?? concept.primaryTerm}
+                        </Link>
+                      </TableRowHeader>
+                      <TableCell tone="subtle" overflow="truncate" maxWidth="large">
+                        {concept.definition || "—"}
+                      </TableCell>
+                      <TableCell tone="subtle">{concept.subject || "—"}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
-        </section>
+        </Box>
       ) : (
-        <section className="rounded-lg border border-border p-4">
-          <TypographyP size="small" tone="subtle">
+        <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.providerReadOnly} />
-          </TypographyP>
-        </section>
+          </Text>
+        </Box>
       )}
     </main>
   );

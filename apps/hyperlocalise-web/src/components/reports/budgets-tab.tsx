@@ -17,12 +17,19 @@ import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/primitives/cn";
 
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
 import { formatUsd } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportSectionState } from "./report-section";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./report-table";
 import { budgetsQuery, useReportCsv, useBudgets, type ReportSettings } from "./reports-queries";
 import { SetBudgetDialog } from "./set-budget-dialog";
 
@@ -58,7 +65,6 @@ export function BudgetsTab({
   const csv = useReportCsv(organizationSlug);
   const budgets = useBudgets(organizationSlug, projectId);
   const [editing, setEditing] = useState(false);
-  const numeric = "text-right tabular-nums";
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -78,25 +84,19 @@ export function BudgetsTab({
             return <ReportEmpty description={intl.formatMessage(messages.noBudgets)} />;
           return (
             <>
-              <Table aria-label={intl.formatMessage(messages.tableLabel)}>
+              <Table
+                density="compact"
+                rowHover
+                aria-label={intl.formatMessage(messages.tableLabel)}
+              >
                 <TableHeader>
                   <TableRow>
                     <TableHead>{intl.formatMessage(messages.projectColumn)}</TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.budgetColumn)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.spentColumn)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.toComeColumn)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.forecastColumn)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.remainingColumn)}
-                    </TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.budgetColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.spentColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.toComeColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.forecastColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.remainingColumn)}</TableHead>
                     <TableHead>{intl.formatMessage(messages.statusColumn)}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -108,9 +108,9 @@ export function BudgetsTab({
                     return (
                       <TableRow key={row.projectId}>
                         <TableCell>{row.projectName}</TableCell>
-                        <TableCell className={numeric}>{formatUsd(intl, row.budgetUsd)}</TableCell>
-                        <TableCell className={numeric}>{formatUsd(intl, row.spentUsd)}</TableCell>
-                        <TableCell className={numeric}>
+                        <TableCell numeric>{formatUsd(intl, row.budgetUsd)}</TableCell>
+                        <TableCell numeric>{formatUsd(intl, row.spentUsd)}</TableCell>
+                        <TableCell numeric>
                           {Number(row.stillToComeUsd) === 0 && row.incomplete
                             ? intl.formatMessage(messages.notPriced)
                             : formatUsd(intl, row.stillToComeUsd)}
@@ -124,12 +124,8 @@ export function BudgetsTab({
                             </span>
                           ) : null}
                         </TableCell>
-                        <TableCell className={numeric}>
-                          {formatUsd(intl, row.forecastUsd)}
-                        </TableCell>
-                        <TableCell className={numeric}>
-                          {formatUsd(intl, row.remainingUsd)}
-                        </TableCell>
+                        <TableCell numeric>{formatUsd(intl, row.forecastUsd)}</TableCell>
+                        <TableCell numeric>{formatUsd(intl, row.remainingUsd)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <span
@@ -152,13 +148,11 @@ export function BudgetsTab({
                 </TableBody>
               </Table>
               {rows.some((row) => row.incomplete) ? (
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   * {intl.formatMessage(messages.incomplete)}
                 </p>
               ) : null}
-              <p className="text-[13px] text-muted-foreground">
-                {intl.formatMessage(messages.note)}
-              </p>
+              <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.note)}</p>
             </>
           );
         }}

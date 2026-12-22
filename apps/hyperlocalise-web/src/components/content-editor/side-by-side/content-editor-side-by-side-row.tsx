@@ -44,7 +44,7 @@ import { useHasGroupTranslationVariants } from "../groups/use-content-editor-gro
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -136,6 +136,8 @@ import {
   sideBySideGridClassName,
   sideBySideMatchAreaClassName,
 } from "./content-editor-side-by-side-grid";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
 import {
   ContentEditorSideBySideInlineQa,
   ContentEditorSideBySideQaChecking,
@@ -191,7 +193,7 @@ function TargetTextPlaceholder({
         {sourceText || " "}
       </div>
       <div className="absolute inset-1 animate-skeleton-reveal">
-        <Skeleton className="size-full rounded-md" />
+        <Skeleton shape="tile" width="full" height="full" />
       </div>
     </div>
   );
@@ -465,31 +467,27 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     </Box>
   );
   const statusCell = isCompact ? (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
-        >
-          <QueueStatusDot status={segment.status} />
-        </TooltipTrigger>
-        {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
-        <TooltipContent>
-          {[
-            isTargetLoading ? null : getSegmentStatusMessage(segment.status),
-            hasTranslationVariants ? groupMessages.differentTranslations : null,
-            segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
-            segment.isLocked ? contentEditorLockedStringMessages.locked : null,
-            segment.outsideTask && !segment.isLocked
-              ? contentEditorOutsideTaskMessages.badge
-              : null,
-            segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
-          ]
-            .filter((message) => message !== null)
-            .map((message) => intl.formatMessage(message))
-            .join(" · ")}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger
+        render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
+      >
+        <QueueStatusDot status={segment.status} />
+      </TooltipTrigger>
+      {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
+      <TooltipContent>
+        {[
+          isTargetLoading ? null : getSegmentStatusMessage(segment.status),
+          hasTranslationVariants ? groupMessages.differentTranslations : null,
+          segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
+          segment.isLocked ? contentEditorLockedStringMessages.locked : null,
+          segment.outsideTask && !segment.isLocked ? contentEditorOutsideTaskMessages.badge : null,
+          segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
+        ]
+          .filter((message) => message !== null)
+          .map((message) => intl.formatMessage(message))
+          .join(" · ")}
+      </TooltipContent>
+    </Tooltip>
   ) : (
     statusBadges
   );
@@ -552,17 +550,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // Compact rows show these in the floating row toolbar instead.
   const copyClearActions =
     copyClearButtons && !isCompact ? (
-      <TooltipProvider>
-        <div
-          className={cn(
-            "flex shrink-0 items-center transition-opacity",
-            !isFocused &&
-              "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100",
-          )}
-        >
-          {copyClearButtons}
-        </div>
-      </TooltipProvider>
+      <div
+        className={cn(
+          "flex shrink-0 items-center transition-opacity",
+          !isFocused && "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+        )}
+      >
+        {copyClearButtons}
+      </div>
     ) : null;
   const occurrenceBadge =
     contentEditorRepeatCount(segment) > 0 ? (
@@ -586,7 +581,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         tags={segmentTags}
         // A cell too narrow for a readable chip drops them; the type and counts are in the side panels.
         className="hidden min-w-0 flex-nowrap overflow-hidden @[16rem]/source-footer:flex"
-        badgeClassName="h-5 min-w-0 shrink px-1.5 text-[0.625rem]"
+        badgeClassName="h-5 min-w-0 shrink px-1.5 text-2xs"
       />
     ) : null;
 
@@ -698,19 +693,17 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     }
 
     return (
-      <TooltipProvider>
-        <div
-          data-slot="target-toolbar"
-          className={cn("flex flex-wrap items-center", isCompact ? "gap-1" : "gap-1.5")}
-        >
-          {primaryActions}
-          <div className="ms-auto flex items-center gap-0.5">
-            {trigger}
-            {toolbarLockToggle}
-            {secondaryActions}
-          </div>
+      <div
+        data-slot="target-toolbar"
+        className={cn("flex flex-wrap items-center", isCompact ? "gap-1" : "gap-1.5")}
+      >
+        {primaryActions}
+        <div className="ms-auto flex items-center gap-0.5">
+          {trigger}
+          {toolbarLockToggle}
+          {secondaryActions}
         </div>
-      </TooltipProvider>
+      </div>
     );
   };
   const reviewActions = renderTargetToolbar(null);
@@ -718,14 +711,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // translation cell so the row keeps its height.
   const hasRowToolbar = isCompact && !isFocused && Boolean(copyClearButtons);
   const rowToolbar = hasRowToolbar ? (
-    <TooltipProvider>
-      <div
-        data-slot="row-toolbar"
-        className="pointer-events-none absolute end-0 top-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background opacity-0 shadow-resting transition-opacity group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100"
-      >
-        {copyClearButtons}
-      </div>
-    </TooltipProvider>
+    <div
+      data-slot="row-toolbar"
+      className="pointer-events-none absolute end-0 top-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background opacity-0 shadow-resting transition-opacity group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100"
+    >
+      {copyClearButtons}
+    </div>
   ) : null;
   // Compact edits in the cell: Approve and a menu sit at the end of the row, and the rest of
   // the string's edits move into that menu, so the row you are on keeps its height.
@@ -816,54 +807,52 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     showToolbarLockToggle ||
     Boolean(compactAiItem);
   const compactEditActions = (
-    <TooltipProvider>
-      <div
-        data-slot="cell-actions"
-        className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
-      >
-        {showReviewActions && onApprove ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="default"
-                  size="icon-xs"
-                  className="size-5"
-                  onClick={onApprove}
-                  disabled={!canTriggerApprove}
-                  aria-label={resolvedPrimaryActionLabel}
-                />
-              }
-            >
-              {isApproving ? (
-                <Spinner className="size-3 text-primary-foreground" />
-              ) : (
-                <CheckIcon className="size-3" weight="bold" aria-hidden />
-              )}
-            </TooltipTrigger>
-            <TooltipContent>
-              {resolvedPrimaryActionLabel}
-              <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} />
-            </TooltipContent>
-          </Tooltip>
-        ) : null}
-        <ContentEditorSegmentActionsMenu
-          className="size-5"
-          segment={segment}
-          segmentShareUrl={segmentShareUrl}
-          onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
-          isAddToIssueSheetDisabled={isActionBlocked}
-          activity={{
-            segmentId: segment.id,
-            sourcePath: segment.sourcePath,
-            targetLocale: segment.targetLocale,
-            label: segment.key,
-          }}
-          leadingItems={hasCompactMenuItems ? compactMenuItems : undefined}
-        />
-      </div>
-    </TooltipProvider>
+    <div
+      data-slot="cell-actions"
+      className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
+    >
+      {showReviewActions && onApprove ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="default"
+                size="icon-xs"
+                className="size-5"
+                onClick={onApprove}
+                disabled={!canTriggerApprove}
+                aria-label={resolvedPrimaryActionLabel}
+              />
+            }
+          >
+            {isApproving ? (
+              <Spinner className="size-3 text-primary-foreground" />
+            ) : (
+              <CheckIcon className="size-3" weight="bold" aria-hidden />
+            )}
+          </TooltipTrigger>
+          <TooltipContent>
+            {resolvedPrimaryActionLabel}
+            <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} />
+          </TooltipContent>
+        </Tooltip>
+      ) : null}
+      <ContentEditorSegmentActionsMenu
+        className="size-5"
+        segment={segment}
+        segmentShareUrl={segmentShareUrl}
+        onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
+        isAddToIssueSheetDisabled={isActionBlocked}
+        activity={{
+          segmentId: segment.id,
+          sourcePath: segment.sourcePath,
+          targetLocale: segment.targetLocale,
+          label: segment.key,
+        }}
+        leadingItems={hasCompactMenuItems ? compactMenuItems : undefined}
+      />
+    </div>
   );
   const showCompactEditActions =
     isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget;
@@ -995,7 +984,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             // Fits the compact line box, so the one-line row keeps its height.
             <ContentEditorTmMatchPercent
               matchPercent={tmMatchPercent}
-              className="inline-flex h-4 items-center px-1.5 py-0 text-[10px] leading-none"
+              className="inline-flex h-4 items-center px-1.5 py-0 text-2xs leading-none"
             />
           )}
         </div>
@@ -1144,6 +1133,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           isCompact && "border-s border-border/70 ps-(--editor-cell-px)",
         )}
       >
+        {isFocused && canEdit && (!isAssetSegment || isImageSegment || isVideoSegment) ? null : (
+          <ContentEditorPresenceMarker
+            segmentIds={pluralForms?.map((form) => form.id) ?? [segment.id]}
+            targetLocale={segment.targetLocale}
+            tag="corner"
+          />
+        )}
         {/* In a narrow cell the editor keeps a readable width and its controls drop below it. */}
         <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
           <div className="min-w-24 flex-1">
@@ -1209,27 +1205,39 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             ) : isFocused && canEdit ? (
               isVideoSegment ? (
                 <Rows spacing="1u">
-                  <ContentEditorEditorVideoTargetSection
-                    segment={segment}
-                    canEdit={canEditTarget}
-                    isBusy={isImageBusy}
-                    isLoading={isTargetLoading}
-                    onUpload={onUploadImage}
-                    onRegenerate={onRegenerateImage}
-                  />
+                  <ContentEditorPresenceField
+                    segmentIds={[segment.id]}
+                    targetLocale={segment.targetLocale}
+                    isOpen
+                  >
+                    <ContentEditorEditorVideoTargetSection
+                      segment={segment}
+                      canEdit={canEditTarget}
+                      isBusy={isImageBusy}
+                      isLoading={isTargetLoading}
+                      onUpload={onUploadImage}
+                      onRegenerate={onRegenerateImage}
+                    />
+                  </ContentEditorPresenceField>
                   {reviewActions}
                 </Rows>
               ) : isImageSegment ? (
                 <Rows spacing="1u">
-                  <ContentEditorEditorImageTargetSection
-                    segment={segment}
-                    canEdit={canEditTarget}
-                    isBusy={isImageBusy}
-                    isGenerating={isImageGenerating}
-                    isLoading={isTargetLoading}
-                    onUpload={onUploadImage}
-                    onRegenerate={onRegenerateImage}
-                  />
+                  <ContentEditorPresenceField
+                    segmentIds={[segment.id]}
+                    targetLocale={segment.targetLocale}
+                    isOpen
+                  >
+                    <ContentEditorEditorImageTargetSection
+                      segment={segment}
+                      canEdit={canEditTarget}
+                      isBusy={isImageBusy}
+                      isGenerating={isImageGenerating}
+                      isLoading={isTargetLoading}
+                      onUpload={onUploadImage}
+                      onRegenerate={onRegenerateImage}
+                    />
+                  </ContentEditorPresenceField>
                   {reviewActions}
                 </Rows>
               ) : isTargetLoading && !segment.targetText.trim() ? (
@@ -1261,58 +1269,68 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   {isCompact ? (
                     // Edits in the cell. QA opens from the row's status mark and the AI
                     // suggestion from the ⋯ menu, so the row stays one string tall.
-                    <ContentEditorPluralFormsGate
-                      key={`${segment.id}:${segment.targetLocale}`}
-                      layout="condensed"
-                      sourceText={segment.sourceText}
-                      messageFormat={segment.messageFormat}
-                      value={segment.targetText}
-                      locale={segment.targetLocale}
-                      onChange={onTargetChange}
-                      footerActions={pluralFooterActions}
-                      renderRaw={() => (
-                        <ContentEditorTargetEditor
-                          sourceText={segment.sourceText}
-                          value={segment.targetText}
-                          maxLength={segment.maxLength}
-                          messageFormat={segment.messageFormat}
-                          placeholderPatterns={segment.placeholderPatterns}
-                          bare
-                          highlightTokens={highlightTokens}
-                          highlightStatus={highlightStatus}
-                          highlightWholeTerm={highlightWholeTerm}
-                          onChange={onTargetChange}
-                        />
-                      )}
-                    />
+                    <ContentEditorPresenceField
+                      segmentIds={[segment.id]}
+                      targetLocale={segment.targetLocale}
+                    >
+                      <ContentEditorPluralFormsGate
+                        key={`${segment.id}:${segment.targetLocale}`}
+                        layout="condensed"
+                        sourceText={segment.sourceText}
+                        messageFormat={segment.messageFormat}
+                        value={segment.targetText}
+                        locale={segment.targetLocale}
+                        onChange={onTargetChange}
+                        footerActions={pluralFooterActions}
+                        renderRaw={() => (
+                          <ContentEditorTargetEditor
+                            sourceText={segment.sourceText}
+                            value={segment.targetText}
+                            maxLength={segment.maxLength}
+                            messageFormat={segment.messageFormat}
+                            placeholderPatterns={segment.placeholderPatterns}
+                            bare
+                            highlightTokens={highlightTokens}
+                            highlightStatus={highlightStatus}
+                            highlightWholeTerm={highlightWholeTerm}
+                            onChange={onTargetChange}
+                          />
+                        )}
+                      />
+                    </ContentEditorPresenceField>
                   ) : (
                     <Rows spacing="1.5u">
                       <div className="relative">
-                        <ContentEditorPluralFormsGate
-                          key={`${segment.id}:${segment.targetLocale}`}
-                          layout="condensed"
-                          sourceText={segment.sourceText}
-                          messageFormat={segment.messageFormat}
-                          value={segment.targetText}
-                          locale={segment.targetLocale}
-                          onChange={onTargetChange}
-                          // The box matches the source card, so form lines sit level with it.
-                          framed
-                          renderRaw={() => (
-                            <ContentEditorTargetEditor
-                              sourceText={segment.sourceText}
-                              value={segment.targetText}
-                              maxLength={segment.maxLength}
-                              messageFormat={segment.messageFormat}
-                              placeholderPatterns={segment.placeholderPatterns}
-                              compact
-                              highlightTokens={highlightTokens}
-                              highlightStatus={highlightStatus}
-                              highlightWholeTerm={highlightWholeTerm}
-                              onChange={onTargetChange}
-                            />
-                          )}
-                        />
+                        <ContentEditorPresenceField
+                          segmentIds={[segment.id]}
+                          targetLocale={segment.targetLocale}
+                        >
+                          <ContentEditorPluralFormsGate
+                            key={`${segment.id}:${segment.targetLocale}`}
+                            layout="condensed"
+                            sourceText={segment.sourceText}
+                            messageFormat={segment.messageFormat}
+                            value={segment.targetText}
+                            locale={segment.targetLocale}
+                            onChange={onTargetChange}
+                            // The box matches the source card, so form lines sit level with it.
+                            framed
+                            renderRaw={() => (
+                              <ContentEditorTargetEditor
+                                sourceText={segment.sourceText}
+                                value={segment.targetText}
+                                maxLength={segment.maxLength}
+                                messageFormat={segment.messageFormat}
+                                placeholderPatterns={segment.placeholderPatterns}
+                                compact
+                                highlightTokens={highlightTokens}
+                                highlightStatus={highlightStatus}
+                                highlightWholeTerm={highlightWholeTerm}
+                                onChange={onTargetChange}
+                              />
+                            )}
+                          />
+                        </ContentEditorPresenceField>
                         {showFloatingQaChecking ? (
                           <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
                         ) : null}
@@ -1368,7 +1386,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               >
                 {isVideoSegment ? (
                   isTargetLoading && !hasAssetTarget(segment) ? (
-                    <Skeleton className={cn(LIST_MEDIA_FRAME_CLASS_NAME, "w-full rounded-lg")} />
+                    <Skeleton shape="control" width="full" height={40} />
                   ) : hasAssetTarget(segment) ? (
                     <ContentEditorVideoPreview
                       src={
@@ -1396,7 +1414,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )
                 ) : isImageSegment ? (
                   isTargetLoading && !hasAssetTarget(segment) ? (
-                    <Skeleton className={cn(LIST_MEDIA_FRAME_CLASS_NAME, "w-full rounded-lg")} />
+                    <Skeleton shape="control" width="full" height={40} />
                   ) : hasAssetTarget(segment) ? (
                     <ContentEditorImagePreview
                       src={
@@ -1497,7 +1515,7 @@ function IconActionButton({
             type="button"
             variant="ghost"
             size="icon-xs"
-            className="shrink-0"
+
             disabled={disabled}
             onClick={onClick}
             aria-label={label}

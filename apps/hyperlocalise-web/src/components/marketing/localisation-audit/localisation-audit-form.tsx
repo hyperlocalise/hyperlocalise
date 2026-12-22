@@ -105,7 +105,7 @@ export function LocalisationAuditForm({
           onChange={(event) => setUrl(event.target.value)}
           className="h-12 border-0 bg-transparent text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
-        <Button type="submit" size="lg" disabled={pending} className="h-12 shrink-0 px-6">
+        <Button type="submit" size="lg" disabled={pending} className="h-12 px-6">
           {pending ? copy.submitting : copy.submit}
           {pending ? null : <ArrowRightIcon className="size-4 rtl:rotate-180" aria-hidden />}
         </Button>
@@ -117,7 +117,8 @@ export function LocalisationAuditForm({
             type="button"
             variant="link"
             onClick={() => setShowFocus(true)}
-            className="gap-1 font-normal text-muted-foreground hover:text-foreground"
+            tone="muted"
+            className="gap-1 font-normal"
           >
             <PlusIcon className="size-3.5" aria-hidden />
             {copy.focusToggle}

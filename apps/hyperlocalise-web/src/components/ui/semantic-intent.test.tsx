@@ -103,7 +103,7 @@ describe("semantic intent styling", () => {
     ]) {
       expect(notice).not.toHaveClass("bg-card");
       expect(notice).not.toHaveClass("text-destructive");
-      expect(notice).not.toHaveClass("*:data-[slot=alert-description]:text-destructive/90");
+      expect(notice).not.toHaveClass("*:data-[slot=alert-description]:text-destructive");
     }
     expect(badgeVariants({ variant: "outline", intent: "info", appearance: "muted" })).toContain(
       "bg-info-muted",
@@ -193,7 +193,7 @@ describe("legacy compatibility", () => {
     expect(screen.getByTestId("destructive-alert")).toHaveClass(
       "bg-card",
       "text-destructive",
-      "*:data-[slot=alert-description]:text-destructive/90",
+      "*:data-[slot=alert-description]:text-destructive",
     );
     expect(screen.getAllByRole("alert")).toHaveLength(2);
   });

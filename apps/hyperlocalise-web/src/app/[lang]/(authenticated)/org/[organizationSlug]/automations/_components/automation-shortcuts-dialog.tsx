@@ -14,6 +14,7 @@
  */
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import {
   Dialog,
   DialogContent,
@@ -71,7 +72,7 @@ export function AutomationShortcutsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" data-automation-shortcuts-dialog="">
+      <DialogContent data-automation-shortcuts-dialog="">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.dialogTitle} />
@@ -84,22 +85,20 @@ export function AutomationShortcutsDialog({
             />
           </DialogDescription>
         </DialogHeader>
-        <dl className="divide-y divide-border">
+        <DescriptionList layout="spread" divided labelTone="content">
           {rows.map((shortcut) => {
             const keys = getAutomationShortcutKeys(isMac, shortcut);
             return (
-              <div key={shortcut} className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-sm text-foreground">
-                  {intl.formatMessage(LABELS[shortcut](surface, mode))}
-                </dt>
-                <dd>
-                  <ShortcutKeys keys={keys} />
-                  <span className="sr-only">({keys.join(" + ")})</span>
-                </dd>
-              </div>
+              <DescriptionItem
+                key={shortcut}
+                label={intl.formatMessage(LABELS[shortcut](surface, mode))}
+              >
+                <ShortcutKeys keys={keys} />
+                <span className="sr-only">({keys.join(" + ")})</span>
+              </DescriptionItem>
             );
           })}
-        </dl>
+        </DescriptionList>
       </DialogContent>
     </Dialog>
   );

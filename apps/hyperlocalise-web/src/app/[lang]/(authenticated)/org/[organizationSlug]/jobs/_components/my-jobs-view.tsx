@@ -88,17 +88,17 @@ const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
   },
   in_progress: {
     icon: CircleHalfIcon,
-    iconClassName: "text-blue-700",
-    borderClassName: "border-blue-200",
-    headerClassName: "bg-blue-100/60 hover:bg-blue-100",
-    countClassName: "bg-blue-100 text-blue-900",
+    iconClassName: "text-info",
+    borderClassName: "border-info-border",
+    headerClassName: "bg-info-muted hover:bg-info-muted",
+    countClassName: "bg-info-muted text-info",
   },
   stale: {
     icon: ClockCounterClockwiseIcon,
-    iconClassName: "text-gray-600",
+    iconClassName: "text-subtle-foreground",
     borderClassName: "border-border",
     headerClassName: "bg-muted/40 hover:bg-muted/60",
-    countClassName: "bg-gray-200 text-gray-800",
+    countClassName: "bg-neutral-muted text-neutral",
   },
   completed: {
     icon: CheckCircleIcon,
@@ -150,7 +150,7 @@ function JobStatusText({ job }: { job: JobRow }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full px-1.5 py-px text-[11px] leading-4 font-medium",
+        "shrink-0 rounded-full px-1.5 py-px text-2xs leading-4 font-medium",
         columnStyles[job.status].countClassName,
       )}
     >
@@ -169,15 +169,13 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
       {visible.map((localeId) => (
         <span
           key={localeId}
-          className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground"
+          className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
         >
           {localeId}
         </span>
       ))}
       {hiddenCount > 0 ? (
-        <span className="shrink-0 text-[11px] leading-none text-muted-foreground">
-          +{hiddenCount}
-        </span>
+        <span className="shrink-0 text-2xs leading-none text-muted-foreground">+{hiddenCount}</span>
       ) : null}
     </span>
   );
@@ -514,10 +512,10 @@ function MyJobsLoading() {
     >
       {Array.from({ length: 5 }).map((_, index) => (
         <div key={index} className="flex items-center gap-3 px-3 py-3">
-          <Skeleton className="size-4 rounded-full" />
-          <Skeleton className="h-4 w-64 max-w-[50%]" />
-          <Skeleton className="ms-auto h-4 w-16" />
-          <Skeleton className="h-7 w-24" />
+          <Skeleton shape="round" size={4} />
+          <Skeleton height={4} width={64} maxWidth="1/2" />
+          <Skeleton height={4} width={16} align="end" />
+          <Skeleton height={7} width={24} />
         </div>
       ))}
     </div>
@@ -657,15 +655,15 @@ function AvailableJobsCard({
   const intl = useIntl();
   return (
     <section
-      className="rounded-xl border border-purple-200 bg-card dark:border-purple-900"
+      className="rounded-xl border border-category-2-border bg-card"
       aria-label={intl.formatMessage(messages.availableTitle)}
     >
       <header className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
-        <HandGrabbingIcon className="size-4 text-purple-800 dark:text-purple-300" aria-hidden />
+        <HandGrabbingIcon className="size-4 text-category-2" aria-hidden />
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.availableTitle} />
         </TypographyP>
-        <Badge variant="secondary" className="rounded-full px-1.5 tabular-nums">
+        <Badge variant="secondary" className="px-1.5 tabular-nums">
           {jobs.length}
         </Badge>
         <span className="ms-auto text-xs text-muted-foreground">

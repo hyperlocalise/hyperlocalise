@@ -55,6 +55,15 @@ import {
   issueSheetImportFormatFromFilename,
   type IssueSheetImportFormat,
 } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 
 import { issueSheetImportDialogMessages as messages } from "./issue-sheet-import-dialog.messages";
 import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
@@ -340,7 +349,7 @@ export function IssueSheetImportDialog({
         onOpenChange(true);
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <DialogContent size="3xl" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
@@ -395,118 +404,117 @@ export function IssueSheetImportDialog({
                 />
               </Badge>
             </div>
-            <div className="overflow-x-auto rounded-xl border">
-              <table className="min-w-full text-sm">
-                <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2 font-medium">
-                      <FormattedMessage {...messages.csvColumnHeader} />
-                    </th>
-                    <th className="px-3 py-2 font-medium">
-                      <FormattedMessage {...messages.mapsToHeader} />
-                    </th>
-                    <th className="px-3 py-2 font-medium">
-                      <FormattedMessage {...messages.sampleHeader} />
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {mappings.map((entry, columnIndex) => {
-                    const sample =
-                      previewRows
-                        .map((row) => row[columnIndex] ?? "")
-                        .find((value) => value.trim()) ?? emptyValue;
-                    const createLabel =
-                      entry.target.kind === "create"
-                        ? intl.formatMessage(messages.createMapping, {
-                            label: entry.target.label,
-                          })
-                        : null;
-                    return (
-                      <tr key={`${columnIndex}:${entry.csvHeader}`}>
-                        <td className="px-3 py-3 font-medium">{entry.csvHeader}</td>
-                        <td className="px-3 py-3">
-                          <div className="flex flex-col gap-2">
+
+            <Table frame="outline">
+              <TableHeader background="muted">
+                <TableRow>
+                  <TableHead>
+                    <FormattedMessage {...messages.csvColumnHeader} />
+                  </TableHead>
+                  <TableHead>
+                    <FormattedMessage {...messages.mapsToHeader} />
+                  </TableHead>
+                  <TableHead>
+                    <FormattedMessage {...messages.sampleHeader} />
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {mappings.map((entry, columnIndex) => {
+                  const sample =
+                    previewRows
+                      .map((row) => row[columnIndex] ?? "")
+                      .find((value) => value.trim()) ?? emptyValue;
+                  const createLabel =
+                    entry.target.kind === "create"
+                      ? intl.formatMessage(messages.createMapping, {
+                          label: entry.target.label,
+                        })
+                      : null;
+                  return (
+                    <TableRow key={`${columnIndex}:${entry.csvHeader}`}>
+                      <TableRowHeader>{entry.csvHeader}</TableRowHeader>
+                      <TableCell>
+                        <div className="flex flex-col gap-2">
+                          <Select
+                            value={mappingToSelectValue(entry.target)}
+                            items={
+                              createLabel
+                                ? [
+                                    ...mappingOptions,
+                                    {
+                                      value: mappingToSelectValue(entry.target),
+                                      label: createLabel,
+                                    },
+                                  ]
+                                : mappingOptions
+                            }
+                            onValueChange={(value) => updateMapping(columnIndex, value ?? "skip")}
+                          >
+                            <SelectTrigger width="full" className="min-w-48">
+                              <SelectValue
+                                placeholder={intl.formatMessage(messages.chooseMapping)}
+                              />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {mappingOptions.map((option) => (
+                                <SelectItem
+                                  key={option.value}
+                                  value={option.value}
+                                  label={option.label}
+                                >
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                              {entry.target.kind === "create" && createLabel ? (
+                                <SelectItem
+                                  value={`create:${entry.target.key}`}
+                                  label={createLabel}
+                                >
+                                  {createLabel}
+                                </SelectItem>
+                              ) : null}
+                            </SelectContent>
+                          </Select>
+                          {entry.target.kind === "create" ? (
                             <Select
-                              value={mappingToSelectValue(entry.target)}
-                              items={
-                                createLabel
-                                  ? [
-                                      ...mappingOptions,
-                                      {
-                                        value: mappingToSelectValue(entry.target),
-                                        label: createLabel,
-                                      },
-                                    ]
-                                  : mappingOptions
+                              value={entry.target.type}
+                              items={createTypeItems}
+                              onValueChange={(value) =>
+                                updateCreateType(
+                                  columnIndex,
+                                  (value ?? "text") as IssueSheetImportColumnType,
+                                )
                               }
-                              onValueChange={(value) => updateMapping(columnIndex, value ?? "skip")}
                             >
-                              <SelectTrigger className="w-full min-w-48">
+                              <SelectTrigger width="full" className="min-w-48">
                                 <SelectValue
-                                  placeholder={intl.formatMessage(messages.chooseMapping)}
+                                  placeholder={intl.formatMessage(messages.columnTypePlaceholder)}
                                 />
                               </SelectTrigger>
                               <SelectContent>
-                                {mappingOptions.map((option) => (
+                                {createTypeItems.map((type) => (
                                   <SelectItem
-                                    key={option.value}
-                                    value={option.value}
-                                    label={option.label}
+                                    key={type.value}
+                                    value={type.value}
+                                    label={type.label}
                                   >
-                                    {option.label}
+                                    {type.label}
                                   </SelectItem>
                                 ))}
-                                {entry.target.kind === "create" && createLabel ? (
-                                  <SelectItem
-                                    value={`create:${entry.target.key}`}
-                                    label={createLabel}
-                                  >
-                                    {createLabel}
-                                  </SelectItem>
-                                ) : null}
                               </SelectContent>
                             </Select>
-                            {entry.target.kind === "create" ? (
-                              <Select
-                                value={entry.target.type}
-                                items={createTypeItems}
-                                onValueChange={(value) =>
-                                  updateCreateType(
-                                    columnIndex,
-                                    (value ?? "text") as IssueSheetImportColumnType,
-                                  )
-                                }
-                              >
-                                <SelectTrigger className="w-full min-w-48">
-                                  <SelectValue
-                                    placeholder={intl.formatMessage(messages.columnTypePlaceholder)}
-                                  />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {createTypeItems.map((type) => (
-                                    <SelectItem
-                                      key={type.value}
-                                      value={type.value}
-                                      label={type.label}
-                                    >
-                                      {type.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : null}
-                          </div>
-                        </td>
-                        <td className="max-w-56 truncate px-3 py-3 text-muted-foreground">
-                          {sample}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                      <TableCell tone="subtle" overflow="truncate" maxWidth="medium">
+                        {sample}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </div>
         ) : null}
 
@@ -605,7 +613,7 @@ export function IssueSheetImportDialog({
           </div>
         ) : null}
 
-        <DialogFooter className="gap-2 sm:justify-between">
+        <DialogFooter align="spaceBetween">
           <Button variant="ghost" onClick={close}>
             <FormattedMessage {...messages.close} />
           </Button>

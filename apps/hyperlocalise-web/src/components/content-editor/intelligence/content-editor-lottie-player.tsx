@@ -63,7 +63,7 @@ export function ContentEditorLottiePlayer({
   }, [animationData]);
 
   if (isLoading) {
-    return <Skeleton className={cn("aspect-square w-full max-w-sm rounded-xl", className)} />;
+    return <Skeleton width="full" maxWidth={96} aspectRatio={1} />;
   }
 
   if (!animationData) {

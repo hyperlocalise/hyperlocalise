@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { ContentEditorOccurrenceBadge } from "@/components/content-editor/groups/content-editor-occurrence-badge";
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
@@ -159,7 +160,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                   const sourceText = officeFieldText(segment.sourceText);
                   return (
                     <li key={segment.id} className="flex flex-col gap-1">
-                      <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+                      <span className="flex items-center gap-1.5 text-2xs font-medium text-muted-foreground tabular-nums">
                         {label}
                         {/* Grouped, this field saves to every identical paragraph. */}
                         {contentEditorRepeatCount(segment) > 0 ? (
@@ -171,28 +172,33 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           />
                         ) : null}
                         {canEdit && segment.outsideTask && !segment.isLocked ? (
-                          <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-[0.625rem]" />
+                          <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-2xs" />
                         ) : null}
                       </span>
                       <p className="text-xs whitespace-pre-wrap text-muted-foreground">
                         {sourceText}
                       </p>
-                      <Textarea
-                        aria-label={label}
-                        aria-invalid={
-                          failedSegmentIds.has(segment.id) && dirtySegmentIds.has(segment.id)
-                        }
-                        placeholder={sourceText}
-                        value={officeFieldText(segment.targetText)}
-                        readOnly={readOnly}
-                        className={cn("min-h-9 rounded-md py-2", readOnly && "bg-transparent")}
-                        onChange={(event) =>
-                          onChange(
-                            segment.id,
-                            officeTargetFromFieldText(event.target.value, segment.sourceText),
-                          )
-                        }
-                      />
+                      <ContentEditorPresenceField
+                        segmentIds={[segment.id]}
+                        targetLocale={segment.targetLocale}
+                      >
+                        <Textarea
+                          aria-label={label}
+                          aria-invalid={
+                            failedSegmentIds.has(segment.id) && dirtySegmentIds.has(segment.id)
+                          }
+                          placeholder={sourceText}
+                          value={officeFieldText(segment.targetText)}
+                          readOnly={readOnly}
+                          className={cn("min-h-9 rounded-md py-2", readOnly && "bg-transparent")}
+                          onChange={(event) =>
+                            onChange(
+                              segment.id,
+                              officeTargetFromFieldText(event.target.value, segment.sourceText),
+                            )
+                          }
+                        />
+                      </ContentEditorPresenceField>
                     </li>
                   );
                 })}

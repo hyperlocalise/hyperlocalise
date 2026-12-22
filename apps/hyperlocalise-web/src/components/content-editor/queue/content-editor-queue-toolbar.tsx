@@ -249,9 +249,9 @@ export function ContentEditorQueueToolbar({
     <Button
       type="button"
       variant="ghost"
-      size="sm"
+      size="compact"
       // The same height as the other bulk buttons, so the bar is no taller than the toolbar it replaces.
-      className="h-7 text-xs"
+
       onClick={onSelectAllVisible}
       disabled={selectableVisibleCount === 0 || isBulkActionPending}
     >
@@ -274,7 +274,7 @@ export function ContentEditorQueueToolbar({
             type="button"
             variant="link"
             size="sm"
-            className="h-auto px-0 text-xs"
+            className="text-xs"
             onClick={() => {
               const rest = { ...queueAdvanced };
               delete rest.jobId;
@@ -295,7 +295,7 @@ export function ContentEditorQueueToolbar({
             type="button"
             variant="link"
             size="sm"
-            className="h-auto px-0 text-xs"
+            className="text-xs"
             onClick={onDismissNewTaskHint}
           >
             <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHintDismiss} />
@@ -373,7 +373,9 @@ export function ContentEditorQueueToolbar({
                       contentEditorQueuePanelMessages.searchPlaceholder,
                     )}
                     aria-label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
-                    className="h-8 pl-9 font-mono text-xs [@media(pointer:coarse)]:text-base"
+                    font="mono"
+                    size="sm"
+                    className="pl-9 text-xs [@media(pointer:coarse)]:text-base"
                     data-content-editor-string-search="true"
                   />
                 </>

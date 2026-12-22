@@ -38,6 +38,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -375,7 +376,9 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             <PopoverContent
               align="start"
               side="top"
-              className="w-max min-w-[12rem] max-w-[min(22rem,calc(100vw-2rem))] gap-0 p-0"
+              padding="0"
+              spacing="0"
+              className="w-max min-w-[12rem] max-w-[min(22rem,calc(100vw-2rem))]"
             >
               <Command>
                 <CommandInput
@@ -384,42 +387,37 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                   )}
                 />
                 <CommandList
-                  label={intl.formatMessage(
+                  aria-label={intl.formatMessage(
                     contentEditorIntelligencePanelMessages.addToGlossaryPickerLabel,
                   )}
                 >
-                  <CommandEmpty>
-                    {intl.formatMessage(
-                      contentEditorIntelligencePanelMessages.addToGlossaryPickerEmpty,
-                    )}
-                  </CommandEmpty>
                   {glossaries.length > 0 ? (
                     <CommandGroup>
-                      {glossaries.map((glossary) => (
-                        <CommandItem
-                          key={glossary.id}
-                          value={`${glossary.id} ${glossary.name}`}
-                          data-checked={selectedGlossary?.id === glossary.id || undefined}
-                          onSelect={() => {
-                            store.setGlossarySelectedId(glossary.id);
-                            setPickerOpen(false);
-                          }}
-                        >
-                          {glossary.name}
-                        </CommandItem>
-                      ))}
+                      <CommandItems
+                        items={glossaries}
+                        search={(glossary) => ({ label: glossary.name })}
+                      >
+                        {(glossary) => (
+                          <CommandItem
+                            key={glossary.id}
+                            value={glossary.id}
+                            checked={selectedGlossary?.id === glossary.id}
+                            onSelect={() => {
+                              store.setGlossarySelectedId(glossary.id);
+                              setPickerOpen(false);
+                            }}
+                          >
+                            {glossary.name}
+                          </CommandItem>
+                        )}
+                      </CommandItems>
                     </CommandGroup>
                   ) : null}
                   {canCreate ? (
                     <>
                       {glossaries.length > 0 ? <CommandSeparator /> : null}
                       <CommandGroup>
-                        <CommandItem
-                          value={`${CREATE_TEAM_GLOSSARY_VALUE} ${intl.formatMessage(
-                            contentEditorIntelligencePanelMessages.addToGlossaryCreateOption,
-                          )}`}
-                          onSelect={openCreateDialog}
-                        >
+                        <CommandItem value={CREATE_TEAM_GLOSSARY_VALUE} onSelect={openCreateDialog}>
                           <PlusIcon className="size-4" />
                           <FormattedMessage
                             {...contentEditorIntelligencePanelMessages.addToGlossaryCreateOption}
@@ -429,6 +427,11 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                     </>
                   ) : null}
                 </CommandList>
+                <CommandEmpty>
+                  {intl.formatMessage(
+                    contentEditorIntelligencePanelMessages.addToGlossaryPickerEmpty,
+                  )}
+                </CommandEmpty>
               </Command>
             </PopoverContent>
           </Popover>

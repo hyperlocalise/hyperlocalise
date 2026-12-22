@@ -175,13 +175,13 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
         aria-label={intl.formatMessage(slackConnectInviteBannerMessages.loadingLabel)}
       >
         <div className="flex items-start gap-3">
-          <Skeleton className="size-10 shrink-0 rounded-lg" />
+          <Skeleton shape="control" size={10} fixed />
           <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-40 max-w-full" />
-            <Skeleton className="h-3 w-56 max-w-full" />
+            <Skeleton height={4} width={40} maxWidth="full" />
+            <Skeleton height={3} width={56} maxWidth="full" />
           </div>
         </div>
-        <Skeleton className="h-9 w-32" />
+        <Skeleton height={9} width={32} />
       </div>
     );
   }

@@ -96,7 +96,7 @@ export function AiEnginePageContent({
       {!canManageAiEngine ? (
         <p>{t(m.noAccess)}</p>
       ) : query.isLoading ? (
-        <Skeleton className="h-72 w-full rounded-xl" />
+        <Skeleton height={72} width="full" />
       ) : !settings ? (
         <div role="alert">
           {t(m.loadFailed)}{" "}

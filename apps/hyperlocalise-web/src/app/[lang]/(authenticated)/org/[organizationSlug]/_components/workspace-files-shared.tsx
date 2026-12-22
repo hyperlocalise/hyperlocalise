@@ -193,7 +193,7 @@ export function ProviderKindBadge({ kind }: { kind: string }) {
   const label = message ? intl.formatMessage(message) : providerLabel(kind);
 
   return (
-    <Badge variant="secondary" className="rounded-full text-[10px]">
+    <Badge variant="secondary" size="sm">
       {label}
     </Badge>
   );
@@ -201,7 +201,7 @@ export function ProviderKindBadge({ kind }: { kind: string }) {
 
 export function SourceOriginBadge({ origin }: { origin: ProjectFileRecord["origin"] }) {
   return (
-    <Badge variant="outline" className="rounded-full text-[10px]">
+    <Badge variant="outline" size="sm">
       <FormattedMessage {...getOriginBadgeMessage(origin)} />
     </Badge>
   );
@@ -214,7 +214,7 @@ export function ResourceTypeBadge({
 }) {
   if (!resourceType) return null;
   return (
-    <Badge variant="outline" className="rounded-full text-[10px]">
+    <Badge variant="outline" size="sm">
       <FormattedMessage {...getResourceTypeBadgeMessage(resourceType)} />
     </Badge>
   );
@@ -228,7 +228,7 @@ export function SyncStateBadge({ syncState }: { syncState: string }) {
   return (
     <Badge
       variant="outline"
-      className={cn("rounded-full text-[10px]", toneClass(syncTone(syncState)))}
+      className={cn("rounded-full text-2xs", toneClass(syncTone(syncState)))}
     >
       {label}
     </Badge>
@@ -377,7 +377,7 @@ export function WorkspaceFilesFilterBar({
             value={filters.search}
             onChange={(event) => update({ search: event.target.value })}
             placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            className="h-9 ps-9"
+            className="ps-9"
           />
         </div>
       </FilesFilterField>

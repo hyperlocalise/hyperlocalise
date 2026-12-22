@@ -19,6 +19,7 @@ import { Columns } from "./columns";
 import { Grid } from "./grid";
 import { Row } from "./row";
 import { Rows } from "./rows";
+import { Text } from "../typography";
 
 const meta = {
   title: "UI/Layout",
@@ -236,4 +237,100 @@ export const FractionalSpacing: Story = {
       </div>
     </Rows>
   ),
+};
+
+export const SmallStepsAndRadius: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      {(["0.25u", "0.5u", "0.75u", "1u", "1.25u"] as const).map((spacing) => (
+        <Row key={spacing} spacing={spacing} data-testid={spacing}>
+          <Cell>{spacing}</Cell>
+          <Cell>{spacing}</Cell>
+        </Row>
+      ))}
+      <Box padding="1.25u" background="surface" border="standard" borderRadius="medium">
+        Medium radius
+      </Box>
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("0.25u")).toHaveStyle({ columnGap: "2px" });
+    await expect(canvas.getByTestId("0.75u")).toHaveStyle({ columnGap: "6px" });
+    await expect(canvas.getByText("Medium radius")).toHaveStyle({ borderRadius: "8px" });
+  },
+};
+
+export const RowCollapses: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignX="spaceBetween" alignY="center" collapseBelow="medium">
+      <Cell>Side by side from the medium breakpoint</Cell>
+      <Cell>Stacked below it</Cell>
+    </Row>
+  ),
+  play: async ({ canvas }) => {
+    const row = canvas.getByText("Stacked below it").closest('[data-slot="row"]') as HTMLElement;
+    const wide = window.matchMedia("(min-width: 768px)").matches;
+    await expect(row).toHaveStyle({ flexDirection: wide ? "row" : "column" });
+  },
+};
+
+export const RowsInsideRows: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Row spacing="2u" alignX="spaceBetween" alignY="center">
+        <Row spacing="1u" width="auto" minWidth="0" alignY="center">
+          <Cell>Key</Cell>
+          <Text tagName="span" size="small" lineClamp={1} data-testid="long-key">
+            checkout.payment.confirmation.summary.pay_button.accessibility_label_for_screen_readers
+          </Text>
+        </Row>
+        <Row spacing="1u" width="auto" data-testid="actions">
+          <Cell>Edit</Cell>
+        </Row>
+      </Row>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const key = canvas.getByTestId("long-key");
+    await expect(key.scrollWidth).toBeGreaterThan(key.clientWidth);
+    await expect(canvas.getByTestId("actions").clientWidth).toBeLessThan(200);
+  },
+};
+
+export const WrapWithoutConstrainingChildren: Story = {
+  render: () => (
+    <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+      <Text tagName="span" size="small" lineClamp={1}>
+        A label that stays on one line
+      </Text>
+      <Cell>Next to it</Cell>
+    </Row>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("A label that stays on one line")).toHaveStyle({
+      whiteSpace: "nowrap",
+    });
+  },
+};
+
+export const SingleSideBordersAndPanels: Story = {
+  render: () => (
+    <Box border="standard" borderRadius="panel" overflow="hidden">
+      <Box padding="2u" border="bottom" data-testid="header">
+        Header
+      </Box>
+      <Box padding="2u" overflow="scrollX">
+        Wide content scrolls sideways
+      </Box>
+      <Box padding="2u" border="top">
+        Footer
+      </Box>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("header")).toHaveStyle({
+      borderTopWidth: "0px",
+      borderBottomWidth: "1px",
+    });
+  },
 };

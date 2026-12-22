@@ -55,6 +55,25 @@ func (a Authenticator) Authenticate(ctx context.Context, token string) (harmonia
 	}, nil
 }
 
+// People names a person in presence, and says which vendor team they are in. A vendor is in no
+// other team (applyVendorTeamJoinRules).
+type People struct{ DB contenteditor.DB }
+
+func (p People) Person(ctx context.Context, userID, organizationID string) (harmoniagateway.Person, error) {
+	var first, last *string
+	var person harmoniagateway.Person
+	err := p.DB.QueryRow(ctx, `
+        select u.first_name, u.last_name, coalesce((
+            select min(t.id::text) from team_memberships tm join teams t on t.id = tm.team_id
+            where tm.user_id = u.id and t.organization_id = $2::uuid and t.is_vendor), '')
+        from users u where u.id = $1::uuid`, userID, organizationID).Scan(&first, &last, &person.VendorTeamID)
+	if err != nil {
+		return harmoniagateway.Person{}, err
+	}
+	person.Name = personName(first, last)
+	return person, nil
+}
+
 // Authorizer holds a subscription to the editor's read rules for one file in one
 // locale (the REST handler): the project's team or an org-wide role reads every file; project
 // grants read their languages; and anyone else, a vendor always, reads only the files and

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, fireEvent, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
@@ -36,7 +36,38 @@ export const Overview: Story = {
       </HoverCardContent>
     </HoverCard>
   ),
+  play: async () => {
+    await expect(await screen.findByText("Localization team")).toBeInTheDocument();
+  },
+};
+
+export const OpensOnHoverAndFocus: Story = {
+  render: () => (
+    <HoverCard openDelay={0} closeDelay={0}>
+      <HoverCardTrigger href="#team">@localization-team</HoverCardTrigger>
+      <HoverCardContent>Owns glossary updates.</HoverCardContent>
+    </HoverCard>
+  ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Localization team")).toBeInTheDocument();
+    const link = canvas.getByRole("link", { name: "@localization-team" });
+    await userEvent.hover(link);
+    const card = await screen.findByText("Owns glossary updates.");
+    await waitFor(() => expect(card).toBeVisible());
+    await userEvent.unhover(link);
+    // Out of the area between the link and the card, which keeps the card open.
+    await fireEvent.pointerMove(document.body, {
+      clientX: window.innerWidth - 1,
+      clientY: window.innerHeight - 1,
+    });
+    await waitFor(() => expect(card).not.toBeInTheDocument());
+
+    await userEvent.tab();
+    await expect(link).toHaveFocus();
+    await waitFor(() => expect(screen.getByText("Owns glossary updates.")).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByText("Owns glossary updates.")).not.toBeInTheDocument(),
+    );
+    await expect(link).toHaveFocus();
   },
 };

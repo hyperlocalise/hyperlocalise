@@ -94,7 +94,7 @@ function PlanCta({ plan }: { plan: PricingPlan }) {
   if (plan.cta.kind === "demo") {
     return (
       <Button
-        className="w-full"
+        width="full"
         size="lg"
         variant="outline"
         nativeButton={false}
@@ -108,7 +108,7 @@ function PlanCta({ plan }: { plan: PricingPlan }) {
 
   return (
     <Button
-      className="w-full"
+      width="full"
       size="lg"
       variant={plan.popular ? "default" : "outline"}
       nativeButton={false}
@@ -145,7 +145,7 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
                   className={cn("size-5", plan.popular ? "text-primary" : "text-muted-foreground")}
                   weight="fill"
                 />
-                <TypographyH3 size="xsmall" className="pb-0 text-lg font-medium text-foreground">
+                <TypographyH3 size="xsmall" tone="content" weight="medium" className="pb-0 text-lg">
                   <span aria-hidden>{plan.name}</span>
                   <span className="sr-only">{plan.cardHeading}</span>
                 </TypographyH3>

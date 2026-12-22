@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { CaretUpDownIcon, CheckIcon, WarningIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,16 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type {
   GlossaryImportColumnTarget,
@@ -64,48 +74,46 @@ export function GlossaryImportColumnMapping({
   onTargetChange: (header: string, target: GlossaryImportColumnTarget) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full min-w-[640px] table-fixed text-sm">
-        <thead className="bg-muted/40 text-start text-xs text-muted-foreground">
-          <tr>
-            <th scope="col" className="w-1/5 px-3 py-2 text-start font-medium">
-              <FormattedMessage {...messages.columnHeader} />
-            </th>
-            <th scope="col" className="px-3 py-2 text-start font-medium">
-              <FormattedMessage {...messages.sampleHeader} />
-            </th>
-            <th scope="col" className="w-1/2 px-3 py-2 text-start font-medium">
-              <FormattedMessage {...messages.targetHeader} />
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {inspection.columns.map((column) => {
-            const target = targets.get(column.header);
-            return (
-              <tr key={column.header} className={cn(!target && "bg-warning-muted/40")}>
-                <th scope="row" className="px-3 py-2.5 text-start font-medium wrap-anywhere">
-                  {column.header}
-                </th>
-                <td className="px-3 py-2.5 text-muted-foreground">
-                  <span className="line-clamp-2 wrap-anywhere">{column.sample.join(" · ")}</span>
-                </td>
-                <td className="px-3 py-2.5">
-                  <ColumnTargetPicker
-                    header={column.header}
-                    target={target}
-                    inspection={inspection}
-                    columnUsing={columnUsing}
-                    disabled={disabled}
-                    onChange={(next) => onTargetChange(column.header, next)}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Table layout="fixed" minWidth="large" frame="outline">
+      <TableHeader background="muted">
+        <TableRow>
+          <TableHead width="quarter">
+            <FormattedMessage {...messages.columnHeader} />
+          </TableHead>
+          <TableHead>
+            <FormattedMessage {...messages.sampleHeader} />
+          </TableHead>
+          <TableHead width="half">
+            <FormattedMessage {...messages.targetHeader} />
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {inspection.columns.map((column) => {
+          const target = targets.get(column.header);
+          return (
+            <TableRow key={column.header} background={target ? "none" : "warning"}>
+              <TableRowHeader overflow="anywhere">{column.header}</TableRowHeader>
+              <TableCell tone="subtle">
+                <Text tagName="span" lineClamp={2} breakBehavior="anywhere" size="inherit">
+                  {column.sample.join(" · ")}
+                </Text>
+              </TableCell>
+              <TableCell>
+                <ColumnTargetPicker
+                  header={column.header}
+                  target={target}
+                  inspection={inspection}
+                  columnUsing={columnUsing}
+                  disabled={disabled}
+                  onChange={(next) => onTargetChange(column.header, next)}
+                />
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -161,9 +169,9 @@ function ColumnTargetPicker({
       <CommandItem
         key={`${next.kind}:${next.value ?? ""}`}
         value={`${next.kind}:${next.value ?? ""}`}
+        checked={selected}
         disabled={usedBy !== null}
         onSelect={() => select(next)}
-        className="gap-2"
       >
         <span className="min-w-0 flex-1 truncate">{text}</span>
         {usedBy !== null ? (
@@ -171,7 +179,6 @@ function ColumnTargetPicker({
             <FormattedMessage {...messages.targetInUse} values={{ column: usedBy }} />
           </span>
         ) : null}
-        <CheckIcon aria-hidden className={cn("size-4", !selected && "invisible")} />
       </CommandItem>
     );
   }
@@ -206,17 +213,10 @@ function ColumnTargetPicker({
         <span className="min-w-0 flex-1 truncate text-start">{label}</span>
         <CaretUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0" sideOffset={6}>
-        <Command shouldFilter={false}>
-          <CommandInput
-            value={query}
-            onValueChange={setQuery}
-            placeholder={intl.formatMessage(messages.targetSearch)}
-          />
+      <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
+        <Command filter={false} query={query} onQueryChange={setQuery}>
+          <CommandInput placeholder={intl.formatMessage(messages.targetSearch)} />
           <CommandList>
-            <CommandEmpty>
-              <FormattedMessage {...messages.targetEmpty} />
-            </CommandEmpty>
             {locales.length > 0 || typedLocale ? (
               <CommandGroup heading={intl.formatMessage(messages.targetLanguages)}>
                 {locales.map((locale) => {
@@ -249,6 +249,9 @@ function ColumnTargetPicker({
               </CommandGroup>
             ) : null}
           </CommandList>
+          <CommandEmpty>
+            <FormattedMessage {...messages.targetEmpty} />
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

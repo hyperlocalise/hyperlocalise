@@ -455,7 +455,7 @@ function ImageLightboxViewport({
                 key={`${marker.left}-${marker.top}-${index}`}
                 className={cn(
                   "pointer-events-none absolute rounded-sm border-2 border-success-solid bg-success-solid/20",
-                  "shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset]",
+                  "inset-ring inset-ring-white/35",
                 )}
                 style={{
                   left: `${marker.left}%`,
@@ -602,17 +602,22 @@ export function ImageLightbox({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {trigger ? (
         <DialogTrigger
-          className={cn(
-            "block w-full cursor-zoom-in text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-            triggerClassName,
-          )}
+          render={
+            <button
+              type="button"
+              className={cn(
+                "block w-full cursor-zoom-in text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                triggerClassName,
+              )}
+            />
+          }
           aria-label={intl.formatMessage(imageLightboxMessages.openPreview)}
         >
           {trigger}
         </DialogTrigger>
       ) : null}
       <DialogPortal>
-        <DialogOverlay className="bg-black/85 dark:bg-black/90" />
+        <DialogOverlay tone="media" />
         <DialogPrimitive.Popup
           data-slot="dialog-content"
           className="fixed inset-0 z-dialog flex flex-col outline-none transition-opacity duration-enter data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-exit"

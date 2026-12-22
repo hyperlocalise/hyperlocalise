@@ -93,10 +93,10 @@ function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
 function JobRowSkeleton() {
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
-      <Skeleton className="h-4 w-64 max-w-[50%]" />
-      <Skeleton className="ms-auto h-4 w-16" />
-      <Skeleton className="h-4 w-20" />
-      <Skeleton className="h-4 w-10" />
+      <Skeleton height={4} width={64} maxWidth="1/2" />
+      <Skeleton height={4} width={16} align="end" />
+      <Skeleton height={4} width={20} />
+      <Skeleton height={4} width={10} />
     </div>
   );
 }
@@ -377,8 +377,8 @@ export function JobsGroupedList({
         aria-label={intl.formatMessage(messages.loadingAria)}
       >
         <div className="flex items-center gap-2 border-b px-3 py-2">
-          <Skeleton className="size-4 rounded-full" />
-          <Skeleton className="h-4 w-24" />
+          <Skeleton shape="round" size={4} />
+          <Skeleton height={4} width={24} />
         </div>
         {Array.from({ length: 5 }).map((_, index) => (
           <JobRowSkeleton key={index} />

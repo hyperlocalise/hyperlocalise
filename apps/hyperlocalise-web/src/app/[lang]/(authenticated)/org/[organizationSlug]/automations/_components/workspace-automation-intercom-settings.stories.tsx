@@ -62,7 +62,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Loaded: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Customer Support")).toBeVisible();
+    await expect(await canvas.findByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+      "Customer Support",
+    );
   },
 };
 

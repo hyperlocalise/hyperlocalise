@@ -95,25 +95,17 @@ export function AutomationTimeZoneSelect({
         <span className="min-w-0 truncate">{selectedLabel}</span>
         <CaretUpDownIcon data-icon="inline-end" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="min-w-72 p-0" sideOffset={4}>
-        <Command shouldFilter={false}>
-          <CommandInput
-            value={search}
-            onValueChange={setSearch}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-          />
+      <PopoverContent align="start" padding="0" className="min-w-72" sideOffset={4}>
+        <Command filter={false} query={search} onQueryChange={setSearch}>
+          <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
-            <CommandEmpty>
-              <FormattedMessage {...automationTimeZoneSelectMessages.empty} />
-            </CommandEmpty>
             {visibleGroups.map((group) => (
               <CommandGroup key={group.id} heading={group.id === "UTC" ? undefined : group.id}>
                 {group.zones.map((zone) => (
                   <CommandItem
                     key={zone}
                     value={zone}
-                    data-checked={value === zone || undefined}
+                    checked={value === zone}
                     onSelect={() => {
                       onValueChange(zone);
                       setOpen(false);
@@ -126,6 +118,9 @@ export function AutomationTimeZoneSelect({
               </CommandGroup>
             ))}
           </CommandList>
+          <CommandEmpty>
+            <FormattedMessage {...automationTimeZoneSelectMessages.empty} />
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

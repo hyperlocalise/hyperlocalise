@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useLayoutEffect } from "react";
 
 import { normalizeAppLocale, type AppLocale } from "@/lib/app-i18n/locales";
+import { localeDirection } from "@/lib/i18n/locales";
 import { appLocaleToBcp47Tag } from "@/lib/seo/bcp47-locale";
 
 type RootDocumentLocaleProps = {
@@ -37,6 +38,7 @@ function RootDocumentLocaleInner({ locale }: RootDocumentLocaleProps) {
 
   useLayoutEffect(() => {
     document.documentElement.lang = appLocaleToBcp47Tag(documentLocale);
+    document.documentElement.dir = localeDirection(documentLocale);
   }, [documentLocale]);
 
   return null;

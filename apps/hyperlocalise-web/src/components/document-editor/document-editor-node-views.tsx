@@ -29,7 +29,7 @@ import {
   ReactNodeViewRenderer,
   type NodeViewProps,
 } from "@tiptap/react";
-import { createElement, useState, type ReactNode } from "react";
+import { createElement, useState, type ReactElement } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -72,8 +72,8 @@ const CALLOUT_STYLES: Record<
   important: {
     icon: MegaphoneSimpleIcon,
     label: messages.calloutImportant,
-    className: "border-purple-700/30 bg-purple-700/5",
-    iconClassName: "text-purple-800",
+    className: "border-category-2-border bg-category-2-muted",
+    iconClassName: "text-category-2",
   },
   warning: {
     icon: WarningIcon,
@@ -168,7 +168,7 @@ function MdxSourcePopover({
 }: {
   value: string;
   onApply: (value: string) => void;
-  trigger: ReactNode;
+  trigger: ReactElement;
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
@@ -181,15 +181,16 @@ function MdxSourcePopover({
         if (next) setDraft(value);
       }}
     >
-      <PopoverTrigger render={<span />}>{trigger}</PopoverTrigger>
-      <PopoverContent align="start" className="w-[28rem]">
+      <PopoverTrigger render={trigger} />
+      <PopoverContent align="start" width="2xl">
         <PopoverTitle className="text-sm">
           {intl.formatMessage(messages.mdxEditSource)}
         </PopoverTitle>
         <Textarea
           value={draft}
           onChange={(event) => setDraft(event.currentTarget.value)}
-          className="min-h-32 font-mono text-xs"
+          font="mono"
+          className="min-h-32"
           aria-label={intl.formatMessage(messages.mdxEditSource)}
         />
         <div className="flex justify-end gap-2">
@@ -266,18 +267,16 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
           {node.attrs.name}
         </span>
         {props.length > 0 ? (
-          <span className="truncate text-xs text-muted-foreground/80">
+          <span className="truncate text-xs text-subtle-foreground">
             {props.map((prop) => prop.value).join(" · ")}
           </span>
         ) : null}
         <div className="ms-auto">
           <Popover>
-            <PopoverTrigger
-              render={<Button size="xs" variant="ghost" className="text-muted-foreground" />}
-            >
+            <PopoverTrigger render={<Button size="xs" variant="quiet" />}>
               {intl.formatMessage(messages.mdxProperties)}
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
+            <PopoverContent align="end" width="lg">
               <PopoverTitle className="text-sm">{`<${node.attrs.name}>`}</PopoverTitle>
               {props.length === 0 ? (
                 <p className="text-sm text-muted-foreground">

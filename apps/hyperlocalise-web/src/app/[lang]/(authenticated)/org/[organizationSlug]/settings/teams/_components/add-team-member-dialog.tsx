@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -93,7 +94,7 @@ export function AddTeamMemberDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+      <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>
@@ -109,9 +110,9 @@ export function AddTeamMemberDialog({
           </DialogHeader>
 
           {assignableMembers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...addTeamMemberDialogMessages.everyoneAlreadyOnTeam} />
-            </p>
+            </Text>
           ) : (
             <>
               <Field>

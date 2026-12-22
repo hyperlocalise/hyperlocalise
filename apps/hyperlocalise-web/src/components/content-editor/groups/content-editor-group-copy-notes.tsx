@@ -74,8 +74,8 @@ function MergedRowContextBody(props: MergedRowContextProps) {
       {groups ? <ContentEditorGroupCopyNotes groups={groups} showNotes={false} /> : null}
       {isLoading ? (
         <div className="space-y-1.5" aria-hidden>
-          <Skeleton className="h-3 w-24 rounded-full bg-skeleton" />
-          <Skeleton className="h-3 w-40 rounded-full bg-skeleton" />
+          <Skeleton shape="round" height={3} width={24} />
+          <Skeleton shape="round" height={3} width={40} />
         </div>
       ) : null}
       {isError ? (
@@ -121,13 +121,10 @@ export function ContentEditorGroupCopyNotes({
               const limit = copyCharacterLimit(copy);
               return (
                 <li key={copy.id} className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate font-mono text-foreground/80">{copy.key}</span>
+                  <span className="truncate font-mono text-muted-foreground">{copy.key}</span>
                   <span className="truncate">{copy.sourcePath}</span>
                   {limit !== undefined ? (
-                    <Badge
-                      variant="outline"
-                      className="ml-auto h-4 shrink-0 px-1 font-normal text-[0.625rem]"
-                    >
+                    <Badge variant="outline" size="sm" className="ml-auto h-4 px-1 font-normal">
                       <FormattedMessage {...m.copyLimit} values={{ count: limit }} />
                     </Badge>
                   ) : null}

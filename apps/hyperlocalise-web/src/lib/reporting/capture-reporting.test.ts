@@ -646,7 +646,7 @@ describe("reporting capture", () => {
       source: "ai",
       occurredAt: { greeting: jobDay },
     });
-    await db.delete(schema.reportingSummaryQueue);
+    await db.delete(schema.reportingSummaryStrings);
     await captureCompletions({
       ...scope,
       provenance: "human",
@@ -668,10 +668,10 @@ describe("reporting capture", () => {
       );
     expect(completion.createdAt).toEqual(personDay);
     const marked = await db
-      .select({ day: schema.reportingSummaryQueue.day })
-      .from(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.organizationId, organization.id));
-    expect(marked.map((mark) => mark.day).sort()).toEqual(["2026-10-01", "2026-10-20"]);
+      .select({ segmentId: schema.reportingSummaryStrings.segmentId })
+      .from(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.organizationId, organization.id));
+    expect(marked).toEqual([{ segmentId: "greeting" }]);
   });
 
   it("keeps a deleted task's id on its finished work, costs and time, and drops its pricing", async () => {

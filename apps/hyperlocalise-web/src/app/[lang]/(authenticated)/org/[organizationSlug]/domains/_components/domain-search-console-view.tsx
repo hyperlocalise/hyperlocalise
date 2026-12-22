@@ -214,7 +214,7 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
               }
             }}
           >
-            <SelectTrigger id={dateRangeId} className="w-full">
+            <SelectTrigger id={dateRangeId} width="full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

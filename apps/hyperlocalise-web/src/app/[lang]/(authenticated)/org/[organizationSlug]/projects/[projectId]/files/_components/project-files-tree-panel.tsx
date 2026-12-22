@@ -281,7 +281,7 @@ function ProjectFilesTreeBody({
     <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
       {onActivateFile && selectedSourcePath && contentEditorOpenHint ? (
         <div className="rounded-lg border border-border bg-background px-4 py-3">
-          <TypographyP className="font-mono" lineClamp={1} size="xsmall" tone="content">
+          <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
             {selectedSourcePath}
           </TypographyP>
           <TypographyP size="xsmall" tone="subtle">
@@ -538,7 +538,7 @@ export function ProjectFilesTreePanel({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="w-full"
+                width="full"
                 disabled={filesQuery.isFetching}
                 onClick={() => {
                   setFileLimit((currentLimit) =>

@@ -31,6 +31,11 @@ export const contentEditorGuidelineCheckMessages = defineMessages({
     id: "39chaNGnWU",
     description: "Button to ask Luna why a classifier guideline finding was flagged",
   },
+  passage: {
+    defaultMessage: "From the guideline",
+    id: "YeDWiEbem+",
+    description: "Label above the guideline text that an explained finding cites",
+  },
   explaining: {
     defaultMessage: "Explaining…",
     id: "Z2MVweBWtD",

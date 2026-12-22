@@ -147,8 +147,8 @@ export function ContentEditorSourceTextEditor({
             ref={editButtonRef}
             type="button"
             variant="outline"
-            size="icon-sm"
-            className="size-7 shrink-0"
+            size="icon-compact"
+
             aria-label={intl.formatMessage(messages.edit)}
             onClick={() => setIsEditing(true)}
           >

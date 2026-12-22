@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretUpDownIcon, CheckIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -112,7 +112,7 @@ export function SlackChannelField({
             type="button"
             variant="link"
             size="xs"
-            className="justify-self-start px-0"
+            className="justify-self-start"
             onClick={() => setMode("list")}
           >
             <FormattedMessage {...messages.pickInstead} />
@@ -169,23 +169,17 @@ export function SlackChannelField({
           </span>
           <CaretUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-80 gap-0 p-0" sideOffset={4}>
-          <Command shouldFilter={false} label={intl.formatMessage(messages.searchChannels)}>
-            <CommandInput
-              value={search}
-              onValueChange={setSearch}
-              placeholder={intl.formatMessage(messages.searchChannels)}
-            />
+        <PopoverContent align="start" width="lg" padding="0" spacing="0" sideOffset={4}>
+          <Command filter={false} query={search} onQueryChange={setSearch}>
+            <CommandInput placeholder={intl.formatMessage(messages.searchChannels)} />
             <CommandList>
-              <CommandEmpty>
-                <FormattedMessage {...messages.noChannels} />
-              </CommandEmpty>
               {matching.length > 0 ? (
                 <CommandGroup>
                   {matching.slice(0, CHANNEL_LIST_LIMIT).map((channel) => (
                     <CommandItem
                       key={channel.id}
                       value={channel.id}
+                      checked={channel.id === selected?.id}
                       onSelect={() => {
                         setOpen(false);
                         setSearch("");
@@ -194,14 +188,14 @@ export function SlackChannelField({
                       }}
                     >
                       <ChannelName channel={channel} />
-                      {channel.id === selected?.id ? (
-                        <CheckIcon className="ms-auto size-4" aria-hidden />
-                      ) : null}
                     </CommandItem>
                   ))}
                 </CommandGroup>
               ) : null}
             </CommandList>
+            <CommandEmpty>
+              <FormattedMessage {...messages.noChannels} />
+            </CommandEmpty>
           </Command>
           <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
             <FormattedMessage {...messages.listHelp} />
@@ -212,7 +206,7 @@ export function SlackChannelField({
         type="button"
         variant="link"
         size="xs"
-        className="justify-self-start px-0"
+        className="justify-self-start"
         onClick={() => setMode("typed")}
       >
         <FormattedMessage {...messages.typeInstead} />

@@ -320,12 +320,12 @@ export function ReportsFilterBar({
                 <FunnelSimpleIcon aria-hidden />
                 {intl.formatMessage(messages.filters)}
                 {chips.length ? (
-                  <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary-solid text-[10px] font-semibold text-primary-foreground tabular-nums">
+                  <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary-solid text-2xs font-semibold text-primary-foreground tabular-nums">
                     {chips.length}
                   </span>
                 ) : null}
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 gap-3">
+              <PopoverContent align="end" spacing="1.5u">
                 {more}
               </PopoverContent>
             </Popover>
@@ -364,7 +364,8 @@ export function ReportsFilterBar({
                 variant="quiet"
                 size="icon-xs"
                 aria-label={intl.formatMessage(messages.removeFilter, { filter: chip.filter })}
-                className="size-5 rounded-full hover:bg-background"
+                shape="pill"
+                className="size-5 hover:bg-background"
                 onClick={() => onChange(chip.clear)}
               >
                 <XIcon aria-hidden className="size-3" />
@@ -459,7 +460,7 @@ export function ReportSelect({
           if (next) onChange(next);
         }}
       >
-        <SelectTrigger id={id} aria-label={label} className="w-full">
+        <SelectTrigger id={id} aria-label={label} width="full">
           <SelectValue>
             {options.find((option) => option.value === value)?.label ??
               (value || <span className="text-muted-foreground">{placeholder}</span>)}
@@ -489,8 +490,6 @@ function useTaskSearch() {
   }, [draft]);
   return { search, setDraft };
 }
-
-const sameTask = (left: ReportTask, right: ReportTask) => left.id === right.id;
 
 /** The task's project, state and creation day, so two tasks named alike can be told apart. */
 function TaskDetails({
@@ -578,10 +577,10 @@ function TaskPicker({
       <Combobox<ReportTask>
         items={found.data ?? []}
         value={selected}
-        filter={null}
-        itemToStringLabel={(task) => task.title}
-        isItemEqualToValue={sameTask}
-        onInputValueChange={(next) => setDraft(next)}
+        filter={false}
+        itemToValue={(task) => task.id}
+        itemToLabel={(task) => task.title}
+        onQueryChange={(next) => setDraft(next)}
         onValueChange={(task) => onChange(task?.id ?? null)}
       >
         <ComboboxInput
@@ -646,10 +645,10 @@ function TasksPicker({
         items={found.data ?? []}
         multiple
         value={selected}
-        filter={null}
-        itemToStringLabel={(task) => task.title}
-        isItemEqualToValue={sameTask}
-        onInputValueChange={(next) => setDraft(next)}
+        filter={false}
+        itemToValue={(task) => task.id}
+        itemToLabel={(task) => task.title}
+        onQueryChange={(next) => setDraft(next)}
         onValueChange={(tasks) => {
           setPicked(
             (current) => new Map([...current, ...tasks.map((task) => [task.id, task] as const)]),
@@ -666,6 +665,7 @@ function TasksPicker({
             {selected.map((task) => (
               <ComboboxChip
                 key={task.id}
+                value={task}
                 title={task.title}
                 removeLabel={intl.formatMessage(messages.removeTask, { task: task.title })}
               >
