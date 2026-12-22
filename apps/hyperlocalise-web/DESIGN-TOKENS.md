@@ -78,6 +78,8 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 | `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
 | `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
 | `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
+| `accent-muted`                       | Hover on controls whose selected or open state is `accent`          | gray-alpha-100             | gray-alpha-100             |
+| `secondary-hover`                    | Hover on a `secondary` fill                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
 | `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
 
 `border-input` is stronger than `border`, so a field does not look like a divider. It is still below the
@@ -110,6 +112,15 @@ The dark success solid uses green-500 with white text for 7.11:1 contrast in sRG
 up from 3.94:1 with green-600. The contrast test checks both appearances for each intent
 in both themes against the 4.5:1 normal-text minimum. All other pairs passed with
 their existing mappings.
+
+### Hover
+
+Solid and muted fills have a `-hover` token. Use it instead of opacity or a `dark:` override:
+
+- `bg-X-solid hover:bg-X-solid-hover`: 12% darker. `warning` and `neutral` move towards white and the
+  page instead, so their text stays readable.
+- `bg-X-muted hover:bg-X-muted-hover`: palette step 200 (`neutral`: 200 light, 300 dark). In light mode
+  the change is slight, because colored text has to keep 4.5:1. Show `border-X-border` too.
 
 Choosing between tokens:
 
@@ -303,12 +314,16 @@ z-index here. Don't open a Base UI popup from inside one: it would show behind i
 
 ## Motion
 
-| Token              | Value | Use for           |
-| ------------------ | ----- | ----------------- |
-| `--duration-exit`  | 120ms | Elements leaving  |
-| `--duration-enter` | 160ms | Elements entering |
+| Token                 | Value                            | Use for                                                 |
+| --------------------- | -------------------------------- | ------------------------------------------------------- |
+| `--duration-exit`     | 120ms                            | Elements leaving                                        |
+| `--duration-enter`    | 160ms                            | Elements entering                                       |
+| `--duration-feedback` | 150ms                            | Hover, press and selected states                        |
+| `--duration-move`     | 200ms                            | Things that change size or position: accordion, sidebar |
+| `--ease-out-quint`    | `cubic-bezier(0.23, 1, 0.32, 1)` | The default curve for all of the above                  |
 
-Use `duration-enter` and `duration-exit` for overlay entry and exit. With reduced motion, keep the opacity change and drop movement.
+Use `duration-enter` and `duration-exit` for overlay entry and exit. DropdownMenu (100ms) and Tooltip (125ms)
+stay faster on purpose, because people open them all day. Never use `ease-in`. With reduced motion, keep the opacity change and drop movement.
 
 ## Spacing and layout
 
