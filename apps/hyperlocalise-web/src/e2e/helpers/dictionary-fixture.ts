@@ -19,7 +19,6 @@ import { expect, vi } from "vite-plus/test";
 import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
 import { dictionaryLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-locale-picker.messages";
 import { dictionaryProjectsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-projects-panel.messages";
-import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
 import { normalizeSpellcheckWord } from "@/lib/spellcheck-dictionary/normalize-word";
@@ -28,7 +27,7 @@ import { organizationPath } from "../constants";
 import { dismissUpdateAnnouncer, openPage, waitForSettledPage } from "../fixtures/browser";
 import { editorRow, openContentEditor, openRow, SAVED } from "./content-editor-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { BACKGROUND_WORK } from "./public-api";
+import { runScan } from "./qa-findings-fixture";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -201,31 +200,7 @@ export async function expectEditorFlags(
 
 /** Runs a QA scan on the project's QA page, and returns the words it flags, as `key locale word`. */
 export async function scanForMisspellings(page: Page, project: NativeProjectFixture) {
-  const readRuns = () =>
-    db
-      .select({ id: schema.translationQaRuns.id, status: schema.translationQaRuns.status })
-      .from(schema.translationQaRuns)
-      .where(eq(schema.translationQaRuns.projectId, project.projectId));
-  const earlier = new Set((await readRuns()).map(({ id }) => id));
-
-  await openPage(
-    page,
-    organizationPath(project.organizationSlug, `/projects/${project.projectId}/qa`),
-    "page-project-qa",
-  );
-  await dismissUpdateAnnouncer(page, 1_000);
-  // The page renders before it hydrates, and a click that lands before then does nothing.
-  await waitForSettledPage(page);
-  await page
-    .getByRole("button", { name: uiText(qaProjectMessages.run), exact: true })
-    .first()
-    .click({ timeout: UI_TIMEOUT_MS });
-  const runId = await vi.waitFor(async () => {
-    const runs = (await readRuns()).filter(({ id }) => !earlier.has(id));
-    expect(runs).toEqual([{ id: expect.any(String), status: "succeeded" }]);
-    return runs[0]!.id;
-  }, BACKGROUND_WORK);
-
+  const run = await runScan(page, project);
   const findings = await db
     .select({
       key: schema.translationQaFindings.key,
@@ -235,7 +210,7 @@ export async function scanForMisspellings(page: Page, project: NativeProjectFixt
     .from(schema.translationQaFindings)
     .where(
       and(
-        eq(schema.translationQaFindings.runId, runId),
+        eq(schema.translationQaFindings.runId, run.id),
         eq(schema.translationQaFindings.checkType, "spelling"),
       ),
     );

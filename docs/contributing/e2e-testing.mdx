@@ -331,12 +331,14 @@ Start from these helpers:
 | `helpers/file-settings.ts` | Open and save a file's import filters, segmentation or placeholder format, read what was saved and the file's strings, and check that the API refuses a change. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/person-task-fixture.ts` | Give people or a team post-edit and proofread tasks, each waiting for the one before it, run the jobs that tell and remind people, and check who was told and that the Inbox opens the task. |
+| `helpers/qa-findings-fixture.ts` | Add a project with one glossary, number and spelling problem, run its QA scan, filter, open and ignore findings on its QA page, change its QA settings, and read a scan's findings. |
 | `helpers/library-fixture.ts` | Add a glossary or translation memory, attach a memory to a project, put a person in a team, wait for an import, and read what a glossary or memory holds. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
+| `helpers/glossary-review-fixture.ts` | Read which glossary terms a string is offered and an AI job gives the model, how a proposed term was reviewed, a glossary's settings and the order of a project's glossaries. |
 | `helpers/members.ts` | Invite a person, change a role, remove a member or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
-| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, and list the projects it can open. |
+| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, call a tool, and list the projects it can open. |
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
 | `helpers/cron.ts` | Run a scheduled job now. |
