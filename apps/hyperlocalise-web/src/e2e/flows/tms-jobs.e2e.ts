@@ -24,6 +24,7 @@ import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organiza
 import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { nativeJobDueDateFieldMessages as dueDateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
 import { providerLiveJobDetailViewMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/provider-live-job-detail-view.messages";
+import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
@@ -37,9 +38,9 @@ import {
 } from "../fixtures/browser";
 import {
   editorRow,
+  isSave,
   openRow,
   rowText,
-  saveRowDraft,
   skipEditorIntroduction,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
@@ -145,6 +146,20 @@ function addCommentButton(page: Page) {
     name: uiText(contentEditorEditorPanelMessages.addComment),
     exact: true,
   });
+}
+
+/** Saves an open row's text, and returns the server's answer. Only native projects save drafts. */
+async function saveToCrowdin(page: Page, row: Locator) {
+  const [response] = await Promise.all([
+    page.waitForResponse((answer) => isSave(answer.request()), { timeout: UI_TIMEOUT_MS }),
+    row
+      .getByRole("button", {
+        name: uiText(projectFileCatMapperMessages.saveToProvider),
+        exact: true,
+      })
+      .click({ timeout: UI_TIMEOUT_MS }),
+  ]);
+  return response;
 }
 
 /** The day of a date and time, where this test and its browser run. */
@@ -285,7 +300,7 @@ describe("TMS jobs", () => {
       await shows(page.getByText(comment, { exact: true }));
 
       await typeTranslation(page, row, translation);
-      expect((await saveRowDraft(page, row)).status()).toBe(200);
+      expect((await saveToCrowdin(page, row)).status()).toBe(200);
       expect(await crowdinWrites(workspace, "POST", "/translations")).toEqual([
         expect.objectContaining({
           stringId: pay.id,
@@ -328,7 +343,7 @@ describe("TMS jobs", () => {
 
       await setCrowdinMode(workspace.token, "fail");
       await typeTranslation(page, row, translation);
-      const refused = await saveRowDraft(page, row, UI_TIMEOUT_MS);
+      const refused = await saveToCrowdin(page, row);
       expect(refused.status()).toBe(503);
       const { error, message } = (await refused.json()) as { error: string; message: string };
       expect(error).toBe("tms_provider_unavailable");
@@ -350,7 +365,7 @@ describe("TMS jobs", () => {
           expect.objectContaining({ stringId: pay.id, text: comment }),
         ]);
       }, RECEIVED);
-      expect((await saveRowDraft(page, row, UI_TIMEOUT_MS)).status()).toBe(200);
+      expect((await saveToCrowdin(page, row)).status()).toBe(200);
       expect((await crowdinWrites(workspace, "POST", "/translations")).at(-1)).toMatchObject({
         stringId: pay.id,
         languageId: CROWDIN_TARGET_LANGUAGE,
