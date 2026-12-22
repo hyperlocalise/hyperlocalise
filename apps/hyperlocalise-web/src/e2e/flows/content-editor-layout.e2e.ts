@@ -510,23 +510,20 @@ async function reloadEditor(page: Page) {
   await page.locator(WORKSPACE).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
 }
 
-/** Sets the row size saved to a person's account, as the Settings page does. */
+/**
+ * Sets a person's row size, and makes their account forget the tips it has seen. The app saves a new
+ * account's settings when its first page opens, so this waits for them: saved later, they would
+ * replace this row size.
+ */
 async function setAccountDensity(userId: string, editorDensity: "comfortable" | "compact") {
-  await db
-    .insert(schema.userPreferences)
-    .values({
-      userId,
-      theme: "system",
-      locale: "en-US",
-      timezone: "UTC",
-      hourCycle: "h23",
-      editorDensity,
-      editorTipsSeen: [],
-    })
-    .onConflictDoUpdate({
-      target: schema.userPreferences.userId,
-      set: { editorDensity, editorTipsSeen: [] },
-    });
+  await vi.waitFor(async () => {
+    const changed = await db
+      .update(schema.userPreferences)
+      .set({ editorDensity, editorTipsSeen: [] })
+      .where(eq(schema.userPreferences.userId, userId))
+      .returning({ userId: schema.userPreferences.userId });
+    expect(changed).toHaveLength(1);
+  }, ACCOUNT_SAVED);
 }
 
 async function readAccountDensity(userId: string) {
@@ -1088,6 +1085,11 @@ describe("content editor layout", () => {
         await vi.waitFor(async () => {
           expect(await rowsInView(page)).toBeGreaterThan(comfortable);
         }, SETTLED);
+
+        // Compact is saved before the account is set back, or it would land on top.
+        await vi.waitFor(async () => {
+          expect(await readAccountDensity(project.userId)).toBe("compact");
+        }, ACCOUNT_SAVED);
 
         // Asked again, Try it changes the row size and stops the prompt too.
         await setAccountDensity(project.userId, "comfortable");
