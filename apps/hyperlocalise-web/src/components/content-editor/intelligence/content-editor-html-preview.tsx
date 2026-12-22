@@ -117,7 +117,7 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
             <SelectTrigger
               size="sm"
               aria-label={intl.formatMessage(messages.screenLabel)}
-              className="w-full min-w-0"
+              width="full"
             >
               <SelectValue>{screen.title}</SelectValue>
             </SelectTrigger>

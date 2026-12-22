@@ -22,9 +22,11 @@ import { XIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { sheetMessages } from "@/components/ui/sheet.messages";
 import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
+import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+function Sheet({ onOpenChange, ...props }: SheetPrimitive.Root.Props) {
+  const handleOpenChange = useEscapeAfterNestedPopup(onOpenChange);
+  return <SheetPrimitive.Root data-slot="sheet" onOpenChange={handleOpenChange} {...props} />;
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {

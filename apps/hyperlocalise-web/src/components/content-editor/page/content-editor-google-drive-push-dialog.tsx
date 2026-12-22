@@ -167,7 +167,7 @@ export function ContentEditorGoogleDrivePushDialog({
                 }
               }}
             >
-              <SelectTrigger id="google-drive-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="google-drive-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

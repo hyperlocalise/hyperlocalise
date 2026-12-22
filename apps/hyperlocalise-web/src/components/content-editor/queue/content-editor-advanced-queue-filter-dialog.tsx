@@ -78,7 +78,7 @@ function FilterSelect({
       // Lets the trigger show the chosen option's wording instead of its value.
       items={[{ value: noneValue, label: placeholder }, ...items]}
     >
-      <SelectTrigger id={id} size="sm" className="w-full min-w-0">
+      <SelectTrigger id={id} size="sm" width="full">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -434,7 +434,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   >
-                    <SelectTrigger size="sm" className="w-full min-w-0">
+                    <SelectTrigger size="sm" width="full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -470,7 +470,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   >
-                    <SelectTrigger size="sm" className="w-full min-w-0">
+                    <SelectTrigger size="sm" width="full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

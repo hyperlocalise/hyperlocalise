@@ -879,7 +879,7 @@ const IssueDetailPanelView = observer(
                             <span className="truncate">{issueStatusLabel(intl, issue.status)}</span>
                           </span>
                         </SelectTrigger>
-                        <SelectContent className="min-w-44 p-1.5">
+                        <SelectContent className="min-w-44">
                           {statusItems.map((status) => (
                             <SelectItem
                               key={status.value}
@@ -1164,7 +1164,7 @@ const IssueDetailPanelView = observer(
                         >
                           <IssueStatusIcon status={issue.status} className="size-3.5" />
                         </SelectTrigger>
-                        <SelectContent className="min-w-44 p-1.5" align="end">
+                        <SelectContent className="min-w-44" align="end">
                           {statusItems.map((status) => (
                             <SelectItem
                               key={status.value}

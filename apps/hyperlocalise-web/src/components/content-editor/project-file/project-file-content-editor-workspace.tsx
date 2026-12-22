@@ -2350,18 +2350,14 @@ export function ProjectFileContentEditorWorkspace({
                       });
                     }}
                   >
-                    <SelectTrigger className="h-9 w-full text-xs">
+                    <SelectTrigger width="full" className="text-xs">
                       <SelectValue
                         placeholder={intl.formatMessage(
                           projectFileCatWorkspaceMessages.selectLocalePlaceholder,
                         )}
                       />
                     </SelectTrigger>
-                    <SelectContent
-                      align="start"
-                      alignItemWithTrigger={false}
-                      className="w-max min-w-[17rem] max-w-[min(22rem,calc(100vw-2rem))]"
-                    >
+                    <SelectContent align="start" alignItemWithTrigger={false} width="content">
                       {(targetLocales ?? []).map((locale) => (
                         <SelectItem
                           key={locale}

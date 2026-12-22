@@ -172,7 +172,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
             });
           }}
         >
-          <SelectTrigger id="google-drive-translation-output" className="w-full">
+          <SelectTrigger id="google-drive-translation-output" width="full">
             <SelectValue>
               <FormattedMessage
                 {...TRANSLATION_OUTPUT_MESSAGE[form.googleDriveTranslationOutput]}

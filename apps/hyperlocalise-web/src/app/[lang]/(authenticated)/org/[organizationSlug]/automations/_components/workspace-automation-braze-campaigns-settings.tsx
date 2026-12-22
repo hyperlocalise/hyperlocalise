@@ -144,7 +144,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
             }
           }}
         >
-          <SelectTrigger id="braze-campaigns-source-locale" className="w-full">
+          <SelectTrigger id="braze-campaigns-source-locale" width="full">
             <SelectValue>
               {form.brazeSourceLocale
                 ? formatLocaleOptionLabel(intl, form.brazeSourceLocale)
@@ -215,7 +215,7 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
             onChange({ ...form, brazeExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="braze-campaigns-existing-translation-policy" className="w-full">
+          <SelectTrigger id="braze-campaigns-existing-translation-policy" width="full">
             <SelectValue>
               {BRAZE_EXISTING_TRANSLATION_POLICY_LABELS[form.brazeExistingTranslationPolicy]}
             </SelectValue>

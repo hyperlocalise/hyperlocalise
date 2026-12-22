@@ -583,7 +583,7 @@ function PlainSelect({
           if (next) onChange(next);
         }}
       >
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} width="full">
           <SelectValue placeholder={placeholder}>{selected?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>

@@ -110,7 +110,7 @@ export function IssueRelationshipPicker({
             items={kindItems}
             onValueChange={(value) => setKind(value as IssueRelationshipRequestKind)}
           >
-            <SelectTrigger className="h-8 w-full text-sm">
+            <SelectTrigger size="sm" width="full" className="text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

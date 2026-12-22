@@ -573,7 +573,7 @@ function ImportFileRowItem({
         >
           <SelectTrigger
             size="sm"
-            className="w-full min-w-0"
+            width="full"
             aria-label={intl.formatMessage(messages.sourceFileLabel)}
           >
             <SelectValue>

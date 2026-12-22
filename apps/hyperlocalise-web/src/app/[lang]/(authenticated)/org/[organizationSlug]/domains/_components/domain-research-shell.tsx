@@ -190,7 +190,7 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
                 if (value) changeLocale(value);
               }}
             >
-              <SelectTrigger id={localeSelectId} className="w-full">
+              <SelectTrigger id={localeSelectId} width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

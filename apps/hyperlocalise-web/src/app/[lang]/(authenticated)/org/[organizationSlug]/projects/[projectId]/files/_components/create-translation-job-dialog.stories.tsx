@@ -72,7 +72,7 @@ export const ManyLocales: Story = {
     await userEvent.click(localeSearch);
     await userEvent.type(localeSearch, "japan");
     await userEvent.click(await body.findByRole("option", { name: /Japanese \(Japan\)/i }));
-    await expect(body.getByText("ja-JP")).toBeInTheDocument();
+    await expect(body.getByRole("button", { name: "Remove ja-JP" })).toBeInTheDocument();
     await expect(body.getByRole("button", { name: "Select all" })).toBeInTheDocument();
   },
 };

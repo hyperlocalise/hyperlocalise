@@ -96,8 +96,9 @@ describe("ContentEditorLocaleSelect", () => {
     await user.click(screen.getByRole("combobox", { name: "Target locale" }));
     await user.type(await screen.findByLabelText("Search locales"), "japan");
 
-    expect(screen.getAllByRole("option")).toHaveLength(1);
-    await user.click(screen.getByRole("option", { name: /Japanese/ }));
+    const match = screen.getByRole("option");
+    expect(match).toHaveTextContent("Japanese");
+    await user.click(match);
 
     expect(onTargetLocaleChange).toHaveBeenCalledWith("ja");
   });

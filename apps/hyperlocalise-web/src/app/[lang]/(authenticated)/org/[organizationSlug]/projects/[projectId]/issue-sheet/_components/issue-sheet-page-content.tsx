@@ -404,7 +404,7 @@ function CreateColumnDialog({
             required
           />
           <Select name="type" defaultValue="text" items={columnTypeItems}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger width="full">
               <SelectValue placeholder={intl.formatMessage(messages.columnTypePlaceholder)} />
             </SelectTrigger>
             <SelectContent>

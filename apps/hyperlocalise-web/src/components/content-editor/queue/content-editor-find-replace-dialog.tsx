@@ -324,7 +324,7 @@ export function ContentEditorFindReplaceDialog({
                   }
                 }}
               >
-                <SelectTrigger id={`${fieldId}-scope`} className="w-full min-w-0">
+                <SelectTrigger id={`${fieldId}-scope`} width="full">
                   <SelectValue>{intl.formatMessage(SCOPE_LABELS[scope])}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>

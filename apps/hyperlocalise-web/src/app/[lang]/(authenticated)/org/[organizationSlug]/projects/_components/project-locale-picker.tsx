@@ -88,16 +88,12 @@ export function ProjectSourceLocalePicker({
         }}
         disabled={disabled}
       >
-        <SelectTrigger id={fieldId} className="w-full border-border bg-muted text-foreground">
+        <SelectTrigger id={fieldId} width="full" className="border-border bg-muted text-foreground">
           <SelectValue
             placeholder={intl.formatMessage(projectLocalePickerMessages.selectLocalePlaceholder)}
           />
         </SelectTrigger>
-        <SelectContent
-          align="start"
-          alignItemWithTrigger={false}
-          className="w-max min-w-[17rem] max-w-[min(22rem,calc(100vw-2rem))]"
-        >
+        <SelectContent align="start" alignItemWithTrigger={false} width="content">
           {options.map((locale) => (
             <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>
               <span className="truncate">{formatLocaleOptionLabel(intl, locale)}</span>

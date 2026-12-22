@@ -178,7 +178,7 @@ export function ContentEditorSanityPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="sanity-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="sanity-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

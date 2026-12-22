@@ -13,8 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
-import { CaretUpDownIcon, FolderOpenIcon, StackIcon } from "@phosphor-icons/react";
+import { FolderOpenIcon, StackIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type {
@@ -38,14 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@/components/ui/combobox";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -293,53 +284,52 @@ export function ContentEditorLocaleSelect({
   const selectedOption = options.find((option) => option.locale === selectedTargetLocale) ?? null;
 
   return (
-    <Combobox
-      items={options}
-      value={selectedOption}
+    <Select
+      value={selectedOption?.locale ?? null}
       onValueChange={(next) => {
         if (next) {
-          onTargetLocaleChange(next.locale);
+          onTargetLocaleChange(next);
         }
       }}
-      itemToStringLabel={(option) => option.searchValue}
-      isItemEqualToValue={(item, value) => item.locale === value.locale}
+      items={options.map((option) => ({
+        value: option.locale,
+        label: option.label,
+        keywords: [option.searchValue],
+      }))}
       disabled={targetLocales.length <= 1}
     >
-      <ComboboxPrimitive.Trigger
-        className="flex h-8 w-auto max-w-36 shrink-0 lg:w-32 items-center gap-1.5 rounded-lg border border-input bg-input/30 px-3 font-mono text-xs whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-input/50"
+      <SelectTrigger
+        size="sm"
+        leading={<LocaleOptionFlag flag={selectedOption?.flag ?? null} />}
+        className="max-w-36 shrink-0 font-mono text-xs lg:w-32"
         aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)}
       >
-        <LocaleOptionFlag flag={selectedOption?.flag ?? null} />
-        <span className="truncate">
+        <span className="flex-1 truncate text-start">
           {selectedTargetLocale ||
             intl.formatMessage(contentEditorHeaderPickersMessages.localePlaceholder)}
         </span>
-        <CaretUpDownIcon className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
-      </ComboboxPrimitive.Trigger>
-      <ComboboxContent className="w-max min-w-[17rem] max-w-[min(22rem,calc(100vw-2rem))]">
-        <ComboboxInput
-          showTrigger={false}
-          placeholder={intl.formatMessage(contentEditorHeaderPickersMessages.searchLocales)}
-          aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.searchLocales)}
-        />
-        <ComboboxEmpty>
-          <FormattedMessage {...contentEditorHeaderPickersMessages.noMatchingLocales} />
-        </ComboboxEmpty>
-        <ComboboxList>
-          {(option: ContentEditorLocaleOption) => (
-            <ComboboxItem key={option.locale} value={option}>
-              <LocaleOptionFlag flag={option.flag} />
-              <span className="truncate">{option.label}</span>
-              <span className="font-mono text-muted-foreground">
-                {intl.formatMessage(contentEditorHeaderPickersMessages.localeCode, {
-                  locale: option.locale,
-                })}
-              </span>
-            </ComboboxItem>
-          )}
-        </ComboboxList>
-      </ComboboxContent>
-    </Combobox>
+      </SelectTrigger>
+      <SelectContent
+        width="content"
+        align="start"
+        searchPlaceholder={intl.formatMessage(contentEditorHeaderPickersMessages.searchLocales)}
+        empty={<FormattedMessage {...contentEditorHeaderPickersMessages.noMatchingLocales} />}
+      >
+        {options.map((option) => (
+          <SelectItem
+            key={option.locale}
+            value={option.locale}
+            label={option.label}
+            leading={<LocaleOptionFlag flag={option.flag} />}
+            trailing={intl.formatMessage(contentEditorHeaderPickersMessages.localeCode, {
+              locale: option.locale,
+            })}
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -427,7 +417,9 @@ export function ContentEditorRepositorySelect({
       disabled={repositoryFullNames.length <= 1}
     >
       <SelectTrigger
-        className="h-8 w-full min-w-0 font-mono text-xs"
+        size="sm"
+        width="full"
+        className="font-mono text-xs"
         aria-label={intl.formatMessage(
           contentEditorHeaderPickersMessages.githubRepositoryAriaLabel,
         )}

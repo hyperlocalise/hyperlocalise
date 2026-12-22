@@ -166,7 +166,7 @@ export function ContentEditorStoryblokPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="storyblok-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="storyblok-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

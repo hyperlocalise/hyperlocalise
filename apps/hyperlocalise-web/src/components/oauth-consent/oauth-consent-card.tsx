@@ -132,7 +132,7 @@ export function OauthConsentSelectField({
           }
         }}
       >
-        <SelectTrigger id={fieldId} className="h-9 w-full bg-background">
+        <SelectTrigger id={fieldId} width="full" className="bg-background">
           <SelectValue>{selected?.label ?? value}</SelectValue>
         </SelectTrigger>
         <SelectContent>

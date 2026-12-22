@@ -459,7 +459,7 @@ export function ReportSelect({
           if (next) onChange(next);
         }}
       >
-        <SelectTrigger id={id} aria-label={label} className="w-full">
+        <SelectTrigger id={id} aria-label={label} width="full">
           <SelectValue>
             {options.find((option) => option.value === value)?.label ??
               (value || <span className="text-muted-foreground">{placeholder}</span>)}
@@ -489,8 +489,6 @@ function useTaskSearch() {
   }, [draft]);
   return { search, setDraft };
 }
-
-const sameTask = (left: ReportTask, right: ReportTask) => left.id === right.id;
 
 /** The task's project, state and creation day, so two tasks named alike can be told apart. */
 function TaskDetails({
@@ -578,10 +576,10 @@ function TaskPicker({
       <Combobox<ReportTask>
         items={found.data ?? []}
         value={selected}
-        filter={null}
-        itemToStringLabel={(task) => task.title}
-        isItemEqualToValue={sameTask}
-        onInputValueChange={(next) => setDraft(next)}
+        filter={false}
+        itemToValue={(task) => task.id}
+        itemToLabel={(task) => task.title}
+        onQueryChange={(next) => setDraft(next)}
         onValueChange={(task) => onChange(task?.id ?? null)}
       >
         <ComboboxInput
@@ -646,10 +644,10 @@ function TasksPicker({
         items={found.data ?? []}
         multiple
         value={selected}
-        filter={null}
-        itemToStringLabel={(task) => task.title}
-        isItemEqualToValue={sameTask}
-        onInputValueChange={(next) => setDraft(next)}
+        filter={false}
+        itemToValue={(task) => task.id}
+        itemToLabel={(task) => task.title}
+        onQueryChange={(next) => setDraft(next)}
         onValueChange={(tasks) => {
           setPicked(
             (current) => new Map([...current, ...tasks.map((task) => [task.id, task] as const)]),
@@ -666,6 +664,7 @@ function TasksPicker({
             {selected.map((task) => (
               <ComboboxChip
                 key={task.id}
+                value={task}
                 title={task.title}
                 removeLabel={intl.formatMessage(messages.removeTask, { task: task.title })}
               >

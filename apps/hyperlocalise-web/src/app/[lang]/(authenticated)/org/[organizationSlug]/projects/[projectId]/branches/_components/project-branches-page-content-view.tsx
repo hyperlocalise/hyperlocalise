@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useId } from "react";
 import { GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -138,6 +139,7 @@ export function ProjectBranchesPageContentView({
   onPropagateRemovalsChange: (value: boolean) => void;
 }) {
   const intl = useIntl();
+  const baseBranchId = useId();
   const activeBranches = branches.filter((branch) => branch.status === "active");
 
   return (
@@ -186,10 +188,10 @@ export function ProjectBranchesPageContentView({
                 </span>
                 <Input value={title} onChange={(event) => onTitleChange(event.target.value)} />
               </label>
-              <label className="grid gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">
+              <div className="grid gap-1.5">
+                <label htmlFor={baseBranchId} className="text-xs font-medium text-muted-foreground">
                   <FormattedMessage {...messages.baseLabel} />
-                </span>
+                </label>
                 <Select
                   value={baseBranchName}
                   onValueChange={(value) => {
@@ -198,7 +200,7 @@ export function ProjectBranchesPageContentView({
                     }
                   }}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={baseBranchId}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -209,7 +211,7 @@ export function ProjectBranchesPageContentView({
                     ))}
                   </SelectContent>
                 </Select>
-              </label>
+              </div>
               <Button type="submit" disabled={isCreating || name.trim().length === 0}>
                 {isCreating ? <Spinner /> : null}
                 <FormattedMessage {...messages.createAction} />

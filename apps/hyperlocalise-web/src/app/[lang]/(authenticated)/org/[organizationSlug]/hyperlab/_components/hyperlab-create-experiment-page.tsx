@@ -346,7 +346,7 @@ const ContentStep = observer(function ContentStep({
               }
             }}
           >
-            <SelectTrigger id="hyperlab-new-experiment-kind" className="w-full max-w-md">
+            <SelectTrigger id="hyperlab-new-experiment-kind" width="full" className="max-w-md">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -594,11 +594,7 @@ const FlagDraftRow = observer(function FlagDraftRow({
             items={items}
             onValueChange={(next) => patch({ flagId: next ?? null })}
           >
-            <SelectTrigger
-              id={`${flag.id}-key`}
-              className="w-full"
-              aria-invalid={keyProblem !== null}
-            >
+            <SelectTrigger id={`${flag.id}-key`} width="full" aria-invalid={keyProblem !== null}>
               <SelectValue placeholder={intl.formatMessage(messages.problemFlag)} />
             </SelectTrigger>
             <SelectContent>

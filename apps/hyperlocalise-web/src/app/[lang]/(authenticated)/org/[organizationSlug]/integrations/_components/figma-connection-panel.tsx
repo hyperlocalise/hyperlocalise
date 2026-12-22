@@ -362,7 +362,7 @@ export function FigmaConnectionPanel({
                     }
                   }}
                 >
-                  <SelectTrigger className="h-9 w-full">
+                  <SelectTrigger width="full">
                     <SelectValue
                       placeholder={intl.formatMessage(
                         figmaConnectionPanelMessages.apiKeyPlaceholder,

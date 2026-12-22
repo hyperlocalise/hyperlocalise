@@ -244,7 +244,7 @@ function FilterSelect({
           if (typeof next === "string") onChange(next);
         }}
       >
-        <SelectTrigger className="w-full">
+        <SelectTrigger width="full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

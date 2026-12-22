@@ -325,7 +325,7 @@ export function UseTranslationAsSourceDialog({
                 sendMutation.reset();
               }}
             >
-              <SelectTrigger id={selectId} className="w-full min-w-0">
+              <SelectTrigger id={selectId} width="full">
                 <SelectValue className="min-w-0">
                   <span className="truncate" title={destinationLabel(intl, destination)}>
                     {destinationLabel(intl, destination)}

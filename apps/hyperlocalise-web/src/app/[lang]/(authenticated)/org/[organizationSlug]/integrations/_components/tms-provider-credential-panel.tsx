@@ -443,7 +443,7 @@ export function TmsProviderCredentialPanel({
               }
             }}
           >
-            <SelectTrigger id={crowdinAuthModeFieldId} className="h-9 w-full">
+            <SelectTrigger id={crowdinAuthModeFieldId} width="full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -178,7 +178,7 @@ export function ContentEditorBrazePushDialog({
                 }
               }}
             >
-              <SelectTrigger id="braze-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="braze-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

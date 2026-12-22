@@ -630,7 +630,7 @@ function AttachFlagSheet({
                       }
                     }}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger width="full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

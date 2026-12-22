@@ -1,0 +1,129 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxValue,
+} from "./combobox";
+
+type Locale = { code: string; name: string };
+const LOCALES: Locale[] = [
+  { code: "fr-FR", name: "French (France)" },
+  { code: "de-DE", name: "German (Germany)" },
+  { code: "ja-JP", name: "Japanese (Japan)" },
+  { code: "pt-BR", name: "Portuguese (Brazil)" },
+  { code: "vi-VN", name: "Vietnamese (Vietnam)" },
+];
+const identity = {
+  items: LOCALES,
+  itemToValue: (locale: Locale) => locale.code,
+  itemToLabel: (locale: Locale) => locale.name,
+  itemToKeywords: (locale: Locale) => [locale.code],
+};
+
+function LocaleOptions() {
+  return (
+    <ComboboxContent>
+      <ComboboxEmpty>No locales found</ComboboxEmpty>
+      <ComboboxList>
+        {(locale: Locale) => (
+          <ComboboxItem key={locale.code} value={locale}>
+            {locale.name}
+          </ComboboxItem>
+        )}
+      </ComboboxList>
+    </ComboboxContent>
+  );
+}
+
+function MultipleLocales() {
+  const [value, setValue] = useState<Locale[]>(LOCALES.slice(0, 2));
+  return (
+    <Combobox {...identity} multiple value={value} onValueChange={setValue}>
+      <ComboboxChips className="w-96">
+        <ComboboxValue>
+          {value.map((locale) => (
+            <ComboboxChip key={locale.code} value={locale} removeLabel={`Remove ${locale.name}`}>
+              {locale.name}
+            </ComboboxChip>
+          ))}
+        </ComboboxValue>
+        <ComboboxChipsInput aria-label="Target locales" />
+      </ComboboxChips>
+      <LocaleOptions />
+    </Combobox>
+  );
+}
+
+const meta = { title: "UI/Combobox" } satisfies Meta;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Single: Story = {
+  render: () => (
+    <div className="w-96 p-6">
+      <Combobox {...identity} defaultValue={LOCALES[0]}>
+        <ComboboxInput aria-label="Source locale" showClear clearLabel="Clear" className="w-full" />
+        <LocaleOptions />
+      </Combobox>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByRole("combobox", { name: "Source locale" });
+    await expect(input).toHaveValue("French (France)");
+    await userEvent.clear(input);
+    await userEvent.type(input, "ja-JP");
+    await userEvent.click(await page.findByRole("option", { name: "Japanese (Japan)" }));
+    await waitFor(() => expect(input).toHaveValue("Japanese (Japan)"));
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await expect(input).toHaveValue("");
+    await userEvent.type(input, "zz");
+    await expect(await page.findByText("No locales found")).toBeVisible();
+  },
+};
+
+export const Multiple: Story = {
+  render: () => (
+    <div className="p-6">
+      <MultipleLocales />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByRole("combobox", { name: "Target locales" });
+    await userEvent.type(input, "port");
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await canvas.findByRole("button", { name: "Remove Portuguese (Brazil)" });
+    await userEvent.click(canvas.getByRole("button", { name: "Remove French (France)" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("button", { name: "Remove French (France)" })).toBeNull(),
+    );
+    await userEvent.click(input);
+    await expect(await page.findByRole("option", { name: "German (Germany)" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  },
+};

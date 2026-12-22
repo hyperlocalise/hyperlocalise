@@ -318,7 +318,7 @@ function PickerBody({
                 if (value) switchProject(value);
               }}
             >
-              <SelectTrigger id="vw-source-picker-project" className="w-full">
+              <SelectTrigger id="vw-source-picker-project" width="full">
                 <SelectValue placeholder={intl.formatMessage(messages.projectPlaceholder)}>
                   {selectedProject?.name}
                 </SelectValue>

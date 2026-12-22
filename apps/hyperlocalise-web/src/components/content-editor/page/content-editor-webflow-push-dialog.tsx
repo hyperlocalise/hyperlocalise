@@ -166,7 +166,7 @@ export function ContentEditorWebflowPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="webflow-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="webflow-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

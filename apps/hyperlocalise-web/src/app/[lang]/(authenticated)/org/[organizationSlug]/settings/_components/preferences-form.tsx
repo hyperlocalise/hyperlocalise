@@ -216,11 +216,9 @@ export function PreferencesForm() {
                 void update({ timezone: next.id });
               }
             }}
-            itemToStringLabel={(item) => item.label}
-            filter={(item, query) =>
-              item.searchValue.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
-            }
-            isItemEqualToValue={(item, value) => item.id === value.id}
+            itemToValue={(item) => item.id}
+            itemToLabel={(item) => item.label}
+            itemToKeywords={(item) => [item.searchValue]}
             disabled={isSaving}
           >
             <ComboboxInput

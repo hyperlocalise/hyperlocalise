@@ -180,8 +180,8 @@ function FilterSelect({
         value={value ?? ANY}
         onValueChange={(next) => onValueChange(!next || next === ANY ? undefined : String(next))}
       >
-        <SelectTrigger id={id} size="sm" className="w-full min-w-0">
-          <SelectValue>{(current: string) => labels.get(current) ?? anyLabel}</SelectValue>
+        <SelectTrigger id={id} size="sm" width="full">
+          <SelectValue>{(value && labels.get(value)) || anyLabel}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ANY}>{anyLabel}</SelectItem>

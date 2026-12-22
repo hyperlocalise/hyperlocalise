@@ -442,7 +442,7 @@ export function IssueSheetImportDialog({
                               }
                               onValueChange={(value) => updateMapping(columnIndex, value ?? "skip")}
                             >
-                              <SelectTrigger className="w-full min-w-48">
+                              <SelectTrigger width="full" className="min-w-48">
                                 <SelectValue
                                   placeholder={intl.formatMessage(messages.chooseMapping)}
                                 />
@@ -478,7 +478,7 @@ export function IssueSheetImportDialog({
                                   )
                                 }
                               >
-                                <SelectTrigger className="w-full min-w-48">
+                                <SelectTrigger width="full" className="min-w-48">
                                   <SelectValue
                                     placeholder={intl.formatMessage(messages.columnTypePlaceholder)}
                                   />

@@ -142,7 +142,7 @@ export function statusPickerItemClass(_status: GlossaryTermStatus) {
   return "rounded-lg px-2 py-1.5 hover:bg-muted! focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!";
 }
 
-export const statusPickerContentClassName = "min-w-44 p-1.5";
+export const statusPickerContentClassName = "min-w-44";
 
 function statusClass(status: GlossaryTermStatus) {
   if (status === "preferred") {

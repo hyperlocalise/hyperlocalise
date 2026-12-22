@@ -438,7 +438,7 @@ export function CanvaConnectionPanel({
                     }
                   }}
                 >
-                  <SelectTrigger className="h-9 w-full">
+                  <SelectTrigger width="full">
                     <SelectValue
                       placeholder={intl.formatMessage(
                         canvaConnectionPanelMessages.apiKeyPlaceholder,
