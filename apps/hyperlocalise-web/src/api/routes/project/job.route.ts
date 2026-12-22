@@ -81,7 +81,10 @@ import {
 } from "@/lib/security/organization-operation-budget";
 import { getOrganizationJobById } from "@/lib/projects/jobs/organization-job-query-service";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
-import { mergeNativeFileTranslationJobMetadata } from "@/lib/projects/jobs/enqueue-file-translation-job";
+import {
+  checkExcelTargetColumns,
+  mergeNativeFileTranslationJobMetadata,
+} from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { enrichJobWithSourceFileDisplay } from "@/lib/projects/jobs/enrich-jobs-with-source-file-names";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
@@ -563,6 +566,20 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           typeof sourceFile.metadata.sourcePath === "string"
             ? sourceFile.metadata.sourcePath
             : undefined;
+
+        if (jobKind === "translation") {
+          const excelTargetCheck = await checkExcelTargetColumns({
+            organizationId: c.var.auth.organization.localOrganizationId,
+            projectId: params.projectId,
+            sourcePath: sourcePathFromFile ?? sourceFile.filename,
+            branchName: payload.fileInput.branch,
+            sourceLocale: payload.fileInput.sourceLocale,
+            targetLocales: payload.fileInput.targetLocales,
+          });
+          if (!excelTargetCheck.ok) {
+            return badRequestResponse(c, excelTargetCheck.code, excelTargetCheck.message);
+          }
+        }
 
         enrichedInputPayload = {
           ...enrichedInputPayload,

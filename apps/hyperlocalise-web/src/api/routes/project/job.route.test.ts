@@ -27,6 +27,7 @@ import {
   mintGoSvcServiceToken,
 } from "@/lib/go-svc/go-svc-service-token";
 import { upsertExternalTmsJobRecords } from "@/lib/projects/external-tms/external-tms-sync-service";
+import { defaultRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 import { err, ok } from "@/lib/primitives/result/results";
 import { AI_FEATURES_REQUIRED_CODE, AI_FEATURES_REQUIRED_MESSAGE } from "@/lib/billing/ai-features";
@@ -993,6 +994,63 @@ describe("project job create", () => {
         jobId: body.job.id,
       }),
     );
+  });
+
+  it("refuses to translate a workbook into a language that has no column to write to", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "copy.xlsx",
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      sourceKind: "repository_file",
+      metadata: { sourcePath: "content/copy.xlsx" },
+    });
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "content/copy.xlsx",
+      importSettings: {
+        ...defaultRepositorySourceFileImportSettings(),
+        excel: { firstLineContainsHeader: false, columns: { source: 0, context: 1 } },
+      },
+    });
+    const createJob = (job: { assignToAgent?: boolean; kind?: "proofread" }) =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            ...job,
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "xlsx",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+            },
+          },
+        },
+        { headers },
+      );
+
+    for (const job of [{ assignToAgent: true }, {}]) {
+      const refused = await createJob(job);
+      expect(refused.status).toBe(400);
+      await expect(refused.json()).resolves.toMatchObject({
+        error: "excel_target_column_missing",
+        message:
+          "Set a target column for fr-FR in the file's Import filters, then run the job again.",
+      });
+    }
+    expect(await db.$count(schema.jobs, eq(schema.jobs.organizationId, organization.id))).toBe(0);
+    expect(enqueueJob).not.toHaveBeenCalled();
+
+    // A proofread writes no workbook.
+    expect((await createJob({ kind: "proofread" })).status).toBe(201);
   });
 
   it("makes a translation not given to the agent a translate task for people", async () => {
