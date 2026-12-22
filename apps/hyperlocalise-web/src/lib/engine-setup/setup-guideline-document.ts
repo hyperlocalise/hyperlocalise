@@ -16,6 +16,7 @@ import { db, schema } from "@/lib/database/client";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { UPLOADED_GUIDELINES_CONTEXT_MAX_LENGTH } from "@/lib/knowledge-memory/uploaded-guidelines-context";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
 import { mergeEngineSetupKnowledge } from "./merge-knowledge-sections";
@@ -68,6 +69,27 @@ export function fitAlwaysApplied(documents: { title: string; length: number }[])
     0,
   );
   return total <= UPLOADED_GUIDELINES_CONTEXT_MAX_LENGTH;
+}
+
+async function fitsBesideAlwaysApplied(
+  organizationSlug: string,
+  content: string,
+  documents: GuidelineDocument[],
+) {
+  const setup = { title: ENGINE_SETUP_DOCUMENT_TITLE, length: content.length };
+  const others = documents.filter((document) => document.mandatory);
+  // `characterCount` counts an emoji once and the prompt counts it twice, so it can only rule a
+  // fit out. Otherwise measure the text itself.
+  const atLeast = others.map(({ title, characterCount }) => ({ title, length: characterCount }));
+  if (!fitAlwaysApplied([setup, ...atLeast])) return false;
+
+  const guidelines = createGoSvcServerClient().guidelines;
+  const measured = await mapWithConcurrency(others, 5, async ({ id, title, byteSize }) => {
+    const document = await guidelines.getDocument(organizationSlug, id);
+    // A file that is still being processed has no text yet; its byte size stands in.
+    return { title, length: document.content?.length || byteSize };
+  });
+  return fitAlwaysApplied([setup, ...measured]);
 }
 
 /** Reads the current wizard-managed setup guidance, or "" when absent. */
@@ -129,16 +151,7 @@ export async function upsertSetupGuidelineDocument(input: {
     title: ENGINE_SETUP_DOCUMENT_TITLE,
     isGlobal: true,
     // Brand voice seldom resembles a single string, so search would leave it out.
-    mandatory: fitAlwaysApplied([
-      { title: ENGINE_SETUP_DOCUMENT_TITLE, length: merged.value.length },
-      ...documents
-        .filter((document) => document.mandatory)
-        // A file that is still being processed has no characters yet; its byte size stands in.
-        .map(({ title, characterCount, byteSize }) => ({
-          title,
-          length: characterCount || byteSize,
-        })),
-    ]),
+    mandatory: await fitsBesideAlwaysApplied(input.organizationSlug, merged.value, documents),
   });
   return ok({ documentId: created.id, revisionId: created.revisionId });
 }

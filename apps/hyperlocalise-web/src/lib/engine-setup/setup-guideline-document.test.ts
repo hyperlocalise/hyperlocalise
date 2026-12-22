@@ -111,14 +111,24 @@ describe("upsertSetupGuidelineDocument", () => {
   });
 
   it.each([
-    { name: "a long document", characterCount: 5_700, byteSize: 5_700, mandatory: true, on: false },
-    { name: "a file in process", characterCount: 0, byteSize: 5_700, mandatory: true, on: false },
-    { name: "a short document", characterCount: 500, byteSize: 500, mandatory: true, on: true },
-    { name: "a searched one", characterCount: 9_000, byteSize: 9_000, mandatory: false, on: true },
-  ])("sets Always apply to $on beside $name", async ({ on, name: _name, ...other }) => {
+    { name: "a long document", content: "a".repeat(5_700), mandatory: true, on: false },
+    { name: "emoji, which count twice", content: "😀".repeat(2_850), mandatory: true, on: false },
+    { name: "a file in process", content: "", byteSize: 5_700, mandatory: true, on: false },
+    { name: "a short document", content: "a".repeat(500), mandatory: true, on: true },
+    { name: "a searched one", content: "a".repeat(9_000), mandatory: false, on: true },
+  ])("sets Always apply to $on beside $name", async ({ on, content, mandatory, byteSize }) => {
     guidelinesMock.listDocuments.mockResolvedValue([
-      { id: "doc_0", projectId: null, title: "Style guide", revisionId: "rev_0", ...other },
+      {
+        id: "doc_0",
+        projectId: null,
+        title: "Style guide",
+        revisionId: "rev_0",
+        mandatory,
+        characterCount: Array.from(content).length,
+        byteSize: byteSize ?? Buffer.byteLength(content),
+      },
     ]);
+    guidelinesMock.getDocument.mockResolvedValue({ content });
     guidelinesMock.uploadDocument.mockResolvedValue({ id: "doc_1", revisionId: "rev_1" });
 
     await upsertSetupGuidelineDocument({
