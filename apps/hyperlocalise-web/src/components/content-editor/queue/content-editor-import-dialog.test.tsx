@@ -15,6 +15,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
+import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
@@ -57,6 +58,7 @@ async function chooseAndImport() {
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe("ContentEditorImportDialog", () => {
@@ -69,6 +71,28 @@ describe("ContentEditorImportDialog", () => {
       allowEqualToSource: false,
       overwriteApproved: false,
     });
+  });
+
+  it("names the rows it did not save, and counts the ones it does not list", async () => {
+    const warning = vi.spyOn(toast, "warning").mockReturnValue("toast");
+    onImport.mockResolvedValueOnce({
+      matched: 4,
+      imported: 1,
+      unchanged: 0,
+      skipped: 3,
+      files: 1,
+      tagMismatch: 0,
+      tagMismatchKeys: [],
+      qaMustFix: 3,
+      qaMustFixKeys: ["cart.pay", "cart.save"],
+    });
+    renderDialog();
+
+    await chooseAndImport();
+
+    expect(warning).toHaveBeenCalledWith(
+      "Imported 1 translation. Did not save 3 rows that fail a QA check the project requires fixing: cart.pay, cart.save and 1 more.",
+    );
   });
 
   it("replaces approved translations and approves changed rows when an approver asks", async () => {

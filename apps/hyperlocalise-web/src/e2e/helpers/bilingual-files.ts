@@ -13,6 +13,7 @@
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect } from "vite-plus/test";
+import * as XLSX from "xlsx";
 
 import {
   contentEditorExportDialogMessages,
@@ -20,7 +21,10 @@ import {
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 
-import { readPlaywrightDownload } from "./project-files";
+import { translationImportProtectionOptionsMessages } from "@/components/translation-import/translation-import-protection-options.messages";
+import { translationImportStatusToggleMessages } from "@/components/translation-import/translation-import-status-toggle.messages";
+
+import { readPlaywrightDownload, type UploadFile } from "./project-files";
 import { uiText } from "./ui-text";
 
 const DOWNLOAD_TIMEOUT_MS = 60_000;
@@ -36,22 +40,27 @@ async function openOverflowAction(page: Page, label: MessageDescriptor) {
   await page.getByRole("menuitem", { name: uiText(label) }).click();
 }
 
-/** Downloads the rows of the open editor, as the queue shows them now, as XLIFF. */
-export async function exportXliff(page: Page) {
+/** Downloads the rows of the open editor, as the queue shows them now. */
+export async function exportBilingualFile(page: Page, format: "XLIFF" | "XLSX") {
   await openOverflowAction(page, contentEditorOverflowMenuMessages.downloadFilteredView);
   const dialog = page.getByRole("dialog", {
     name: uiText(contentEditorExportDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible" });
   // The format buttons show the format's name, which has no message.
-  await dialog.getByRole("radio", { name: "XLIFF", exact: true }).click();
+  await dialog.getByRole("radio", { name: format, exact: true }).click();
   const download = page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS });
   await dialog
     .getByRole("button", { name: uiText(contentEditorExportDialogMessages.download), exact: true })
     .click();
-  const file = (await readPlaywrightDownload(await download)).toString("utf8");
+  const file = await readPlaywrightDownload(await download);
   await dialog.waitFor({ state: "hidden" });
   return file;
+}
+
+/** Downloads the rows of the open editor, as the queue shows them now, as XLIFF. */
+export async function exportXliff(page: Page) {
+  return (await exportBilingualFile(page, "XLIFF")).toString("utf8");
 }
 
 /** Changes the inside of the one `<target>` whose text, without its inline tags, is `text`. */
@@ -100,19 +109,78 @@ export function editTargetAroundTags(xliff: string, text: string, edits: Record<
   });
 }
 
-/** Opens the bilingual import dialog of the open editor, adds this XLIFF and starts the import. */
-export async function importXliff(page: Page, content: string, name = "edited.xliff") {
+function escapeXml(text: string) {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+/** Writes these texts, by string key, into the targets of an XLIFF, and empties the others. */
+export function fillXliffTargets(xliff: string, texts: Record<string, string>) {
+  const left = new Set(Object.keys(texts));
+  const filled = xliff.replace(
+    /(<trans-unit id="([^"]*)">[\s\S]*?<target\b[^>]*>)[\s\S]*?(<\/target>)/g,
+    (_unit, open: string, key: string, close: string) => {
+      left.delete(key);
+      return `${open}${escapeXml(texts[key] ?? "")}${close}`;
+    },
+  );
+  expect([...left], "strings missing from the XLIFF").toEqual([]);
+  return filled;
+}
+
+/** Writes these texts, by string key, into the targets of an XLSX, and empties the others. */
+export function fillWorkbookTargets(workbook: Buffer, texts: Record<string, string>) {
+  const book = XLSX.read(workbook, { type: "buffer" });
+  const sheet = book.Sheets[book.SheetNames[0]!]!;
+  const [header, ...rows] = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "" });
+  const keyColumn = header!.indexOf("key");
+  const targetColumn = header!.indexOf("target_text");
+  expect(rows.map((row) => row[keyColumn])).toEqual(expect.arrayContaining(Object.keys(texts)));
+  for (const [index, row] of rows.entries()) {
+    const cell = XLSX.utils.encode_cell({ r: index + 1, c: targetColumn });
+    sheet[cell] = { t: "s", v: texts[row[keyColumn]!] ?? "" };
+  }
+  return XLSX.write(book, { type: "buffer", bookType: "xlsx" }) as Buffer;
+}
+
+/**
+ * Opens the bilingual import dialog of the open editor, adds this file and starts the import. Rows
+ * go to review, and rows equal to their source are left out, unless the options say otherwise.
+ */
+export async function importBilingualFile(
+  page: Page,
+  { name, mimeType, content }: UploadFile,
+  options: { approveChanged?: boolean; allowEqualToSource?: boolean } = {},
+) {
   await openOverflowAction(page, contentEditorOverflowMenuMessages.importBilingualFile);
   const dialog: Locator = page.getByRole("dialog", {
     name: uiText(contentEditorImportDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible" });
-  await dialog
-    .locator('input[type="file"]')
-    .setInputFiles({ name, mimeType: XLIFF_TYPE, buffer: Buffer.from(content, "utf8") });
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name,
+    mimeType,
+    buffer: typeof content === "string" ? Buffer.from(content, "utf8") : content,
+  });
+  if (options.approveChanged) {
+    await dialog
+      .getByRole("button", { name: uiText(translationImportStatusToggleMessages.approveChanged) })
+      .click();
+  }
+  if (options.allowEqualToSource) {
+    await dialog
+      .getByRole("checkbox", {
+        name: uiText(translationImportProtectionOptionsMessages.allowEqualToSource),
+      })
+      .click();
+  }
   await dialog
     .getByRole("button", { name: uiText(contentEditorImportDialogMessages.import), exact: true })
     .click();
+}
+
+/** Imports this XLIFF into the open editor, as `importBilingualFile` does. */
+export async function importXliff(page: Page, content: string, name = "edited.xliff") {
+  await importBilingualFile(page, { name, mimeType: XLIFF_TYPE, content });
 }
 
 /** The toast with this text, such as what an import saved. */
