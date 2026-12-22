@@ -60,7 +60,11 @@ export function ContentEditorEditorFormatChecksSection({
   const showLoadingSpinner = isLoading && formatChecks.length > 0;
 
   return (
-    <section className={showHeading ? "space-y-3" : undefined} aria-busy={isLoading}>
+    <section
+      className={showHeading ? "space-y-3" : undefined}
+      aria-busy={isLoading}
+      data-testid="editor-format-checks"
+    >
       {showHeading ? (
         <div className="flex items-center gap-2">
           <h3 className="text-xs font-medium text-muted-foreground">

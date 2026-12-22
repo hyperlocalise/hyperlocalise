@@ -512,7 +512,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   ].filter((candidate) => candidate !== locale);
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <main
+      className="mx-auto flex w-full max-w-7xl flex-col gap-6"
+      data-testid={dictionary ? "page-dictionary" : undefined}
+    >
       <section className="flex flex-col gap-3">
         <Button
           nativeButton={false}
