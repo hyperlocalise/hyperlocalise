@@ -1,0 +1,539 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { asc, eq, inArray } from "drizzle-orm";
+import type { Locator, Page } from "playwright";
+import { expect, vi } from "vite-plus/test";
+import * as XLSX from "xlsx";
+
+import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
+import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
+import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
+import { db, schema } from "@/lib/database/client";
+import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+
+import { organizationPath } from "../constants";
+import { dismissUpdateAnnouncer, openPage } from "../fixtures/browser";
+import { captureGoSvcAuth, type GoSvcAuth } from "./glossary-access-fixture";
+import { downloadWith, parseCsv, type UploadFile } from "./glossary-interchange-fixture";
+import { chooseMenuItem, waitForMemoryImport, waitForPathId } from "./library-fixture";
+import { uiText } from "./ui-text";
+
+const pageMessages = translationMemoryDetailPageContentMessages;
+const panelMessages = tmImportExportPanelMessages;
+const explorerMessages = tmEntryExplorerMessages;
+
+const UI_TIMEOUT_MS = 30_000;
+
+export type MemoryFormat = "tmx" | "xliff" | "xlsx" | "csv";
+export type EntryReviewStatus = "approved" | "pending" | "rejected";
+
+const FORMAT_LABELS = {
+  tmx: panelMessages.exportFormatTmx,
+  xliff: panelMessages.exportFormatXliff,
+  xlsx: panelMessages.exportFormatXlsx,
+  csv: panelMessages.exportFormatCsv,
+} as const;
+
+/** One entry as a file or the database holds it. A field the entry does not have is empty. */
+export type MemoryUnit = {
+  sourceLocale: string;
+  targetLocale: string;
+  sourceText: string;
+  targetText: string;
+  reviewStatus: string;
+  externalKey: string;
+  stringKey: string;
+  context: string;
+  project: string;
+};
+
+/** An entry to seed: approved, from English to French, unless it says otherwise. */
+export type SeedEntry = {
+  sourceText: string;
+  targetText: string;
+  sourceLocale?: string;
+  targetLocale?: string;
+  reviewStatus?: EntryReviewStatus;
+  externalKey?: string;
+  stringKey?: string;
+  context?: string;
+  /** The project whose string the entry came from. */
+  projectId?: string;
+};
+
+// ---------------------------------------------------------------------------------------------
+// Database
+// ---------------------------------------------------------------------------------------------
+
+/** Adds entries to a memory and returns their ids, in the same order. */
+export async function seedEntries(memoryId: string, entries: readonly SeedEntry[]) {
+  const rows = await db
+    .insert(schema.memoryEntries)
+    .values(
+      entries.map((entry) => ({
+        memoryId,
+        sourceLocale: entry.sourceLocale ?? "en-US",
+        targetLocale: entry.targetLocale ?? "fr-FR",
+        sourceText: entry.sourceText,
+        normalizedSourceText: normalizeTranslationMemorySourceText(entry.sourceText),
+        targetText: entry.targetText,
+        reviewStatus: entry.reviewStatus ?? "approved",
+        externalKey: entry.externalKey,
+        metadata: {
+          ...(entry.stringKey ? { segmentKey: entry.stringKey } : {}),
+          ...(entry.context ? { context: entry.context } : {}),
+          ...(entry.projectId ? { projectId: entry.projectId } : {}),
+        },
+      })),
+    )
+    .returning({ id: schema.memoryEntries.id });
+  return rows.map(({ id }) => id);
+}
+
+/** Orders units the same way however they were read, to compare a file with the database. */
+export function sortUnits(units: readonly MemoryUnit[]) {
+  const key = (unit: MemoryUnit) =>
+    [unit.targetLocale, unit.sourceText, unit.context, unit.targetText].join("\u0000");
+  return units.toSorted((left, right) => (key(left) < key(right) ? -1 : 1));
+}
+
+/** Every entry of a memory, sorted. `project` is the name of the project it came from. */
+export async function readMemoryContent(memoryId: string): Promise<MemoryUnit[]> {
+  const entries = await db
+    .select()
+    .from(schema.memoryEntries)
+    .where(eq(schema.memoryEntries.memoryId, memoryId));
+  const text = (entry: (typeof entries)[number], field: string) => {
+    const value = entry.metadata[field];
+    return typeof value === "string" ? value : "";
+  };
+  const projectIds = [...new Set(entries.map((entry) => text(entry, "projectId")).filter(Boolean))];
+  const projects =
+    projectIds.length === 0
+      ? []
+      : await db
+          .select({ id: schema.projects.id, name: schema.projects.name })
+          .from(schema.projects)
+          .where(inArray(schema.projects.id, projectIds));
+  const names = new Map(projects.map(({ id, name }) => [id, name]));
+  return sortUnits(
+    entries.map((entry) => ({
+      sourceLocale: entry.sourceLocale,
+      targetLocale: entry.targetLocale,
+      sourceText: entry.sourceText,
+      targetText: entry.targetText,
+      reviewStatus: entry.reviewStatus,
+      externalKey: entry.externalKey ?? "",
+      stringKey: text(entry, "segmentKey"),
+      context: text(entry, "context"),
+      // An imported entry keeps the name the file gave.
+      project: names.get(text(entry, "projectId")) ?? text(entry, "externalProject"),
+    })),
+  );
+}
+
+/**
+ * Every column of a memory's entries, by entry id. Two equal snapshots mean nothing was written,
+ * not even a timestamp.
+ */
+export async function snapshotEntries(memoryId: string) {
+  const entries = await db
+    .select()
+    .from(schema.memoryEntries)
+    .where(eq(schema.memoryEntries.memoryId, memoryId))
+    .orderBy(asc(schema.memoryEntries.id));
+  return Object.fromEntries(entries.map((entry) => [entry.id, entry]));
+}
+
+/** What an import or export recorded about itself. */
+export async function readAttempt(attemptId: string) {
+  const [attempt] = await db
+    .select()
+    .from(schema.memoryImportAttempts)
+    .where(eq(schema.memoryImportAttempts.id, attemptId));
+  if (!attempt) {
+    throw new Error(`Translation memory import or export ${attemptId} not found`);
+  }
+  return attempt;
+}
+
+/** How many imports and exports were started on a memory. */
+export async function countAttempts(memoryId: string) {
+  return db.$count(schema.memoryImportAttempts, eq(schema.memoryImportAttempts.memoryId, memoryId));
+}
+
+/** The problems an import reported, as `severity code`, sorted. */
+export async function readDiagnostics(attemptId: string) {
+  const rows = await db
+    .select({
+      severity: schema.memoryImportAttemptDiagnostics.severity,
+      code: schema.memoryImportAttemptDiagnostics.code,
+    })
+    .from(schema.memoryImportAttemptDiagnostics)
+    .where(eq(schema.memoryImportAttemptDiagnostics.attemptId, attemptId));
+  return rows.map(({ severity, code }) => `${severity} ${code}`).sort();
+}
+
+// ---------------------------------------------------------------------------------------------
+// The memory page
+// ---------------------------------------------------------------------------------------------
+
+export function memoryPath(organizationSlug: string, memoryId: string, query = "") {
+  return organizationPath(organizationSlug, `/translation-memories/${memoryId}${query}`);
+}
+
+/**
+ * Opens a memory's page and returns the bearer token it sent to go-svc, for requests the page does
+ * not make.
+ */
+export async function openMemoryPage(
+  page: Page,
+  organizationSlug: string,
+  memoryId: string,
+): Promise<GoSvcAuth> {
+  const auth = await captureGoSvcAuth(page, new RegExp(`/translation-memories/${memoryId}$`), () =>
+    openPage(page, memoryPath(organizationSlug, memoryId), "page-translation-memory"),
+  );
+  await dismissUpdateAnnouncer(page, 1_000);
+  return auth;
+}
+
+/** The button that opens the memory's menu: import, export, clean up and delete. */
+export function memoryMenuButton(page: Page) {
+  return page.getByRole("button", { name: uiText(pageMessages.moreActions) });
+}
+
+/** The box under a field's label. These labels name no control, so it goes through their field. */
+export function textField(scope: Locator, label: string) {
+  return scope
+    .getByRole("group")
+    .filter({ has: scope.page().getByText(label, { exact: true }) })
+    .getByRole("textbox");
+}
+
+/** Picks a language, by its code, in a language select. Options show outside the scope. */
+export async function chooseLocale(scope: Page | Locator, label: string, locale: string) {
+  const select = scope.getByRole("combobox", { name: label, exact: true });
+  await select.click({ timeout: UI_TIMEOUT_MS });
+  const page = "page" in scope ? scope.page() : scope;
+  const option = page.getByRole("option").filter({ hasText: locale });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
+}
+
+/** The checkbox of an entry in the list. Only people who can review or delete have it. */
+export function entryCheckbox(page: Page, sourceText: string) {
+  return page.getByRole("checkbox", {
+    name: uiText(explorerMessages.selectEntryAria, { sourceText }),
+    exact: true,
+  });
+}
+
+/** An entry in the list. A click opens its details. */
+export function entryRow(page: Page, sourceText: string) {
+  return page.getByRole("button", {
+    name: uiText(explorerMessages.openEntryAria, { sourceText }),
+    exact: true,
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Export
+// ---------------------------------------------------------------------------------------------
+
+/** Opens the export dialog from the memory's menu and picks a format. */
+export async function openExportDialog(
+  page: Page,
+  organizationSlug: string,
+  memoryId: string,
+  format: MemoryFormat,
+) {
+  await openMemoryPage(page, organizationSlug, memoryId);
+  await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.exportAction));
+  const dialog = page.getByRole("dialog", { name: uiText(panelMessages.exportTitle) });
+  await dialog.waitFor({ state: "visible" });
+  await chooseOption(
+    dialog,
+    uiText(panelMessages.exportFormatLabel),
+    uiText(FORMAT_LABELS[format]),
+  );
+  return dialog;
+}
+
+/** Presses one of the buttons of a labelled choice. */
+async function chooseOption(dialog: Locator, group: string, option: string) {
+  const button = dialog
+    .getByRole("group", { name: group, exact: true })
+    .getByRole("button", { name: option, exact: true });
+  await button.click();
+  await vi.waitFor(async () => expect(await button.getAttribute("aria-pressed")).toBe("true"));
+}
+
+/**
+ * Exports a memory from its page, with the project names, and downloads the file from the report.
+ * It exports every language, or the pair given here. The dialog starts on **Approved only**.
+ */
+export async function exportMemory(
+  page: Page,
+  organizationSlug: string,
+  memoryId: string,
+  options: {
+    format: MemoryFormat;
+    reviewStatus?: "approved" | "all";
+    pair?: { sourceLocale: string; targetLocale: string };
+  },
+) {
+  const dialog = await openExportDialog(page, organizationSlug, memoryId, options.format);
+  if (options.reviewStatus === "all") {
+    await chooseOption(
+      dialog,
+      uiText(panelMessages.exportReviewStatusLabel),
+      uiText(panelMessages.exportReviewStatusAll),
+    );
+  }
+  // The only field that is off at first.
+  await dialog.getByText(uiText(panelMessages.exportMetadataProject), { exact: true }).click();
+  if (options.pair) {
+    await chooseLocale(dialog, uiText(panelMessages.sourceLocaleLabel), options.pair.sourceLocale);
+    await chooseLocale(dialog, uiText(panelMessages.targetLocaleLabel), options.pair.targetLocale);
+  }
+  await dialog
+    .getByRole("button", {
+      name: uiText(options.pair ? panelMessages.exportPair : panelMessages.exportAll),
+      exact: true,
+    })
+    .click();
+  const attemptId = await waitForReport(page);
+  expect(await waitForMemoryImport(attemptId, ["completed", "failed"])).toEqual({
+    status: "completed",
+    failureCode: null,
+  });
+  const file = await downloadWith(
+    page,
+    page.getByRole("button", {
+      name: uiText(tmImportAttemptDetailMessages.downloadExport),
+      exact: true,
+    }),
+  );
+  return { attemptId, ...file };
+}
+
+/** Waits for the report page of an import or export, and returns its id. */
+async function waitForReport(page: Page) {
+  const attemptId = await waitForPathId(page, /\/translation-memories\/[^/]+\/imports\/[^/]+$/);
+  await page
+    .getByTestId("page-translation-memory-import")
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  return attemptId;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reading an exported file
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A text with an inline code (a tag of the source file), as entries store it and as a person reads
+ * it in a file: `{NAME}` in a table, and a `<ph>` element with that text in TMX and XLIFF.
+ */
+export const INLINE_CODE = {
+  stored: "\u001eHLMDPH_8E6DFE8F53EA_0\u001f",
+  readable: "{HLMDPH_8E6DFE8F53EA_0}",
+};
+
+/** Units as a file shows them, with readable inline codes. */
+export function asWritten(units: readonly MemoryUnit[]) {
+  const readable = (text: string) => text.replaceAll(INLINE_CODE.stored, INLINE_CODE.readable);
+  return units.map((unit) => ({
+    ...unit,
+    sourceText: readable(unit.sourceText),
+    targetText: readable(unit.targetText),
+  }));
+}
+
+function tableUnits(rows: string[][]): MemoryUnit[] {
+  const [header = [], ...body] = rows;
+  return body.map((cells) => {
+    const cell = (column: string) => {
+      const index = header.indexOf(column);
+      if (index === -1) {
+        throw new Error(`The file has no ${column} column: ${header.join(", ")}`);
+      }
+      return String(cells[index] ?? "");
+    };
+    return {
+      sourceLocale: cell("source_locale"),
+      targetLocale: cell("target_locale"),
+      sourceText: cell("source_text"),
+      targetText: cell("target_text"),
+      reviewStatus: cell("review_status"),
+      externalKey: cell("external_key"),
+      stringKey: cell("string_key"),
+      context: cell("context"),
+      project: cell("project"),
+    };
+  });
+}
+
+/** Reads TMX and XLIFF with the browser's own XML parser. Fails on a file that is not valid XML. */
+async function xmlUnits(page: Page, format: "tmx" | "xliff", xml: string): Promise<MemoryUnit[]> {
+  return page.evaluate(
+    ({ xml, format }) => {
+      const document = new DOMParser().parseFromString(xml, "application/xml");
+      const broken = document.querySelector("parsererror");
+      if (broken) {
+        throw new Error(`Invalid XML: ${broken.textContent}`);
+      }
+      const all = (parent: Element | Document, name: string) => [
+        ...parent.getElementsByTagNameNS("*", name),
+      ];
+      const typed = (parent: Element, name: string, type: string) =>
+        all(parent, name).find((element) => element.getAttribute("type") === type)?.textContent ??
+        "";
+      // An inline code is an element: its text in TMX, its `equiv` in XLIFF.
+      const segment = (element: Element | undefined) =>
+        [...(element?.childNodes ?? [])]
+          .map((node) =>
+            node instanceof Element
+              ? node.textContent || (node.getAttribute("equiv") ?? "")
+              : (node.textContent ?? ""),
+          )
+          .join("");
+
+      if (format === "tmx") {
+        return all(document, "tu").map((unit) => {
+          const [source, target] = all(unit, "tuv");
+          return {
+            sourceLocale: source?.getAttribute("xml:lang") ?? "",
+            targetLocale: target?.getAttribute("xml:lang") ?? "",
+            sourceText: segment(source && all(source, "seg")[0]),
+            targetText: segment(target && all(target, "seg")[0]),
+            // TMX names only the statuses that are not approved.
+            reviewStatus: typed(unit, "prop", "x-review-status") || "approved",
+            externalKey: unit.getAttribute("tuid") ?? "",
+            stringKey: typed(unit, "prop", "x-string-key"),
+            context: typed(unit, "prop", "x-context"),
+            project: typed(unit, "prop", "x-project"),
+          };
+        });
+      }
+      const root = document.documentElement;
+      return all(document, "unit").map((unit) => ({
+        sourceLocale: root.getAttribute("srcLang") ?? "",
+        targetLocale: root.getAttribute("trgLang") ?? "",
+        sourceText: segment(all(unit, "source")[0]),
+        targetText: segment(all(unit, "target")[0]),
+        reviewStatus: typed(unit, "meta", "review-status"),
+        externalKey: unit.getAttribute("name") ?? "",
+        stringKey: typed(unit, "meta", "string-key"),
+        context:
+          all(unit, "note").find((note) => note.getAttribute("category") === "context")
+            ?.textContent ?? "",
+        project: typed(unit, "meta", "project"),
+      }));
+    },
+    { xml, format },
+  );
+}
+
+/** The entries an exported file holds, sorted, read without the app's own parsers. */
+export async function readExportedFile(page: Page, format: MemoryFormat, body: Buffer) {
+  if (format === "csv") {
+    return sortUnits(tableUnits(parseCsv(body.toString("utf8"))));
+  }
+  if (format === "xlsx") {
+    const workbook = XLSX.read(body, { type: "buffer" });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]!]!;
+    return sortUnits(
+      tableUnits(XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "" })),
+    );
+  }
+  return sortUnits(await xmlUnits(page, format, body.toString("utf8")));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Import
+// ---------------------------------------------------------------------------------------------
+
+/** A file for the import dialog. */
+export function memoryFile(name: string, body: Buffer | string): UploadFile {
+  return { name, mimeType: "application/octet-stream", buffer: Buffer.from(body) };
+}
+
+/**
+ * Chooses a file in the import dialog, which uploads it and starts a preview, and returns the
+ * import's id once its report page is open. The dialog starts on **Need review** and **Keep
+ * existing**.
+ */
+export async function startMemoryImport(
+  page: Page,
+  organizationSlug: string,
+  memoryId: string,
+  file: UploadFile,
+  options: { approved?: boolean; overwrite?: boolean } = {},
+) {
+  await openMemoryPage(page, organizationSlug, memoryId);
+  await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.importAction));
+  const dialog = page.getByRole("dialog", { name: uiText(panelMessages.importDialogTitle) });
+  await dialog.waitFor({ state: "visible" });
+  if (options.approved) {
+    await chooseOption(
+      dialog,
+      uiText(panelMessages.importReviewStatusLabel),
+      uiText(panelMessages.importReviewStatusApproved),
+    );
+  }
+  if (options.overwrite) {
+    await chooseOption(
+      dialog,
+      uiText(panelMessages.importConflictModeLabel),
+      uiText(panelMessages.importConflictModeOverwrite),
+    );
+  }
+  await dialog.getByLabel(uiText(panelMessages.importLabel), { exact: true }).setInputFiles(file);
+  return waitForReport(page);
+}
+
+/** The button that writes a previewed file to the memory. */
+export function importEntriesButton(page: Page) {
+  return page.getByRole("button", {
+    name: uiText(tmImportAttemptDetailMessages.importEntries),
+    exact: true,
+  });
+}
+
+/**
+ * Imports a file from the memory's page. It checks that the preview wrote nothing, presses
+ * **Import entries**, and returns the finished import.
+ */
+export async function importMemoryFile(
+  page: Page,
+  organizationSlug: string,
+  memoryId: string,
+  file: UploadFile,
+  options: { approved?: boolean; overwrite?: boolean } = {},
+) {
+  const before = await snapshotEntries(memoryId);
+  const attemptId = await startMemoryImport(page, organizationSlug, memoryId, file, options);
+  expect(await waitForMemoryImport(attemptId, ["preview_completed", "failed"])).toEqual({
+    status: "preview_completed",
+    failureCode: null,
+  });
+  const confirm = importEntriesButton(page);
+  await confirm.waitFor({ state: "visible", timeout: 60_000 });
+  expect(await snapshotEntries(memoryId), "a preview writes nothing").toEqual(before);
+
+  await confirm.click();
+  await waitForMemoryImport(attemptId, ["completed", "partially_successful", "failed"]);
+  return readAttempt(attemptId);
+}
