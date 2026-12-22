@@ -155,24 +155,56 @@ function requireRefreshToken(tokens: OAuthTokens) {
   return { accessToken: tokens.access_token, refreshToken: tokens.refresh_token };
 }
 
-/** Calls the `list_projects` tool with an access token and returns the ids of the projects. */
-export async function listMcpProjects(accessToken: string) {
+/** What a tool answered: its JSON, and whether it answered with an error. */
+export type McpToolAnswer = { isError: boolean; body: Record<string, unknown> };
+
+/** Calls a tool with an access token and returns its answer, an error included. */
+export async function callMcpTool(
+  accessToken: string,
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<McpToolAnswer> {
   const client = new Client({ name: "hyperlocalise-e2e", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
     requestInit: { headers: { Authorization: `Bearer ${accessToken}` } },
   });
   try {
     await client.connect(transport);
-    const result = await client.callTool({ name: "list_projects", arguments: {} });
+    const result = await client.callTool({ name, arguments: args });
     const [content] = result.content as Array<{ type: string; text?: string }>;
-    if (result.isError || !content?.text) {
-      throw new Error(`list_projects failed: ${JSON.stringify(result)}`);
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(content?.text ?? "") as Record<string, unknown>;
+    } catch {
+      // Arguments that do not fit the tool's schema get an answer in plain text.
+      throw new Error(`${name} did not answer with JSON: ${JSON.stringify(result)}`);
     }
-    const { projects } = JSON.parse(content.text) as { projects: Array<{ id: string }> };
-    return projects.map(({ id }) => id);
+    return { isError: Boolean(result.isError), body };
   } finally {
     await client.close();
   }
+}
+
+/** Calls a tool that must succeed, and returns its JSON. */
+export async function mcpToolJson<T>(
+  accessToken: string,
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
+  const { isError, body } = await callMcpTool(accessToken, name, args);
+  if (isError) {
+    throw new Error(`${name} failed: ${JSON.stringify(body)}`);
+  }
+  return body as T;
+}
+
+/** Calls the `list_projects` tool with an access token and returns the ids of the projects. */
+export async function listMcpProjects(accessToken: string) {
+  const { projects } = await mcpToolJson<{ projects: Array<{ id: string }> }>(
+    accessToken,
+    "list_projects",
+  );
+  return projects.map(({ id }) => id);
 }
 
 /** The status the MCP server answers a request with this access token. */

@@ -52,6 +52,8 @@ const SERIAL_FLOWS = [
   // Both run the global job-change-events and reminder jobs, and count the notices they send.
   "src/e2e/flows/team-tasks.e2e.ts",
   "src/e2e/flows/job-notifications.e2e.ts",
+  // Runs the global translation-qa-scan job, which starts every project's daily scan.
+  "src/e2e/flows/qa-daily-scan.e2e.ts",
 ];
 
 const e2eWorkers = parsePositiveInt(process.env.E2E_WORKERS, 4);

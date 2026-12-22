@@ -1,0 +1,361 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { and, desc, eq, sql } from "drizzle-orm";
+import type { Page } from "playwright";
+import { expect, vi } from "vite-plus/test";
+
+import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
+import { qaFindingsTableMessages } from "@/components/qa/qa-findings-table.messages";
+import { qaMessages } from "@/components/qa/qa.messages";
+import { db, schema } from "@/lib/database/client";
+import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
+
+import { organizationPath } from "../constants";
+import { getE2ePage, loginAsAdmin, openDialog, openPage } from "../fixtures/browser";
+import { provisionEditorFixture, type SeededString } from "./content-editor-fixture";
+import { attachGlossary } from "./glossary-access-fixture";
+import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { seedGlossary } from "./library-fixture";
+import { BACKGROUND_WORK } from "./public-api";
+import { uiText } from "./ui-text";
+
+const UI_TIMEOUT_MS = 30_000;
+
+/** The string each check finds a problem in, and the check's one finding. */
+export const PROBLEM_KEYS = {
+  glossary: "cart.open",
+  numbers: "trial.length",
+  spelling: "home.welcome",
+} as const;
+
+/**
+ * One string with one problem for each check, and one with none. The project's glossary wants
+ * "panier" for "cart". The source texts have 15 words in all, which the quality score divides by.
+ */
+export const PROBLEM_STRINGS = [
+  { key: PROBLEM_KEYS.glossary, sourceText: "Open your cart", text: "Ouvrez votre chariot" },
+  {
+    key: PROBLEM_KEYS.numbers,
+    sourceText: "Your trial lasts 14 days",
+    text: "Votre essai dure 15 jours",
+  },
+  {
+    key: PROBLEM_KEYS.spelling,
+    sourceText: "Welcome to your workspace",
+    text: "Bienvenue dans votre espacce",
+  },
+  {
+    key: "settings.save",
+    sourceText: "Save your changes",
+    text: "Enregistrez vos modifications",
+  },
+] as const satisfies readonly SeededString[];
+
+/** A finding as these tests read it. */
+export type StoredFinding = Awaited<ReturnType<typeof readRunFindings>>[number];
+
+/**
+ * Signs in as an admin with a project that has these strings, the glossary they break and the
+ * Numbers check, which is off by default, on as an error.
+ */
+export async function provisionQaProject(
+  strings: readonly SeededString[] = PROBLEM_STRINGS,
+  numbers: Partial<QaCheckPolicy["numbers_mismatch"]> = {},
+) {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const admin = await loginAsAdmin(page);
+  const { project, file } = await provisionEditorFixture(admin, strings);
+  const glossary = await seedGlossary(project.organizationId, {
+    concepts: { cart: { "en-US": "cart", "fr-FR": "panier" } },
+  });
+  await attachGlossary(project, glossary.id);
+  await db
+    .update(schema.projects)
+    .set({
+      qaCheckPolicy: {
+        ...DEFAULT_QA_POLICY,
+        numbers_mismatch: { enabled: true, severity: "error", ...numbers },
+      },
+    })
+    .where(eq(schema.projects.id, project.projectId));
+  return { page, admin, project, file };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scans
+// ---------------------------------------------------------------------------------------------
+
+/** The project's scans, newest first. */
+export async function readRuns(projectId: string) {
+  return db
+    .select()
+    .from(schema.translationQaRuns)
+    .where(eq(schema.translationQaRuns.projectId, projectId))
+    .orderBy(desc(schema.translationQaRuns.createdAt));
+}
+
+/** Waits until the project has one more scan than `before`, and it succeeded. Returns that scan. */
+export async function waitForNextRun(projectId: string, before: number) {
+  await vi.waitFor(async () => {
+    const runs = await readRuns(projectId);
+    expect(runs).toHaveLength(before + 1);
+    expect(runs[0]!.status).toBe("succeeded");
+  }, BACKGROUND_WORK);
+  return (await readRuns(projectId))[0]!;
+}
+
+/** Runs a scan from the project's QA page, waits for it, and shows its results. */
+export async function runScan(page: Page, project: NativeProjectFixture) {
+  const { length: before } = await readRuns(project.projectId);
+  await openProjectQa(page, project);
+  await page
+    .getByRole("button", { name: uiText(qaProjectMessages.run), exact: true })
+    .click({ timeout: UI_TIMEOUT_MS });
+  const run = await waitForNextRun(project.projectId, before);
+  await openProjectQa(page, project);
+  return run;
+}
+
+/** A scan's findings by string key. */
+export async function readRunFindings(runId: string) {
+  return db
+    .select({
+      id: schema.translationQaFindings.id,
+      key: schema.translationQaFindings.key,
+      checkType: schema.translationQaFindings.checkType,
+      severity: schema.translationQaFindings.severity,
+      status: schema.translationQaFindings.status,
+      ignoreReason: schema.translationQaFindings.ignoreReason,
+      reviewedByUserId: schema.translationQaFindings.reviewedByUserId,
+      targetText: schema.translationQaFindings.targetText,
+    })
+    .from(schema.translationQaFindings)
+    .where(eq(schema.translationQaFindings.runId, runId))
+    .orderBy(schema.translationQaFindings.key);
+}
+
+/** The scan's only finding on a string. */
+export async function readFinding(runId: string, key: string) {
+  const findings = (await readRunFindings(runId)).filter((finding) => finding.key === key);
+  expect(findings, `findings on ${key}`).toHaveLength(1);
+  return findings[0]!;
+}
+
+/** How many findings a string has that are still open, in any scan. */
+export async function countOpenFindings(projectId: string, key: string) {
+  return db.$count(
+    schema.translationQaFindings,
+    and(
+      eq(schema.translationQaFindings.projectId, projectId),
+      eq(schema.translationQaFindings.key, key),
+      eq(schema.translationQaFindings.status, "open"),
+    ),
+  );
+}
+
+/** Changes a string's stored French translation, as an import or another person would. */
+export async function changeTranslation(translationKeyId: string, text: string) {
+  await db
+    .update(schema.projectTranslations)
+    .set({ text })
+    .where(
+      and(
+        eq(schema.projectTranslations.translationKeyId, translationKeyId),
+        eq(schema.projectTranslations.targetLocale, "fr-FR"),
+      ),
+    );
+}
+
+/**
+ * Moves the project's scans a day back, so that its next daily scan is due: a project gets one
+ * scheduled scan a day, and none within 20 hours of the last scan.
+ */
+export async function moveScansBackOneDay(projectId: string) {
+  const { translationQaRuns: runs, projects } = schema;
+  await db
+    .update(runs)
+    .set({
+      createdAt: sql`${runs.createdAt} - interval '1 day'`,
+      completedAt: sql`${runs.completedAt} - interval '1 day'`,
+    })
+    .where(eq(runs.projectId, projectId));
+  await db
+    .update(projects)
+    .set({ qaScanLastRunAt: sql`${projects.qaScanLastRunAt} - interval '1 day'` })
+    .where(eq(projects.id, projectId));
+}
+
+/** Adds a finished scan with one open spelling finding, without running it. */
+export async function seedScannedFinding(project: NativeProjectFixture, key: string) {
+  const { organizationId, projectId } = project;
+  const now = new Date();
+  const [run] = await db
+    .insert(schema.translationQaRuns)
+    .values({
+      organizationId,
+      projectId,
+      trigger: "manual",
+      status: "succeeded",
+      segmentCount: 1,
+      findingCount: 1,
+      warningCount: 1,
+      summary: {
+        byCheckType: { spelling: 1 },
+        bySeverity: { warning: 1 },
+        byLocale: { "fr-FR": 1 },
+      },
+      startedAt: now,
+      completedAt: now,
+    })
+    .returning({ id: schema.translationQaRuns.id });
+  const [finding] = await db
+    .insert(schema.translationQaFindings)
+    .values({
+      runId: run!.id,
+      organizationId,
+      projectId,
+      key,
+      targetLocale: "fr-FR",
+      checkType: "spelling",
+      severity: "warning",
+      category: "spelling",
+      message: '"espacce" may be misspelled.',
+      sourceText: "Workspace",
+      targetText: "Espacce",
+    })
+    .returning({ id: schema.translationQaFindings.id });
+  return { runId: run!.id, findingId: finding!.id };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The QA page
+// ---------------------------------------------------------------------------------------------
+
+export function openProjectQa(page: Page, project: NativeProjectFixture) {
+  return openPage(
+    page,
+    organizationPath(project.organizationSlug, `/projects/${project.projectId}/qa`),
+    "page-project-qa",
+  );
+}
+
+/** Opens the project's QA settings at a tab, changes them with `change`, and saves them. */
+export async function changeQaSettings(
+  page: Page,
+  project: NativeProjectFixture,
+  tab: "tabScore" | "tabSchedule",
+  change: (dialog: Awaited<ReturnType<typeof openDialog>>) => Promise<void>,
+) {
+  await openProjectQa(page, project);
+  const dialog = await openDialog(
+    page,
+    page.getByRole("button", { name: uiText(qaProjectMessages.openSettings), exact: true }),
+    uiText(qaSettingsDialogMessages.title),
+  );
+  await dialog.getByRole("tab", { name: uiText(qaSettingsDialogMessages[tab]) }).click();
+  await change(dialog);
+  await dialog.getByRole("button", { name: uiText(qaProjectMessages.saveSettings) }).click();
+  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
+/** A string's row in the findings list, on the project's or the workspace's QA page. */
+export function findingRow(page: Page, key: string) {
+  return page
+    .getByRole("list", { name: uiText(qaFindingsTableMessages.listLabel), exact: true })
+    .getByRole("listitem")
+    .filter({ has: toggleButton(page, key) });
+}
+
+function toggleButton(page: Page, key: string) {
+  return page.getByRole("button", {
+    name: uiText(qaFindingsTableMessages.toggleRow, { key }),
+    exact: true,
+  });
+}
+
+/** Opens a string's row, which shows its findings and their actions, and returns the row. */
+export async function expandFindingRow(page: Page, key: string) {
+  const row = findingRow(page, key);
+  const toggle = toggleButton(page, key);
+  await toggle.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+  }
+  // Every open row has this. Its link has the button role.
+  await row
+    .getByRole("button", { name: uiText(qaMessages.review), exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  return row;
+}
+
+/** Waits until the findings list shows these strings and no others, and the page counts them. */
+export async function expectListedFindings(page: Page, keys: readonly string[]) {
+  await page
+    .getByRole("status")
+    .filter({ hasText: uiText(qaMessages.resultCount, { count: keys.length }) })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  for (const key of keys) {
+    await findingRow(page, key).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  }
+  await vi.waitFor(
+    async () => {
+      const rows = page
+        .getByRole("list", { name: uiText(qaFindingsTableMessages.listLabel), exact: true })
+        .getByRole("listitem");
+      expect(await rows.count()).toBe(keys.length);
+    },
+    { timeout: UI_TIMEOUT_MS, interval: 250 },
+  );
+}
+
+/** Shows the findings with this review status. The page starts with the open ones. */
+export async function showFindingStatus(page: Page, status: "open" | "ignored" | "all") {
+  const option = page
+    .getByRole("radiogroup", { name: uiText(qaMessages.status), exact: true })
+    .getByRole("radio", { name: uiText(qaMessages[status]), exact: true });
+  await option.click({ timeout: UI_TIMEOUT_MS });
+  await vi.waitFor(async () => expect(await option.getAttribute("aria-checked")).toBe("true"));
+}
+
+/** Picks an option of the findings filter menu, then closes the menu. */
+export async function filterFindings(page: Page, field: "severity" | "check", option: string) {
+  await page
+    .getByRole("button", { name: uiText(qaMessages.filterFindings), exact: true })
+    .click({ timeout: UI_TIMEOUT_MS });
+  // Clicked without moving the mouse: hovering another field on the way opens its options.
+  await page
+    .getByRole("menuitem", { name: uiText(qaMessages[field]), exact: true })
+    .dispatchEvent("click");
+  const item = page.getByRole("menuitemradio", { name: option, exact: true });
+  await item.click({ timeout: UI_TIMEOUT_MS });
+  await vi.waitFor(
+    async () => {
+      if ((await page.getByRole("menu").count()) > 0) await page.keyboard.press("Escape");
+      expect(await page.getByRole("menu").count()).toBe(0);
+    },
+    { timeout: UI_TIMEOUT_MS, interval: 250 },
+  );
+}
+
+/** Ignores a string's only finding with a reason typed by hand. The row must be listed. */
+export async function ignoreWithReason(page: Page, key: string, reason: string) {
+  const row = await expandFindingRow(page, key);
+  await row.getByRole("button", { name: uiText(qaMessages.ignore), exact: true }).click();
+  await page
+    .getByRole("menuitem", { name: uiText(qaMessages.ignoreOther), exact: true })
+    .click({ timeout: UI_TIMEOUT_MS });
+  await row.getByRole("textbox", { name: uiText(qaMessages.reason) }).fill(reason);
+  await row.getByRole("button", { name: uiText(qaMessages.saveIgnore), exact: true }).click();
+}
