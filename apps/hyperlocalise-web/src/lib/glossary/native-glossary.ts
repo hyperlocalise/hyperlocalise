@@ -19,6 +19,7 @@ import type { Glossary as GlossaryRecord } from "@/lib/database/types";
 import { queryNativeGlossaryHasTermsAtLocale } from "@/lib/glossary/query-glossary-term-counts";
 import {
   glossaryTermFlagsFromStatus,
+  isBannedGlossaryTerm,
   normalizedGlossaryTermStatusFromStatus,
 } from "@/lib/providers/contracts/glossary-term-status";
 import {
@@ -124,26 +125,23 @@ export function pickPreferredTermForLocale(
     return undefined;
   }
 
+  // An imported term can be both admitted and forbidden: it is never the one to use.
+  const usableTerms = localeTerms.filter((term) => !isBannedGlossaryTerm(term));
   const byStatus = (status: string) =>
-    localeTerms.find((term) => term.status?.trim().toLowerCase().replaceAll("_", " ") === status);
+    usableTerms.find((term) => term.status?.trim().toLowerCase().replaceAll("_", " ") === status);
 
-  return (
-    byStatus("preferred") ??
-    byStatus("admitted") ??
-    localeTerms.find((term) => !glossaryTermFlagsFromStatus(term.status).notRecommended) ??
-    localeTerms[0]
-  );
+  return byStatus("preferred") ?? byStatus("admitted") ?? usableTerms[0] ?? localeTerms[0];
 }
 
 function toNativeConcordanceConceptTerm(row: GlossaryTermRow): NormalizedGlossaryConceptTerm {
-  const flags = glossaryTermFlagsFromStatus(row.status);
+  const forbidden = isBannedGlossaryTerm(row);
   return {
     id: row.id,
     locale: row.locale ?? "",
     text: row.term ?? row.sourceTerm,
     status: row.status,
-    preferred: flags.preferred,
-    forbidden: flags.notRecommended,
+    preferred: !forbidden && glossaryTermFlagsFromStatus(row.status).preferred,
+    forbidden,
     termType: row.termType,
     partOfSpeech: row.partOfSpeech,
     gender: row.gender,
@@ -1695,8 +1693,6 @@ export class NativeGlossary extends Glossary {
         }
 
         if (preferredTarget) {
-          const targetStatus = normalizedGlossaryTermStatusFromStatus(preferredTarget.status);
-
           matches.push(
             normalizeSyncedDatabaseGlossaryMatch({
               id: `${hit.matchedSourceTermId}:${targetLocale}`,
@@ -1707,8 +1703,8 @@ export class NativeGlossary extends Glossary {
               sourceLocale,
               targetLocale,
               description: concept.definition || null,
-              forbidden: sourceStatus.forbidden || targetStatus.forbidden,
-              preferred: targetStatus.preferred,
+              forbidden: sourceStatus.forbidden || preferredTarget.forbidden === true,
+              preferred: preferredTarget.preferred === true,
               caseSensitive: hit.caseSensitive ?? false,
               rank: hit.rank || 1,
               providerKind: null,

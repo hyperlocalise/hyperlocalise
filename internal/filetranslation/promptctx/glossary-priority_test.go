@@ -61,3 +61,26 @@ func TestExactFormOnlyTermsIgnoreWordForms(t *testing.T) {
 	require.False(t, SourceContainsTerm("All refunds", "refund", false, true))
 	require.True(t, SourceContainsTerm("One Refund", "refund", false, true))
 }
+
+func TestFlattenConceptPairsBansForbiddenTermsWhateverTheirStatus(t *testing.T) {
+	flatten := func(terms ...ConceptTerm) []string {
+		concept := Concept{ConceptID: "cart", GlossaryID: "brand", Translatable: true, Terms: append([]ConceptTerm{
+			{ID: "en", Locale: "en", Term: "cart", Status: "preferred"},
+		}, terms...)}
+		out := []string{}
+		for _, pair := range FlattenConceptPairs([]Concept{concept}, "en", []string{"fr"}, nil) {
+			verdict := "use "
+			if pair.Forbidden {
+				verdict = "ban "
+			}
+			out = append(out, verdict+pair.TargetTerm)
+		}
+		return out
+	}
+	for _, status := range []string{"preferred", "admitted", "draft"} {
+		banned := ConceptTerm{ID: "banned", Locale: "fr", Term: "chariot", Status: status, Forbidden: true}
+		usable := ConceptTerm{ID: "usable", Locale: "fr", Term: "panier", Status: "admitted"}
+		require.ElementsMatch(t, []string{"use panier", "ban chariot"}, flatten(banned, usable), status)
+		require.Equal(t, []string{"ban chariot"}, flatten(banned), status)
+	}
+}
