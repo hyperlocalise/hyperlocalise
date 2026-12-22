@@ -31,6 +31,7 @@ import {
 import { exportPathFromSourcePath, findExportPathCollisions } from "./export-path";
 import { recordOtaDistributionEvent } from "./distribution-events";
 import { generateOtaPublicHash } from "./public-hash";
+import { withEnabledLocales } from "./locale-delivery";
 import { buildOtaManifestSnapshot, loadOtaLanguageMapping } from "./snapshot";
 
 const OTA_DISTRIBUTION_NAME_MAX_LENGTH = 120;
@@ -93,6 +94,8 @@ export type ReleaseOtaDistributionInput = {
   artifactPointer?: string | null;
   manifest?: OtaManifestSnapshotOverride;
   contents?: OtaReleaseContents;
+  /** Every locale of the release in fallback order, including the ones turned off. */
+  locales?: string[];
   /** What the release changes for apps, for release lists. */
   changeSummary?: OtaReleaseChangeSummary;
   /**
@@ -696,6 +699,10 @@ function changedDistributionFields(
     files: !sameMembers(before.fileIds, after.fileIds),
     locales: !sameMembers(before.locales, after.locales),
     destination: before.destinationId !== after.destinationId,
+    // Delivery settings have their own writes, in `release.ts` and `delivery.ts`.
+    availability: false,
+    displayNames: false,
+    languageMapping: false,
   };
   return (Object.keys(changed) as OtaDistributionField[]).filter((field) => changed[field]);
 }
@@ -818,12 +825,16 @@ export async function releaseOtaDistribution(
         ? [{ id: fileId, sourcePath, exportPath: exportPathFromSourcePath(sourcePath) }]
         : [];
     });
-    const built = buildOtaManifestSnapshot({
-      files: snapshotFiles,
-      locales: distribution.locales,
-      format: distribution.format,
-      languageMapping: await loadOtaLanguageMapping(distribution.projectId, tx),
-    });
+    const built = withEnabledLocales(
+      buildOtaManifestSnapshot({
+        files: snapshotFiles,
+        locales: distribution.locales,
+        format: distribution.format,
+        languageMapping: await loadOtaLanguageMapping(distribution.projectId, tx),
+        aliases: distribution.languageMapping,
+      }),
+      distribution.disabledLocales,
+    );
     const manifest: OtaManifestSnapshot = {
       ...built,
       files: input.manifest?.files ?? built.files,
@@ -849,6 +860,7 @@ export async function releaseOtaDistribution(
         sequence,
         artifactPointer,
         manifest,
+        locales: input.locales ?? input.manifest?.languages ?? distribution.locales,
         contents: input.contents ?? {},
         changeSummary: input.changeSummary ?? null,
         releasedByUserId: input.actorUserId,

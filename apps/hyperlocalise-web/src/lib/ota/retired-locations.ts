@@ -14,7 +14,7 @@ import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import type { OtaRetiredLocationReason } from "@/lib/database/schema/ota";
-import type { OrganizationCdnDestination, OtaDistribution } from "@/lib/database/types";
+import type { OrganizationCdnDestination, OtaDistribution, OtaRelease } from "@/lib/database/types";
 
 import { hostedOtaPublicBaseUrl, otaManifestUrl } from "./urls";
 
@@ -61,6 +61,8 @@ export async function retireOtaLocation(
     reason: OtaRetiredLocationReason;
     /** False when nothing was ever published there, so there is nothing to delete. */
     hasFiles: boolean;
+    /** The release apps keep getting at this address; set when it moves away. */
+    served?: Pick<OtaRelease, "id" | "manifest">;
   },
   tx: DatabaseTransaction,
 ): Promise<void> {
@@ -75,6 +77,9 @@ export async function retireOtaLocation(
     bucket: destination?.bucket ?? null,
     publicBaseUrl: destination?.publicBaseUrl ?? hostedOtaPublicBaseUrl(),
     publicHash: input.publicHash,
+    ...(distribution.destinationId === null && input.served
+      ? { servedReleaseId: input.served.id, servedManifest: input.served.manifest }
+      : {}),
     reason: input.reason,
     retiredAt: now,
     cleanedAt: input.hasFiles ? null : now,

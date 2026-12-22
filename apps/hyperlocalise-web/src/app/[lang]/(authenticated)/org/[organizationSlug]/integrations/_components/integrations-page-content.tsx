@@ -100,6 +100,8 @@ import {
   workspacePipesSeoToolSlugs,
   type TmsIntegrationConfig,
 } from "@/lib/integrations/workspace-integrations";
+import { cdnDestinationsPageContentMessages } from "../../settings/_components/cdn-destinations-page-content.messages";
+import { StorageIntegrationsSection } from "../../settings/_components/storage-integrations-section";
 import { tmsUserConnectCtaQueryKey } from "../../_hooks/use-tms-user-connect-cta";
 
 const api = createApiClient();
@@ -114,6 +116,7 @@ const INTEGRATION_CATEGORY_IDS = [
   "experimentation",
   "seo-tools",
   "mcp-servers",
+  "storage",
 ] as const;
 
 type IntegrationCategoryId = (typeof INTEGRATION_CATEGORY_IDS)[number];
@@ -136,6 +139,7 @@ const INTEGRATION_CATEGORY_MESSAGES = {
   experimentation: integrationsPageContentMessages.experimentationCategory,
   "seo-tools": integrationsPageContentMessages.seoToolsCategory,
   "mcp-servers": integrationsPageContentMessages.mcpServersCategory,
+  storage: cdnDestinationsPageContentMessages.sectionTitle,
   collaboration: agentIntegrationsSectionMessages.collaborationCategory,
   "customer-engagement": agentIntegrationsSectionMessages.customerEngagementCategory,
 } as const;
@@ -1138,6 +1142,14 @@ export function IntegrationsPageContent({
                 organizationSlug={organizationSlug}
                 disabled={!userIsAdmin}
                 isLast
+              />
+            </IntegrationCategorySection>
+          ) : null}
+          {showCategory("storage") ? (
+            <IntegrationCategorySection categoryId="storage">
+              <StorageIntegrationsSection
+                organizationSlug={organizationSlug}
+                canManage={hasCapability(membershipRole, "projects:write")}
               />
             </IntegrationCategorySection>
           ) : null}

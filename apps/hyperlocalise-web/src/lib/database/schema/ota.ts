@@ -151,6 +151,24 @@ export const otaDistributions = pgTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    /**
+     * Locales turned off for apps. Releases still carry them, but the manifest leaves them out of
+     * `languages`, so apps stop loading them after their next manifest refresh.
+     */
+    disabledLocales: jsonb("disabled_locales")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    /** Locale → the name an app's language picker shows. Not in the public manifest yet. */
+    localeDisplayNames: jsonb("locale_display_names")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    /** App locale → distribution locale. Takes priority over the project's export codes. */
+    languageMapping: jsonb("language_mapping")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     format: otaDistributionFormatEnum("format").notNull(),
     /** Native version branch whose files this distribution publishes. */
     branchName: text("branch_name").notNull().default("main"),
@@ -202,6 +220,11 @@ export const otaReleases = pgTable(
     // Storage key, stored-file id, or CDN object path. Null until upload lands.
     artifactPointer: text("artifact_pointer"),
     manifest: jsonb("manifest").$type<OtaManifestSnapshot>().notNull(),
+    /**
+     * Every locale the release carries, in fallback order. `manifest.languages` leaves out the ones
+     * turned off since. Null on older releases: their `languages` is complete until one is.
+     */
+    locales: jsonb("locales").$type<string[]>(),
     // Approved snapshot bodies keyed by locale then export path. Empty object until release.
     contents: jsonb("contents")
       .$type<OtaReleaseContents>()
@@ -264,7 +287,15 @@ export const OTA_DISTRIBUTION_EVENT_KINDS = [
 ] as const;
 export type OtaDistributionEventKind = (typeof OTA_DISTRIBUTION_EVENT_KINDS)[number];
 
-export type OtaDistributionField = "name" | "format" | "files" | "locales" | "destination";
+export type OtaDistributionField =
+  | "name"
+  | "format"
+  | "files"
+  | "locales"
+  | "destination"
+  | "availability"
+  | "displayNames"
+  | "languageMapping";
 
 export type OtaDistributionEventDetails = {
   /** For `updated`: which settings changed. */
@@ -348,6 +379,14 @@ export const otaRetiredLocations = pgTable(
     bucket: text("bucket"),
     publicBaseUrl: text("public_base_url").notNull(),
     publicHash: text("public_hash").notNull(),
+    /**
+     * What the hosted CDN keeps serving at this address after a move away from it: the release that
+     * was live and its manifest then. Null for other locations, whose own files keep that.
+     */
+    servedReleaseId: uuid("served_release_id").references(() => otaReleases.id, {
+      onDelete: "set null",
+    }),
+    servedManifest: jsonb("served_manifest").$type<OtaManifestSnapshot>(),
     reason: text("reason").$type<OtaRetiredLocationReason>().notNull(),
     retiredAt: timestamp("retired_at", { withTimezone: true }).notNull().defaultNow(),
     cleanedAt: timestamp("cleaned_at", { withTimezone: true }),

@@ -121,6 +121,12 @@ describe("go-svc settings api: CDN destinations", () => {
     expectCall("POST", "/cdn-destinations", input);
   });
 
+  it("tests a saved destination", async () => {
+    const { api, expectCall } = setup({ destination });
+    await expect(api.testCdnDestination("acme", "cdn-1")).resolves.toEqual(destination);
+    expectCall("POST", "/cdn-destinations/cdn-1/test");
+  });
+
   it("deletes a destination and passes on the reason it cannot", async () => {
     const removed = setup(null, 204);
     await expect(removed.api.deleteCdnDestination("acme", "cdn-1")).resolves.toBeUndefined();

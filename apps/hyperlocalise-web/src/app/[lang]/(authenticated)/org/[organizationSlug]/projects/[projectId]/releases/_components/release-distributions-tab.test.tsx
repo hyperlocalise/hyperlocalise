@@ -94,6 +94,7 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { ReleaseDistributionsTab } from "./release-distributions-tab";
 
 let currentQueryClient: QueryClient | null = null;
@@ -1086,7 +1087,15 @@ describe("release review", () => {
           },
         }),
       );
-      createDestinationMock.mockResolvedValue({ id: "dest_1" });
+      createDestinationMock
+        .mockRejectedValueOnce(
+          new GoSvcClientError({
+            code: "destination_probe_failed",
+            message: "Could not access the S3 bucket with these credentials.",
+            details: { reason: "access_denied" },
+          }),
+        )
+        .mockResolvedValue({ id: "dest_1", name: "EU bucket" });
       postMock.mockResolvedValue(refused(503, { error: "unavailable", message: "Try later." }));
       const user = userEvent.setup();
       renderPanel();
@@ -1112,15 +1121,18 @@ describe("release review", () => {
       await user.click(dialog.getByRole("button", { name: "Continue" }));
 
       await user.click(dialog.getByRole("button", { name: "Connect S3 storage" }));
-      const storage = within(await screen.findByRole("dialog", { name: "Add S3 destination" }));
-      await user.type(storage.getByLabelText("Name"), "EU bucket");
+      const storage = within(await screen.findByRole("dialog", { name: "Connect storage" }));
+      await user.type(storage.getByLabelText("Destination name"), "EU bucket");
       await user.type(storage.getByLabelText("Bucket"), "acme-eu");
       await user.type(storage.getByLabelText("Public base URL"), "https://eu.example.com");
       await user.type(storage.getByLabelText("Access key ID"), "example-access-key");
       await user.type(storage.getByLabelText("Secret access key"), "example-secret-key");
-      await user.click(storage.getByRole("button", { name: "Save destination" }));
+      await user.click(storage.getByRole("button", { name: "Verify and select" }));
+      expect(await storage.findByText(/do not have enough access to this bucket/)).toBeTruthy();
+      await user.click(storage.getByRole("button", { name: "Try again" }));
 
       expect(await dialog.findByRole("radio", { name: /EU bucket/, checked: true })).toBeTruthy();
+      expect(dialog.getByText(/EU bucket is selected/)).toBeTruthy();
       await user.click(dialog.getByRole("button", { name: "Create distribution" }));
       expect(await dialog.findByText("Try later.")).toBeTruthy();
       await user.click(dialog.getByRole("button", { name: "Try again" }));

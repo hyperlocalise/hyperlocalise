@@ -102,7 +102,7 @@ export async function deleteOtaStaging(store: OtaObjectStore, prefix: string): P
   await store.deletePrefix(`${prefix}/`);
 }
 
-const PUBLIC_TO_DISTRIBUTION_FORMAT = {
+export const PUBLIC_TO_DISTRIBUTION_FORMAT = {
   json: "json",
   "android-xml": "android_xml",
   "ios-strings": "ios_strings",
@@ -136,6 +136,15 @@ export async function restoreOtaRelease(input: {
       cacheControl: OTA_CACHE_CONTROL,
     }),
   );
+  await writeOtaManifest(input);
+}
+
+/** Writes only the manifest, for a change that leaves every content file as it is. */
+export async function writeOtaManifest(input: {
+  store: OtaObjectStore;
+  hash: string;
+  manifest: OtaManifestSnapshot;
+}): Promise<void> {
   await input.store.put({
     key: otaObjectKey(input.hash, "manifest.json"),
     body: Buffer.from(`${JSON.stringify(input.manifest)}\n`, "utf8"),

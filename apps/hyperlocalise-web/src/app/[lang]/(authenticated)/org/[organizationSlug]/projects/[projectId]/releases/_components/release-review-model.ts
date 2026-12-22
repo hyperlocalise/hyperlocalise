@@ -55,7 +55,13 @@ export type ReleaseReview = {
   changesTruncated: boolean;
   exclusions: ReleaseReviewExclusion[];
   exclusionsTruncated: boolean;
-  blockers: Array<"no_selection" | "no_changes" | "empty_release">;
+  blockers: Array<
+    | "no_selection"
+    | "no_changes"
+    | "empty_release"
+    | "no_enabled_locales"
+    | "mapping_target_removed"
+  >;
   experiments: Array<{ experimentId: string; name: string; variantKey: string }>;
 };
 

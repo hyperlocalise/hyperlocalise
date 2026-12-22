@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -49,7 +50,8 @@ import {
 import { TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { CdnDestinationFormDialog } from "../../../../settings/_components/cdn-destination-form-dialog";
+import { CdnDestinationFormSheet } from "../../../../settings/_components/cdn-destination-form-sheet";
+import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
 import { createDistributionDialogMessages as messages } from "./create-distribution-dialog.messages";
 import {
   DISTRIBUTION_NAME_MAX_LENGTH,
@@ -113,12 +115,15 @@ function useResourceNameCheck(scope: DistributionsScope, draft: DistributionDraf
 export function CreateDistributionDialog({
   scope,
   data,
+  canConnectStorage,
   onDestinationAdded,
   onClose,
   onCreated,
 }: {
   scope: DistributionsScope;
   data: OtaDistributionsData;
+  /** Whether the server lets this member save a destination. Others choose a saved one. */
+  canConnectStorage: boolean;
   /** Reloads the saved destinations. */
   onDestinationAdded: () => Promise<void>;
   onClose: () => void;
@@ -132,6 +137,8 @@ export function CreateDistributionDialog({
   const [showMissing, setShowMissing] = useState(false);
   const [isDiscardOpen, setIsDiscardOpen] = useState(false);
   const [isStorageOpen, setIsStorageOpen] = useState(false);
+  /** The destination just connected from here, for the notice about it. */
+  const [connected, setConnected] = useState<{ id: string; name: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const check = useResourceNameCheck(scope, draft);
@@ -456,22 +463,58 @@ export function CreateDistributionDialog({
                     />
                   ))}
                 </fieldset>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="self-start"
-                  disabled={isSubmitting}
-                  onClick={() => setIsStorageOpen(true)}
-                >
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.connectStorage} />
-                </Button>
-                <Alert announce="static" intent="info">
-                  <AlertDescription>
-                    <FormattedMessage {...messages.nothingPublished} />
-                  </AlertDescription>
-                </Alert>
+                {canConnectStorage ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isSubmitting}
+                      onClick={() => setIsStorageOpen(true)}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.connectStorage} />
+                    </Button>
+                    {/* A new tab, so the unfinished distribution stays open. */}
+                    <Button
+                      nativeButton={false}
+                      size="sm"
+                      variant="link"
+                      render={
+                        <Link
+                          href={storageSettingsPath(scope.organizationSlug)}
+                          target="_blank"
+                          rel="noreferrer"
+                        />
+                      }
+                    >
+                      <FormattedMessage {...messages.manageStorage} />
+                    </Button>
+                  </div>
+                ) : (
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.selectStorageOnly} />
+                  </TypographyP>
+                )}
+                {connected && connected.id === draft.destinationId ? (
+                  <Alert announce="polite" intent="success">
+                    <AlertTitle>
+                      <FormattedMessage {...messages.storageVerified} />
+                    </AlertTitle>
+                    <AlertDescription>
+                      <FormattedMessage
+                        {...messages.storageSelected}
+                        values={{ name: connected.name }}
+                      />
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <Alert announce="static" intent="info">
+                    <AlertDescription>
+                      <FormattedMessage {...messages.nothingPublished} />
+                    </AlertDescription>
+                  </Alert>
+                )}
                 {createError ? (
                   <Alert announce="urgent" intent="destructive">
                     <WarningIcon />
@@ -539,7 +582,8 @@ export function CreateDistributionDialog({
       </Dialog>
 
       {isStorageOpen ? (
-        <CdnDestinationFormDialog
+        <CdnDestinationFormSheet
+          forDistribution={draft.name.trim()}
           onClose={() => setIsStorageOpen(false)}
           onSubmit={async (input) => {
             const destination = await client.settings.createCdnDestination(
@@ -548,6 +592,7 @@ export function CreateDistributionDialog({
             );
             await onDestinationAdded();
             update({ destinationId: destination.id });
+            setConnected({ id: destination.id, name: destination.name });
             setIsStorageOpen(false);
           }}
         />

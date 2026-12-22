@@ -481,6 +481,21 @@ export const releaseHistoryMessages = defineMessages({
     id: "OnZOfzC5C6",
     description: "Distribution setting inside a list of changed settings",
   },
+  fieldAvailability: {
+    defaultMessage: "language availability",
+    id: "sGBCVAhfv1",
+    description: "Distribution setting inside a list of changed settings",
+  },
+  fieldDisplayNames: {
+    defaultMessage: "display names",
+    id: "Y3mXibDPtk",
+    description: "Distribution setting inside a list of changed settings",
+  },
+  fieldLanguageMapping: {
+    defaultMessage: "language mapping",
+    id: "8Ey21zBd/8",
+    description: "Distribution setting inside a list of changed settings",
+  },
   experimentCreated: {
     defaultMessage: "Experiment {name} was created",
     id: "X16LInO/DY",

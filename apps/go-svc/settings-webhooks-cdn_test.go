@@ -187,11 +187,16 @@ func TestCDNDestinationWorkflow(t *testing.T) {
 	require.Equal(t, "update_cdn_destination", action)
 	require.Equal(t, id, sent["destinationId"])
 
+	_, _, err = api.testCDNDestination(request(id, ""), actor)
+	require.NoError(t, err)
+	require.Equal(t, "test_cdn_destination", action)
+	require.Equal(t, id, sent["destinationId"])
+
 	_, _, err = api.createCDNDestination(request("", `{`), actor)
 	_ = requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_cdn_destination_payload")
 	_, _, err = api.updateCDNDestination(request(id, `{} {}`), actor)
 	_ = requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_cdn_destination_payload")
-	for _, fn := range []settingsHandler{api.updateCDNDestination, api.deleteCDNDestination} {
+	for _, fn := range []settingsHandler{api.updateCDNDestination, api.testCDNDestination, api.deleteCDNDestination} {
 		_, _, err = fn(request("nope", `{}`), actor)
 		_ = requireSettingsFailure(t, err, http.StatusNotFound, "destination_not_found")
 	}

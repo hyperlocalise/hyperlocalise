@@ -14,7 +14,6 @@ import { CreateInvalidationCommand, CloudFrontClient } from "@aws-sdk/client-clo
 import {
   DeleteObjectsCommand,
   GetObjectCommand,
-  HeadBucketCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
@@ -152,9 +151,70 @@ export function createS3OtaObjectStore(location: OtaS3Location): OtaObjectStore 
   };
 }
 
+/** Why a bucket check failed, so the member knows which field to fix. */
+export type OtaProbeFailureReason =
+  | "invalid_credentials"
+  | "access_denied"
+  | "bucket_not_found"
+  | "wrong_region"
+  | "unreachable"
+  | "unknown";
+
+const PROBE_FAILURE_REASONS: Partial<Record<string, OtaProbeFailureReason>> = {
+  InvalidAccessKeyId: "invalid_credentials",
+  SignatureDoesNotMatch: "invalid_credentials",
+  InvalidToken: "invalid_credentials",
+  ExpiredToken: "invalid_credentials",
+  InvalidClientTokenId: "invalid_credentials",
+  AccessDenied: "access_denied",
+  AllAccessDisabled: "access_denied",
+  AccountProblem: "access_denied",
+  NoSuchBucket: "bucket_not_found",
+  PermanentRedirect: "wrong_region",
+  TemporaryRedirect: "wrong_region",
+  AuthorizationHeaderMalformed: "wrong_region",
+  IllegalLocationConstraintException: "wrong_region",
+  TimeoutError: "unreachable",
+  ENOTFOUND: "unreachable",
+  ECONNREFUSED: "unreachable",
+  ECONNRESET: "unreachable",
+  ETIMEDOUT: "unreachable",
+  EHOSTUNREACH: "unreachable",
+};
+
+export function classifyS3ProbeError(error: unknown): OtaProbeFailureReason {
+  if (typeof error !== "object" || error === null) {
+    return "unknown";
+  }
+  const named = [
+    "code" in error ? error.code : undefined,
+    "Code" in error ? error.Code : undefined,
+    "name" in error ? error.name : undefined,
+  ];
+  for (const name of named) {
+    const reason = typeof name === "string" ? PROBE_FAILURE_REASONS[name] : undefined;
+    if (reason) {
+      return reason;
+    }
+  }
+  // Some compatible services answer with a status and no S3 error code.
+  const metadata = "$metadata" in error ? error.$metadata : undefined;
+  const status =
+    typeof metadata === "object" && metadata !== null && "httpStatusCode" in metadata
+      ? metadata.httpStatusCode
+      : undefined;
+  if (status === 401) return "invalid_credentials";
+  if (status === 403) return "access_denied";
+  if (status === 404) return "bucket_not_found";
+  if (status === 301 || status === 307) return "wrong_region";
+  return "unknown";
+}
+
+/** Lists, writes and deletes, which is everything a release needs. Throws the S3 error. */
 export async function probeS3Location(location: OtaS3Location): Promise<void> {
   const client = createS3Client(location);
-  await client.send(new HeadBucketCommand({ Bucket: location.bucket }));
+  // Not HeadBucket: it needs the same permission, but its errors have no body to say what is wrong.
+  await client.send(new ListObjectsV2Command({ Bucket: location.bucket, MaxKeys: 1 }));
   const probeKey = `hyperlocalise-ota-probe/${crypto.randomUUID()}`;
   await client.send(
     new PutObjectCommand({
@@ -164,12 +224,19 @@ export async function probeS3Location(location: OtaS3Location): Promise<void> {
       ContentType: "text/plain",
     }),
   );
-  await client.send(
+  const deleted = await client.send(
     new DeleteObjectsCommand({
       Bucket: location.bucket,
       Delete: { Objects: [{ Key: probeKey }], Quiet: true },
     }),
   );
+  // A refused delete is reported in the body of a successful response.
+  const refused = deleted.Errors?.[0];
+  if (refused) {
+    throw Object.assign(new Error("Could not delete the temporary object"), {
+      name: refused.Code ?? "AccessDenied",
+    });
+  }
 }
 
 export function hostedOtaS3Location(): OtaS3Location | null {

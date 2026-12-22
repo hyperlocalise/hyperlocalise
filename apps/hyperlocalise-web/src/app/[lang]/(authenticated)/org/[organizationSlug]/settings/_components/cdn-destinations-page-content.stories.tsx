@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CdnDestinationsPageContent } from "./cdn-destinations-page-content";
 import { cdnDestinationsFixture } from "./cdn-destinations-page-content.fixture";
@@ -42,6 +42,12 @@ function cdnHandlers({
       saved = [...saved, { ...cdnDestinationsFixture[0]!, id: crypto.randomUUID() }];
       return HttpResponse.json({ destination: saved.at(-1) }, { status: 201 });
     }),
+    http.post(`${BASE}/:destinationId/test`, () =>
+      HttpResponse.json({ destination: cdnDestinationsFixture[0] }),
+    ),
+    http.get(`${BASE}/:destinationId/usage`, () =>
+      HttpResponse.json({ usage: { distributions: [], leftoverLocationCount: 0 } }),
+    ),
     http.delete(`${BASE}/:destinationId`, ({ params }) => {
       if (inUse) {
         return HttpResponse.json(
@@ -59,10 +65,14 @@ function cdnHandlers({
 }
 
 const meta = {
-  title: "App/Settings/CDN destinations",
+  title: "App/Settings/Storage and delivery",
   component: CdnDestinationsPageContent,
-  args: { organizationSlug: "acme" },
-  parameters: { layout: "padded", msw: { handlers: cdnHandlers() } },
+  args: { organizationSlug: "acme", canManage: true },
+  parameters: {
+    layout: "padded",
+    msw: { handlers: cdnHandlers() },
+    nextjs: { appDirectory: true },
+  },
 } satisfies Meta<typeof CdnDestinationsPageContent>;
 
 export default meta;
@@ -78,17 +88,39 @@ export const AddDialog: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Add destination" }));
     const body = within(document.body);
-    await expect(await body.findByRole("button", { name: "Save destination" })).toBeDisabled();
+    await expect(await body.findByRole("button", { name: "Verify and connect" })).toBeDisabled();
   },
 };
 
-export const DeleteRefused: Story = {
-  parameters: { msw: { handlers: cdnHandlers({ inUse: true }) } },
+const openDestination = {
+  nextjs: {
+    appDirectory: true,
+    navigation: { query: { destination: cdnDestinationsFixture[0]!.id } },
+  },
+};
+
+export const Detail: Story = {
+  parameters: openDestination,
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Delete" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Test connection" }));
+    const body = within(document.body);
+    await expect(await body.findByText("Temporary object deleted")).toBeVisible();
+  },
+};
+
+export const ReadOnly: Story = { args: { canManage: false } };
+
+export const RemoveRefused: Story = {
+  parameters: { ...openDestination, msw: { handlers: cdnHandlers({ inUse: true }) } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Remove destination" }));
     const dialog = within(await within(document.body).findByRole("dialog"));
-    await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
-    await expect(await canvas.findByText("Customer CDN")).toBeInTheDocument();
+    const remove = dialog.getByRole("button", { name: "Remove" });
+    await waitFor(() => expect(remove).toBeEnabled());
+    await userEvent.click(remove);
+    await expect(
+      await dialog.findByText("Move or revoke distributions that use this destination first."),
+    ).toBeVisible();
   },
 };
 
@@ -104,7 +136,7 @@ export const LoadFailed: Story = {
   parameters: { msw: { handlers: cdnHandlers({ state: "error" }) } },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("Could not load CDN destinations.", {}, { timeout: 15_000 }),
+      await canvas.findByText("Could not load storage destinations.", {}, { timeout: 15_000 }),
     ).toBeVisible();
   },
 };

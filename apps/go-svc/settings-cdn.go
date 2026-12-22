@@ -28,6 +28,7 @@ func (api *settingsAPI) registerCDNDestinations(route func(string, string, setti
 	route("POST "+path, cdnWriteCapability, api.createCDNDestination)
 	route("PATCH "+path+"/{destinationId}", cdnWriteCapability, api.updateCDNDestination)
 	route("DELETE "+path+"/{destinationId}", cdnWriteCapability, api.deleteCDNDestination)
+	route("POST "+path+"/{destinationId}/test", cdnWriteCapability, api.testCDNDestination)
 	route("GET "+path+"/{destinationId}/usage", cdnWriteCapability, api.getCDNDestinationUsage)
 }
 
@@ -281,6 +282,20 @@ func (api *settingsAPI) updateCDNDestination(r *http.Request, actor organization
 		"userId":         actor.userID,
 		"destinationId":  destinationID,
 		"body":           body,
+	})
+}
+
+// testCDNDestination checks the bucket with the saved credentials. It needs write access because it
+// writes and deletes a temporary object there.
+func (api *settingsAPI) testCDNDestination(r *http.Request, actor organizationActor) (any, int, error) {
+	destinationID, err := cdnDestinationPathID(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	return api.runCDNWorkflow(r.Context(), "test_cdn_destination", map[string]any{
+		"organizationId": actor.organizationID,
+		"userId":         actor.userID,
+		"destinationId":  destinationID,
 	})
 }
 

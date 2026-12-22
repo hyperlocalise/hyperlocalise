@@ -17,7 +17,6 @@ import { usePathname } from "next/navigation";
 import {
   ArticleIcon,
   ClockIcon,
-  CubeIcon,
   CreditCardIcon,
   FlaskIcon,
   FolderIcon,
@@ -67,7 +66,6 @@ const itemIcons = {
   hyperlab: FlaskIcon,
   "api-keys": KeyIcon,
   webhooks: ShareNetworkIcon,
-  cdn: CubeIcon,
 } satisfies Record<SettingsNavItemId, typeof UserIcon>;
 
 const itemMessages = {
@@ -85,7 +83,6 @@ const itemMessages = {
   preferences: messages.preferences,
   "api-keys": messages.apiKeys,
   webhooks: messages.webhooks,
-  cdn: messages.cdn,
 } as const satisfies Record<SettingsNavItemId, typeof messages.general>;
 
 export function SettingsNav({
