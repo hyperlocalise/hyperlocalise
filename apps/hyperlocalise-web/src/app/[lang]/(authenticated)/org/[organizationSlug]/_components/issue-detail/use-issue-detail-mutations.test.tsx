@@ -21,6 +21,7 @@ import { DEFAULT_GO_SVC_BASE_URL, GoSvcClient } from "@/lib/go-svc/go-svc-client
 
 import { type IssueDetailIssue } from "./issue-detail-utils";
 import { issueDetailQueryKey } from "./use-issue-detail-query";
+import { issueFeedQueryKey } from "./use-issue-feed";
 import { useIssueDetailMutations } from "./use-issue-detail-mutations";
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -285,6 +286,36 @@ describe("useIssueDetailMutations", () => {
     });
 
     expect(titleSignalRef.current?.aborted).toBe(true);
+  });
+
+  it("reloads the activity after a type or priority change, and not after a title change", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        Response.json(url.endsWith("/values") ? { value: { value: "P1" } } : { issue }),
+      ),
+    );
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const { result } = renderHook(
+      () => useIssueDetailMutations({ organizationSlug, projectId, issueId: issue.identifier }),
+      { wrapper: createWrapper(queryClient) },
+    );
+    const feedReloads = () =>
+      invalidate.mock.calls.filter(
+        ([filters]) =>
+          JSON.stringify(filters?.queryKey) ===
+          JSON.stringify(issueFeedQueryKey(organizationSlug, projectId, issue.identifier)),
+      ).length;
+
+    await act(() => result.current.updateIssue.mutateAsync({ title: "New title" }));
+    expect(feedReloads()).toBe(0);
+    await act(() => result.current.updateIssue.mutateAsync({ issueType: "qa_failure" }));
+    expect(feedReloads()).toBe(1);
+    await act(() => result.current.setValue.mutateAsync({ columnKey: "owner_note", value: "x" }));
+    expect(feedReloads()).toBe(1);
+    await act(() => result.current.setValue.mutateAsync({ columnKey: "priority", value: "P1" }));
+    expect(feedReloads()).toBe(2);
   });
 
   it("deletes the issue and notifies the caller", async () => {

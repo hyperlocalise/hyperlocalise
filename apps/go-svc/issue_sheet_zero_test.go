@@ -21,15 +21,15 @@ func issueReq(method, target, body string) *http.Request {
 func TestOwnedIssueSheetProject(t *testing.T) {
 	actor := issueSheetActor{userID: "user", organizationID: "org", role: "admin"}
 	api := &issueSheetAPI{pool: errorPool{err: errors.New("db")}}
-	_, err := api.ownedProject(context.Background(), actor, "  ")
+	_, err := api.readableProject(context.Background(), actor, "  ")
 	require.EqualError(t, err, "project_not_found")
 
-	_, err = api.ownedProject(context.Background(), actor, "project_1")
+	_, err = api.readableProject(context.Background(), actor, "project_1")
 	require.EqualError(t, err, "db")
 
 	pool := &scriptPool{steps: []dbStep{{op: opQueryRow, err: pgx.ErrNoRows}}}
 	api.pool = pool
-	_, err = api.ownedProject(context.Background(), actor, "project_1")
+	_, err = api.readableProject(context.Background(), actor, "project_1")
 	require.EqualError(t, err, "project_not_found")
 }
 

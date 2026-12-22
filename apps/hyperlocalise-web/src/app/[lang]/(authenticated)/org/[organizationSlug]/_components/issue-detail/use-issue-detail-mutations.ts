@@ -29,6 +29,9 @@ import {
 import { issueDetailQueryKey } from "./use-issue-detail-query";
 import { issueFeedQueryKey } from "./use-issue-feed";
 
+/** The changes that the query's activity shows. */
+const FIELDS_IN_FEED = ["assigneeUserId", "status", "issueType", "priority"];
+
 function isAbortError(error: unknown) {
   return error instanceof DOMException
     ? error.name === "AbortError"
@@ -97,7 +100,7 @@ export function useIssueDetailMutations({
       queryClient.invalidateQueries({ queryKey: ["issue-sheet", organizationSlug, projectId] }),
       queryClient.invalidateQueries({ queryKey: ["organization-issues", organizationSlug] }),
     ];
-    if (body && (Object.hasOwn(body, "assigneeUserId") || Object.hasOwn(body, "status"))) {
+    if (body && FIELDS_IN_FEED.some((field) => Object.hasOwn(body, field))) {
       tasks.push(
         queryClient.invalidateQueries({
           queryKey: issueFeedQueryKey(organizationSlug, projectId, issueId),
@@ -192,7 +195,7 @@ export function useIssueDetailMutations({
         releaseAbortController(setValueAbortControllersRef.current, controller);
       }
     },
-    onSuccess: () => invalidate(),
+    onSuccess: (_result, { columnKey, value }) => invalidate({ [columnKey]: value }),
     onError: (error) => {
       if (isAbortError(error)) {
         return;

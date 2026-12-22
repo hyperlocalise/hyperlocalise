@@ -176,7 +176,7 @@ export function IssuesPageContent({
       selectionEnabled={canEditIssues}
       isIssueSelected={(issue) => selection.isIssueSelected(issue)}
       selectionDisabled={isBulkPending}
-      disableInlineEdits={canEditIssues && (selection.someSelected || isBulkPending)}
+      disableInlineEdits={!canEditIssues || selection.someSelected || isBulkPending}
       onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
       bulkActionBar={
         canEditIssues ? (
@@ -217,7 +217,9 @@ export function IssuesPageContent({
           locales={localeOptions}
           searchPlaceholder="Search title, description, project, or source path"
           actions={
-            <IssuesActions organizationSlug={organizationSlug} onIssuesChanged={refreshIssues} />
+            canEditIssues ? (
+              <IssuesActions organizationSlug={organizationSlug} onIssuesChanged={refreshIssues} />
+            ) : null
           }
         />
       }

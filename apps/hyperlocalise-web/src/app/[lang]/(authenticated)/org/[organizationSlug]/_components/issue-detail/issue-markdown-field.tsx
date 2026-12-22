@@ -24,6 +24,7 @@ export function IssueMarkdownField({
   onChange,
   onCommit,
   disabled = false,
+  readOnly = false,
   placeholder,
   emptyMessage,
   ariaLabel,
@@ -33,12 +34,26 @@ export function IssueMarkdownField({
   onChange: (value: string) => void;
   onCommit: () => void;
   disabled?: boolean;
+  /** Shows the text only, for someone who may not change it. */
+  readOnly?: boolean;
   placeholder?: string;
   emptyMessage?: string;
   ariaLabel: string;
   imageUpload?: { organizationSlug: string; projectId?: string | null } | null;
 }) {
   const [isEditing, setIsEditing] = useState(false);
+
+  if (readOnly) {
+    return (
+      <section aria-label={ariaLabel} className="px-2">
+        <MarkdownPreview
+          value={value}
+          emptyMessage={emptyMessage ?? placeholder}
+          chrome="minimal"
+        />
+      </section>
+    );
+  }
 
   if (isEditing) {
     return (

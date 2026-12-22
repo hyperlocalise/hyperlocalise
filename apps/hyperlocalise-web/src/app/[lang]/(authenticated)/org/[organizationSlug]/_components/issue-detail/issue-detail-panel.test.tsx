@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import { IntlProvider } from "react-intl";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+
+import { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+
+import { issueSheetMswHandlers } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
+import {
+  issueSheetIssuesFixture,
+  issueSheetOrganizationSlug,
+  issueSheetProjectId,
+} from "../../projects/[projectId]/issue-sheet/_components/issue-sheet.fixture";
+import { IssueDetailPanel } from "./issue-detail-panel";
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/",
+}));
+
+vi.mock("@workos-inc/authkit-nextjs/components", () => ({
+  useAuth: () => ({ user: null, loading: false }),
+}));
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => {
+  const client = new GoSvcClient({
+    // The same origin as the test page, so that no CORS request goes past the mock server.
+    baseUrl: window.location.origin,
+    getAccessToken: () => "access-token",
+  });
+  return { useGoSvcClient: () => ({ client, loading: false }) };
+});
+
+const issue = issueSheetIssuesFixture[0]!;
+const issuePath = `*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/${issue.id}`;
+const server = setupServer(
+  ...issueSheetMswHandlers,
+  http.get(`${issuePath}/relationships`, () => HttpResponse.json({ relationships: [] })),
+);
+
+function renderPanel(canEdit?: boolean) {
+  server.use(http.get(issuePath, () => HttpResponse.json({ issue: { ...issue, canEdit } })));
+  render(
+    <IntlProvider locale="en" messages={{}} onError={() => {}}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <IssueDetailPanel
+          organizationSlug={issueSheetOrganizationSlug}
+          projectId={issueSheetProjectId}
+          issueId={issue.id}
+          canDelete
+        />
+      </QueryClientProvider>
+    </IntlProvider>,
+  );
+}
+
+describe("IssueDetailPanel", () => {
+  beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+  afterEach(() => server.resetHandlers());
+  afterAll(() => server.close());
+
+  it("shows the query without its controls to someone who may not change it", async () => {
+    renderPanel(false);
+
+    expect(await screen.findByRole("heading", { name: issue.title })).toBeInTheDocument();
+    expect(await screen.findByText("Owner note")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue(issue.title)).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    for (const name of ["Query actions", "Add relationship", /assignee/i, /unlink/i]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+    // Watching stays possible.
+    expect(await screen.findByRole("button", { name: "Unsubscribe" })).toBeEnabled();
+  });
+
+  it("keeps the controls when go-svc does not say who may change it", async () => {
+    renderPanel(undefined);
+
+    expect(await screen.findByDisplayValue(issue.title)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("combobox").length).toBeGreaterThan(0));
+    expect(screen.getByRole("button", { name: "Query actions" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add relationship" })).toBeInTheDocument();
+  });
+});

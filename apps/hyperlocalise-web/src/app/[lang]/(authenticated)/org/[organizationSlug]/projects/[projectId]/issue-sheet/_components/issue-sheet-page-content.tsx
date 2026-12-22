@@ -97,10 +97,12 @@ export function IssueSheetPageContent({
   organizationSlug,
   projectId,
   canEditIssues = false,
+  canManageColumns = false,
 }: {
   organizationSlug: string;
   projectId: string;
   canEditIssues?: boolean;
+  canManageColumns?: boolean;
 }) {
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const intl = useIntl();
@@ -183,24 +185,28 @@ export function IssueSheetPageContent({
           onClearFilters={clearFilters}
           locales={projectQuery.data?.targetLocales ?? []}
           actions={
-            <div className="flex items-center gap-1.5">
-              <IssueSheetImportMenu
-                variant="quiet"
-                size="compact"
-                onSelectFormat={(nextFormat) => {
-                  setImportFormat(nextFormat);
-                  setImportDialogOpen(true);
-                }}
-              />
-              <Button variant="quiet" size="compact" onClick={() => setColumnDialogOpen(true)}>
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.column} />
-              </Button>
-              <Button size="compact" onClick={() => setCreateDialogOpen(true)}>
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.issue} />
-              </Button>
-            </div>
+            canEditIssues ? (
+              <div className="flex items-center gap-1.5">
+                <IssueSheetImportMenu
+                  variant="quiet"
+                  size="compact"
+                  onSelectFormat={(nextFormat) => {
+                    setImportFormat(nextFormat);
+                    setImportDialogOpen(true);
+                  }}
+                />
+                {canManageColumns ? (
+                  <Button variant="quiet" size="compact" onClick={() => setColumnDialogOpen(true)}>
+                    <PlusIcon data-icon="inline-start" />
+                    <FormattedMessage {...messages.column} />
+                  </Button>
+                ) : null}
+                <Button size="compact" onClick={() => setCreateDialogOpen(true)}>
+                  <PlusIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.issue} />
+                </Button>
+              </div>
+            ) : null
           }
         />
 
@@ -240,7 +246,7 @@ export function IssueSheetPageContent({
           selectionEnabled={canEditIssues}
           isIssueSelected={(issue) => selection.isIssueSelected(issue)}
           selectionDisabled={isBulkPending}
-          disableInlineEdits={canEditIssues && (selection.someSelected || isBulkPending)}
+          disableInlineEdits={!canEditIssues || selection.someSelected || isBulkPending}
           onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
           onIssueActivate={(issue) => {
             router.push(

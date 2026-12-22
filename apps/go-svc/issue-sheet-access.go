@@ -87,7 +87,7 @@ func (api *issueSheetAPI) lookupAccessibleRelatedIssue(
 	actor issueSheetActor,
 	relatedRef string,
 ) (id, projectID, title, status string, err error) {
-	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 1)
+	accessSQL := formatProjectReadAccessSQL(3, 4, 1)
 	// Identifiers such as PROJECT-42 are not UUIDs. Comparing them to i.id
 	// makes Postgres reject the query before the identifier lookup can run.
 	// Qualify the match: this query joins projects, which also has identifier.

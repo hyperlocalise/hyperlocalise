@@ -36,7 +36,7 @@ func (api *issueSheetAPI) listRelationships(ctx context.Context, actor issueShee
 }
 
 func (api *issueSheetAPI) queryRelationships(ctx context.Context, actor issueSheetActor, issueID string, outgoing bool) ([]map[string]any, error) {
-	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 1)
+	accessSQL := formatProjectReadAccessSQL(3, 4, 1)
 	var sql string
 	if outgoing {
 		sql = `
@@ -258,12 +258,12 @@ func (api *issueSheetAPI) deleteRelationship(ctx context.Context, actor issueShe
 	if err != nil {
 		return nil, 0, err
 	}
-	var relatedIssueID, kind string
+	var storedIssueID, storedRelatedID, storedKind string
 	err = api.pool.QueryRow(ctx, `
-        select related_issue_id, kind from issue_sheet_relationships
+        select issue_id, related_issue_id, kind from issue_sheet_relationships
         where organization_id = $1 and id = $2
           and (issue_id = $3 or related_issue_id = $3)
-        limit 1`, actor.organizationID, relationshipID, issueID).Scan(&relatedIssueID, &kind)
+        limit 1`, actor.organizationID, relationshipID, issueID).Scan(&storedIssueID, &storedRelatedID, &storedKind)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, issueSheetFailure(404, "relationship_not_found", "Relationship not found")
 	}
@@ -278,6 +278,11 @@ func (api *issueSheetAPI) deleteRelationship(ctx context.Context, actor issueShe
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, 0, issueSheetFailure(404, "relationship_not_found", "Relationship not found")
+	}
+	// The history is this query's, so it names the other one, from this side of the link.
+	relatedIssueID, kind := storedRelatedID, presentRelationshipKind(storedKind, "outgoing")
+	if storedRelatedID == issueID {
+		relatedIssueID, kind = storedIssueID, presentRelationshipKind(storedKind, "incoming")
 	}
 	_, _ = api.pool.Exec(ctx, `
         insert into issue_sheet_activities (

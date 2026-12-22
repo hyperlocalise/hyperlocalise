@@ -65,6 +65,8 @@ export type IssueDetailIssue = {
   resolvedAt: string | null;
   values: Record<string, unknown>;
   isWatching: boolean;
+  /** False when the person may read the query but not change it. */
+  canEdit?: boolean;
 };
 
 export function isIssueDetailIssue(value: unknown): value is IssueDetailIssue {

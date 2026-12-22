@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { IssueAssigneePicker } from "./issue-assignee-picker";
@@ -39,6 +40,7 @@ export function IssueCustomColumnField({
   draft,
   emptyValue,
   disabled = false,
+  readOnly = false,
   variant,
   members = [],
   membersLoading = false,
@@ -52,6 +54,8 @@ export function IssueCustomColumnField({
   draft: string;
   emptyValue: string;
   disabled?: boolean;
+  /** Shows the value only, for someone who may not change it. */
+  readOnly?: boolean;
   variant: "sidebar" | "main";
   members?: AssignableIssueMember[];
   membersLoading?: boolean;
@@ -62,6 +66,27 @@ export function IssueCustomColumnField({
 }) {
   const intl = useIntl();
   const currentValue = issueSheetColumnValueString(value);
+
+  const isMainLongText =
+    variant === "main" && (column.type === "long_text" || column.type === "enrichment");
+  if (readOnly && !isMainLongText) {
+    const member = members.find(({ userId }) => userId === currentValue);
+    const label =
+      column.type === "select"
+        ? column.config.options?.find((option) => option.id === currentValue)?.label
+        : column.type === "user"
+          ? member?.displayName || member?.email
+          : currentValue;
+    return (
+      <TypographyP
+        className={cn("leading-5 wrap-break-word", variant === "sidebar" && "px-2")}
+        size="small"
+        tone="content"
+      >
+        {label?.trim() ? label : emptyValue}
+      </TypographyP>
+    );
+  }
 
   if (column.type === "select") {
     const options = column.config.options ?? [];
@@ -126,6 +151,7 @@ export function IssueCustomColumnField({
           onChange={onDraftChange}
           onCommit={onCommit}
           disabled={disabled}
+          readOnly={readOnly}
           placeholder={placeholder}
           emptyMessage={intl.formatMessage(messages.emptyLongText)}
           ariaLabel={column.label}
