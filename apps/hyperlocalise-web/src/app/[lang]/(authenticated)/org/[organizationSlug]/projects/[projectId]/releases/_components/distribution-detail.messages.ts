@@ -113,11 +113,6 @@ export const distributionDetailMessages = defineMessages({
     id: "ZhPrMCvZJM",
     description: "Error when the translation status of a distribution could not be loaded",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "0EEcd1Lsla",
-    description: "Button that loads the translation status again",
-  },
   approvedCount: {
     defaultMessage: "{count, plural, one {# approved} other {# approved}}",
     id: "luG9Sc+RkM",

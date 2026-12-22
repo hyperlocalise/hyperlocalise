@@ -16,8 +16,9 @@ import { useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -158,37 +159,30 @@ export function TmImportHistory({
             ))}
           </Box>
         ) : attemptsQuery.isError ? (
-          <Alert announce="urgent" variant={isUnauthorized ? "default" : "destructive"}>
-            <AlertTitle>
+          <LoadError
+            title={
               <FormattedMessage
                 {...(isUnauthorized ? messages.unauthorizedTitle : messages.errorTitle)}
               />
-            </AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            }
+            description={
               <FormattedMessage
                 {...(isUnauthorized ? messages.unauthorizedDescription : messages.errorDescription)}
               />
-              {!isUnauthorized ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => attemptsQuery.refetch()}
-                >
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              ) : null}
-            </AlertDescription>
-          </Alert>
+            }
+            onRetry={isUnauthorized ? undefined : () => void attemptsQuery.refetch()}
+          />
         ) : attempts.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
-            <TypographyP weight="medium">
-              <FormattedMessage {...messages.emptyTitle} />
-            </TypographyP>
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.emptyDescription} />
-            </TypographyP>
-          </div>
+          <Empty size="compact" frame="dashed">
+            <EmptyHeader>
+              <EmptyTitle>
+                <FormattedMessage {...messages.emptyTitle} />
+              </EmptyTitle>
+              <EmptyDescription>
+                <FormattedMessage {...messages.emptyDescription} />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div className="max-h-[60vh] space-y-3 overflow-y-auto pe-1">
             {attempts.map((attempt) => {

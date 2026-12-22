@@ -89,7 +89,7 @@ describe("ActivityLogsPageContent", () => {
     mocks.list.mockRejectedValue(new Error("offline"));
     renderPage();
     await screen.findByText("Activity logs could not be loaded");
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
   });
 });

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -43,7 +44,6 @@ import {
 import { glossaryDetailPageContentMessages as detailMessages } from "./glossary-detail-page-content.messages";
 import { GlossaryImportColumnMapping } from "./glossary-import-column-mapping";
 import { glossaryImportMessages as messages } from "./glossary-import.messages";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 
 /** go-svc refuses larger files. */
@@ -195,11 +195,11 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
   if (!glossary) {
     return (
       <main className="mx-auto w-full max-w-3xl py-8">
-        <GlossaryLoadError
-          title={detailMessages.loadGlossaryFailed}
-          error={glossaryQuery.error}
+        <LoadError
+          title={<FormattedMessage {...detailMessages.loadGlossaryFailed} />}
+          description={glossaryQuery.error?.message}
           onRetry={() => void glossaryQuery.refetch()}
-          isRetrying={glossaryQuery.isFetching}
+          retrying={glossaryQuery.isFetching}
         />
       </main>
     );
@@ -525,16 +525,7 @@ const TmsStep = observer(function TmsStep({
 }) {
   const store = useGlossaryImportPageStore();
   if (error !== null) {
-    return (
-      <Alert variant="destructive" announce="urgent">
-        <AlertDescription>
-          <p>{error}</p>
-          <Button type="button" variant="outline" size="sm" className="mt-2" onClick={onRetry}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
+    return <LoadError size="compact" title={error} onRetry={onRetry} />;
   }
   if (loading || !data) {
     return (

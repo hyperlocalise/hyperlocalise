@@ -16,7 +16,8 @@ import { useMemo } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -190,23 +191,20 @@ export function GlossaryInterchangeHistory({
         </Box>
       ) : null}
       {query.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>
-            <FormattedMessage {...messages.error} />
-          </AlertTitle>
-          <AlertDescription>
-            <Button type="button" variant="outline" onClick={() => query.refetch()}>
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.error} />}
+          onRetry={() => void query.refetch()}
+        />
       ) : null}
       {!loading && !query.isPending && !query.isError && runs.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
-          <Text>
-            <FormattedMessage {...messages.empty} />
-          </Text>
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...messages.empty} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : null}
       {runs.length > 0 ? (
         <Box display="grid" spacing="1.5u">

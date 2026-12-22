@@ -21,6 +21,7 @@ import {
   IssueSheetCreateIssueDialog,
   type IssueSheetCreateStringLink,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
+import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -277,9 +278,11 @@ export function ContentEditorLinkedIssuesDialog({
                   <Spinner className="size-5" />
                 </div>
               ) : linkedIssuesQuery.isError ? (
-                <p className="text-sm text-destructive">
-                  <FormattedMessage {...messages.loadError} />
-                </p>
+                <LoadError
+                  size="compact"
+                  title={<FormattedMessage {...messages.loadError} />}
+                  onRetry={() => void linkedIssuesQuery.refetch()}
+                />
               ) : (linkedIssuesQuery.data?.length ?? 0) === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   <FormattedMessage {...messages.emptyLinked} />

@@ -23,6 +23,7 @@ import type {
   MemoryInterchangeAttemptStatus,
   MemoryInterchangeDiagnostic,
 } from "@/lib/go-svc/go-svc-client.types";
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -312,23 +313,20 @@ export function TmImportAttemptDetail({
       [401, 403, 404].includes(attemptQuery.error.status);
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 py-12">
-        <Alert variant={unavailable ? "default" : "destructive"}>
-          <AlertTitle>
+        <LoadError
+          titleTagName="h1"
+          title={
             <FormattedMessage
               {...(unavailable ? messages.unavailableTitle : messages.errorTitle)}
             />
-          </AlertTitle>
-          <AlertDescription>
+          }
+          description={
             <FormattedMessage
               {...(unavailable ? messages.unavailableDescription : messages.errorDescription)}
             />
-          </AlertDescription>
-        </Alert>
-        {!unavailable ? (
-          <Button type="button" onClick={() => attemptQuery.refetch()}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        ) : null}
+          }
+          onRetry={unavailable ? undefined : () => void attemptQuery.refetch()}
+        />
       </main>
     );
   }

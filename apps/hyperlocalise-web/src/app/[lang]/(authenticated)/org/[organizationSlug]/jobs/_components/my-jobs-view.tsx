@@ -25,6 +25,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -563,9 +564,9 @@ function MyJobsLoading() {
 
 function MyJobsNotice({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
-      {children}
-    </div>
+    <Empty size="compact" frame="dashed">
+      <EmptyDescription>{children}</EmptyDescription>
+    </Empty>
   );
 }
 

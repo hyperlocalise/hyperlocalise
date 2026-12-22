@@ -310,11 +310,6 @@ export const glossaryImportMessages = defineMessages({
     id: "9psJ5jSxJl",
     description: "Number of terms in a TMS glossary",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "F+WjmHmX1n",
-    description: "Button that repeats a failed load on the glossary import page",
-  },
   previewImport: {
     defaultMessage: "Preview import",
     id: "ZfoxbwcIUE",

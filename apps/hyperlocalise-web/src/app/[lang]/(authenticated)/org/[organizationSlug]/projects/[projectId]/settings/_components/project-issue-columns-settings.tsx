@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { createElement, type FormEvent, useMemo, useState } from "react";
 import {
@@ -415,9 +416,11 @@ export function ProjectIssueColumnsSettings({
       ) : null}
 
       {columnsQuery.isError ? (
-        <TypographyP tone="critical" size="small">
-          <FormattedMessage {...messages.loadError} />
-        </TypographyP>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadError} />}
+          onRetry={() => void columnsQuery.refetch()}
+        />
       ) : null}
 
       {columnsQuery.isSuccess ? (

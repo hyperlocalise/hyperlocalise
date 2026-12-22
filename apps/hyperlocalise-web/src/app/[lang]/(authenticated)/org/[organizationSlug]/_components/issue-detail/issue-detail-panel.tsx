@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   createElement,
@@ -469,9 +470,10 @@ const IssueDetailPanelView = observer(
     if (issueQuery.isError) {
       return (
         <Box paddingX="3u" paddingY="2.5u">
-          <TypographyP size="small" tone="critical">
-            <FormattedMessage {...messages.loadError} />
-          </TypographyP>
+          <LoadError
+            title={<FormattedMessage {...messages.loadError} />}
+            onRetry={() => void issueQuery.refetch()}
+          />
         </Box>
       );
     }
@@ -840,20 +842,12 @@ const IssueDetailPanelView = observer(
 
               <div className={cn("flex flex-col gap-1", !sidebarOpen && "lg:hidden")}>
                 {columnsQuery.isError ? (
-                  <div className="mb-3 space-y-2 rounded-lg border border-destructive-border bg-destructive-muted p-3">
-                    <TypographyP size="xsmall" tone="critical">
-                      <FormattedMessage {...messages.loadColumnsError} />
-                    </TypographyP>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={columnsQuery.isFetching}
-                      onClick={() => void columnsQuery.refetch()}
-                    >
-                      <FormattedMessage {...messages.retryColumns} />
-                    </Button>
-                  </div>
+                  <LoadError
+                    size="compact"
+                    title={<FormattedMessage {...messages.loadColumnsError} />}
+                    onRetry={() => void columnsQuery.refetch()}
+                    retrying={columnsQuery.isFetching}
+                  />
                 ) : null}
 
                 <dl className="flex flex-col">

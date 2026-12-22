@@ -18,6 +18,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
@@ -104,12 +105,7 @@ export function AiEnginePageContent({
       ) : query.isLoading ? (
         <Skeleton height={72} width="full" />
       ) : !settings ? (
-        <div role="alert">
-          {t(m.loadFailed)}{" "}
-          <Button variant="outline" onClick={() => void query.refetch()}>
-            {t(m.retry)}
-          </Button>
-        </div>
+        <LoadError title={t(m.loadFailed)} onRetry={() => void query.refetch()} />
       ) : (
         <>
           <SettingsSection title={t(m.preferences)}>

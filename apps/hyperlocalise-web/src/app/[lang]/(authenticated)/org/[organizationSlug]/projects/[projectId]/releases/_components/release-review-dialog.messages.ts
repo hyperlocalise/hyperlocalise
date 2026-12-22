@@ -52,11 +52,6 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "n2axIUHVLB",
     description: "Error when the release review cannot load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "R8YCx0hV5z",
-    description: "Button that reloads the release review",
-  },
   summaryLabel: {
     defaultMessage: "Release summary",
     id: "mFW5W0j2bN",

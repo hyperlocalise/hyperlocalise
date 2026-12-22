@@ -230,6 +230,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
 
           {loadError ? (
             <HyperlabLoadError
+              size="compact"
               error={loadError}
               onRetry={() => {
                 void flagsQuery.refetch();

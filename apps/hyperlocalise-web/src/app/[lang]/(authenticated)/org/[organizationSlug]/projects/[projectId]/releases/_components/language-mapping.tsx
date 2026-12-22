@@ -181,7 +181,7 @@ export function LanguageMapping({
       ) : null}
 
       {isEmpty ? (
-        <Empty className="border">
+        <Empty frame="outline">
           <EmptyHeader>
             <EmptyTitle>
               <FormattedMessage {...messages.noMappings} />

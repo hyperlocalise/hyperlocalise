@@ -30,6 +30,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -570,9 +571,13 @@ function BoardColumn({
         paddingBottom="1u"
       >
         {column.jobs.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
-            <FormattedMessage {...jobsKanbanBoardMessages.noJobs} />
-          </p>
+          <Empty size="compact" frame="dashed">
+            <EmptyHeader>
+              <EmptyDescription>
+                <FormattedMessage {...jobsKanbanBoardMessages.noJobs} />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           visibleJobs.map((job) => <JobBoardCard key={job.id} job={job} {...cardProps} />)
         )}

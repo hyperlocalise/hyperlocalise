@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -430,16 +431,11 @@ function LinkedExperiments({
   if (impact.isError) {
     return (
       <Section title={messages.experiments}>
-        <Alert announce="polite" intent="destructive">
-          <AlertTitle>
-            <FormattedMessage {...changeMessages.impactFailed} />
-          </AlertTitle>
-          <AlertDescription>
-            <Button type="button" size="sm" variant="outline" onClick={() => void impact.refetch()}>
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...changeMessages.impactFailed} />}
+          onRetry={() => void impact.refetch()}
+        />
       </Section>
     );
   }
@@ -502,22 +498,12 @@ function TranslationReadiness({
     );
   } else if (reviewQuery.isError) {
     body = (
-      <Alert announce="urgent" intent="destructive">
-        <AlertTitle>
-          <FormattedMessage {...messages.readinessFailed} />
-        </AlertTitle>
-        <AlertDescription className="flex flex-col items-start gap-2">
-          {reviewQuery.error.message}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void reviewQuery.refetch()}
-          >
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.readinessFailed} />}
+        description={reviewQuery.error.message}
+        onRetry={() => void reviewQuery.refetch()}
+      />
     );
   } else {
     body = (

@@ -18,6 +18,7 @@ import { ClockCounterClockwiseIcon, GearIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
+import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -295,8 +296,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         <Skeleton height={24} width="full" aria-label={intl.formatMessage(m.loading)} />
       ) : null}
       {list.isError ? (
-        <QaNotice
-          message={intl.formatMessage(unsupported ? messages.unsupported : m.loadError)}
+        <LoadError
+          size="compact"
+          title={intl.formatMessage(unsupported ? messages.unsupported : m.loadError)}
           onRetry={
             unsupported
               ? undefined
@@ -394,8 +396,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 <Skeleton height={40} width="full" aria-label={intl.formatMessage(m.loading)} />
               ) : null}
               {detail.isError ? (
-                <QaNotice
-                  message={intl.formatMessage(m.loadError)}
+                <LoadError
+                  size="compact"
+                  title={intl.formatMessage(m.loadError)}
                   onRetry={() => {
                     void detail.refetch();
                   }}

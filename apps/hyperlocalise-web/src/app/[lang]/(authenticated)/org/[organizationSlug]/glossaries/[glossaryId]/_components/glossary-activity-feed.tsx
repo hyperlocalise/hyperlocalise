@@ -19,6 +19,8 @@ import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
@@ -270,43 +272,36 @@ export function GlossaryActivityFeed({
           ))}
         </Box>
       ) : historyQuery.isError && !invalidCursor ? (
-        <div role="alert" className="grid gap-3 rounded-lg border border-destructive-border p-4">
-          <div>
-            <Text weight="medium">
-              <FormattedMessage
-                {...(unavailable ? historyMessages.unavailableTitle : historyMessages.errorTitle)}
-              />
-            </Text>
-            <Text size="small" tone="subtle">
-              <FormattedMessage
-                {...(unavailable
-                  ? historyMessages.unavailableDescription
-                  : historyMessages.errorDescription)}
-              />
-            </Text>
-          </div>
-          {unavailable ? null : (
-            <Button
-              type="button"
-              variant="outline"
-              width="content"
-              onClick={() => void historyQuery.refetch()}
-            >
-              <FormattedMessage {...historyMessages.retry} />
-            </Button>
-          )}
-        </div>
+        <LoadError
+          title={
+            <FormattedMessage
+              {...(unavailable ? historyMessages.unavailableTitle : historyMessages.errorTitle)}
+            />
+          }
+          description={
+            <FormattedMessage
+              {...(unavailable
+                ? historyMessages.unavailableDescription
+                : historyMessages.errorDescription)}
+            />
+          }
+          onRetry={unavailable ? undefined : () => void historyQuery.refetch()}
+        />
       ) : days.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border px-5 py-10 text-center">
-          <Text weight="medium">
-            <FormattedMessage {...(hasFilters ? messages.noMatches : historyMessages.emptyTitle)} />
-          </Text>
-          {hasFilters ? null : (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...historyMessages.emptyDescription} />
-            </Text>
-          )}
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyTitle>
+              <FormattedMessage
+                {...(hasFilters ? messages.noMatches : historyMessages.emptyTitle)}
+              />
+            </EmptyTitle>
+            {hasFilters ? null : (
+              <EmptyDescription>
+                <FormattedMessage {...historyMessages.emptyDescription} />
+              </EmptyDescription>
+            )}
+          </EmptyHeader>
+        </Empty>
       ) : (
         <Box display="grid" spacing="3u">
           {cursorNotice ? (

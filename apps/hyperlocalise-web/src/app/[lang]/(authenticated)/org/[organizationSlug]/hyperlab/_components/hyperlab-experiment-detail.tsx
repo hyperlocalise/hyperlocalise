@@ -245,12 +245,14 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
               />
               {readinessQuery.isError ? (
                 <HyperlabLoadError
+                  size="compact"
                   error={readinessQuery.error}
                   onRetry={() => void readinessQuery.refetch()}
                 />
               ) : null}
               {listError ? (
                 <HyperlabLoadError
+                  size="compact"
                   error={listError}
                   onRetry={() => {
                     void flagsQuery.refetch();

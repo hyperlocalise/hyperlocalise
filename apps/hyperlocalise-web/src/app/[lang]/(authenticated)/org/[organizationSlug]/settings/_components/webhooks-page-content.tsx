@@ -26,6 +26,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -230,9 +231,10 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
               <FormattedMessage {...messages.loading} />
             </Text>
           ) : endpointsQuery.isError ? (
-            <Text size="small" weight="medium" tone="critical">
-              <FormattedMessage {...messages.loadFailed} />
-            </Text>
+            <LoadError
+              title={<FormattedMessage {...messages.loadFailed} />}
+              onRetry={() => void endpointsQuery.refetch()}
+            />
           ) : endpoints.length === 0 ? (
             <WebhookEmptyState onAdd={() => setIsCreateOpen(true)} />
           ) : (

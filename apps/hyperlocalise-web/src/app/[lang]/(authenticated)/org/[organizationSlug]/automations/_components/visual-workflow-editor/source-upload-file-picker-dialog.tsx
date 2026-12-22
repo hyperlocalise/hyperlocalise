@@ -23,6 +23,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -366,17 +367,11 @@ function PickerBody({
                     <FormattedMessage {...messages.loading} />
                   </div>
                 ) : filesQuery.isError ? (
-                  <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                    <FormattedMessage {...messages.loadFailed} />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      onClick={() => void filesQuery.refetch()}
-                    >
-                      <FormattedMessage {...messages.retry} />
-                    </Button>
-                  </div>
+                  <LoadError
+                    title={<FormattedMessage {...messages.loadFailed} />}
+                    onRetry={() => void filesQuery.refetch()}
+                    frame="none"
+                  />
                 ) : tree.length === 0 ? (
                   <p className="flex h-full items-center justify-center text-xs text-muted-foreground">
                     <FormattedMessage {...messages.noFiles} />

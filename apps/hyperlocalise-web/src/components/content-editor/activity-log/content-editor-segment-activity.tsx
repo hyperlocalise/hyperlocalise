@@ -11,6 +11,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -260,22 +261,17 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
             />
           </p>
         ) : logs.isError ? (
-          <div role="alert">
-            <p>
+          <LoadError
+            size="compact"
+            title={
               <FormattedMessage
                 defaultMessage="Activity could not be loaded."
                 id="cqaNRGucU0"
                 description="Activity load error"
               />
-            </p>
-            <Button onClick={() => void logs.refetch()}>
-              <FormattedMessage
-                defaultMessage="Retry"
-                id="v5Pi713RSS"
-                description="Retry activity"
-              />
-            </Button>
-          </div>
+            }
+            onRetry={() => void logs.refetch()}
+          />
         ) : events.length === 0 ? (
           <p>
             <FormattedMessage

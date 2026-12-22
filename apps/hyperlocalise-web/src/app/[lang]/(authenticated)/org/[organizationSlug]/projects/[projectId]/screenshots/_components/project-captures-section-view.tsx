@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useRef, useState } from "react";
 import {
@@ -222,13 +224,11 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
       {uploads.length > 0 ? <UploadQueue uploads={uploads} onClear={onClearUploads} /> : null}
 
       {isError ? (
-        <div className="flex items-center gap-3 rounded-lg border bg-muted px-3 py-2.5 text-sm">
-          <WarningCircleIcon className="size-4 text-destructive" />
-          <FormattedMessage {...messages.loadFailed} />
-          <Button size="sm" variant="outline" className="ms-auto" onClick={onRetry}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </div>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={onRetry}
+        />
       ) : isLoading ? (
         <div className={CAPTURE_GRID}>
           {Array.from({ length: SKELETON_CARDS }, (_, index) => (
@@ -236,14 +236,16 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
           ))}
         </div>
       ) : isEmpty ? (
-        <div className="rounded-xl border border-dashed bg-muted/40 px-4 py-5 text-sm">
-          <Text weight="medium" size="inherit">
-            <FormattedMessage {...messages.emptyTitle} />
-          </Text>
-          <p className="mt-1 text-muted-foreground">
-            <FormattedMessage {...messages.emptyDescription} />
-          </p>
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyTitle>
+              <FormattedMessage {...messages.emptyTitle} />
+            </EmptyTitle>
+            <EmptyDescription>
+              <FormattedMessage {...messages.emptyDescription} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <>
           <div className={CAPTURE_GRID}>

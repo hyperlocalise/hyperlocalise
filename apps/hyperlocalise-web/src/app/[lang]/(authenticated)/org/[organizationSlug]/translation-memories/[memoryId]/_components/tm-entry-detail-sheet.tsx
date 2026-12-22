@@ -22,6 +22,7 @@ import type {
   MemoryEntryAuditEventRecord,
   MemoryEntryDetailResponse,
 } from "@/api/routes/memory/memory.schema";
+import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -305,14 +306,10 @@ export function TmEntryDetailSheet({
             ) : null}
 
             {detailQuery.isError ? (
-              <Box display="grid" spacing="1.5u">
-                <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.error} />
-                </TypographyP>
-                <Button type="button" variant="outline" onClick={() => detailQuery.refetch()}>
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              </Box>
+              <LoadError
+                title={<FormattedMessage {...messages.error} />}
+                onRetry={() => void detailQuery.refetch()}
+              />
             ) : null}
 
             {detail && form ? (

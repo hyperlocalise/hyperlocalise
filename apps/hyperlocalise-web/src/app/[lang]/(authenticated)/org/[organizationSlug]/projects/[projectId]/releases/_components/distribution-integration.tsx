@@ -18,6 +18,7 @@ import { ArrowSquareOutIcon, BookOpenIcon, FileTextIcon } from "@phosphor-icons/
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { buildHyperlabKeysPath, buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -128,21 +129,10 @@ export function DistributionIntegration({
   }
   if (integrationQuery.isError) {
     return (
-      <Alert announce="urgent" intent="destructive">
-        <AlertTitle>
-          <FormattedMessage {...messages.loadFailed} />
-        </AlertTitle>
-        <AlertDescription>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void integrationQuery.refetch()}
-          >
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadError
+        title={<FormattedMessage {...messages.loadFailed} />}
+        onRetry={() => void integrationQuery.refetch()}
+      />
     );
   }
   if (!integrationQuery.data) {

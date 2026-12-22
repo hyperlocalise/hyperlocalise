@@ -25,11 +25,6 @@ export const hyperlabMessages = defineMessages({
     id: "VO5BaUGRxq",
     description: "Back link from a Hyperlab detail page",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "96aLwrrFye",
-    description: "Retry button after a Hyperlab load error",
-  },
   openHomeCard: {
     defaultMessage: "Open",
     id: "QHAFy1/kgR",

@@ -19,6 +19,7 @@ import { DownloadSimpleIcon, FileTextIcon, PencilSimpleIcon } from "@phosphor-ic
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { Badge } from "@/components/ui/badge";
@@ -139,11 +140,11 @@ export function GuidelineDocumentDetailContent({
   const document = documentQuery.data;
   if (documentQuery.isError || !document) {
     return (
-      <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground">
-        <FormattedMessage {...messages.loadFailed} />
-        <Button type="button" variant="outline" size="sm" onClick={() => void refetchDocument()}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
+      <div className="mx-auto w-full max-w-4xl">
+        <LoadError
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={() => void refetchDocument()}
+        />
       </div>
     );
   }
@@ -248,7 +249,7 @@ export function GuidelineDocumentDetailContent({
             <MarkdownPreview chrome="minimal" value={document.content ?? ""} />
           </Box>
         ) : isText ? (
-          <Empty className="border border-dashed border-border">
+          <Empty frame="dashed">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileTextIcon />

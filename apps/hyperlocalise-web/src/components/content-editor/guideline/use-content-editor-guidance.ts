@@ -109,11 +109,13 @@ export function useContentEditorGuidance({
         isNative: projectQuery.data?.source === "native",
         isPending: projectQuery.isPending,
         isError: projectQuery.isError,
+        refetch: () => void projectQuery.refetch(),
       },
       documents: {
         items: liveDocumentsQuery.data ?? NO_DOCUMENTS,
         isPending: liveDocumentsQuery.isPending,
         isError: liveDocumentsQuery.isError,
+        refetch: () => void liveDocumentsQuery.refetch(),
       },
     };
   }
@@ -128,11 +130,13 @@ export function useContentEditorGuidance({
       isNative: guidanceQuery.data?.projectSource === "native",
       isPending: guidanceQuery.isPending,
       isError: guidanceQuery.isError,
+      refetch: () => void guidanceQuery.refetch(),
     },
     documents: {
       items: guidanceQuery.data?.guidelineDocuments ?? NO_DOCUMENTS,
       isPending: guidanceQuery.isPending,
       isError: guidanceQuery.isError,
+      refetch: () => void guidanceQuery.refetch(),
     },
   };
 }

@@ -146,39 +146,6 @@ export function WorkspaceResourceListFrame({
   );
 }
 
-export function WorkspaceResourceEmpty({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      alignY="start"
-      spacing="1.5u"
-      paddingX="2u"
-      paddingY="4u"
-    >
-      <div className="space-y-1">
-        <TypographyP size="small" weight="medium" tone="content">
-          {title}
-        </TypographyP>
-        {description ? (
-          <TypographyP wrapStyle="pretty" className="max-w-lg" size="small" tone="subtle">
-            {description}
-          </TypographyP>
-        ) : null}
-      </div>
-      {action}
-    </Box>
-  );
-}
-
 export const workspaceResourceRowClassName =
   "grid gap-2 px-4 py-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_7rem_8rem] md:items-center";
 

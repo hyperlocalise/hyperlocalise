@@ -16,6 +16,7 @@ import { useId, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import {
   Dialog,
   DialogContent,
@@ -50,7 +51,6 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history-page.messages";
 import { compareGlossaryVersions } from "./glossary-version-compare";
-import { GlossaryLoadError } from "./glossary-load-error";
 
 type CompareProps = {
   organizationSlug: string;
@@ -134,11 +134,12 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
           />
         </div>
         {failed ? (
-          <GlossaryLoadError
-            title={messages.compareFailed}
-            error={failed.error}
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...messages.compareFailed} />}
+            description={failed.error?.message}
             onRetry={() => void failed.refetch()}
-            isRetrying={failed.isFetching}
+            retrying={failed.isFetching}
           />
         ) : !rows ? (
           <Skeleton height={64} width="full" />

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
 import { useState, type ReactNode } from "react";
 import {
@@ -384,9 +385,9 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
       {capturesSection}
 
       {showEmptyProject ? (
-        <Empty className="min-h-80 border bg-muted">
+        <Empty frame="outline" className="min-h-80 bg-muted">
           <EmptyHeader>
-            <EmptyMedia variant="icon" className="bg-primary-muted text-primary">
+            <EmptyMedia variant="icon" tone="primary">
               <ImagesIcon />
             </EmptyMedia>
             <EmptyTitle>
@@ -491,21 +492,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           ) : null}
 
           {isError ? (
-            <Empty className="min-h-72 border border-dashed">
-              <EmptyHeader>
-                <EmptyMedia variant="icon" className="bg-destructive-muted text-destructive">
-                  <WarningCircleIcon />
-                </EmptyMedia>
-                <EmptyTitle>
-                  <FormattedMessage {...messages.loadFailed} />
-                </EmptyTitle>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button onClick={onRetry}>
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              </EmptyContent>
-            </Empty>
+            <LoadError title={<FormattedMessage {...messages.loadFailed} />} onRetry={onRetry} />
           ) : isLoading ? (
             <div className={SCREENSHOT_GRID} aria-busy="true">
               {Array.from({ length: SKELETON_CARDS }, (_, index) => (
@@ -513,7 +500,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               ))}
             </div>
           ) : screenshots.length === 0 ? (
-            <Empty className="min-h-72 border border-dashed">
+            <Empty frame="dashed">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <FunnelSimpleIcon />

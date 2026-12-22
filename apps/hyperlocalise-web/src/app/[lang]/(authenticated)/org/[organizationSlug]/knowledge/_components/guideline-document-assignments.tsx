@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -242,17 +243,11 @@ export function GuidelineDocumentAssignments({
   }
   if (assignmentsQuery.isError) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground">
-        <FormattedMessage {...messages.loadFailed} />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void assignmentsQuery.refetch()}
-        >
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </div>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.loadFailed} />}
+        onRetry={() => void assignmentsQuery.refetch()}
+      />
     );
   }
 

@@ -32,6 +32,14 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -891,14 +899,16 @@ function SetupStep({
 /** A project with nothing to show yet, for people who cannot set it up. */
 export function ProjectOverviewSetupViewOnly() {
   return (
-    <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-      <Title tagName="h2" typographyRole="section-title">
-        <FormattedMessage {...messages.notSetUpTitle} />
-      </Title>
-      <TypographyP size="small" tone="subtle" wrapStyle="pretty">
-        <FormattedMessage {...messages.notSetUpDescription} />
-      </TypographyP>
-    </section>
+    <Empty frame="dashed">
+      <EmptyHeader>
+        <EmptyTitle tagName="h2">
+          <FormattedMessage {...messages.notSetUpTitle} />
+        </EmptyTitle>
+        <EmptyDescription>
+          <FormattedMessage {...messages.notSetUpDescription} />
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }
 
@@ -923,27 +933,31 @@ export function ProjectOverviewSetup({
 
   return (
     <Rows spacing="4u">
-      <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-muted text-primary">
-          <FolderSimpleIcon className="size-5" weight="fill" aria-hidden />
-        </span>
-        <Title tagName="h2" typographyRole="section-title">
-          <FormattedMessage {...messages.addSourceFiles} />
-        </Title>
-        <TypographyP size="small" tone="subtle" wrapStyle="pretty">
-          <FormattedMessage {...messages.addSourceFilesDescription} values={{ source }} />
-        </TypographyP>
-        <Row spacing="1u" wrap="wrap" align="center">
-          <Button nativeButton={false} render={<Link href={filesHref} />}>
-            <UploadSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.uploadFiles} />
-          </Button>
-          <Button nativeButton={false} render={<Link href={settingsHref} />} variant="outline">
-            <GitBranchIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.connectRepository} />
-          </Button>
-        </Row>
-      </section>
+      <Empty frame="dashed">
+        <EmptyHeader>
+          <EmptyMedia variant="icon" tone="primary">
+            <FolderSimpleIcon weight="fill" aria-hidden />
+          </EmptyMedia>
+          <EmptyTitle tagName="h2">
+            <FormattedMessage {...messages.addSourceFiles} />
+          </EmptyTitle>
+          <EmptyDescription>
+            <FormattedMessage {...messages.addSourceFilesDescription} values={{ source }} />
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Row spacing="1u" wrap="wrap" align="center">
+            <Button nativeButton={false} render={<Link href={filesHref} />}>
+              <UploadSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.uploadFiles} />
+            </Button>
+            <Button nativeButton={false} render={<Link href={settingsHref} />} variant="outline">
+              <GitBranchIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.connectRepository} />
+            </Button>
+          </Row>
+        </EmptyContent>
+      </Empty>
 
       <Rows spacing="0.5u" tagName="section" aria-labelledby="project-overview-setup">
         <Row spacing="3u" align="spaceBetween" alignY="baseline">

@@ -484,7 +484,7 @@ export function ReleaseDistributionsTab({
 
       {/* A failed reload keeps the page: an open dialog may hold the only copy of its result. */}
       {listQuery.isError && listQuery.data && !isReleasesAccessDenied(listQuery.error) ? (
-        <ReleasesLoadError onRetry={() => void listQuery.refetch()} />
+        <ReleasesLoadError size="compact" onRetry={() => void listQuery.refetch()} />
       ) : null}
       {body}
 

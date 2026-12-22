@@ -235,7 +235,7 @@ function VisitorForm({
           <FormattedMessage {...messages.addDetail} />
         </Button>
       </fieldset>
-      {check.isError ? <HyperlabLoadError error={check.error} /> : null}
+      {check.isError ? <HyperlabLoadError size="compact" error={check.error} /> : null}
       {check.data ? <VisitorResult {...check.data} /> : null}
       <DialogFooter>
         <Button type="submit" disabled={!visitorId.trim() || check.isPending}>

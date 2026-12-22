@@ -209,7 +209,11 @@ export function HyperlabKeysSection({
       </TypographyP>
       {/* A failed refresh keeps the list, so a revoke dialog stays open over it. */}
       {keys && keysQuery.isError ? (
-        <HyperlabLoadError error={keysQuery.error} onRetry={() => void keysQuery.refetch()} />
+        <HyperlabLoadError
+          size="compact"
+          error={keysQuery.error}
+          onRetry={() => void keysQuery.refetch()}
+        />
       ) : null}
       {body}
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>

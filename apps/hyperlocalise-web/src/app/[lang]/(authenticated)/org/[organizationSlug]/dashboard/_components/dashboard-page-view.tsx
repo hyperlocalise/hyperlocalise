@@ -18,6 +18,7 @@ import { CaretRightIcon, ChatCircleIcon, SquaresFourIcon } from "@phosphor-icons
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -671,30 +672,6 @@ function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): Rea
   }
 }
 
-function OverviewLoadFailure({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <Box
-      role="alert"
-      display="flex"
-      flexWrap="wrap"
-      alignY="center"
-      alignX="spaceBetween"
-      spacing="1.5u"
-      borderRadius="panel"
-      border="standard"
-      paddingX="2u"
-      paddingY="1.5u"
-    >
-      <TypographyP size="small" tone="subtle">
-        {message}
-      </TypographyP>
-      <Button type="button" size="sm" variant="outline" onClick={onRetry}>
-        <FormattedMessage {...stateMessages.retry} />
-      </Button>
-    </Box>
-  );
-}
-
 export function DashboardPageView({
   organizationSlug,
   overview,
@@ -874,7 +851,7 @@ export function DashboardPageView({
           renderLink={renderLink}
         />
         {adaptive.personal.isError && !adaptive.personal.data ? (
-          <OverviewLoadFailure message={errorMessage} onRetry={adaptive.retryPersonal} />
+          <LoadError size="compact" title={errorMessage} onRetry={adaptive.retryPersonal} />
         ) : (
           <OverviewFeed
             isLoading={adaptive.personal.isLoading}
@@ -991,8 +968,9 @@ export function DashboardPageView({
               renderLink={renderLink}
             />
           ) : (
-            <OverviewLoadFailure
-              message={intl.formatMessage(stateMessages.attentionError)}
+            <LoadError
+              size="compact"
+              title={intl.formatMessage(stateMessages.attentionError)}
               onRetry={adaptive.retryAttention}
             />
           )}
@@ -1021,8 +999,9 @@ export function DashboardPageView({
             />
           ) : null}
           {mode.isPartial || mode.isOutdated ? (
-            <OverviewLoadFailure
-              message={intl.formatMessage(
+            <LoadError
+              size="compact"
+              title={intl.formatMessage(
                 !mode.isPartial
                   ? stateMessages.assignmentsOutdated
                   : mode.assignments.length > 0
