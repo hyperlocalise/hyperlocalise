@@ -18,6 +18,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
+import { TableKit } from "@tiptap/extension-table";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import { Markdown } from "@tiptap/markdown";
@@ -95,6 +96,11 @@ const markdownEditorContentClassName = cn(
   "[&_code]:rounded [&_code]:bg-skeleton [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]",
   "[&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-skeleton [&_pre]:p-3",
   "[&_pre_code]:bg-transparent [&_pre_code]:p-0",
+  "[&_.tableWrapper]:my-3 [&_.tableWrapper]:overflow-x-auto",
+  "[&_table]:w-full [&_table]:border-collapse",
+  "[&_:is(th,td)]:border [&_:is(th,td)]:border-border [&_:is(th,td)]:px-2 [&_:is(th,td)]:py-1 [&_:is(th,td)]:text-start [&_:is(th,td)]:align-top",
+  "[&_th]:bg-skeleton [&_th]:font-semibold [&_th]:text-foreground",
+  "[&_:is(th,td)>p]:my-0",
   "[&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img]:border-border",
 );
 
@@ -174,6 +180,8 @@ const markdownBaseExtensions = [
     inline: false,
     allowBase64: false,
   }),
+  // Without it a table is read as one paragraph, and saved as one line of text.
+  TableKit.configure({ table: { resizable: false, renderWrapper: true } }),
   Markdown,
 ] as unknown as Extensions;
 

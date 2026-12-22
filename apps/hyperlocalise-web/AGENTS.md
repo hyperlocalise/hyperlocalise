@@ -409,9 +409,9 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 
 ## Learned Workspace Facts
 
-- Base UI `DropdownMenuItem` handlers use `onClick`, not Radix-style `onSelect`; menu actions silently no-op if `onSelect` is used.
+- `DropdownMenu` is built on ui-sdk. `DropdownMenuItem` takes `onClick` or `onSelect`; a Promise returned from `onSelect` keeps the menu open until it settles. Use `closeOnSelect`, not Base UI's `closeOnClick`, and put fields in a `DropdownMenuPanel`.
 - Browser E2E loads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`.
 - When `vp` is unavailable in agent shells, run E2E with `vp run test:e2e` after fixing PATH, or invoke vitest through the project's `vite-plus` dependency with `--config vite.e2e.config.ts`.
 - Reports reads and writes are in go-svc; do not re-add them to Hono. The web app only records the work, refreshes the daily summary and keeps the MCP `get_report` tool's input checks.
-- Reports: any write to `reporting_analyses` or `reporting_activity` must mark its days for the daily summary in the same transaction (`markSummaryDays`), or the Reports page silently goes stale. See [`docs/adr/2026-10-23-reports-rework-design.md`](../../docs/adr/2026-10-23-reports-rework-design.md).
+- Reports: any write to `reporting_analyses` or `reporting_activity` must mark its strings for the daily summary in the same transaction (`markSummaryStrings`, or `MarkSummaryStrings` in Go), or the Reports page silently goes stale. See [`docs/adr/2026-12-22-reports-changed-strings-design.md`](../../docs/adr/2026-12-22-reports-changed-strings-design.md).
 - `next build` / Vercel type-check omit `*.test.*`, `*.fixture.ts`, `*.stories.*`, `*-msw-handlers.ts`, and `*.story-view.*` (see `.vercelignore` and `tsconfig.build.json`). Never import a fixture from a file that is not one of those suffixes.

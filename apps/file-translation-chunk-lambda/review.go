@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
 
 // chunkResult is what translating and checking a chunk's pending strings produced.
@@ -12,7 +14,11 @@ type chunkResult struct {
 	// Feedback is the chunk's retry feedback when strings were sent back; nil when unchanged.
 	Feedback []string
 	// Unanswered strings are still pending: another delivery may answer them.
-	Unanswered   int
+	Unanswered int
+	// UnansweredCodes is why, for each string that got a model error or ran out of time.
+	UnansweredCodes map[string]string
+	// Failure is the model error to log for the chunk; its Code is "" when there was none.
+	Failure      translator.Failure
 	Asked        int
 	InputTokens  int
 	OutputTokens int
@@ -44,8 +50,9 @@ func translateAndReview(ctx context.Context, translate translateFunc, work chunk
 		result.InputTokens += answers.InputTokens
 		result.OutputTokens += answers.OutputTokens
 		review := reviewAnswers(work, answers.Translated, sources, false)
-		for _, key := range answers.Rejected {
-			decisions[key] = segmentDecision{Key: key, Status: promptctx.SegmentFailed, Asked: 1}
+		result.noteFailures(answers)
+		for key, code := range answers.Rejected {
+			decisions[key] = segmentDecision{Key: key, Status: promptctx.SegmentFailed, FailureCode: code, Asked: 1}
 		}
 		for _, decision := range review.decisions {
 			decision.Asked = 1
@@ -62,7 +69,13 @@ func translateAndReview(ctx context.Context, translate translateFunc, work chunk
 		}
 	}
 
-	if len(retry) > 0 && ctx.Err() == nil {
+	if len(retry) > 0 && ctx.Err() != nil {
+		answers := chunkAnswers{Unanswered: map[string]string{}}
+		for _, item := range retry {
+			answers.Unanswered[item.Key] = string(translator.FailureTimeout)
+		}
+		result.noteFailures(answers)
+	} else if len(retry) > 0 {
 		prompt := work.Prompt
 		prompt.Feedback = feedback
 		answers := translateChunk(ctx, translate, work, promptctx.BuildChunkPrompt(prompt), retry, concurrency)
@@ -72,10 +85,11 @@ func translateAndReview(ctx context.Context, translate translateFunc, work chunk
 			sources[item.Key] = item
 		}
 		review := reviewAnswers(work, answers.Translated, sources, true)
-		for _, key := range answers.Rejected {
+		result.noteFailures(answers)
+		for key, code := range answers.Rejected {
 			previous := decisions[key]
 			decisions[key] = segmentDecision{
-				Key: key, Status: promptctx.SegmentFailed, Asked: previous.Asked + 1,
+				Key: key, Status: promptctx.SegmentFailed, FailureCode: code, Asked: previous.Asked + 1,
 				GlossaryRetried: sources[key].GlossaryRetried,
 			}
 		}
@@ -96,6 +110,17 @@ func translateAndReview(ctx context.Context, translate translateFunc, work chunk
 		}
 	}
 	return result
+}
+
+// noteFailures keeps why strings went unanswered. The second ask's reason replaces the first's.
+func (r *chunkResult) noteFailures(answers chunkAnswers) {
+	for key, code := range answers.Unanswered {
+		if r.UnansweredCodes == nil {
+			r.UnansweredCodes = map[string]string{}
+		}
+		r.UnansweredCodes[key] = code
+	}
+	r.Failure = firstFailure(r.Failure, answers.Failure)
 }
 
 type reviewed struct {
@@ -121,6 +146,9 @@ func reviewAnswers(work chunkWork, translated map[string]string, sources map[str
 			decision.Text, decision.FromSource = *outcome.Text, true
 		case outcome.Status == promptctx.SegmentAccepted || outcome.Status == promptctx.SegmentReview:
 			decision.Text = translated[outcome.Key]
+		case outcome.Status == promptctx.SegmentFailed:
+			// The answer arrived but still dropped a custom placeholder after it was sent back.
+			decision.FailureCode = joblifecycle.CauseValidationFailed
 		}
 		out.decisions = append(out.decisions, decision)
 	}

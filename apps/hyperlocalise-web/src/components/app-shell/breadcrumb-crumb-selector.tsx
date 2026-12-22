@@ -116,7 +116,7 @@ export function BreadcrumbCrumbSelector({
           }
         >
           {isLoading ? (
-            <Skeleton aria-hidden className="size-3.5 rounded-sm" />
+            <Skeleton aria-hidden shape="tile" size={3.5} />
           ) : (
             <CaretDownIcon className="size-3.5" />
           )}

@@ -118,6 +118,8 @@ go_race_test(
         "//internal/mt",
         "//internal/pathguard",
         "//pkg/i18nconfig",
+        "@com_github_openai_openai_go_v4//:openai-go",
+        "@com_github_openai_openai_go_v4//option",
         "@com_github_xuri_excelize_v2//:excelize",
         "@io_opentelemetry_go_otel//:otel",
         "@io_opentelemetry_go_otel_sdk//trace",

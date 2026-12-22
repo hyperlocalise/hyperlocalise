@@ -131,6 +131,45 @@ describe("Agent timeline", () => {
     const data = JSON.parse(await navigator.clipboard.readText());
     expect(data.retries).toMatchObject([{ type: "locale_retrying", locale: "fr-FR" }]);
   });
+  it("says why a locale's strings failed", async () => {
+    const user = userEvent.setup();
+    const failure = {
+      cause: "model_rate_limited",
+      failureCounts: { content_filtered: 1, model_rate_limited: 2 },
+    };
+    render(
+      activity(
+        jobEventsFixture([
+          { type: "job_started", payload: { targetLocales: ["fr-FR"] } },
+          { type: "locale_failed", locale: "fr-FR", payload: failure },
+          {
+            type: "job_failed",
+            payload: {
+              code: "file_translation_failed",
+              failedLocales: ["fr-FR"],
+              followUpJobId: null,
+              ...failure,
+            },
+          },
+        ]),
+      ),
+    );
+    // The run's own summary names the cause, not the general code.
+    expect(screen.getByText(/The AI provider was too busy/)).toBeVisible();
+    expect(screen.queryByText(/The translation model returned an error/)).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: /Couldn't translate fr-FR.*3 strings failed · The AI provider was too busy/,
+      }),
+    );
+    const details = within(screen.getByRole("region", { name: "Failure details" }));
+    expect(details.getByText("model_rate_limited")).toBeVisible();
+    const reasons = details.getAllByRole("listitem");
+    expect(reasons[0]?.textContent).toMatch(/^2 strings failed · The AI provider was too busy/);
+    expect(reasons[1]?.textContent).toMatch(/^1 string failed · The AI provider's content filter/);
+  });
   it("keeps the failure reason next to the progress of the one unfinished locale", () => {
     render(activity(timedOutJobEvents));
     expect(

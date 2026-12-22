@@ -22,8 +22,19 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
 import type {
   GlossaryImportPreview,
   GlossaryImportPreviewRow,
@@ -31,6 +42,7 @@ import type {
 } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import { glossaryImportFieldMessage, glossaryImportSkipMessage } from "./glossary-import-labels";
 import { glossaryImportMessages as messages } from "./glossary-import.messages";
@@ -91,15 +103,22 @@ export function GlossaryImportReview({
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
+        <Box minWidth="0">
           <TypographyH1>
             <FormattedMessage {...messages.reviewTitle} />
           </TypographyH1>
-          <TypographyP tone="subtle" className="wrap-anywhere">
+          <Text tone="subtle" breakBehavior="anywhere">
             {[glossaryName, run.sourceFilename].filter(Boolean).join(" · ")}
-          </TypographyP>
-        </div>
+          </Text>
+        </Box>
         <Button
           variant="outline"
           nativeButton={false}
@@ -107,7 +126,7 @@ export function GlossaryImportReview({
         >
           <FormattedMessage {...messages.backToGlossary} />
         </Button>
-      </div>
+      </Row>
 
       {run.status === "failed" ? (
         <>
@@ -135,9 +154,9 @@ export function GlossaryImportReview({
           <PreviewChanges rows={preview.rows} />
           {preview.skipped.length > 0 ? <PreviewSkipped skipped={preview.skipped} /> : null}
           {preview.truncated ? (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.truncated} />
-            </TypographyP>
+            </Text>
           ) : null}
 
           {run.committedRunId ? (
@@ -160,39 +179,41 @@ export function GlossaryImportReview({
                 <FormattedMessage {...messages.beforeTitle} />
               </AlertTitle>
               <AlertDescription>
-                <ul className="grid list-disc gap-1 ps-4">
-                  <li>
+                <List marker="disc" spacing="0.5u">
+                  <ListItem>
                     <FormattedMessage {...messages.beforeNothingChanged} />
-                  </li>
+                  </ListItem>
                   {isReplace(run) ? (
-                    <li className="text-destructive">
-                      <FormattedMessage {...messages.beforeReplace} />
-                    </li>
+                    <ListItem>
+                      <Text tagName="span" tone="critical" size="inherit">
+                        <FormattedMessage {...messages.beforeReplace} />
+                      </Text>
+                    </ListItem>
                   ) : null}
                   {preview.skipped.length > 0 ? (
-                    <li>
+                    <ListItem>
                       <FormattedMessage {...messages.beforeSkipped} />
-                    </li>
+                    </ListItem>
                   ) : null}
-                  <li>
+                  <ListItem>
                     <FormattedMessage {...messages.beforeStale} />
-                  </li>
-                </ul>
+                  </ListItem>
+                </List>
               </AlertDescription>
             </Alert>
           )}
 
           {preview.replaceBlocked ? (
-            <p className="text-sm text-destructive" role="alert">
+            <Text size="small" tone="critical" role="alert">
               <FormattedMessage {...messages.replaceBlocked} />
-            </p>
+            </Text>
           ) : null}
           {commit.isError ? (
-            <p className="text-sm text-destructive" role="alert">
+            <Text size="small" tone="critical" role="alert">
               {goSvcErrorMessage(commit.error, intl.formatMessage(messages.commitFailed))}
-            </p>
+            </Text>
           ) : null}
-          <div className="flex flex-wrap justify-end gap-2">
+          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
             {chooseAnotherFile}
             {run.committedRunId ? null : (
               <Button
@@ -205,7 +226,7 @@ export function GlossaryImportReview({
                 <FormattedMessage {...messages.importConcepts} values={{ count: conceptCount }} />
               </Button>
             )}
-          </div>
+          </Row>
         </>
       )}
     </main>
@@ -224,9 +245,15 @@ function PreviewCounts({ run }: { run: GlossaryInterchangeRun }) {
   return (
     <dl className="grid grid-cols-2 gap-3 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
       {counts.map(({ key, label }) => (
-        <div
+        <Box
           key={key}
-          className="flex flex-col-reverse justify-end gap-1 rounded-xl border border-border p-4"
+          display="flex"
+          flexDirection="column-reverse"
+          alignX="end"
+          spacing="0.5u"
+          borderRadius="panel"
+          border="standard"
+          padding="2u"
         >
           <dt className="text-sm text-muted-foreground">
             <FormattedMessage {...label} />
@@ -234,7 +261,7 @@ function PreviewCounts({ run }: { run: GlossaryInterchangeRun }) {
           <dd className="text-2xl font-semibold tabular-nums">
             {intl.formatNumber(count(run, key))}
           </dd>
-        </div>
+        </Box>
       ))}
     </dl>
   );
@@ -242,22 +269,18 @@ function PreviewCounts({ run }: { run: GlossaryInterchangeRun }) {
 
 function PreviewTable({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead className="bg-muted/40 text-xs text-muted-foreground">
-          <tr>
-            {headers.map((header, index) => (
-              // The headers of a table never change order.
-              // eslint-disable-next-line react/no-array-index-key
-              <th key={index} scope="col" className="px-3 py-2 text-start font-medium">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">{children}</tbody>
-      </table>
-    </div>
+    <Table minWidth="large" frame="outline">
+      <TableHeader background="muted">
+        <TableRow>
+          {headers.map((header, index) => (
+            // The headers of a table never change order.
+            // eslint-disable-next-line react/no-array-index-key
+            <TableHead key={index}>{header}</TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>{children}</TableBody>
+    </Table>
   );
 }
 
@@ -269,18 +292,19 @@ const KIND_BADGES = {
 
 function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
   return (
-    <section className="grid gap-3">
+    <Box tagName="section" display="grid" spacing="1.5u">
       <TypographyH2 size="small">
         <FormattedMessage {...messages.changesTitle} />
       </TypographyH2>
       {rows.length === 0 ? (
-        <TypographyP
+        <Text
           size="small"
           tone="subtle"
-          className="rounded-xl border border-dashed border-border px-5 py-10 text-center"
+          alignment="center"
+          className="rounded-xl border border-dashed border-border px-5 py-10"
         >
           <FormattedMessage {...messages.changesEmpty} />
-        </TypographyP>
+        </Text>
       ) : (
         <PreviewTable
           headers={[
@@ -292,23 +316,23 @@ function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
           {rows.map((row, index) => (
             // New concepts have no ID yet, and two may share a primary term.
             // eslint-disable-next-line react/no-array-index-key
-            <tr key={index} className="align-top">
-              <th scope="row" className="w-1/4 px-3 py-2.5 text-start font-medium wrap-anywhere">
+            <TableRow key={index} alignY="top">
+              <TableRowHeader width="quarter" overflow="anywhere">
                 {row.primaryTerm}
-              </th>
-              <td className="px-3 py-2.5">
+              </TableRowHeader>
+              <TableCell>
                 <Badge variant={KIND_BADGES[row.kind].variant}>
                   <FormattedMessage {...KIND_BADGES[row.kind].message} />
                 </Badge>
-              </td>
-              <td className="w-3/5 px-3 py-2.5">
+              </TableCell>
+              <TableCell>
                 <ChangeList row={row} />
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
         </PreviewTable>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -319,39 +343,41 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
   const hidden = row.changes.length - visible.length;
   return (
     <div className="grid justify-items-start gap-1.5">
-      <ul className="grid gap-1.5">
+      <List spacing="0.75u">
         {visible.map((change, index) => {
           const field = glossaryImportFieldMessage(change.field);
           const fieldLabel = field ? intl.formatMessage(field) : change.field;
           return (
             // eslint-disable-next-line react/no-array-index-key
-            <li key={index} className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
-              <span className="text-xs text-muted-foreground">
-                {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
+            <ListItem key={index}>
+              <span className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
+                </Text>
+                {change.before !== null ? (
+                  <del
+                    className="text-muted-foreground"
+                    aria-label={intl.formatMessage(messages.changeBefore, { value: change.before })}
+                  >
+                    {change.before}
+                  </del>
+                ) : null}
+                {change.before !== null && change.after !== null ? (
+                  <ArrowRightIcon aria-hidden className="size-3 self-center rtl:rotate-180" />
+                ) : null}
+                {change.after !== null ? (
+                  <ins
+                    className="no-underline"
+                    aria-label={intl.formatMessage(messages.changeAfter, { value: change.after })}
+                  >
+                    {change.after}
+                  </ins>
+                ) : null}
               </span>
-              {change.before !== null ? (
-                <del
-                  className="text-muted-foreground"
-                  aria-label={intl.formatMessage(messages.changeBefore, { value: change.before })}
-                >
-                  {change.before}
-                </del>
-              ) : null}
-              {change.before !== null && change.after !== null ? (
-                <ArrowRightIcon aria-hidden className="size-3 self-center rtl:rotate-180" />
-              ) : null}
-              {change.after !== null ? (
-                <ins
-                  className="no-underline"
-                  aria-label={intl.formatMessage(messages.changeAfter, { value: change.after })}
-                >
-                  {change.after}
-                </ins>
-              ) : null}
-            </li>
+            </ListItem>
           );
         })}
-      </ul>
+      </List>
       {hidden > 0 ? (
         <Button type="button" variant="link" size="sm" onClick={() => setExpanded(true)}>
           <FormattedMessage {...messages.moreChanges} values={{ count: hidden }} />
@@ -364,7 +390,7 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
 function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"] }) {
   const intl = useIntl();
   return (
-    <section className="grid gap-3">
+    <Box tagName="section" display="grid" spacing="1.5u">
       <TypographyH2 size="small">
         <FormattedMessage {...messages.skippedTitle} />
       </TypographyH2>
@@ -380,18 +406,18 @@ function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"]
           return (
             // One file row can hold several skipped terms.
             // eslint-disable-next-line react/no-array-index-key
-            <tr key={index} className="align-top">
-              <td className="w-16 px-3 py-2.5 text-muted-foreground tabular-nums">
+            <TableRow key={index} alignY="top">
+              <TableCell numeric align="start" width="icon" tone="subtle">
                 {entry.sourceRow === null ? "–" : intl.formatNumber(entry.sourceRow)}
-              </td>
-              <td className="w-1/3 px-3 py-2.5 font-medium wrap-anywhere">{entry.term || "–"}</td>
-              <td className="px-3 py-2.5">
-                {reason ? <FormattedMessage {...reason} /> : entry.message}
-              </td>
-            </tr>
+              </TableCell>
+              <TableCell weight="medium" overflow="anywhere">
+                {entry.term || "–"}
+              </TableCell>
+              <TableCell>{reason ? <FormattedMessage {...reason} /> : entry.message}</TableCell>
+            </TableRow>
           );
         })}
       </PreviewTable>
-    </section>
+    </Box>
   );
 }

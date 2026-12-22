@@ -109,7 +109,7 @@ export function ProjectFileMoveDialog({
         }
       }}
     >
-      <DialogContent className="max-w-lg">
+      <DialogContent size="lg">
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {

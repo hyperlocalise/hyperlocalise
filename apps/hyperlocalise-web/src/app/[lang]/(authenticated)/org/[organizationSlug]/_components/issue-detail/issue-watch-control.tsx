@@ -100,10 +100,10 @@ export function IssueWatchControl({
     <div className="flex items-center justify-end gap-2">
       <Button
         type="button"
-        variant="ghost"
+        variant="quiet"
         size="sm"
         disabled={disabled || isPending}
-        className="h-auto px-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+        className="h-auto px-0 text-xs font-normal hover:bg-transparent"
         onClick={() => {
           if (isWatching) {
             unwatch.mutate();

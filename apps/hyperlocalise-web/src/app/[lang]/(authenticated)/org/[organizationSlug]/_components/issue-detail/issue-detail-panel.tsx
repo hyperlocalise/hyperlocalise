@@ -39,6 +39,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -192,17 +193,19 @@ function IssueDetailSkeleton() {
   return (
     <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-none">
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 py-5">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-24 w-full" />
+        <Skeleton height={8} width="2/3" />
+        <Skeleton height={40} width="full" />
+        <Skeleton height={24} width="full" />
       </div>
       <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted/20 px-4 py-5 md:border-t-0 md:border-s">
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="ml-auto h-7 w-24" />
-        <Skeleton className="ml-auto h-7 w-20" />
-        <Skeleton className="ml-auto h-7 w-28" />
-        <Skeleton className="ml-auto h-7 w-16" />
-        <Skeleton className="mt-2 ml-auto h-7 w-24" />
+        <Skeleton height={8} width="full" />
+        <Skeleton height={7} width={24} align="end" />
+        <Skeleton height={7} width={20} align="end" />
+        <Skeleton height={7} width={28} align="end" />
+        <Skeleton height={7} width={16} align="end" />
+        <Box paddingTop="1u">
+          <Skeleton height={7} width={24} align="end" />
+        </Box>
       </aside>
     </div>
   );
@@ -759,7 +762,8 @@ const IssueDetailPanelView = observer(
                       <Button
                         variant="outline"
                         size="sm"
-                        className="min-w-0 flex-1 justify-start"
+                        align="start"
+                        className="min-w-0 flex-1"
                         render={
                           <a href={contentEditorHref} target="_blank" rel="noopener noreferrer" />
                         }
@@ -793,7 +797,8 @@ const IssueDetailPanelView = observer(
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="w-full justify-start"
+                      width="full"
+                      align="start"
                       render={
                         <a
                           href={issue.linkUrl}
@@ -879,7 +884,7 @@ const IssueDetailPanelView = observer(
                             <span className="truncate">{issueStatusLabel(intl, issue.status)}</span>
                           </span>
                         </SelectTrigger>
-                        <SelectContent className="min-w-44 p-1.5">
+                        <SelectContent className="min-w-44">
                           {statusItems.map((status) => (
                             <SelectItem
                               key={status.value}
@@ -1164,7 +1169,7 @@ const IssueDetailPanelView = observer(
                         >
                           <IssueStatusIcon status={issue.status} className="size-3.5" />
                         </SelectTrigger>
-                        <SelectContent className="min-w-44 p-1.5" align="end">
+                        <SelectContent className="min-w-44" align="end">
                           {statusItems.map((status) => (
                             <SelectItem
                               key={status.value}

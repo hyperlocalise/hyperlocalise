@@ -403,7 +403,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		keyIDs = append(keyIDs, member.keyID)
 		keysByLocale[member.targetLocale] = append(keysByLocale[member.targetLocale], member.keyID)
 	}
-	if err := api.RejectProtectedKeys(r.Context(), project.ID, uniqueEditorCatIDs(keyIDs, editorCatMaxGroupSaveOccurrences)); err != nil {
+	if err := rejectProtectedEditorCatKeys(r.Context(), tx, project.ID, uniqueEditorCatIDs(keyIDs, editorCatMaxGroupSaveOccurrences)); err != nil {
 		return nil, 0, err
 	}
 	if err := lockEditorCatKeys(r.Context(), tx, actor, project, uniqueEditorCatIDs(keyIDs, editorCatMaxGroupSaveOccurrences)); err != nil {

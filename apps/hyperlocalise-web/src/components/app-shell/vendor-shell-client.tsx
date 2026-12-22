@@ -222,7 +222,8 @@ export function VendorShellClient({
                         <Button
                           variant="outline"
                           size="icon-sm"
-                          className="rounded-full p-0 data-open:bg-accent"
+                          shape="pill"
+                          className="p-0 data-open:bg-accent"
                         >
                           <Avatar className="size-7 rounded-full">
                             <AvatarImage src={user.avatarUrl ?? ""} alt={user.name} />

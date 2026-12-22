@@ -46,6 +46,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Popover,
   PopoverContent,
@@ -469,7 +471,7 @@ export function ActivityLogEventTypeFilter({
               type="button"
               variant="pill"
               size="sm"
-              className="h-9 gap-2 px-3 text-xs"
+              className="h-9 gap-2 text-xs"
               aria-label={`${intl.formatMessage(messages.eventTypeLabel)}: ${
                 value.length === 0
                   ? intl.formatMessage(messages.allEventTypes)
@@ -479,33 +481,35 @@ export function ActivityLogEventTypeFilter({
           }
         >
           <span className="flex min-w-0 items-center gap-2">
-            <span className="text-muted-foreground">
+            <Text tagName="span" tone="subtle" size="inherit">
               <FormattedMessage {...messages.eventTypeLabel} />
-            </span>
-            <span className="truncate">
+            </Text>
+            <Text tagName="span" lineClamp={1} size="inherit">
               {value.length === 0 ? (
                 <FormattedMessage {...messages.allEventTypes} />
               ) : (
                 <span className="flex items-center gap-2">
-                  <span className="truncate">{selectedPreview}</span>
+                  <Text tagName="span" lineClamp={1} size="inherit">
+                    {selectedPreview}
+                  </Text>
                   {remainingCount > 0 ? <Badge variant="secondary">+{remainingCount}</Badge> : null}
                 </span>
               )}
-            </span>
+            </Text>
           </span>
           {value.length > 0 ? (
-            <Badge variant="outline" className="shrink-0">
+            <Badge variant="outline">
               {intl.formatMessage(messages.selectedEventTypes, { count: value.length })}
             </Badge>
           ) : null}
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] gap-3 p-2">
+        <PopoverContent align="start" width="xl" padding="1u" spacing="1.5u">
           <PopoverHeader className="flex-row items-center justify-between px-2 pt-1">
             <PopoverTitle className="flex items-center gap-2 text-sm font-medium">
               <FunnelIcon className="size-3.5 text-primary" />
               <FormattedMessage {...messages.eventTypePickerTitle} />
             </PopoverTitle>
-            <div className="flex items-center gap-1">
+            <Row spacing="0.5u" alignY="center" width="auto">
               <Button
                 type="button"
                 variant="ghost"
@@ -524,7 +528,7 @@ export function ActivityLogEventTypeFilter({
               >
                 <FormattedMessage {...messages.clearEventTypes} />
               </Button>
-            </div>
+            </Row>
           </PopoverHeader>
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.searchEventTypes)} />
@@ -555,7 +559,9 @@ export function ActivityLogEventTypeFilter({
                         className={cn("gap-3", isSelected && "bg-muted/60")}
                       >
                         <Checkbox checked={isSelected} tabIndex={-1} aria-label={label} />
-                        <span className="truncate">{label}</span>
+                        <Text tagName="span" lineClamp={1} size="inherit">
+                          {label}
+                        </Text>
                       </CommandItem>
                     );
                   })}
@@ -566,17 +572,20 @@ export function ActivityLogEventTypeFilter({
         </PopoverContent>
       </Popover>
       {value.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5" aria-live="polite">
+        <Row spacing="0.75u" wrap="wrap" constrainChildren={false} aria-live="polite">
           {value.slice(0, 3).map((eventType) => {
             const label = formatEventType(eventType);
             return (
-              <Badge key={eventType} variant="secondary" className="max-w-full gap-1 pl-2">
-                <span className="truncate">{label}</span>
+              <Badge key={eventType} variant="secondary" className="max-w-full ps-2">
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {label}
+                </Text>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  className="-mr-1 rounded-full"
+                  shape="pill"
+                  className="-me-1"
                   aria-label={intl.formatMessage(messages.removeEventType, { eventType: label })}
                   onClick={() => toggleEventType(eventType)}
                 >
@@ -586,7 +595,7 @@ export function ActivityLogEventTypeFilter({
             );
           })}
           {value.length > 3 ? <Badge variant="outline">+{value.length - 3} more</Badge> : null}
-        </div>
+        </Row>
       ) : null}
     </div>
   );

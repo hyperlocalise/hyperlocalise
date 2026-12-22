@@ -81,8 +81,16 @@ type responseBody struct {
 	} `json:"results"`
 }
 
-// Rerank returns up to topN indexes into documents, most relevant first.
-func (c *Client) Rerank(ctx context.Context, query string, documents []string, topN int) ([]int, error) {
+// Result is one document's place in the ranking.
+type Result struct {
+	// Index points into the documents of the request.
+	Index int
+	// Score is the model's relevance, from 0 to 1. The scale is not linear.
+	Score float64
+}
+
+// Rerank returns up to topN results, most relevant first.
+func (c *Client) Rerank(ctx context.Context, query string, documents []string, topN int) ([]Result, error) {
 	query = strings.TrimSpace(query)
 	if query == "" || !utf8.ValidString(query) || len(documents) == 0 || len(documents) > MaxDocuments || topN < 1 {
 		return nil, ErrInvalidInput
@@ -125,14 +133,14 @@ func (c *Client) Rerank(ctx context.Context, query string, documents []string, t
 	sort.SliceStable(parsed.Results, func(i, j int) bool {
 		return parsed.Results[i].RelevanceScore > parsed.Results[j].RelevanceScore
 	})
-	order := make([]int, 0, topN)
+	order := make([]Result, 0, topN)
 	seen := make(map[int]bool, topN)
 	for _, result := range parsed.Results {
 		if result.Index < 0 || result.Index >= len(documents) || seen[result.Index] {
 			return nil, ErrInvalidResponse
 		}
 		seen[result.Index] = true
-		order = append(order, result.Index)
+		order = append(order, Result{Index: result.Index, Score: result.RelevanceScore})
 		if len(order) == topN {
 			break
 		}

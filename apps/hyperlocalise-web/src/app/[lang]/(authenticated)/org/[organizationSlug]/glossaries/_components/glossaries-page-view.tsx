@@ -36,10 +36,12 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
@@ -264,7 +266,7 @@ export function GlossariesPageView({
               type="button"
               size="sm"
               onClick={() => onCreateDialogOpenChange(true)}
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
             >
               <PlusIcon />
               <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
@@ -292,7 +294,7 @@ export function GlossariesPageView({
       )}
 
       {queriesHaveNoResults && hasActiveFilters ? (
-        <div className="text-sm text-muted-foreground">
+        <Text tagName="div" size="small" tone="subtle">
           <FormattedMessage
             {...glossariesPageViewMessages.noFilterMatches}
             values={{
@@ -307,11 +309,13 @@ export function GlossariesPageView({
               ),
             }}
           />
-        </div>
+        </Text>
       ) : null}
 
       {allowCreateGlossaries && hasAnyResults && liveProviderControls ? (
-        <div className="flex justify-end">{liveProviderControls}</div>
+        <Row spacing="0" alignX="end" width="auto">
+          {liveProviderControls}
+        </Row>
       ) : null}
 
       {showFirstRunExplainer ? (
@@ -411,7 +415,7 @@ export function GlossariesPageView({
       )}
 
       <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
-        <DialogContent className="max-h-[min(85dvh,42rem)] overflow-y-auto sm:max-w-lg">
+        <DialogContent size="lg" scroll="content">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...glossariesPageViewMessages.createDialogTitle} />
@@ -420,7 +424,7 @@ export function GlossariesPageView({
               <FormattedMessage {...glossariesPageViewMessages.createDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <Box display="grid" spacing="2u">
             <Field className="gap-1.5">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.nameLabel} />
@@ -464,18 +468,19 @@ export function GlossariesPageView({
                       type="button"
                       variant="outline"
                       disabled={isCreating}
-                      className="justify-between font-normal"
+                      align="between"
+                      className="font-normal"
                       aria-label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
                     />
                   }
                 >
-                  <span className="truncate text-left">
+                  <span className="truncate text-start">
                     {selectedProjectNames.length > 0
                       ? selectedProjectNames.join(", ")
                       : intl.formatMessage(glossariesPageViewMessages.projectPlaceholder)}
                   </span>
                 </PopoverTrigger>
-                <PopoverContent align="start" className="w-[min(24rem,calc(100vw-3rem))] p-0">
+                <PopoverContent align="start" width="xl" padding="0">
                   <Command>
                     <CommandInput
                       placeholder={intl.formatMessage(
@@ -507,7 +512,9 @@ export function GlossariesPageView({
                                 })
                               }
                             >
-                              <span className="truncate">{project.name}</span>
+                              <Text tagName="span" lineClamp={1} size="inherit">
+                                {project.name}
+                              </Text>
                             </CommandItem>
                           );
                         })}
@@ -521,9 +528,9 @@ export function GlossariesPageView({
                   createErrors.projectIds ? [{ message: createErrors.projectIds }] : undefined
                 }
               />
-              <TypographyP size="xsmall" tone="subtle">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...glossariesPageViewMessages.projectOptional} />
-              </TypographyP>
+              </Text>
             </Field>
             <Field className="gap-1.5">
               <FieldLabel>
@@ -538,7 +545,7 @@ export function GlossariesPageView({
                 placeholder={intl.formatMessage(glossariesPageViewMessages.descriptionPlaceholder)}
               />
             </Field>
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"

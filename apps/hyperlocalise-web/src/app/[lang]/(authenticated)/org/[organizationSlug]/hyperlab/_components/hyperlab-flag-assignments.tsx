@@ -390,7 +390,7 @@ function AssignmentDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle className="break-all">
+            <DialogTitle>
               {target ? (
                 <FormattedMessage
                   {...messages.editAssignmentTitle}
@@ -451,7 +451,7 @@ function AssignmentDialog({
               </FieldLabel>
               <Textarea
                 id="hyperlab-assignment-value"
-                className="font-mono text-xs"
+                font="mono"
                 rows={5}
                 spellCheck={false}
                 value={text}
@@ -582,7 +582,7 @@ function PickField({
     <Field>
       <FieldLabel>{label}</FieldLabel>
       <Select value={value} items={items} onValueChange={onChange}>
-        <SelectTrigger className="w-full">
+        <SelectTrigger width="full">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
@@ -632,7 +632,7 @@ function RemoveAssignmentDialog({
     <AlertDialog open onOpenChange={(open) => !open && !mutation.isPending && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="break-words">
+          <AlertDialogTitle>
             <FormattedMessage
               {...messages.removeTitle}
               values={{ flag: flag.key, variant: variant.key }}

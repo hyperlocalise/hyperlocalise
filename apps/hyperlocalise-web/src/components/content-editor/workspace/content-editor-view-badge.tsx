@@ -42,8 +42,8 @@ export function ContentEditorViewBadge({
       data-slot="view-badge"
       data-tone={badge.tone}
       className={cn(
-        "min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold tabular-nums",
-        pinned && "pointer-events-none absolute -end-2 -top-1.5 ring-2 ring-muted",
+        "min-w-4 rounded-full px-1 text-center text-2xs leading-4 font-semibold tabular-nums",
+        pinned && "pointer-events-none absolute -end-2 -top-1.5 ring-2 ring-muted-opaque",
         TONE_CLASS_NAMES[badge.tone],
       )}
     >

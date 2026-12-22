@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectContent,
@@ -34,7 +36,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import type {
   CdnDestination,
   CdnDestinationCreateInput,
@@ -170,12 +172,12 @@ export function CdnDestinationFormSheet(props: FormProps) {
       />
       <label className="flex items-start justify-between gap-4 text-sm">
         <span className="grid gap-0.5">
-          <span className="font-medium">
+          <Text tagName="span" weight="medium" size="inherit">
             <FormattedMessage {...messages.pathStyleLabel} />
-          </span>
-          <span className="text-muted-foreground">
+          </Text>
+          <Text tagName="span" tone="subtle" size="inherit">
             <FormattedMessage {...messages.pathStyleHelp} />
-          </span>
+          </Text>
         </span>
         <Switch
           checked={draft.usePathStyle}
@@ -292,20 +294,24 @@ export function CdnDestinationFormSheet(props: FormProps) {
             </Disclosure>
           )}
 
-          <section
-            className="grid gap-4 border-t pt-4"
+          <Box
+            tagName="section"
+            display="grid"
+            spacing="2u"
+            border="top"
+            paddingTop="2u"
             aria-label={intl.formatMessage(messages.credentials)}
           >
-            <div className="grid gap-1">
-              <h3 className="text-sm font-medium">
+            <Box display="grid" spacing="0.5u">
+              <Title tagName="h3" size="xxsmall" weight="medium">
                 <FormattedMessage {...messages.credentials} />
-              </h3>
+              </Title>
               {needsKeys ? (
-                <TypographyP size="small" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.permissionsHelp} />
-                </TypographyP>
+                </Text>
               ) : null}
-            </div>
+            </Box>
             {destination ? (
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>
@@ -338,7 +344,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
                 onChange={update}
               />
             ) : null}
-          </section>
+          </Box>
 
           {props.destination
             ? props.renderImpact?.({
@@ -361,7 +367,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
         </form>
         <SheetFooter className="border-t">
           {failure ? <DestinationFailure error={failure} /> : null}
-          <TypographyP size="small" tone="subtle" role="status">
+          <Text size="small" tone="subtle" role="status">
             <FormattedMessage
               {...(isSubmitting
                 ? isInline
@@ -371,8 +377,8 @@ export function CdnDestinationFormSheet(props: FormProps) {
                   ? messages.returnAfterSaving
                   : messages.shared)}
             />
-          </TypographyP>
-          <div className="flex flex-wrap justify-end gap-2">
+          </Text>
+          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
             <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
               <FormattedMessage {...messages.cancel} />
             </Button>
@@ -381,7 +387,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
                 {...(isSubmitting ? messages.verifying : failure ? messages.retry : submitLabel)}
               />
             </Button>
-          </div>
+          </Row>
         </SheetFooter>
       </SheetContent>
     </Sheet>

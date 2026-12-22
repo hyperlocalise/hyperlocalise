@@ -363,12 +363,11 @@ export function ImportTranslationsDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : closeDialog())}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         {showResults ? (
           <>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <TranslationImportsTitleIcon phase={phase} />
+              <DialogTitle icon={<TranslationImportsTitleIcon phase={phase} />}>
                 <FormattedMessage
                   {...(phase === "working"
                     ? messages.resultsTitleWorking
@@ -573,7 +572,7 @@ function ImportFileRowItem({
         >
           <SelectTrigger
             size="sm"
-            className="w-full min-w-0"
+            width="full"
             aria-label={intl.formatMessage(messages.sourceFileLabel)}
           >
             <SelectValue>

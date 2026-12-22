@@ -25,6 +25,15 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  type TableCellProps,
+} from "@/components/ui/table";
 import { TypographyP } from "@/components/ui/typography";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
@@ -39,7 +48,7 @@ export function HyperlabLoadError({ error, onRetry }: { error: unknown; onRetry?
       <AlertDescription className="flex flex-col gap-2">
         {message ? <span>{message}</span> : null}
         {onRetry ? (
-          <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onRetry}>
+          <Button type="button" variant="outline" size="sm" width="content" onClick={onRetry}>
             <FormattedMessage {...messages.retry} />
           </Button>
         ) : null}
@@ -52,7 +61,7 @@ export function HyperlabLoadingRows({ rows = 4 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-2">
       {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} className="h-12 w-full rounded-lg" />
+        <Skeleton key={index} shape="control" height={12} width="full" />
       ))}
     </div>
   );
@@ -86,37 +95,30 @@ export function HyperlabTable({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl ring-1 ring-border">
-      <table className="w-full min-w-[40rem] text-start text-sm">
-        <thead className="bg-muted/60 text-muted-foreground">
-          <tr>
-            {headers.map((header, index) => (
-              <th key={index} className="px-4 py-2.5 text-start font-medium">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
+    <Table density="comfortable" minWidth="large" frame="outline">
+      <TableHeader background="muted">
+        <TableRow>
+          {headers.map((header, index) => (
+            <TableHead key={index}>{header}</TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>{children}</TableBody>
+    </Table>
   );
 }
 
 export function HyperlabTableRow({ children }: { children: ReactNode }) {
-  return <tr className="border-t border-border">{children}</tr>;
+  return <TableRow>{children}</TableRow>;
 }
 
 export function HyperlabTableCell({
   children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+  ...props
+}: Pick<TableCellProps, "align" | "width" | "tone" | "overflow"> & { children: ReactNode }) {
   return (
-    <td className={className ?? "px-4 py-3 align-middle"}>
+    <TableCell {...props}>
       {typeof children === "string" ? <TypographyP size="small">{children}</TypographyP> : children}
-    </td>
+    </TableCell>
   );
 }

@@ -269,7 +269,7 @@ export function WorkspaceSetupPreview({
             </span>
           ))}
         </div>
-        <div className="flex grow flex-col gap-5 rounded-[10px] border border-border bg-surface px-6 py-5">
+        <div className="flex grow flex-col gap-5 rounded-xl border border-border bg-surface px-6 py-5">
           <PreviewBody view={view} />
         </div>
       </div>

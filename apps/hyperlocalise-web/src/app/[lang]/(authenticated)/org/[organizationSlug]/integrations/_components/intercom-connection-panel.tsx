@@ -158,7 +158,7 @@ export function IntercomConnectionPanel({
       isLast={isLast}
     >
       {statusQuery.isLoading ? (
-        <Skeleton className="h-16 rounded-lg" />
+        <Skeleton shape="control" height={16} />
       ) : (
         <Rows spacing="2u">
           {needsReauthorization ? (
@@ -184,7 +184,7 @@ export function IntercomConnectionPanel({
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...intercomConnectionPanelMessages.connectedDescription} />
               </TypographyP>
-              {isConnected && detailsQuery.isPending ? <Skeleton className="h-4 w-32" /> : null}
+              {isConnected && detailsQuery.isPending ? <Skeleton height={4} width={32} /> : null}
               {restEndpoint ? (
                 <TypographyP size="xsmall" tone="subtle">
                   {intl.formatMessage(intercomConnectionPanelMessages.regionLabel, {

@@ -164,7 +164,7 @@ export function TranslateConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             {targets.length === 1 ? (
@@ -269,7 +269,7 @@ export function NoCreditsDialog({
   const words = targets.reduce((sum, target) => sum + target.words, 0);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.noCreditsTitle} />
@@ -354,7 +354,7 @@ export function ReconnectTmsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.reconnectTitle} values={values} />

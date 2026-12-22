@@ -146,7 +146,7 @@ export function JobTemplateAssignmentFields({
             });
           }}
         >
-          <SelectTrigger id={ids.mode} className="w-full">
+          <SelectTrigger id={ids.mode} width="full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -180,7 +180,7 @@ export function JobTemplateAssignmentFields({
           >
             <SelectTrigger
               id={ids.person}
-              className="w-full"
+              width="full"
               aria-invalid={error === "person_required" || undefined}
             >
               <SelectValue placeholder={intl.formatMessage(messages.choosePerson)} />
@@ -213,7 +213,7 @@ export function JobTemplateAssignmentFields({
               if (choice) update({ strategy: choice.value });
             }}
           >
-            <SelectTrigger id={ids.strategy} className="w-full">
+            <SelectTrigger id={ids.strategy} width="full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -273,7 +273,7 @@ export function JobTemplateAssignmentFields({
                     if (id) updateRow(row.key, { id });
                   }}
                 >
-                  <SelectTrigger className="min-w-0 flex-1" aria-label={chooseLabel}>
+                  <SelectTrigger width="fill" aria-label={chooseLabel}>
                     <SelectValue placeholder={chooseLabel} />
                   </SelectTrigger>
                   <SelectContent>

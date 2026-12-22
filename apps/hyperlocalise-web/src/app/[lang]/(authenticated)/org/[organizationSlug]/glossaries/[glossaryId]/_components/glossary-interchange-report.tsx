@@ -20,11 +20,15 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH1 } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { List, ListItem } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { GlossaryImportReview } from "./glossary-import-review";
 import { glossaryInterchangeHistoryMessages as messages } from "./glossary-interchange-history.messages";
@@ -113,8 +117,8 @@ export function GlossaryInterchangeReport({
   if (loading || reportQuery.isPending)
     return (
       <main className="mx-auto grid w-full max-w-5xl gap-4 py-8">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full" />
+        <Skeleton height={10} width={64} />
+        <Skeleton height={64} width="full" />
       </main>
     );
   if (reportQuery.isError || !run)
@@ -151,13 +155,20 @@ export function GlossaryInterchangeReport({
     run.operation === "import" && run.status === "completed" && run.backupReady;
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div>
           <TypographyH1>{runName}</TypographyH1>
-          <TypographyP tone="subtle">
+          <Text tone="subtle">
             {glossaryQuery.data?.glossary.name ? `${glossaryQuery.data.glossary.name} · ` : ""}
             {run.operation} · {run.format.toUpperCase()} · {run.status}
-          </TypographyP>
+          </Text>
         </div>
         <Button
           variant="outline"
@@ -165,9 +176,16 @@ export function GlossaryInterchangeReport({
         >
           <FormattedMessage {...messages.backToHistory} />
         </Button>
-      </div>
-      <section className="grid gap-3 rounded-xl border border-border p-5">
-        <div className="flex flex-wrap gap-2">
+      </Row>
+      <Box
+        tagName="section"
+        display="grid"
+        spacing="1.5u"
+        borderRadius="panel"
+        border="standard"
+        padding="2.5u"
+      >
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
           <Badge
             variant={
@@ -180,11 +198,9 @@ export function GlossaryInterchangeReport({
           >
             {run.status}
           </Badge>
-        </div>
-        <TypographyP>
-          {run.errorMessage ?? run.sourceFilename ?? run.resultFilename ?? ""}
-        </TypographyP>
-        <div className="flex flex-wrap gap-2">
+        </Row>
+        <Text>{run.errorMessage ?? run.sourceFilename ?? run.resultFilename ?? ""}</Text>
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           {canExportDownload ? (
             <Button type="button" disabled={downloadPending} onClick={() => download()}>
               <FormattedMessage {...messages.download} />
@@ -200,32 +216,34 @@ export function GlossaryInterchangeReport({
               <FormattedMessage {...messages.backup} />
             </Button>
           ) : null}
-        </div>
-      </section>
-      <section className="grid gap-3">
-        <TypographyP weight="medium">
+        </Row>
+      </Box>
+      <Box tagName="section" display="grid" spacing="1.5u">
+        <Text weight="medium">
           <FormattedMessage {...messages.diagnostics} />
-        </TypographyP>
+        </Text>
         {reportQuery.data.entries.length === 0 ? (
-          <TypographyP tone="subtle">
+          <Text tone="subtle">
             <FormattedMessage {...messages.noDiagnostics} />
-          </TypographyP>
+          </Text>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border">
+          <List variant="divided" frame="outline">
             {reportQuery.data.entries.map((entry) => (
-              <li key={entry.id} className="space-y-1 p-3">
-                <div className="flex gap-2">
-                  <Badge variant={entry.severity === "error" ? "destructive" : "warning"}>
-                    {entry.severity}
-                  </Badge>
-                  <code className="text-xs text-muted-foreground">{entry.code}</code>
-                </div>
-                <TypographyP size="small">{entry.message}</TypographyP>
-              </li>
+              <ListItem key={entry.id}>
+                <Rows spacing="0.5u">
+                  <Row spacing="1u">
+                    <Badge variant={entry.severity === "error" ? "destructive" : "warning"}>
+                      {entry.severity}
+                    </Badge>
+                    <code className="text-xs text-muted-foreground">{entry.code}</code>
+                  </Row>
+                  <Text size="small">{entry.message}</Text>
+                </Rows>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         )}
-      </section>
+      </Box>
     </main>
   );
 }

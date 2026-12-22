@@ -144,7 +144,7 @@ export function WorkspaceAutomationBrazeSettings({
             }
           }}
         >
-          <SelectTrigger id="braze-source-locale" className="w-full">
+          <SelectTrigger id="braze-source-locale" width="full">
             <SelectValue>
               {form.brazeSourceLocale
                 ? formatLocaleOptionLabel(intl, form.brazeSourceLocale)
@@ -215,7 +215,7 @@ export function WorkspaceAutomationBrazeSettings({
             onChange({ ...form, brazeExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="braze-existing-translation-policy" className="w-full">
+          <SelectTrigger id="braze-existing-translation-policy" width="full">
             <SelectValue>
               {BRAZE_EXISTING_TRANSLATION_POLICY_LABELS[form.brazeExistingTranslationPolicy]}
             </SelectValue>
@@ -298,7 +298,9 @@ function LibraryPicker({
                 type="button"
                 variant="outline"
                 disabled={!connected || items.length === 0}
-                className="w-full justify-between font-normal"
+                width="full"
+                align="between"
+                className="font-normal"
                 id={id}
               />
             }
@@ -307,7 +309,7 @@ function LibraryPicker({
               {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
             </span>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-[var(--anchor-width)] p-0">
+          <PopoverContent align="start" width="anchor" padding="0">
             <Command>
               <CommandInput placeholder="Search" />
               <CommandList label={label} aria-multiselectable={true}>

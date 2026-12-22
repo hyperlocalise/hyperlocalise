@@ -305,7 +305,7 @@ export function McpServerConnectionPanel({
                     setForm((current) => ({ ...current, transport: value }));
                   }}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger width="full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -338,7 +338,7 @@ export function McpServerConnectionPanel({
                     setForm((current) => ({ ...current, authKind: value }));
                   }}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger width="full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

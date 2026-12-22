@@ -16,6 +16,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GuidelinePassage } from "@/components/qa/guideline-passage";
 import { useSpellcheckDictionaryContext } from "@/components/content-editor/project-file/spellcheck-dictionary-context";
 import { cn } from "@/lib/primitives/cn";
 
@@ -82,11 +83,14 @@ export function ContentEditorFormatChecks({
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-medium text-foreground">{check.label}</p>
-                <Badge variant={formatCheckStatusBadgeVariant(check.status)} className="shrink-0">
+                <Badge variant={formatCheckStatusBadgeVariant(check.status)}>
                   {formatCheckStatusLabel(check.status, intl)}
                 </Badge>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-subtle-foreground">{check.message}</p>
+              {check.passageText ? (
+                <GuidelinePassage className="mt-2" text={check.passageText} />
+              ) : null}
               {check.category === "spelling" &&
               check.status !== "pass" &&
               dictionary.canAddWords &&

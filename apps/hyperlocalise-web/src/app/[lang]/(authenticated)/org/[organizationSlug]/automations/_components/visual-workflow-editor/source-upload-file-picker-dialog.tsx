@@ -130,7 +130,7 @@ export function SourceUploadFilePickerDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent size="xl">
         {open ? (
           <PickerBody
             projects={projects}
@@ -318,7 +318,7 @@ function PickerBody({
                 if (value) switchProject(value);
               }}
             >
-              <SelectTrigger id="vw-source-picker-project" className="w-full">
+              <SelectTrigger id="vw-source-picker-project" width="full">
                 <SelectValue placeholder={intl.formatMessage(messages.projectPlaceholder)}>
                   {selectedProject?.name}
                 </SelectValue>

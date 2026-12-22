@@ -36,7 +36,8 @@ export function LocaleToggle() {
               type="button"
               variant="outline"
               size="icon-sm"
-              className="rounded-full text-base leading-none"
+              shape="pill"
+              className="text-base leading-none"
               onClick={() => setDialogOpen(true)}
             >
               <span aria-hidden="true">{getAppLocaleFlagEmoji(activeLocale)}</span>

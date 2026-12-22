@@ -75,13 +75,12 @@ export function IssueColumnIconPicker({
               size="icon"
               disabled={disabled}
               aria-label={intl.formatMessage(messages.trigger)}
-              className="size-9 rounded-lg"
             />
           }
         >
           <IssueColumnIcon iconId={selectedId} />
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-72 gap-2 p-2">
+        <PopoverContent align="start" padding="1u" spacing="1u">
           <PopoverHeader>
             <PopoverTitle className="px-1 text-sm">
               <FormattedMessage {...messages.title} />
@@ -134,7 +133,7 @@ export function IssueColumnIconPicker({
               type="button"
               variant="ghost"
               size="sm"
-              className="w-full"
+              width="full"
               onClick={() => {
                 onChange(null);
                 setOpen(false);

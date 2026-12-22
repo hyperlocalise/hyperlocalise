@@ -117,7 +117,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
         <Button
           variant="ghost"
           size="icon-sm"
-          className="relative"
+
           onClick={onPrevious}
           disabled={isNavigationBlocked || !hasPreviousSegment}
           aria-label={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentAria)}
@@ -131,7 +131,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
         <Button
           variant="ghost"
           size="icon-sm"
-          className="relative"
+
           onClick={onNext}
           disabled={isNavigationBlocked || !hasNextSegment}
           aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}

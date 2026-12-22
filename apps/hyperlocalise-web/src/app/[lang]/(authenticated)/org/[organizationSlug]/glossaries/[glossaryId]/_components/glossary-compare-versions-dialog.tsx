@@ -24,6 +24,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -34,7 +46,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GlossaryHistoryEventRecord } from "@/lib/glossary/glossary-api.schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 
 import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history-page.messages";
 import { compareGlossaryVersions } from "./glossary-version-compare";
@@ -56,7 +67,7 @@ export function GlossaryCompareVersionsDialog({
 }: CompareProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(85dvh,44rem)] flex-col sm:max-w-3xl">
+      <DialogContent size="3xl" scroll="body">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.compare} />
@@ -103,7 +114,7 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
     before?.data && after?.data ? compareGlossaryVersions(before.data, after.data, intl) : null;
 
   return (
-    <div className="grid min-h-0 gap-4 overflow-y-auto">
+    <Box display="grid" minHeight="0" spacing="2u" overflow="scrollY">
       <div className="grid gap-3 px-0.5 sm:grid-cols-2">
         <VersionSelect
           id={`${id}-before`}
@@ -128,65 +139,55 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
           isRetrying={failed.isFetching}
         />
       ) : !rows ? (
-        <Skeleton className="h-64 w-full" />
+        <Skeleton height={64} width="full" />
       ) : (
         <>
           {rows.every((row) => !row.changed) ? (
-            <p role="status" className="text-sm text-muted-foreground">
+            <Text role="status" size="small" tone="subtle">
               <FormattedMessage {...messages.compareSame} />
-            </p>
+            </Text>
           ) : null}
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[34rem] table-fixed text-start text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="w-44 px-3 py-2 text-start font-medium">
-                    <FormattedMessage {...messages.fieldColumn} />
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
-                    <FormattedMessage {...messages.olderVersion} />
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
-                    <FormattedMessage {...messages.newerVersion} />
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((row) => (
-                  <tr key={row.key} data-changed={row.changed || undefined} className="align-top">
-                    <th
-                      scope="row"
-                      className="px-3 py-2 text-start text-[13px] font-normal text-muted-foreground first-letter:uppercase"
-                    >
-                      {row.label}
-                      {row.changed ? (
-                        <span className="sr-only">
-                          {" "}
-                          <FormattedMessage {...messages.compareChanged} />
-                        </span>
-                      ) : null}
-                    </th>
-                    <VersionCell
-                      value={row.before}
-                      className={row.changed ? "bg-destructive-muted" : ""}
-                    />
-                    <VersionCell
-                      value={row.after}
-                      className={row.changed ? "bg-success-muted" : ""}
-                    />
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+
+          <Table layout="fixed" minWidth="medium" frame="outline">
+            <TableHeader>
+              <TableRow>
+                <TableHead width="medium">
+                  <FormattedMessage {...messages.fieldColumn} />
+                </TableHead>
+                <TableHead>
+                  <FormattedMessage {...messages.olderVersion} />
+                </TableHead>
+                <TableHead>
+                  <FormattedMessage {...messages.newerVersion} />
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.key} data-changed={row.changed || undefined} alignY="top">
+                  <TableRowHeader weight="regular" tone="subtle">
+                    <span className="inline-block first-letter:uppercase">{row.label}</span>
+                    {row.changed ? (
+                      <VisuallyHidden>
+                        {" "}
+                        <FormattedMessage {...messages.compareChanged} />
+                      </VisuallyHidden>
+                    ) : null}
+                  </TableRowHeader>
+                  <TableCell overflow="anywhere" background={row.changed ? "critical" : "none"}>
+                    {row.before ?? "—"}
+                  </TableCell>
+                  <TableCell overflow="anywhere" background={row.changed ? "positive" : "none"}>
+                    {row.after ?? "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </>
       )}
-    </div>
+    </Box>
   );
-}
-
-function VersionCell({ value, className }: { value: string | null; className: string }) {
-  return <td className={cn("px-3 py-2 text-pretty wrap-anywhere", className)}>{value ?? "—"}</td>;
 }
 
 function VersionSelect({
@@ -206,7 +207,7 @@ function VersionSelect({
     <Field className="gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select value={value} onValueChange={(next) => next && onChange(next)}>
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} width="full">
           <SelectValue>{versions.find((version) => version.id === value)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>

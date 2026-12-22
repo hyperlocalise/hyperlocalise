@@ -107,7 +107,7 @@ function CheckRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0">
       <div className="min-w-0 flex-1">
-        <TypographyP size="small" className="font-medium">
+        <TypographyP size="small" weight="medium">
           {criterion.title}
         </TypographyP>
         {stats ? (
@@ -149,7 +149,7 @@ function CheckGroup({
   if (criteria.length === 0) return null;
   return (
     <section className="grid gap-1">
-      <TypographyP size="small" tone="subtle" className="font-medium">
+      <TypographyP size="small" tone="subtle" weight="medium">
         <FormattedMessage {...title} /> ({criteria.length})
       </TypographyP>
       <ul>
@@ -183,7 +183,7 @@ function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) 
             <FormattedMessage {...messages.diffFixed} />
           </Badge>
         ) : null}
-        <TypographyP size="small" className="font-medium">
+        <TypographyP size="small" weight="medium">
           {finding.title}
         </TypographyP>
       </div>
@@ -244,7 +244,7 @@ function FilterSelect({
           if (typeof next === "string") onChange(next);
         }}
       >
-        <SelectTrigger className="w-full">
+        <SelectTrigger width="full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

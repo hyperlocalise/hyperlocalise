@@ -50,7 +50,7 @@ export function DictionaryEditDetailsDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         {open ? (
           <DictionaryEditDetailsForm
             name={name}

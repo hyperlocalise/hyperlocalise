@@ -19,7 +19,7 @@ export function InboxLocaleChip({ locale, className }: { locale: string; classNa
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-px text-[11px] leading-4 font-medium whitespace-nowrap text-muted-foreground",
+        "inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-px text-2xs leading-4 font-medium whitespace-nowrap text-muted-foreground",
         className,
       )}
     >

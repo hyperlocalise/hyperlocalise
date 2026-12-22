@@ -139,7 +139,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
         </TypographyP>
       ) : null}
       {foldersQuery.isPending ? (
-        <Skeleton className="h-40 rounded-lg" />
+        <Skeleton shape="control" height={40} />
       ) : foldersQuery.isError ? (
         <TypographyP size="small" tone="critical">
           <FormattedMessage {...googleDriveFolderManagementMessages.browseFailed} />
@@ -172,7 +172,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
             });
           }}
         >
-          <SelectTrigger id="google-drive-translation-output" className="w-full">
+          <SelectTrigger id="google-drive-translation-output" width="full">
             <SelectValue>
               <FormattedMessage
                 {...TRANSLATION_OUTPUT_MESSAGE[form.googleDriveTranslationOutput]}

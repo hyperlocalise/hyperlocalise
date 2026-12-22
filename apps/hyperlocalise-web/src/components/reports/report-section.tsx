@@ -48,9 +48,7 @@ export function ReportSection({
           {title ? (
             <div className="flex flex-col gap-1">
               <h2 className="text-sm font-medium text-foreground">{title}</h2>
-              {description ? (
-                <p className="text-[13px] text-muted-foreground">{description}</p>
-              ) : null}
+              {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
             </div>
           ) : null}
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -82,7 +80,7 @@ export function ReportLoadFailed({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2 text-[13px]"
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2 text-sm"
     >
       <WarningCircleIcon aria-hidden className="size-3.5 shrink-0 text-destructive" />
       <p className="min-w-0 flex-1 text-foreground">
@@ -103,7 +101,7 @@ export function ReportLoadFailed({
 export function ReportSectionState<T>({
   query,
   isEmpty,
-  skeletonHeight = 160,
+  skeletonHeight = 40,
   showFailure = true,
   children,
 }: {
@@ -115,6 +113,7 @@ export function ReportSectionState<T>({
     refetch: () => unknown;
   };
   isEmpty?: (data: T) => boolean;
+  /** A step on the spacing scale, like the `height` of `Skeleton`. */
   skeletonHeight?: number;
   /**
    * Whether this wrapper says the query failed. Several wrappers of one query leave it to the
@@ -124,7 +123,7 @@ export function ReportSectionState<T>({
   children: (data: T) => React.ReactNode;
 }) {
   if (query.isPending && query.data === undefined)
-    return <Skeleton className="w-full rounded-xl" style={{ height: skeletonHeight }} />;
+    return <Skeleton width="full" height={skeletonHeight} />;
   if (query.data === undefined || (query.isError && isRefusedRead(query.error)))
     return showFailure ? <ReportLoadFailed error={query.error} retry={query.refetch} /> : null;
   return (
@@ -138,10 +137,10 @@ export function ReportSectionState<T>({
 export function ReportEmpty({ title, description }: { title?: string; description?: string }) {
   return (
     <div className="flex flex-col items-center gap-0.5 px-6 py-8 text-center">
-      <p className="text-[13px] font-medium text-foreground">
+      <p className="text-sm font-medium text-foreground">
         {title ?? <FormattedMessage {...messages.noDataTitle} />}
       </p>
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {description ?? <FormattedMessage {...messages.noData} />}
       </p>
     </div>
@@ -164,7 +163,7 @@ export function ReportPager({
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
       <span>
         <FormattedMessage {...messages.showingRows} values={{ from: first, to: last, total }} />
       </span>

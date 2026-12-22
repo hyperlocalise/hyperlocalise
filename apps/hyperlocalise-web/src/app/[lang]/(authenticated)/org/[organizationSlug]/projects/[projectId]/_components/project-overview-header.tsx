@@ -29,26 +29,31 @@ import {
   SidebarSimpleIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   createPopoverController,
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@ui-sdk/react/popover";
-import { FormattedMessage, useIntl } from "react-intl";
-
-import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
+  type PopoverController,
+} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyH1 } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
 
 import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
@@ -56,7 +61,6 @@ import type { ProjectListRow } from "../../_components/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
 
-import { MENU_CONTENT_CLASS_NAME, MENU_ITEM_CLASS_NAME } from "./project-overview-languages";
 import { projectOverviewHeaderMessages as messages } from "./project-overview-header.messages";
 
 export type ProjectOverviewHeaderMode = "edit" | "view-only" | "setup" | "tms" | "tms-disconnected";
@@ -83,8 +87,6 @@ export function resolveCurrentBranch(
   return selectedBranch ?? branches[0]?.name ?? null;
 }
 
-type BranchController = ReturnType<typeof createPopoverController<unknown, string>>;
-
 function BranchSwitcher({
   organizationSlug,
   projectId,
@@ -93,7 +95,7 @@ function BranchSwitcher({
   onSelect,
   branchController,
 }: {
-  branchController: BranchController;
+  branchController: PopoverController;
   organizationSlug: string;
   projectId: string;
   branches: readonly { name: string; title: string | null }[];
@@ -129,18 +131,15 @@ function BranchSwitcher({
         <span className="max-w-40 truncate">{currentBranch}</span>
         <CaretDownIcon className="size-3" />
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={6}
-        className={cn(MENU_CONTENT_CLASS_NAME, "w-72 p-2")}
-      >
+      <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
         <Input
           autoFocus
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
           placeholder={intl.formatMessage(messages.searchBranches)}
           aria-label={intl.formatMessage(messages.searchBranches)}
-          className="mb-1 h-8 text-sm"
+          size="sm"
+          className="mb-1"
         />
         <ul className="flex max-h-64 flex-col overflow-y-auto" role="list">
           {visible.map((branch) => {
@@ -209,7 +208,7 @@ function BranchSwitcher({
 
 function Dot() {
   return (
-    <span aria-hidden className="text-muted-foreground/60">
+    <span aria-hidden className="text-subtle-foreground">
       ·
     </span>
   );
@@ -397,41 +396,39 @@ export function ProjectOverviewHeader({
           </Text>
         </Row>
         {project ? (
-          <Menu presentation="auto">
-            <MenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
+          <DropdownMenu presentation="auto">
+            <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
               <FormattedMessage {...messages.actions} />
               <CaretDownIcon data-icon="inline-end" />
-            </MenuTrigger>
-            <MenuContent
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
               align="end"
               sideOffset={6}
               aria-label={intl.formatMessage(messages.projectActions)}
-              className={MENU_CONTENT_CLASS_NAME}
             >
               <Text weight="bold" className="px-3 pt-2 pb-1">
                 <FormattedMessage {...messages.projectActions} />
               </Text>
               {canCreateJob ? (
-                <MenuItem className={MENU_ITEM_CLASS_NAME} onSelect={onCreateJob}>
+                <DropdownMenuItem onSelect={onCreateJob}>
                   <PlusCircleIcon />
                   <FormattedMessage {...messages.createJob} />
-                </MenuItem>
+                </DropdownMenuItem>
               ) : null}
               {showOpenEditor && !isTms ? (
-                <MenuItem className={MENU_ITEM_CLASS_NAME} render={<Link href={editorHref} />}>
+                <DropdownMenuItem render={<Link href={editorHref} />}>
                   <NotePencilIcon />
                   <FormattedMessage
                     {...(mode === "view-only" ? messages.viewStrings : messages.openEditor)}
                   />
-                </MenuItem>
+                </DropdownMenuItem>
               ) : null}
-              <MenuItem className={MENU_ITEM_CLASS_NAME} render={<Link href={filesHref} />}>
+              <DropdownMenuItem render={<Link href={filesHref} />}>
                 <FileTextIcon />
                 <FormattedMessage {...messages.viewFiles} />
-              </MenuItem>
+              </DropdownMenuItem>
               {showBranch ? (
-                <MenuItem
-                  className={MENU_ITEM_CLASS_NAME}
+                <DropdownMenuItem
                   onSelect={() => {
                     // Let the sheet close before the branch list opens in its place.
                     window.setTimeout(() => void branchController.open(), 0);
@@ -439,14 +436,14 @@ export function ProjectOverviewHeader({
                 >
                   <GitBranchIcon />
                   <FormattedMessage {...messages.switchBranchItem} />
-                </MenuItem>
+                </DropdownMenuItem>
               ) : null}
-              <MenuItem className={MENU_ITEM_CLASS_NAME} render={<Link href={settingsHref} />}>
+              <DropdownMenuItem render={<Link href={settingsHref} />}>
                 <GearSixIcon />
                 <FormattedMessage {...messages.projectSettings} />
-              </MenuItem>
-            </MenuContent>
-          </Menu>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : null}
       </div>
 
@@ -476,7 +473,7 @@ export function ProjectOverviewHeader({
             </Row>
           ) : null}
         </div>
-        {isLoading ? <Skeleton className="hidden h-9 w-56 sm:block" /> : desktopActions}
+        {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
       </div>
     </Rows>
   );

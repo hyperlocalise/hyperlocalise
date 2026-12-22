@@ -9,16 +9,27 @@ Every guideline is a document. Upload a file, or write the guidance that Hyperlo
 
 ## Scope
 
-Workspace **Guideline** stores shared context as org-wide documents with no project set. Project **Guideline** stores project-specific context as documents owned by that project. The workspace list only shows org-wide files. A project file is not visible on the workspace page, and one project never sees another project's files.
+Every guideline belongs to the workspace and is listed on the workspace **Guideline** page. Its scope decides where it is used, in translation, guideline checks, and automation recall:
 
-Org-wide documents with no project assignment apply to every project. Open a document to scope it down to specific projects in its **Projects** section: once the first project is assigned, the document applies only to listed projects. Assignment filters translation, guideline checks, and automation recall for that project. The project Guideline page does not change assignment.
+| Projects | Where the guideline is used |
+| --- | --- |
+| **Not assigned** | Nowhere. It is saved for you to assign later. |
+| **All projects** | In every project, including projects you create later. |
+| **Specific projects** | Only in the projects you choose. |
+
+**Locales** limits a guideline to the target locales you choose. With no locale chosen, it applies to all of them.
+
+You choose both when you create the guideline. To change its projects later, open the guideline and use its **Projects** section: turn **All projects** on or off, or assign and unassign single projects.
+
+A project's **Guideline** page lists the guidelines that apply to that project. From there you can assign another workspace guideline to the project, or select **Unassign** to stop using one. Unassigning does not delete the guideline. A guideline for all projects cannot be unassigned from one project.
 
 ## Write or upload a guideline
 
-1. Open workspace **Guideline** for shared context, or the project’s **Guideline** for project-specific context.
-2. Select **Add sources** to open the **Upload guideline** page, then drop a file or select **Write a guideline** to type the guidance. Typed text is saved as a document.
-3. Wait for the document's status to change from **Processing** to **Ready** under **Uploaded guidelines**.
-4. Open the document and optionally scope it to projects: an unassigned org-wide document applies to every project; assigning a first project limits it to listed projects.
+1. Open workspace **Guideline**, or a project’s **Guideline** to start with that project chosen.
+2. Select **Create Guideline** to open the **New guideline** page.
+3. Next to **Applies to**, choose the **Locales** and **Projects**. Until you choose a project or **All projects**, no translation uses the guideline.
+4. Drop a file and select **Upload guideline**, or select **Write a guideline** to type the guidance. Typed text is saved as a document.
+5. Wait for the status to change from **Processing** to **Ready**.
 
 To change a document later, open **Edit** on its row. The dialog shows the current file so you can replace it, and text documents also keep an editor. Replacing the file or editing the content saves a new revision; editing only the title updates it in place. Supported uploads are PDF, Word, and text files, up to 25 MB and one file at a time. Hyperlocalise extracts the text and indexes it for search. Scanned PDFs without a text layer show **Failed** with “No readable text was found”; export the document with selectable text and upload it again. Very long files are truncated, and the document shows a notice when that happens. Options marked **Coming soon**, such as connector-based imports, are not available upload paths.
 
@@ -26,7 +37,7 @@ Only admins and localization managers can open **Guideline**, and upload, edit, 
 
 ### Setup wizard guidance
 
-The engine-setup wizard keeps a managed document titled **Setup wizard guidance** with the voice and rules it learned from your site. Edit it like any other document: the wizard merges into your edits instead of overwriting them, so your changes are preserved. Do not rename it; the wizard finds it by that exact title and creates a new one if it cannot. It is an unassigned org-wide document, so it applies to every project; assigning projects on its page scopes it down.
+The engine-setup wizard keeps a managed document titled **Setup wizard guidance** with the voice and rules it learned from your site. Edit it like any other document: the wizard merges into your edits instead of overwriting them, so your changes are preserved. Do not rename it; the wizard finds it by that exact title and creates a new one if it cannot. It applies to all projects. To limit it, open it, turn **All projects** off, and assign the projects you want.
 
 ## Use guidelines efficiently
 
@@ -34,7 +45,7 @@ Give each document one job. Put rules that must be followed on every segment in 
 
 ### Passages
 
-A passage is a block of the document’s text, not a topic you name. A blank line starts a new passage. Search matches the words in that block.
+A passage is a block of the document’s text, not a topic you name. A blank line starts a new passage. Search looks for the passages closest in words and meaning to the text.
 
 Separate each rule with a blank line, and keep the rule and its example in the same paragraph. A match then still includes the instruction.
 
@@ -53,9 +64,9 @@ Translating “Where is my invoice?” can return the Billing passage and leave 
 
 ### Always apply
 
-**Always apply** controls whether a ready guideline is sent in full, or only when a passage matches the current text. It does not change which projects the document covers.
+**Always apply** controls whether a ready guideline is sent in full, or only when a passage is related to the current text. It does not change which projects the document covers.
 
-Leave **Always apply** off for longer reference material, such as the manual above. Hyperlocalise searches the document and keeps only passages that match the text being translated or checked. Those passages can be left out when the prompt is full. If nothing matches, the document is not sent.
+Leave **Always apply** off for longer reference material, such as the manual above. Hyperlocalise searches the document and sends only the passages related to the text being translated. Those passages can be left out when the prompt is full. If nothing is related, the document is not sent. Rules about tone or style often share nothing with a single string, so turn **Always apply** on for those. A guideline check looks at the closest passages, related or not.
 
 Turn **Always apply** on for a short document that must be included every time it is in scope, such as a banned-word list or this voice sheet:
 
@@ -69,11 +80,11 @@ The whole document is sent whenever it is in scope, including when search finds 
 
 Keep an always-applied document short. If the full text does not fit, a guideline check does not run, and a translation omits the whole document instead of cutting it off. Leave a long manual off.
 
-Uploaded documents apply to every target locale, so name the market inside the document when a rule only applies to one language.
+When a rule is only for some languages, put it in its own guideline and choose those **Locales**.
 
 ### Turn on the QA check
 
-Turn on the **Guidelines** check so the editor flags text that breaks these documents. **Always apply** still decides whether that check sees the whole document or only matching passages.
+Turn on the **Guidelines** check so the editor flags text that breaks these documents. **Always apply** still decides whether that check sees the whole document or only the closest passages.
 
 Open the project **QA** page, then **Check settings**. Under **Checks included**, turn on **Guidelines**, set **Severity** to **Warning** or **Error**, and select **Save check settings**. **Guidelines** stays off until you save it.
 
@@ -102,6 +113,6 @@ Keep a clear owner for the document so project and workspace guidance do not giv
 
 ## Check text against guidelines
 
-Turn on [the editor and scan QA check](#turn-on-the-qa-check) so translators see guideline findings while they work and scans store the same issues as findings. Live checks classify each segment against retrieved passages. When a segment is flagged, the editor and project QA findings show a short warning. Choose **Explain** to get the quoted span, the reason, and an optional replacement. The [`check_guidelines` MCP tool](/platform/developers/mcp-tools#guideline-checks) includes that explanation on flagged segments automatically. Send up to 50 segments with an optional project and target locale. Findings without a supporting guideline passage are discarded.
+Turn on [the editor and scan QA check](#turn-on-the-qa-check) so translators see guideline findings while they work and scans store the same issues as findings. Live checks classify each segment against retrieved passages. When a segment is flagged, the editor and project QA findings show a short warning. Choose **Explain** to get the quoted span, the reason, the guideline text it relies on, and an optional replacement. The [`check_guidelines` MCP tool](/platform/developers/mcp-tools#guideline-checks) includes that explanation on flagged segments automatically. Send up to 50 segments with an optional project and target locale. Findings without a supporting guideline passage are discarded.
 
 An empty result means no guideline violation was found. It does not confirm that the translation is accurate, so keep reviewing a sample. Each classified segment counts toward your plan's guideline check usage. Asking **Explain** spends AI credit. Project scans spend that credit when you explain a finding. MCP spends AI credit only for flagged segments it explains.

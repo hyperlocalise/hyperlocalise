@@ -12,7 +12,19 @@
  */
 import { cn } from "@/lib/primitives/cn";
 
-function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
+/**
+ * Keys read left to right in every language: without this, ⌘S turns into S⌘ on an Arabic page.
+ * It wraps the keys, because `dir` on the element itself would also flip its start/end margins.
+ */
+function KeyOrder({ children }: { children: React.ReactNode }) {
+  return (
+    <span dir="ltr" className="inline-flex items-center [gap:inherit]">
+      {children}
+    </span>
+  );
+}
+
+function Kbd({ className, children, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
       data-slot="kbd"
@@ -21,17 +33,21 @@ function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
         className,
       )}
       {...props}
-    />
+    >
+      <KeyOrder>{children}</KeyOrder>
+    </kbd>
   );
 }
 
-function KbdGroup({ className, ...props }: React.ComponentProps<"kbd">) {
+function KbdGroup({ className, children, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
       data-slot="kbd-group"
       className={cn("inline-flex items-center gap-1", className)}
       {...props}
-    />
+    >
+      <KeyOrder>{children}</KeyOrder>
+    </kbd>
   );
 }
 

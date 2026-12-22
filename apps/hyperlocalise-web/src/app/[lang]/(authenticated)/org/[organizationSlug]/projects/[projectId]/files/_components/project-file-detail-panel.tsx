@@ -239,7 +239,7 @@ export function ProjectFileDetailPanelView({
           <TypographyP size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.fileNotFound} />
           </TypographyP>
-          <TypographyP className="max-w-sm font-mono" size="small" tone="subtle">
+          <TypographyP font="mono" className="max-w-sm" size="small" tone="subtle">
             {requestedSourcePath}
           </TypographyP>
           <TypographyP className="max-w-sm" size="small" tone="subtle">
@@ -275,7 +275,7 @@ export function ProjectFileDetailPanelView({
   if (error) {
     return (
       <div className="flex h-full min-h-48 flex-col justify-center gap-2 px-6 py-10">
-        <TypographyP className="text-destructive" size="small">
+        <TypographyP tone="critical" size="small">
           {error instanceof Error ? error.message : intl.formatMessage(messages.loadDetailsFailed)}
         </TypographyP>
       </div>
@@ -332,23 +332,23 @@ export function ProjectFileDetailPanelView({
         />
       ) : null}
       <header className="space-y-2 border-b border-border pb-4">
-        <TypographyP className="font-mono" size="small" weight="medium" tone="content">
+        <TypographyP font="mono" size="small" weight="medium" tone="content">
           {sourcePath}
         </TypographyP>
         <div className="flex flex-wrap items-center gap-2">
           {provider ? (
-            <Badge variant="outline" className="rounded-full text-[10px]">
+            <Badge variant="outline" size="sm">
               {providerName(provider.kind)}
             </Badge>
           ) : file.latestJob ? (
-            <Badge variant="outline" className="rounded-full text-[10px]">
+            <Badge variant="outline" size="sm">
               <FormattedMessage
                 {...messages.latestJob}
                 values={{ status: file.latestJob.status }}
               />
             </Badge>
           ) : (
-            <Badge variant="outline" className="rounded-full text-[10px]">
+            <Badge variant="outline" size="sm">
               <FormattedMessage {...messages.uploaded} />
             </Badge>
           )}
@@ -357,7 +357,7 @@ export function ProjectFileDetailPanelView({
           </TypographyP>
         </div>
         {latestVersion?.sourceHash ? (
-          <TypographyP className="font-mono" size="xsmall" tone="subtle">
+          <TypographyP font="mono" size="xsmall" tone="subtle">
             <FormattedMessage {...messages.hash} values={{ hash: latestVersion.sourceHash }} />
           </TypographyP>
         ) : null}
@@ -454,7 +454,7 @@ export function ProjectFileDetailPanelView({
                         className="flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted"
                       >
                         <span className="font-mono text-xs text-foreground">{job.id}</span>
-                        <Badge variant="outline" className="rounded-full text-[10px]">
+                        <Badge variant="outline" size="sm">
                           {job.status}
                         </Badge>
                       </Link>

@@ -56,11 +56,8 @@ export function LocaleDialog({ open, onOpenChange }: LocaleDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        initialFocus={searchInputRef}
-        className="max-h-[min(40rem,calc(100svh-2rem))] grid-rows-[auto_auto_minmax(0,1fr)] gap-5 sm:max-w-3xl"
-      >
-        <DialogHeader className="pe-10">
+      <DialogContent initialFocus={searchInputRef} size="3xl" spacing="2.5u" scroll="body">
+        <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...localeDialogMessages.title} />
           </DialogTitle>

@@ -16,16 +16,21 @@
  *   vp run reporting:summary rebuild [--organization <id>]
  *   vp run reporting:summary time --organization <id>
  *
- * `rebuild` works out every day again for the chosen workspace, or for every workspace with
- * records. `time` refreshes the busiest project's busiest day, a typical (median) day of it, and
- * its last 28 days, three times each, and prints the medians.
+ * `rebuild` counts every string again for the chosen workspace, or for every workspace with
+ * records. `time` counts 1, 100 and 2,000 strings of the busiest project again, three times each,
+ * and prints the medians; what it changes for that is undone.
  */
 import { sql } from "drizzle-orm";
 
 import { db } from "@/lib/database/client";
 
 import { reportingStart } from "./reporting-start";
-import { ensureSummaryBuilt, refreshPendingSummary, refreshSummaryDays } from "./summary";
+import {
+  ensureSummaryBuilt,
+  markSummaryStrings,
+  refreshPendingSummary,
+  refreshStrings,
+} from "./summary";
 
 function option(name: string) {
   const index = process.argv.indexOf(name);
@@ -57,50 +62,50 @@ async function rebuild(organizationId: string | undefined) {
 }
 
 async function time(organizationId: string) {
-  const days = (
-    await db.execute<{ projectId: string; day: string; rows: number }>(sql`
-      select project_id as "projectId", (created_at at time zone 'UTC')::date::text as day,
-        count(*)::integer as rows
-      from reporting_analyses where organization_id = ${organizationId}
-        and project_id = (
-          select project_id from reporting_analyses
-          where organization_id = ${organizationId} and project_id is not null
-          group by project_id order by count(*) desc limit 1
-        )
-      group by 1, 2 order by count(*) desc
+  const [busiest] = (
+    await db.execute<{ projectId: string; analyses: number }>(sql`
+      select project_id as "projectId", count(*)::integer as analyses from reporting_analyses
+      where organization_id = ${organizationId} and project_id is not null
+      group by project_id order by count(*) desc limit 1
     `)
   ).rows;
-  const busiest = days[0];
   if (!busiest) throw new Error("the workspace has no records");
-  const typical = days[Math.floor(days.length / 2)]!;
-  const lastDays = Array.from({ length: 28 }, (_, offset) => {
-    const at = new Date(`${busiest.day}T00:00:00Z`);
-    at.setUTCDate(at.getUTCDate() - offset);
-    return at.toISOString().slice(0, 10);
-  });
-  const median = async (days: string[]) => {
+  // Work waiting from before is not part of what is timed.
+  await refreshPendingSummary({ organizationIds: [organizationId] });
+  const refreshSeconds: Record<string, number | undefined> = {};
+  for (const strings of [1, 100, 2_000]) {
+    const segments = (
+      await db.execute<{ segmentId: string }>(sql`
+        select segment_id as "segmentId" from reporting_analyses
+        where organization_id = ${organizationId} and project_id = ${busiest.projectId}
+        group by segment_id order by md5(segment_id) limit ${strings}
+      `)
+    ).rows.map((row) => row.segmentId);
     const runs: number[] = [];
     for (let run = 0; run < 3; run += 1) {
-      const [, taken] = await seconds(() =>
-        refreshSummaryDays({ organizationId, projectId: busiest.projectId, days }),
-      );
-      runs.push(taken);
+      const undone = new Error("undo the timed changes");
+      await db
+        .transaction(async (tx) => {
+          // A change to every string, so the refresh has something to write.
+          await tx.execute(sql`
+            update reporting_analyses set billable = not billable
+            where organization_id = ${organizationId} and project_id = ${busiest.projectId}
+              and segment_id = any(${sql.param(segments)}::text[])
+          `);
+          await markSummaryStrings(tx, organizationId, busiest.projectId, segments);
+          const [, taken] = await seconds(() =>
+            refreshStrings({ organizationId, projectId: busiest.projectId }, tx),
+          );
+          runs.push(taken);
+          throw undone;
+        })
+        .catch((error: unknown) => {
+          if (error !== undone) throw error;
+        });
     }
-    return runs.sort((left, right) => left - right)[1];
-  };
-  console.log(
-    JSON.stringify(
-      {
-        busiestDay: busiest,
-        busiestDaySeconds: await median([busiest.day]),
-        typicalDay: typical,
-        typicalDaySeconds: await median([typical.day]),
-        twentyEightDaysSeconds: await median(lastDays),
-      },
-      null,
-      2,
-    ),
-  );
+    refreshSeconds[`${segments.length} strings`] = runs.sort((left, right) => left - right)[1];
+  }
+  console.log(JSON.stringify({ busiest, refreshSeconds }, null, 2));
 }
 
 async function main() {

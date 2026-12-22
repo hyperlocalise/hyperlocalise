@@ -370,7 +370,7 @@ function DecideQuestionCard({
           </Label>
           <Input
             id={`vw-decide-question-${index}-id`}
-            className="font-mono"
+            font="mono"
             value={question.id}
             aria-invalid={invalidFields.has(field("id")) || undefined}
             onChange={(event) => onChange({ ...question, id: toDecideId(event.target.value) })}
@@ -506,7 +506,7 @@ function DecideQuestionCard({
               }
             >
               <Input
-                className="font-mono"
+                font="mono"
                 aria-label={intl.formatMessage(messages.optionId, { index: optionIndex + 1 })}
                 value={option.id}
                 aria-invalid={invalidFields.has(field(`options.${optionIndex}.id`)) || undefined}

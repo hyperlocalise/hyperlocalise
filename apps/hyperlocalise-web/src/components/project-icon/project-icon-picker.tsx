@@ -168,7 +168,7 @@ export function ProjectIconPicker({
       >
         <ProjectIconTile icon={value} size={size} />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-88 gap-0 overflow-hidden p-0">
+      <PopoverContent align="start" padding="0" spacing="0" className="w-88 overflow-hidden">
         <Tabs
           value={tab}
           onValueChange={(next) => {

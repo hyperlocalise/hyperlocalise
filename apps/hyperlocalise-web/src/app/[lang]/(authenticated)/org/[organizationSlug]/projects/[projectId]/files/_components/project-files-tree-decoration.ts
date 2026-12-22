@@ -20,8 +20,8 @@ import type {
 
 import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
 
-const TRANSLATED_COLOR = "var(--ds-blue-900)";
-const APPROVED_COLOR = "var(--ds-green-900)";
+const TRANSLATED_COLOR = "var(--info)";
+const APPROVED_COLOR = "var(--success)";
 const MUTED_COLOR = "var(--muted-foreground)";
 
 export type ProjectFileProgressLookup = {

@@ -398,7 +398,7 @@ export function GitHubIntegrationRow({
       isLast={isLast}
     >
       {isLoading ? (
-        <Skeleton className="h-24 rounded-lg" />
+        <Skeleton shape="control" height={24} />
       ) : isError ? (
         <Rows spacing="1.5u">
           <TypographyP size="small" tone="critical">
@@ -517,7 +517,7 @@ export function GitHubIntegrationRow({
               </div>
               {isLoadingRepositories ? (
                 <div className="p-4">
-                  <Skeleton className="h-10 rounded-lg" />
+                  <Skeleton shape="control" height={10} />
                 </div>
               ) : filteredRepositories.length > 0 ? (
                 filteredRepositories.map((repository) => {

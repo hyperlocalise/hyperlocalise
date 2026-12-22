@@ -41,6 +41,7 @@ import {
   DropdownMenuHint,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPanel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -277,17 +278,14 @@ function BranchPatternSelector({
           )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <div
-          className="flex gap-2 p-2"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
-        >
+        <DropdownMenuPanel className="flex gap-2">
           <Input
             aria-label={intl.formatMessage(workspaceAutomationFormMessages.branchPatternAriaLabel)}
             value={branchInput}
             disabled={disabled}
             placeholder="main"
-            className="h-8 min-w-0 flex-1 rounded-lg"
+            size="sm"
+            className="min-w-0 flex-1 rounded-lg"
             onChange={(event) => {
               setBranchInput(event.target.value);
               setInputError(undefined);
@@ -304,12 +302,12 @@ function BranchPatternSelector({
             size="sm"
             variant="outline"
             disabled={disabled}
-            className="h-8 shrink-0"
+
             onClick={handleAdd}
           >
             <FormattedMessage {...workspaceAutomationFormMessages.addBranch} />
           </Button>
-        </div>
+        </DropdownMenuPanel>
         {inputError ? <p className="px-2 pb-2 text-xs text-destructive">{inputError}</p> : null}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -582,7 +580,7 @@ function ContentfulTriggerDetails(props: TriggerFieldsProps) {
         variant="outline"
         size="sm"
         disabled={disabled}
-        className="h-8 rounded-full px-3"
+        shape="pill"
         onClick={() =>
           onChange({
             ...form,
@@ -648,7 +646,7 @@ function WebChatTriggerDetails({ automationId, organizationSlug }: TriggerFields
         type="button"
         variant="outline"
         size="sm"
-        className="h-8 rounded-full px-3"
+        shape="pill"
         nativeButton={false}
         render={<Link href={chatHref} target="_blank" rel="noreferrer" />}
       >
@@ -910,7 +908,9 @@ function TriggerMenu({
           <Button
             type="button"
             variant="outline"
-            className="h-8 max-w-full justify-between gap-2 rounded-lg border-input bg-input/30 px-3 text-sm font-medium text-foreground hover:bg-input/50"
+            align="between"
+            size="sm"
+            className="max-w-full gap-2 border-input bg-input/30 font-medium text-foreground hover:bg-input/50"
           />
         }
       >

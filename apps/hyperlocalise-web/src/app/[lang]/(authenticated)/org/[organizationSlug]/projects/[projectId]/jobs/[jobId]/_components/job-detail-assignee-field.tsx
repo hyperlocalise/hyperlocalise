@@ -402,7 +402,9 @@ export function CrowdinJobAssigneesField({
             disabled={disabled || saveAssignees.isPending || membersQuery.isLoading}
             aria-label={triggerAria}
             title={fullLabel || undefined}
-            className="h-auto w-full min-w-0 max-w-full shrink justify-between gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-muted/60"
+            width="full"
+            align="between"
+            className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-muted/60"
           />
         }
       >
@@ -411,7 +413,7 @@ export function CrowdinJobAssigneesField({
         </span>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0" sideOffset={4}>
+      <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>

@@ -86,10 +86,10 @@ export function ReportsPage({
     return (
       <div className="flex w-full flex-col gap-6">
         <h1 className="sr-only">{intl.formatMessage(messages.title)}</h1>
-        <Skeleton className="h-9 w-full max-w-md rounded-lg" />
-        <Skeleton className="h-7 w-full max-w-2xl rounded-full" />
-        <Skeleton className="h-[84px] w-full rounded-lg" />
-        <Skeleton className="h-80 w-full rounded-lg" />
+        <Skeleton shape="control" height={9} width="full" maxWidth={112} />
+        <Skeleton shape="round" height={7} width="full" maxWidth={168} />
+        <Skeleton shape="control" height={21} width="full" />
+        <Skeleton shape="control" height={80} width="full" />
       </div>
     );
   // Settings that fail to reload keep the page and any open sheet, unless go-svc refused them.
@@ -290,13 +290,14 @@ function ReportsStatus({
               variant="quiet"
               size="icon-xs"
               aria-label={intl.formatMessage(messages.aboutFigures)}
-              className="rounded-full text-subtle-foreground"
+              shape="pill"
+              className="text-subtle-foreground"
             />
           }
         >
           <InfoIcon aria-hidden className="size-3.5" />
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 gap-2 text-[13px]">
+        <PopoverContent align="end" spacing="1u">
           <p>{intl.formatMessage(messages.freshness)}</p>
           <p>{intl.formatMessage(messages.utcDays)}</p>
           {/* Where the project's state now is: not counted here. */}

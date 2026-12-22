@@ -208,7 +208,7 @@ export function WorkspaceAutomationWebflowSettings({
           >
             <SelectTrigger
               id="webflow-connection"
-              className="w-full"
+              width="full"
               aria-invalid={Boolean(errors.webflowConnectionId)}
             >
               <SelectValue placeholder="Select a Webflow connection">
@@ -337,7 +337,7 @@ export function WorkspaceAutomationWebflowSettings({
             onChange({ ...form, webflowExistingTranslationPolicy: next });
           }}
         >
-          <SelectTrigger id="webflow-existing-translation-policy" className="w-full">
+          <SelectTrigger id="webflow-existing-translation-policy" width="full">
             <SelectValue>
               {WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS[form.webflowExistingTranslationPolicy]}
             </SelectValue>

@@ -13,63 +13,76 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+import * as SDK from "@ui-sdk/react/popover";
 
+import { type LayoutSpace, gapClassNames, paddingClassNames } from "@/components/ui/layout/tokens";
+import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { POPUP_MOTION_CLASS_NAME } from "@/components/ui/popup-motion";
 import { cn } from "@/lib/primitives/cn";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
-function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+type SlotProps<T extends React.ElementType> = Omit<React.ComponentProps<T>, "className"> & {
+  className?: string;
+};
+
+/** Opens from a trigger. `presentation="auto"` shows a sheet on small touch screens. */
+function Popover(props: SDK.PopoverProps) {
+  return <SDK.Popover {...props} />;
 }
 
-function PopoverTrigger({
-  render,
-  children,
-  ...props
-}: PopoverPrimitive.Trigger.Props & {
-  render?: React.ComponentProps<typeof PopoverPrimitive.Trigger>["render"];
-}) {
-  return (
-    <PopoverPrimitive.Trigger data-slot="popover-trigger" render={render} {...props}>
-      {children}
-    </PopoverPrimitive.Trigger>
-  );
+function PopoverTrigger(props: React.ComponentProps<typeof SDK.PopoverTrigger>) {
+  return <SDK.PopoverTrigger {...props} />;
 }
+
+const popoverWidthClassNames = {
+  auto: "w-auto",
+  /** As wide as the trigger. */
+  anchor: "w-(--anchor-width)",
+  sm: "w-64",
+  md: "w-72",
+  lg: "w-80",
+  xl: "w-96",
+  "2xl": "w-md",
+} as const;
+
+export type PopoverWidth = keyof typeof popoverWidthClassNames;
 
 function PopoverContent({
   className,
+  width = "md",
+  padding = "2u",
+  spacing = "2u",
   align = "center",
-  alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
-  anchor,
+  container,
   ...props
-}: PopoverPrimitive.Popup.Props &
-  Pick<
-    PopoverPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
-  >) {
-  const popoutContainer = usePopoutPortalContainer();
+}: SlotProps<typeof SDK.PopoverContent> & {
+  width?: PopoverWidth;
+  padding?: LayoutSpace;
+  /** Gap between the direct children. */
+  spacing?: LayoutSpace;
+}) {
+  const defaultContainer = useTopLayerContainer();
   return (
-    <PopoverPrimitive.Portal container={popoutContainer}>
-      <PopoverPrimitive.Positioner
-        anchor={anchor}
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        className="isolate z-popover"
-      >
-        <PopoverPrimitive.Popup
-          data-slot="popover-content"
-          className={cn(
-            "flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-2xl bg-popover p-4 text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden duration-enter data-closed:duration-exit motion-safe:data-[side=bottom]:slide-in-from-top-2 motion-safe:data-[side=inline-end]:slide-in-from-start-2 motion-safe:data-[side=inline-start]:slide-in-from-end-2 motion-safe:data-[side=left]:slide-in-from-right-2 motion-safe:data-[side=right]:slide-in-from-left-2 motion-safe:data-[side=top]:slide-in-from-bottom-2 ease-out-quint data-open:animate-in data-open:fade-in-0 motion-safe:data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 motion-safe:data-closed:zoom-out-95",
-            className,
-          )}
-          {...props}
-        />
-      </PopoverPrimitive.Positioner>
-    </PopoverPrimitive.Portal>
+    <SDK.PopoverContent
+      align={align}
+      side={side}
+      sideOffset={sideOffset}
+      container={container ?? defaultContainer}
+      className={cn(
+        "flex max-w-(--available-width) flex-col rounded-2xl bg-popover text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden",
+        POPUP_MOTION_CLASS_NAME,
+        // The top layer would keep it above a Base UI dialog. Remove with HL-1801.
+        "data-base-ui-inert:aria-hidden:hidden",
+        // A sheet on small touch screens, with `presentation="auto"`. ui-sdk slides it in.
+        "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-auto data-[presentation=sheet]:max-w-none data-[presentation=sheet]:overflow-y-auto data-[presentation=sheet]:rounded-b-none",
+        popoverWidthClassNames[width],
+        paddingClassNames[padding],
+        gapClassNames[spacing],
+        className,
+      )}
+      {...props}
+    />
   );
 }
 
@@ -83,24 +96,36 @@ function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
+function PopoverTitle({ className, ...props }: SlotProps<typeof SDK.PopoverTitle>) {
   return (
-    <PopoverPrimitive.Title
-      data-slot="popover-title"
+    <SDK.PopoverTitle
       className={cn("text-base font-semibold text-balance", className)}
       {...props}
     />
   );
 }
 
-function PopoverDescription({ className, ...props }: PopoverPrimitive.Description.Props) {
-  return (
-    <PopoverPrimitive.Description
-      data-slot="popover-description"
-      className={cn("text-muted-foreground", className)}
-      {...props}
-    />
-  );
+function PopoverDescription({ className, ...props }: SlotProps<typeof SDK.PopoverDescription>) {
+  return <SDK.PopoverDescription className={cn("text-muted-foreground", className)} {...props} />;
 }
 
-export { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger };
+/** Closes the popover around it. Pass `render` to use a button of your own. */
+function PopoverClose(props: React.ComponentProps<typeof SDK.PopoverClose>) {
+  return <SDK.PopoverClose {...props} />;
+}
+
+/** Opens and closes a popover from code, or connects triggers outside it. */
+const createPopoverController = SDK.createPopoverController;
+type PopoverController<Payload = unknown> = SDK.PopoverController<Payload>;
+
+export {
+  createPopoverController,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+};
+export type { PopoverController };

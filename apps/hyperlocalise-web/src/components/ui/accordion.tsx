@@ -66,7 +66,7 @@ function AccordionContent({ className, children, ...props }: AccordionPrimitive.
       data-slot="accordion-content"
       // Base UI measures the panel into --accordion-panel-height. A transition, not keyframes, so a
       // second click mid-open reverses from where it is.
-      className="h-(--accordion-panel-height) overflow-hidden px-4 text-sm transition-[height] duration-200 ease-out-quint data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
+      className="h-(--accordion-panel-height) overflow-hidden px-4 text-sm transition-[height] duration-move ease-out-quint data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
       {...props}
     >
       <div

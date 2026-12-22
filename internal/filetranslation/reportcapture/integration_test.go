@@ -40,7 +40,7 @@ func seed(t *testing.T, pool *pgxpool.Pool) fixture {
 	}
 	t.Cleanup(func() {
 		for _, sql := range []string{
-			`delete from reporting_summary_queue where organization_id = $1::uuid`,
+			`delete from reporting_summary_strings where organization_id = $1::uuid`,
 			`delete from reporting_activity where organization_id = $1::uuid`,
 			`delete from reporting_analyses where organization_id = $1::uuid`,
 			`delete from reporting_workspaces where organization_id = $1::uuid`,
@@ -138,7 +138,7 @@ func TestCaptureAnalysisRecordsBandsOnceAndSupersedesChangedTexts(t *testing.T) 
 
 	marks := analyse(t, pool, f, firstRun)
 	if len(marks) == 0 {
-		t.Fatal("first capture marked no days")
+		t.Fatal("first capture marked no strings")
 	}
 	first := analysisRows(t, pool, f.jobID)
 	// "hi" is a copy of "greet": the first copy in object order ("2" and "10" come first) is the
@@ -179,12 +179,12 @@ func TestCaptureAnalysisRecordsBandsOnceAndSupersedesChangedTexts(t *testing.T) 
 
 	var queued int
 	var started bool
-	if err := pool.QueryRow(context.Background(), `select (select count(*) from reporting_summary_queue where organization_id = $1::uuid and project_id = $2 and day = (now() at time zone 'UTC')::date),
+	if err := pool.QueryRow(context.Background(), `select (select count(distinct segment_id) from reporting_summary_strings where organization_id = $1::uuid and project_id = $2),
 		exists (select 1 from reporting_workspaces where organization_id = $1::uuid)`, f.orgID, f.projectID).Scan(&queued, &started); err != nil {
 		t.Fatal(err)
 	}
-	if queued != 1 || !started {
-		t.Fatalf("summary queue rows = %d, reporting started = %v", queued, started)
+	if queued != len(firstRun) || !started {
+		t.Fatalf("marked strings = %d, reporting started = %v", queued, started)
 	}
 }
 
@@ -254,7 +254,7 @@ func TestCaptureFileCompletionsRecordsEachStringOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(marks) == 0 {
-		t.Fatal("completions marked no days")
+		t.Fatal("completions marked no strings")
 	}
 	// A retried capture adds nothing and marks nothing.
 	if marks, err = CaptureFileCompletions(context.Background(), pool, in); err != nil || len(marks) != 0 {

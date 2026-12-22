@@ -14,6 +14,7 @@
  */
 import { useIntl, FormattedMessage, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { Text } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -114,12 +115,12 @@ export function GlossariesListFilters({
     <div>
       <ViewToolbar className="bg-transparent px-0">
         {totalCount === null ? null : (
-          <span role="status" className="text-xs text-muted-foreground tabular-nums">
+          <Text tagName="span" role="status" size="xsmall" tone="subtle" numeric="tabular">
             <FormattedMessage
               {...messages.count}
               values={{ shown: shownCount, total: totalCount }}
             />
-          </span>
+          </Text>
         )}
         <ViewToolbarControls className="ms-auto">
           <ViewToolbarFilterMenu<GlossaryFilterField>

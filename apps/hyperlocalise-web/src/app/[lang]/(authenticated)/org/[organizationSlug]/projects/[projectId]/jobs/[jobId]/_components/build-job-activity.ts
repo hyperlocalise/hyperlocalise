@@ -39,6 +39,8 @@ export type JobActivityRun = {
   stringCount: number | null;
   glossaryTermCount: number | null;
   failureCode: string | null;
+  /** Why most strings failed, when the run recorded it. More exact than `failureCode`. */
+  failureCause: string | null;
   followUpJobId: string | null;
   locales: JobActivityLocale[];
   steps: JobEventRecord[];
@@ -149,6 +151,7 @@ function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
       run.stage = "failed";
       run.endedAt = event.createdAt;
       run.failureCode = event.payload.code;
+      run.failureCause = event.payload.cause ?? null;
       run.followUpJobId = event.payload.followUpJobId;
       for (const locale of run.locales) {
         if (locale.status !== "completed") locale.status = "failed";
@@ -289,6 +292,7 @@ export function buildJobActivity(
         stringCount: null,
         glossaryTermCount: null,
         failureCode: null,
+        failureCause: null,
         followUpJobId: null,
         locales: [],
         steps: [],

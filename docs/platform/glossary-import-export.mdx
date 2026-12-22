@@ -62,7 +62,7 @@ The third step applies in every import mode, and the public API turns it on by d
 
 TBX exports keep each term's status, forbidden flag, and review status, and imports read them back, so a glossary survives a round trip through TBX. A file that does not give a review status keeps the one the term already has.
 
-New terms take the glossary's default matching settings when the file does not say whether to match case. When someone who can edit the glossary but not manage it imports a file, the new terms are added as proposals for review. If the glossary does not accept proposals, they cannot import into it.
+New terms take the glossary's default matching settings when the file does not say whether to match case. When someone who can manage the glossary imports a file or copies a glossary from a TMS, new terms are approved at once and work right away, unless the file gives another review status or, in TBX, marks them as new. When someone who can edit the glossary but not manage it imports a file, the new terms are added as proposals for review. If the glossary does not accept proposals, they cannot import into it.
 
 The UI polls the import report until it reaches a terminal state. Refreshing the page is safe: the report ID identifies the durable run and does not re-upload or re-apply the import.
 

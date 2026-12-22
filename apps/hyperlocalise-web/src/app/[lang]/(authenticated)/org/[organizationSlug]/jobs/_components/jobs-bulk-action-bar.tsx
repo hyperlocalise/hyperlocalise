@@ -239,7 +239,7 @@ export function JobsBulkActionBar({
               <UserCircleIcon />
               <FormattedMessage {...messages.assign} />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 p-0" sideOffset={4}>
+            <PopoverContent align="end" padding="0" sideOffset={4}>
               <Command>
                 <CommandInput placeholder={intl.formatMessage(messages.searchMembers)} />
                 <CommandList>
@@ -288,7 +288,13 @@ export function JobsBulkActionBar({
               <CalendarBlankIcon />
               <FormattedMessage {...messages.dueDate} />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-64 space-y-3 p-3" sideOffset={4}>
+            <PopoverContent
+              align="end"
+              width="sm"
+              padding="1.5u"
+              className="space-y-3"
+              sideOffset={4}
+            >
               <Input
                 type="date"
                 aria-label={intl.formatMessage(messages.dueDateInputAria)}

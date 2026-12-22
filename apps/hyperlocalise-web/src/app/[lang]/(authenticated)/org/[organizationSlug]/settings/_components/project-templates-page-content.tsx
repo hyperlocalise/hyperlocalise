@@ -29,13 +29,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-template-options";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
+import { List, ListItem } from "@/components/ui/list";
 
 import { defaultJobTemplateSelectMessages } from "../../projects/_components/default-job-template-select.messages";
 import { ProjectTemplateDialog } from "./project-template-dialog";
@@ -191,25 +194,32 @@ export function ProjectTemplatesPageContent({
 
   return (
     <SettingsPageBody data-testid="page-project-templates">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div>
           <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-          <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
+          <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
             <FormattedMessage {...messages.pageDescription} />
-          </TypographyP>
+          </Text>
         </div>
         {canManage ? (
-          <Button type="button" className="shrink-0" disabled={!resources} onClick={openCreate}>
+          <Button type="button" disabled={!resources} onClick={openCreate}>
             <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...messages.addButton} />
           </Button>
         ) : null}
-      </div>
+      </Row>
 
       {canManage && resourcesQuery.isError ? (
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.resourcesLoadFailed} />
-        </TypographyP>
+        </Text>
       ) : null}
 
       {templatesQuery.isPending ? (
@@ -217,78 +227,93 @@ export function ProjectTemplatesPageContent({
           <Spinner />
         </div>
       ) : templatesQuery.isError ? (
-        <TypographyP size="small" tone="subtle">
+        <Text size="small" tone="subtle">
           {templatesQuery.error.message}
-        </TypographyP>
+        </Text>
       ) : templates.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
-          <TypographyP size="small" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
-          </TypographyP>
+          </Text>
         </div>
       ) : (
-        <ul className="grid gap-3">
+        <List spacing="1.5u">
           {templates.map((template) => (
-            <li
-              key={template.id}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-border p-4"
-            >
-              <div className="grid min-w-0 flex-1 gap-2">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{template.name}</p>
-                  {template.description ? (
-                    <p className="text-sm text-muted-foreground">{template.description}</p>
+            <ListItem key={template.id}>
+              <Box borderRadius="panel" border="standard" padding="2u">
+                <Row
+                  spacing="2u"
+                  alignX="spaceBetween"
+                  alignY="start"
+                  wrap="wrap"
+                  constrainChildren={false}
+                >
+                  <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
+                    <Box minWidth="0">
+                      <Text lineClamp={1} weight="medium" size="inherit">
+                        {template.name}
+                      </Text>
+                      {template.description ? (
+                        <Text size="small" tone="subtle">
+                          {template.description}
+                        </Text>
+                      ) : null}
+                    </Box>
+                    <Text size="small">
+                      {intl.formatMessage(messages.locales, {
+                        source: template.sourceLocale,
+                        targets: intl.formatList(template.targetLocales, { type: "conjunction" }),
+                      })}
+                    </Text>
+                    <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+                      {template.memoryIds.map((id) => (
+                        <Badge key={id} variant="secondary">
+                          {intl.formatMessage(messages.memoryBadge, {
+                            name:
+                              memoryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
+                          })}
+                        </Badge>
+                      ))}
+                      {template.glossaryIds.map((id) => (
+                        <Badge key={id} variant="outline">
+                          {intl.formatMessage(messages.glossaryBadge, {
+                            name:
+                              glossaryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
+                          })}
+                        </Badge>
+                      ))}
+                    </Row>
+                  </Box>
+                  {canManage ? (
+                    <Box display="flex" flexSize="fixed" spacing="1u">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!resources}
+                        onClick={() => openEdit(template)}
+                      >
+                        <PencilSimpleIcon data-icon="inline-start" />
+                        <FormattedMessage {...messages.edit} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={intl.formatMessage(messages.deleteLabel, {
+                          name: template.name,
+                        })}
+                        onClick={() => setDeleting(template)}
+                      >
+                        <TrashIcon />
+                      </Button>
+                    </Box>
                   ) : null}
-                </div>
-                <p className="text-sm">
-                  {intl.formatMessage(messages.locales, {
-                    source: template.sourceLocale,
-                    targets: intl.formatList(template.targetLocales, { type: "conjunction" }),
-                  })}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {template.memoryIds.map((id) => (
-                    <Badge key={id} variant="secondary">
-                      {intl.formatMessage(messages.memoryBadge, {
-                        name: memoryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
-                      })}
-                    </Badge>
-                  ))}
-                  {template.glossaryIds.map((id) => (
-                    <Badge key={id} variant="outline">
-                      {intl.formatMessage(messages.glossaryBadge, {
-                        name: glossaryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
-                      })}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-              {canManage ? (
-                <div className="flex shrink-0 gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!resources}
-                    onClick={() => openEdit(template)}
-                  >
-                    <PencilSimpleIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.edit} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={intl.formatMessage(messages.deleteLabel, { name: template.name })}
-                    onClick={() => setDeleting(template)}
-                  >
-                    <TrashIcon />
-                  </Button>
-                </div>
-              ) : null}
-            </li>
+                </Row>
+              </Box>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
 
       <ProjectTemplateDialog

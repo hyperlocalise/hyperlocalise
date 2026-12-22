@@ -28,7 +28,6 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxValue,
-  useComboboxAnchor,
 } from "@/components/ui/combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroupAddon } from "@/components/ui/input-group";
@@ -67,7 +66,7 @@ function sortByLabel(options: SetupLocaleOption[]) {
   return options.toSorted((a, b) => a.label.localeCompare(b.label));
 }
 
-function matchesQuery(option: SetupLocaleOption, query: string) {
+function matchesQuery({ value: option }: { value: SetupLocaleOption }, query: string) {
   const needle = query.trim().toLocaleLowerCase();
   return option.custom || needle === "" || option.searchValue.includes(needle);
 }
@@ -88,7 +87,7 @@ function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
       <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
         {option.label}
       </Text>
-      <Text tagName="span" size="xsmall" tone="subtlest" className="font-mono">
+      <Text tagName="span" size="xsmall" tone="subtlest" font="mono">
         {option.code}
       </Text>
     </span>
@@ -124,13 +123,14 @@ export function SetupSourceLocaleField({
         onValueChange={(next) => {
           if (next) onChange(next.code);
         }}
-        itemToStringLabel={(option) => option.label}
-        isItemEqualToValue={(item, current) => item.code === current.code}
+        itemToValue={(option) => option.code}
+        itemToLabel={(option) => option.label}
         filter={matchesQuery}
         disabled={disabled}
       >
         <ComboboxInput
           id={fieldId}
+          triggerLabel={intl.formatMessage(messages.sourceLanguageLabel)}
           className="w-full"
           placeholder={intl.formatMessage(messages.sourceLanguageSearch)}
           disabled={disabled}
@@ -174,7 +174,6 @@ export function SetupTargetLocalesField({
 }) {
   const intl = useIntl();
   const fieldId = useId();
-  const anchor = useComboboxAnchor();
   const [query, setQuery] = useState("");
   const sourceKey = sourceLocale.toLowerCase();
 
@@ -214,18 +213,19 @@ export function SetupTargetLocalesField({
           onChange(next.map((option) => option.code));
           setQuery("");
         }}
-        inputValue={query}
-        onInputValueChange={setQuery}
-        itemToStringValue={(option) => option.code}
-        isItemEqualToValue={(item, current) => item.code === current.code}
+        query={query}
+        onQueryChange={setQuery}
+        itemToValue={(option) => option.code}
+        itemToLabel={(option) => option.label}
         filter={matchesQuery}
         disabled={disabled}
       >
-        <ComboboxChips ref={anchor} className="min-h-10 w-full" aria-invalid={Boolean(error)}>
+        <ComboboxChips className="min-h-10 w-full" aria-invalid={Boolean(error)}>
           <ComboboxValue>
             {selectedOptions.map((option) => (
               <ComboboxChip
                 key={option.code}
+                value={option}
                 className="h-6 gap-1.5 ps-2"
                 title={option.code}
                 removeLabel={intl.formatMessage(messages.removeLanguage, {
@@ -248,7 +248,7 @@ export function SetupTargetLocalesField({
             }
           />
         </ComboboxChips>
-        <ComboboxContent anchor={anchor}>
+        <ComboboxContent>
           <ComboboxEmpty>
             <FormattedMessage {...messages.noMatchingLanguages} />
           </ComboboxEmpty>
@@ -287,7 +287,7 @@ export function SetupTargetLocalesField({
                 type="button"
                 variant="outline"
                 size="xs"
-                className="rounded-full"
+                shape="pill"
                 disabled={disabled}
                 aria-label={intl.formatMessage(messages.addLocale, { language: option.label })}
                 onClick={() => onChange([...value, code])}

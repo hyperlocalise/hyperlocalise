@@ -92,7 +92,7 @@ export const ContentEditorVideoPreview = observer(function ContentEditorVideoPre
             <SelectTrigger
               size="sm"
               aria-label={intl.formatMessage(messages.videoLabel)}
-              className="w-full min-w-0"
+              width="full"
             >
               <SelectValue>{captureTitle(capture)}</SelectValue>
             </SelectTrigger>
@@ -257,7 +257,7 @@ const VideoCapture = observer(function VideoCapture(
             <span className="sr-only">
               <FormattedMessage {...messages.loading} />
             </span>
-            <Skeleton className="aspect-video w-full rounded-lg bg-skeleton" />
+            <Skeleton shape="control" width="full" aspectRatio="16/9" />
           </div>
         ) : null}
         {video ? (

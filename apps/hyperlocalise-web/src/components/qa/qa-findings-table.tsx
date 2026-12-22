@@ -71,6 +71,7 @@ import {
 import { qaMqmMessages as mqmMessages } from "./qa-mqm.messages";
 import { qaMessages as m } from "./qa.messages";
 import { qaFindingsTableMessages as originalMessages } from "./qa-findings-table.messages";
+import { GuidelinePassage } from "./guideline-passage";
 import { QaNotice } from "./qa-status";
 import { QaSendToLinearMenu } from "./qa-send-to-linear-menu";
 import { QaFindingsTableStore, selectQaFindings } from "./qa-findings-table-store";
@@ -632,11 +633,14 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             />
           ) : null}
         </div>
+        {finding.passageText ? (
+          <GuidelinePassage className="ms-4.5" text={finding.passageText} />
+        ) : null}
         {finding.ignoreReason ? (
-          <p className="pl-[18px] text-xs text-muted-foreground">{finding.ignoreReason}</p>
+          <p className="ps-4.5 text-xs text-muted-foreground">{finding.ignoreReason}</p>
         ) : null}
         {finding.message.trim() && displayMessage !== finding.message ? (
-          <details className="pl-[18px] text-xs text-muted-foreground">
+          <details className="ps-4.5 text-xs text-muted-foreground">
             <summary className="cursor-pointer">{intl.formatMessage(m.technicalDetails)}</summary>
             <p className="mt-1 whitespace-pre-wrap break-words">{finding.message}</p>
           </details>
@@ -839,7 +843,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   <span className="hidden max-w-48 truncate font-mono lg:inline" title={first.key}>
                     {first.key}
                   </span>
-                  <Badge variant="outline" className="font-mono">
+                  <Badge variant="outline" font="mono">
                     {first.targetLocale}
                   </Badge>
                   {fileName ? (

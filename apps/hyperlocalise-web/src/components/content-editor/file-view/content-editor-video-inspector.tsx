@@ -163,7 +163,7 @@ export function ContentEditorVideoInspector({
               <Button
                 key={element.id}
                 variant={element.id === selectedId ? "secondary" : "ghost"}
-                className="justify-start"
+                align="start"
                 onClick={() => onSelect(element.id)}
                 aria-pressed={element.id === selectedId}
               >

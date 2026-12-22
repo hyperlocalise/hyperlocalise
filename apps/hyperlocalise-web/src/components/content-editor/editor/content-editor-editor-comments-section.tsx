@@ -158,9 +158,9 @@ function ContentEditorEditorCommentsList({
             key={`comment-skeleton-${index}`}
             className="space-y-2 rounded-lg border border-border p-3"
           >
-            <Skeleton className="h-3 w-24 rounded-full bg-skeleton" />
-            <Skeleton className="h-4 w-full rounded-full bg-skeleton" />
-            <Skeleton className="h-3 w-32 rounded-full bg-skeleton" />
+            <Skeleton shape="round" height={3} width={24} />
+            <Skeleton shape="round" height={4} width="full" />
+            <Skeleton shape="round" height={3} width={32} />
           </li>
         ))}
       </ul>
@@ -324,7 +324,7 @@ function ContentEditorCommentThreadItem({
       }
     >
       {isResolved ? (
-        <Badge variant="outline" className="gap-1">
+        <Badge variant="outline">
           <CheckIcon className="size-3" />
           {root.resolvedBy
             ? intl.formatMessage(threadMessages.resolvedBy, { name: root.resolvedBy })
@@ -502,7 +502,7 @@ export const ContentEditorEditorCommentsSection = observer(
             <FormattedMessage {...contentEditorEditorPanelMessages.comments} />
           </h3>
           {isLoading ? (
-            <Skeleton className="h-3 w-6 rounded-full bg-skeleton" />
+            <Skeleton shape="round" height={3} width={6} />
           ) : (
             <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-foreground tabular-nums">
               {segmentComments.length}
@@ -569,7 +569,7 @@ export const ContentEditorEditorCommentsSection = observer(
             <Textarea
               value={commentDraft}
               onChange={(event) => handleCommentDraftChange(event.currentTarget.value)}
-              className="min-h-20 resize-y rounded-lg border-border bg-background px-3 py-3 text-sm leading-relaxed text-foreground placeholder:text-subtle-foreground"
+              className="min-h-20 resize-y rounded-lg border-border bg-background px-3 py-3 leading-relaxed text-foreground placeholder:text-subtle-foreground"
               placeholder={intl.formatMessage(contentEditorEditorPanelMessages.commentPlaceholder)}
               disabled={!canAddComment || isPostingComment || isResolvingComment}
               data-cat-comment-input="true"

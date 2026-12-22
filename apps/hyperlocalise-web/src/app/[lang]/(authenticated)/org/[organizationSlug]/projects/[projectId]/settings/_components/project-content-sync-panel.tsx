@@ -581,7 +581,7 @@ export function ProjectContentSyncPanel({
   if (syncQuery.isError && !syncQuery.data) {
     return (
       <section className="rounded-lg border border-border bg-muted p-4">
-        <TypographyP className="text-destructive" size="small">
+        <TypographyP tone="critical" size="small">
           {syncQuery.error.message}
         </TypographyP>
       </section>
@@ -747,7 +747,7 @@ export function ProjectContentSyncPanel({
                     }
                   }}
                 >
-                  <SelectTrigger id="project-sync-provider" className="w-full md:w-[360px]">
+                  <SelectTrigger id="project-sync-provider" width="full" className="md:w-[360px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -815,7 +815,8 @@ export function ProjectContentSyncPanel({
                   >
                     <SelectTrigger
                       id="project-sync-gitlab-connection"
-                      className="w-full md:w-[360px]"
+                      width="full"
+                      className="md:w-[360px]"
                       aria-invalid={gitlabConnectionRemoved || undefined}
                       aria-describedby={
                         gitlabConnectionRemoved ? "project-sync-gitlab-connection-error" : undefined
@@ -862,7 +863,8 @@ export function ProjectContentSyncPanel({
                 >
                   <SelectTrigger
                     id="project-sync-repository"
-                    className="w-full md:w-[360px]"
+                    width="full"
+                    className="md:w-[360px]"
                     aria-invalid={repositoryNotEnabled || undefined}
                     aria-describedby={
                       repositoryNotEnabled || connectionsQuery.isError
@@ -926,7 +928,7 @@ export function ProjectContentSyncPanel({
                   value={values.providerFolder}
                   placeholder={intl.formatMessage(messages.providerFolderPlaceholder)}
                   disabled={fieldsDisabled}
-                  className="font-mono"
+                  font="mono"
                   aria-invalid={providerFolderUnsafe || undefined}
                   aria-describedby={
                     providerFolderUnsafe ? "project-sync-provider-folder-error" : undefined
@@ -953,7 +955,7 @@ export function ProjectContentSyncPanel({
                     selectedConnection?.branch ?? intl.formatMessage(messages.branchPlaceholder)
                   }
                   disabled={fieldsDisabled}
-                  className="font-mono"
+                  font="mono"
                   aria-describedby="project-sync-branch-help"
                   onChange={(event) => update({ branch: event.target.value })}
                 />
@@ -970,7 +972,7 @@ export function ProjectContentSyncPanel({
                   value={values.pathTemplate}
                   placeholder={intl.formatMessage(messages.pathTemplatePlaceholder, MESSAGE_VALUES)}
                   disabled={fieldsDisabled}
-                  className="font-mono"
+                  font="mono"
                   aria-invalid={pathTemplateInvalid || undefined}
                   aria-describedby={
                     pathTemplateInvalid ? "project-sync-path-template-error" : undefined
@@ -997,7 +999,7 @@ export function ProjectContentSyncPanel({
                   id="project-sync-project-folder"
                   value={values.projectFolder}
                   disabled={fieldsDisabled}
-                  className="font-mono"
+                  font="mono"
                   aria-invalid={projectFolderUnsafe || undefined}
                   aria-describedby={
                     projectFolderUnsafe ? "project-sync-project-folder-error" : undefined
@@ -1083,7 +1085,7 @@ export function ProjectContentSyncPanel({
                     }
                   }}
                 >
-                  <SelectTrigger id="project-sync-schedule" className="w-full md:w-[360px]">
+                  <SelectTrigger id="project-sync-schedule" width="full" className="md:w-[360px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1321,7 +1323,7 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
                   </TypographyP>
                 ) : null}
                 {run.status === "succeeded" && run.pushError ? (
-                  <TypographyP className="text-destructive" size="small">
+                  <TypographyP tone="critical" size="small">
                     <FormattedMessage
                       {...messages.runPushError}
                       values={{ reason: run.pushError.message }}
@@ -1329,7 +1331,7 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
                   </TypographyP>
                 ) : null}
                 {run.status === "failed" ? (
-                  <TypographyP className="text-destructive" size="small">
+                  <TypographyP tone="critical" size="small">
                     <RunError run={run} provider={run.provider} />
                   </TypographyP>
                 ) : null}

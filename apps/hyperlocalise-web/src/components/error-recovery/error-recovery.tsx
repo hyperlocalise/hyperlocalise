@@ -72,12 +72,12 @@ export function ErrorRecovery({
         </EmptyHeader>
 
         <EmptyContent className="max-w-md gap-3 sm:flex-row sm:justify-center">
-          <Button className="w-full sm:w-auto" onClick={retry}>
+          <Button width="full-on-mobile" onClick={retry}>
             <ArrowClockwiseIcon data-icon="inline-start" />
             {tryAgainLabel}
           </Button>
           <Button
-            className="w-full sm:w-auto"
+            width="full-on-mobile"
             variant="outline"
             nativeButton={false}
             render={<Link href={dashboardHref} />}
@@ -86,7 +86,7 @@ export function ErrorRecovery({
             {dashboardLabel}
           </Button>
           <Button
-            className="w-full sm:w-auto"
+            width="full-on-mobile"
             variant="ghost"
             nativeButton={false}
             render={<a href={`mailto:${SUPPORT_EMAIL}`} />}

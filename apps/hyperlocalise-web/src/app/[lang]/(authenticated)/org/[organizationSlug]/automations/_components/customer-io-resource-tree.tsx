@@ -26,6 +26,7 @@ import {
   RocketIcon,
 } from "@phosphor-icons/react";
 
+import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -360,7 +361,9 @@ function CustomerIoTreeGroup({
       {expandedGroups ? (
         <div className="pl-4">
           {libraryQuery.isLoading || (enabled && goSvcLoading) ? (
-            <Skeleton className="ml-8 h-6 rounded" />
+            <Box paddingStart="4u">
+              <Skeleton shape="tile" height={6} />
+            </Box>
           ) : libraryQuery.isError ? (
             <TypographyP size="small" tone="subtle" className="py-1 pl-8">
               Could not load {group.label.toLowerCase()}.

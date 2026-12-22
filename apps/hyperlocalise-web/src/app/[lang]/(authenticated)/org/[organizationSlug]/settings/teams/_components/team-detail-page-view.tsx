@@ -43,6 +43,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -52,7 +56,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
@@ -62,6 +66,7 @@ import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-r
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
 import type { TeamProjectGrant } from "@/lib/go-svc/go-svc-project-grant-api";
+import { List, ListItem } from "@/components/ui/list";
 
 import type { OrganizationMemberDirectoryEntry, TeamDetail, TeamMemberRow } from "./teams-api";
 import { createTeamFormFromSummary } from "./team-form";
@@ -96,10 +101,10 @@ function MembersTableHeader({ showActions }: { showActions: boolean }) {
         <FormattedMessage {...teamDetailPageViewMessages.columnRole} />
       </div>
       {showActions ? (
-        <div role="columnheader" className="text-right">
-          <span className="sr-only">
+        <div role="columnheader" className="text-end">
+          <VisuallyHidden>
             <FormattedMessage {...teamDetailPageViewMessages.columnActions} />
-          </span>
+          </VisuallyHidden>
         </div>
       ) : null}
     </div>
@@ -217,7 +222,7 @@ function ChangeTeamMemberRoleDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+      <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>
@@ -357,13 +362,15 @@ export function TeamDetailPageView({
     <WorkspacePageShell>
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         <Button
           nativeButton={false}
           render={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
           variant="link"
           size="sm"
-          className="h-auto w-fit gap-1 p-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+          width="content"
+          tone="muted"
+          className="gap-1 font-normal hover:no-underline"
         >
           <ArrowLeftIcon />
           <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />
@@ -376,7 +383,7 @@ export function TeamDetailPageView({
               <Button
                 type="button"
                 variant="outline"
-                className="w-full sm:w-fit"
+                width="full-on-mobile"
                 onClick={() => onEditOpenChange(true)}
                 disabled={isSavingTeam}
               >
@@ -385,18 +392,19 @@ export function TeamDetailPageView({
             ) : null
           }
         />
-      </div>
+      </Rows>
 
-      <section
+      <Box
+        tagName="section"
         aria-label={intl.formatMessage(teamDetailPageViewMessages.sectionLabel)}
-        className="min-w-0"
+        minWidth="0"
       >
         <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-[17px] leading-snug font-semibold text-foreground">
+          <Rows spacing="0.5u">
+            <Title tagName="h2" typographyRole="section-title" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.membersHeading} />
-            </h2>
-            <TypographyP size="small" tone="subtle">
+            </Title>
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...(team?.isVendor
                   ? teamDetailPageViewMessages.vendorMembersDescription
@@ -412,13 +420,13 @@ export function TeamDetailPageView({
                   ),
                 }}
               />
-            </TypographyP>
-          </div>
+            </Text>
+          </Rows>
           {pageState.canManageMembers ? (
             <Button
               type="button"
               onClick={() => onAddMemberOpenChange(true)}
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
               disabled={isAddingMember}
             >
               <PlusIcon />
@@ -428,31 +436,31 @@ export function TeamDetailPageView({
         </div>
 
         {isLoading ? (
-          <TypographyP className="py-8" size="small" tone="subtle">
+          <Text className="py-8" size="small" tone="subtle">
             <FormattedMessage {...teamDetailPageViewMessages.loading} />
-          </TypographyP>
+          </Text>
         ) : error ? (
-          <div className="py-8">
-            <TypographyP className="text-destructive" size="small" weight="medium">
+          <Box paddingY="4u">
+            <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamDetailPageViewMessages.loadFailed} />
-            </TypographyP>
-            <TypographyP className="mt-1" size="xsmall" tone="subtle">
+            </Text>
+            <Text className="mt-1" size="xsmall" tone="subtle">
               {error instanceof Error
                 ? error.message
                 : intl.formatMessage(teamDetailPageViewMessages.loadFailedFallback)}
-            </TypographyP>
-          </div>
+            </Text>
+          </Box>
         ) : pageState.members.length === 0 ? (
           <div className="py-10">
-            <TypographyP size="small" weight="medium" tone="content">
+            <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.emptyTitle} />
-            </TypographyP>
-            <TypographyP className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            </Text>
+            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
               <FormattedMessage {...teamDetailPageViewMessages.emptyDescription} />
-            </TypographyP>
+            </Text>
           </div>
         ) : (
-          <div role="table" className="min-w-0 overflow-hidden rounded-[10px] border border-border">
+          <Box role="table" minWidth="0" overflow="hidden" borderRadius="panel" border="standard">
             <MembersTableHeader showActions={pageState.canManageMembers} />
             {pageState.members.map((member) => {
               const isCurrentUser = member.workosUserId === currentUserWorkosId;
@@ -478,8 +486,8 @@ export function TeamDetailPageView({
                     pageState.canManageMembers ? TEAM_MEMBERS_GRID_WITH_ACTIONS : TEAM_MEMBERS_GRID,
                   )}
                 >
-                  <div role="cell" className="min-w-0">
-                    <div className="flex min-w-0 items-center gap-3">
+                  <Box role="cell" minWidth="0">
+                    <Row spacing="1.5u" alignY="center">
                       <Avatar
                         size="sm"
                         aria-hidden
@@ -503,10 +511,10 @@ export function TeamDetailPageView({
                           </>
                         ) : null}
                       </p>
-                    </div>
-                  </div>
+                    </Row>
+                  </Box>
 
-                  <div role="cell" className="min-w-0">
+                  <Box role="cell" minWidth="0">
                     <div className="flex items-center justify-between gap-3 md:block">
                       <span className="text-xs text-muted-foreground md:hidden">
                         <FormattedMessage {...teamDetailPageViewMessages.columnRole} />
@@ -514,7 +522,7 @@ export function TeamDetailPageView({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <span className="block max-w-full cursor-default truncate text-[13px] leading-4 text-foreground">
+                            <span className="block max-w-full cursor-default truncate text-sm text-foreground">
                               {getTeamRoleLabel(member.role, intl)}
                             </span>
                           }
@@ -524,9 +532,9 @@ export function TeamDetailPageView({
                         </TooltipContent>
                       </Tooltip>
                     </div>
-                  </div>
+                  </Box>
 
-                  <div role="cell" className="flex items-center justify-end">
+                  <Row role="cell" spacing="0" alignX="end" alignY="center" width="auto">
                     {pageState.canManageMembers ? (
                       <MemberRowActions
                         member={member}
@@ -537,46 +545,53 @@ export function TeamDetailPageView({
                         onRemoveMember={onRemovingMemberChange}
                       />
                     ) : null}
-                  </div>
+                  </Row>
                 </div>
               );
             })}
-          </div>
+          </Box>
         )}
-      </section>
+      </Box>
 
       {sharedProjects.length > 0 ? (
-        <section
+        <Rows
+          tagName="section"
           aria-label={intl.formatMessage(teamDetailPageViewMessages.sharedProjectsHeading)}
-          className="flex min-w-0 flex-col gap-3"
+          spacing="1.5u"
+          minWidth="0"
         >
-          <h2 className="text-[17px] leading-snug font-semibold text-foreground">
+          <Title tagName="h2" typographyRole="section-title" tone="content">
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsHeading} />
-          </h2>
-          <TypographyP size="small" tone="subtle">
+          </Title>
+          <Text size="small" tone="subtle">
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsDescription} />
-          </TypographyP>
-          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+          </Text>
+          <List variant="divided" frame="outline">
             {sharedProjects.map((shared) => (
-              <li
-                key={shared.grantId}
-                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3"
-              >
-                <OrgNavLink
-                  href={`/org/${organizationSlug}/projects/${shared.projectId}`}
-                  className="min-w-0 flex-1 truncate text-sm leading-[18px] text-primary underline-offset-4 hover:underline"
+              <ListItem key={shared.grantId}>
+                <Row
+                  spacing="1u"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
                 >
-                  {shared.projectName}
-                </OrgNavLink>
-                <span className="text-[13px] leading-4 text-muted-foreground">
-                  {shared.locales.length === 0
-                    ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
-                    : shared.locales.join(", ")}
-                </span>
-              </li>
+                  <OrgNavLink
+                    href={`/org/${organizationSlug}/projects/${shared.projectId}`}
+                    className="min-w-0 flex-1 truncate text-sm leading-[18px] text-primary underline-offset-4 hover:underline"
+                  >
+                    {shared.projectName}
+                  </OrgNavLink>
+                  <Text tagName="span" size="small" tone="subtle">
+                    {shared.locales.length === 0
+                      ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
+                      : shared.locales.join(", ")}
+                  </Text>
+                </Row>
+              </ListItem>
             ))}
-          </ul>
-        </section>
+          </List>
+        </Rows>
       ) : null}
 
       {team ? (
@@ -625,7 +640,7 @@ export function TeamDetailPageView({
         open={removingMember !== null}
         onOpenChange={(open) => !open && onRemovingMemberChange(null)}
       >
-        <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...teamDetailPageViewMessages.removeMemberTitle} />
@@ -648,7 +663,7 @@ export function TeamDetailPageView({
               members: pageState.members,
               isVendorTeam: team?.isVendor === true,
             }) ? (
-              <DialogDescription className="text-destructive">
+              <DialogDescription tone="critical">
                 <FormattedMessage {...teamDetailPageViewMessages.lastVendorManagerWarning} />
               </DialogDescription>
             ) : null}

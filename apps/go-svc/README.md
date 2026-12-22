@@ -21,6 +21,8 @@ These must match the web app's WorkOS configuration. Without them, valid session
 | `WORKOS_API_KEY` | WorkOS API key (`sk_test_...` or `sk_live_...`). |
 | `WORKOS_CLIENT_ID` | Client ID of the environment's default WorkOS application (`client_...`). Required to verify session access tokens (JWKS and `iss`) and to refresh sealed sessions. |
 
+`WORKOS_COOKIE_PASSWORD` also signs **delegated user tokens** (`delegated-user-token.go`). The web app's hosted MCP server has no WorkOS session to pass on, so it mints one per request, naming one person and one workspace, and sends it as the Bearer token. go-svc then applies that person's own permissions. A token lasts at most five minutes and works only on `/v1/orgs/{organizationSlug}/...` routes of its workspace. Both apps must have the same `WORKOS_COOKIE_PASSWORD`.
+
 ### Optional
 
 | Variable | Default | Description |

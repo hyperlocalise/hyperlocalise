@@ -315,7 +315,7 @@ export function WorkspaceAutomationIntercomSettings({
           >
             <SelectTrigger
               id="intercom-help-center"
-              className="w-full"
+              width="full"
               aria-invalid={Boolean(errors.intercomHelpCenterId)}
             >
               <SelectValue placeholder="Select a help center">
@@ -356,7 +356,7 @@ export function WorkspaceAutomationIntercomSettings({
         >
           <SelectTrigger
             id="intercom-source-locale"
-            className="w-full"
+            width="full"
             aria-invalid={Boolean(errors.intercomSourceLocale)}
           >
             <SelectValue placeholder="Select a source locale">
@@ -418,7 +418,9 @@ export function WorkspaceAutomationIntercomSettings({
                   type="button"
                   variant="outline"
                   disabled={!intercomConnected || collections.length === 0}
-                  className="w-full justify-between font-normal"
+                  width="full"
+                  align="between"
+                  className="font-normal"
                   id="intercom-collections"
                 />
               }
@@ -429,7 +431,7 @@ export function WorkspaceAutomationIntercomSettings({
                   : "All collections"}
               </span>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[var(--anchor-width)] p-0">
+            <PopoverContent align="start" width="anchor" padding="0">
               <Command>
                 <CommandInput placeholder="Search collections" />
                 <CommandList label="Collections" aria-multiselectable={true}>
@@ -485,7 +487,7 @@ export function WorkspaceAutomationIntercomSettings({
             onChange({ ...form, intercomExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="intercom-existing-translation-policy" className="w-full">
+          <SelectTrigger id="intercom-existing-translation-policy" width="full">
             <SelectValue>
               {INTERCOM_EXISTING_TRANSLATION_POLICY_LABELS[form.intercomExistingTranslationPolicy]}
             </SelectValue>

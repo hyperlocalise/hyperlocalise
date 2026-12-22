@@ -88,16 +88,12 @@ export function ProjectSourceLocalePicker({
         }}
         disabled={disabled}
       >
-        <SelectTrigger id={fieldId} className="w-full border-border bg-muted text-foreground">
+        <SelectTrigger id={fieldId} width="full" className="border-border bg-muted text-foreground">
           <SelectValue
             placeholder={intl.formatMessage(projectLocalePickerMessages.selectLocalePlaceholder)}
           />
         </SelectTrigger>
-        <SelectContent
-          align="start"
-          alignItemWithTrigger={false}
-          className="w-max min-w-[17rem] max-w-[min(22rem,calc(100vw-2rem))]"
-        >
+        <SelectContent align="start" alignItemWithTrigger={false} width="content">
           {options.map((locale) => (
             <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>
               <span className="truncate">{formatLocaleOptionLabel(intl, locale)}</span>
@@ -228,11 +224,11 @@ export function ProjectTargetLocalesPicker({
             <Button
               key={locale}
               type="button"
-              size="sm"
+              size="compact"
               variant={isSelected ? "default" : "outline"}
               disabled={disabled}
               onClick={() => toggleLocale(locale)}
-              className="h-7 px-2.5 text-xs"
+
               title={formatLocaleOptionLabel(intl, locale)}
               aria-label={formatLocaleOptionLabel(intl, locale)}
               aria-pressed={isSelected}
@@ -247,11 +243,11 @@ export function ProjectTargetLocalesPicker({
             <Button
               key={locale}
               type="button"
-              size="sm"
+              size="compact"
               variant="default"
               disabled={disabled}
               onClick={() => toggleLocale(locale)}
-              className="h-7 px-2.5 text-xs"
+
               title={formatLocaleOptionLabel(intl, locale)}
               aria-label={formatLocaleOptionLabel(intl, locale)}
               aria-pressed
@@ -290,7 +286,7 @@ export function ProjectTargetLocalesPicker({
             type="button"
             variant="outline"
             size="sm"
-            className="shrink-0"
+
             disabled={disabled}
             onClick={applyCustomLocale}
           >
@@ -302,7 +298,7 @@ export function ProjectTargetLocalesPicker({
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 w-7 shrink-0 px-0"
+          className="h-7 w-7 px-0"
           disabled={disabled}
           aria-label={intl.formatMessage(projectLocalePickerMessages.addOtherTargetLocale)}
           onClick={() => setShowCustomInput(true)}

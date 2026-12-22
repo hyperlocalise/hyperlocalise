@@ -217,9 +217,9 @@ function RawJsonBlock({ value }: { value: unknown }) {
       </pre>
       <Button
         type="button"
-        variant="ghost"
+        variant="quiet"
         size="icon-xs"
-        className="absolute end-2 top-2 text-muted-foreground hover:text-foreground"
+        className="absolute end-2 top-2"
         aria-label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryCopyJson)}
         onClick={() => {
           void navigator.clipboard.writeText(json).then(() => {
@@ -273,9 +273,9 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
       )}
       <Button
         type="button"
-        variant="ghost"
+        variant="quiet"
         size="xs"
-        className="w-fit text-muted-foreground"
+        width="content"
         aria-pressed={showRaw}
         onClick={() => setShowRaw((current) => !current)}
       >

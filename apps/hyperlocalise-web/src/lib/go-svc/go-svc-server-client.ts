@@ -12,6 +12,10 @@
  */
 import { env } from "@/lib/env";
 import { GoSvcClient } from "./go-svc-client";
+import {
+  mintGoSvcDelegatedUserToken,
+  type GoSvcDelegatedUser,
+} from "./go-svc-delegated-user-token";
 import { mintGoSvcServiceToken } from "./go-svc-service-token";
 
 /** Background workflows cannot use a browser session. Keep signing in this server module. */
@@ -21,5 +25,18 @@ export function createGoSvcServerClient() {
   return new GoSvcClient({
     baseUrl: env.NEXT_PUBLIC_API_BASE_URL,
     getServiceToken: () => mintGoSvcServiceToken(secret),
+  });
+}
+
+/**
+ * Calls go-svc as a person this server has already authenticated without a WorkOS session, such as
+ * an MCP client's user. go-svc applies their permissions; only their workspace's routes answer.
+ */
+export function createGoSvcUserClient(user: GoSvcDelegatedUser) {
+  const secret = env.WORKOS_COOKIE_PASSWORD;
+  if (!secret) throw new Error("Go service authentication is not configured");
+  return new GoSvcClient({
+    baseUrl: env.NEXT_PUBLIC_API_BASE_URL,
+    getAccessToken: () => mintGoSvcDelegatedUserToken(secret, user),
   });
 }

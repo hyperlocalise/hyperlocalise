@@ -21,10 +21,10 @@ import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorPushProgressMessages as messages } from "./content-editor-push-progress.messages";
 
-const TRANSLATED_TEXT_CLASS = "text-[var(--ds-blue-900)]";
-const APPROVED_TEXT_CLASS = "text-[var(--ds-green-900)]";
-const TRANSLATED_TONE_CLASS = "bg-[var(--ds-blue-700)]";
-const APPROVED_TONE_CLASS = "bg-[var(--ds-green-700)]";
+const TRANSLATED_TEXT_CLASS = "text-info";
+const APPROVED_TEXT_CLASS = "text-success";
+const TRANSLATED_TONE_CLASS = "bg-info-solid";
+const APPROVED_TONE_CLASS = "bg-success-solid";
 
 function clampPercent(value: number) {
   return Math.min(100, Math.max(0, value));

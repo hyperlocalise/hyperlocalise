@@ -70,7 +70,7 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
   const { open, onOpenChange, name, video, isLoading, isError, canChange, inherited } = props;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent size="2xl">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} values={{ name }} />
@@ -88,7 +88,7 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
               </Button>
             </div>
           ) : isLoading || !video ? (
-            <Skeleton className="aspect-video w-full rounded-lg" />
+            <Skeleton shape="control" width="full" aspectRatio="16/9" />
           ) : (
             <>
               {!canChange ? (
@@ -251,7 +251,7 @@ function RangeRow({
       <Button
         size="sm"
         variant="outline"
-        className="shrink-0 font-mono text-xs"
+        className="font-mono text-xs"
         aria-label={intl.formatMessage(messages.seekTo, times)}
         onClick={() => onSeek(range.startMs)}
       >
@@ -305,7 +305,7 @@ function TimeField({
       </span>
       <div className="flex gap-2">
         <Input
-          className="font-mono"
+          font="mono"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           aria-label={intl.formatMessage(label)}
@@ -346,10 +346,7 @@ function VideoCaptions({ video, canChange, isSaving, onSetCaptions }: LoadedProp
             if (typeof value === "string") onSetCaptions(value === NO_CAPTIONS ? null : value);
           }}
         >
-          <SelectTrigger
-            aria-label={intl.formatMessage(messages.captionsTitle)}
-            className="w-full min-w-0"
-          >
+          <SelectTrigger aria-label={intl.formatMessage(messages.captionsTitle)} width="full">
             <SelectValue>
               {captions?.sourcePath ?? intl.formatMessage(messages.captionsNone)}
             </SelectValue>

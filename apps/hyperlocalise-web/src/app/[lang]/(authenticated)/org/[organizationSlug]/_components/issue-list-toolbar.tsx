@@ -345,7 +345,8 @@ export function IssueListToolbar({
               }}
               placeholder={resolvedSearchPlaceholder}
               aria-label={searchLabel}
-              className="h-7 w-56 rounded-full text-xs md:w-64"
+              size="compact"
+              className="w-56 rounded-full md:w-64"
             />
           ) : (
             <Button
@@ -354,7 +355,7 @@ export function IssueListToolbar({
               size="icon-compact"
               aria-label={searchLabel}
               onClick={() => setSearchOpen(true)}
-              className="rounded-full"
+              shape="pill"
             >
               <MagnifyingGlassIcon aria-hidden />
             </Button>

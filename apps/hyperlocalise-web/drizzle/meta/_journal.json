@@ -2052,6 +2052,41 @@
       "when": 1797934875206,
       "tag": "0292_slippery_ultimates",
       "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1797946430914,
+      "tag": "0293_orange_zodiak",
+      "breakpoints": true
+    },
+    {
+      "idx": 294,
+      "version": "7",
+      "when": 1797946651628,
+      "tag": "0294_silent_starhawk",
+      "breakpoints": true
+    },
+    {
+      "idx": 295,
+      "version": "7",
+      "when": 1797948151718,
+      "tag": "0295_file_translation_failure_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 296,
+      "version": "7",
+      "when": 1797948431276,
+      "tag": "0296_guideline_passage_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 297,
+      "version": "7",
+      "when": 1797950747312,
+      "tag": "0297_fresh_weapon_omega",
+      "breakpoints": true
     }
   ]
 }

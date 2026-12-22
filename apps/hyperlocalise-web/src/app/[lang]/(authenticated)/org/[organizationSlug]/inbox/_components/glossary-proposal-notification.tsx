@@ -138,7 +138,7 @@ export function InboxGlossaryProposalPanel({
             }
             size="sm"
             variant="outline"
-            className="w-fit"
+            width="content"
           >
             {intl.formatMessage(
               opensConcept ? messages.openGlossaryConcept : messages.openGlossary,

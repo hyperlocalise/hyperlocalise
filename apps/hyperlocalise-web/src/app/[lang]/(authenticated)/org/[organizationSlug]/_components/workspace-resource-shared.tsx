@@ -161,7 +161,7 @@ export function WorkspaceResourceEmpty({
           {title}
         </TypographyP>
         {description ? (
-          <TypographyP className="max-w-lg text-pretty" size="small" tone="subtle">
+          <TypographyP wrapStyle="pretty" className="max-w-lg" size="small" tone="subtle">
             {description}
           </TypographyP>
         ) : null}
@@ -243,7 +243,7 @@ export function toneClass(tone: Tone) {
     case "risk":
       return "border-destructive-border bg-destructive-muted text-destructive";
     default:
-      return "border-blue-700/25 bg-blue-100 text-blue-1000 dark:border-blue-600/30 dark:bg-blue-100 dark:text-blue-900";
+      return "border-info-border bg-info-muted text-info";
   }
 }
 
@@ -371,7 +371,7 @@ export function PageHeaderStatus({ children }: { children: ReactNode }) {
     <Badge
       data-slot="page-header-status"
       variant="outline"
-      className="h-8 w-fit rounded-lg border-border bg-muted text-subtle-foreground"
+      className="h-8 rounded-lg border-border bg-muted text-subtle-foreground"
     >
       {children}
     </Badge>

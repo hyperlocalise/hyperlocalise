@@ -225,7 +225,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
       />
     );
   } else if (query.isPending) {
-    body = <Skeleton className="w-full rounded-lg" style={{ aspectRatio }} />;
+    body = <Skeleton shape="control" width="full" aspectRatio={aspectRatio} />;
   } else if (query.isError && target === undefined) {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>
@@ -266,7 +266,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
           locale={locale}
           badge={
             isApproved && !isGenerating ? (
-              <Badge variant="outline" className="shrink-0 gap-1 text-xs font-normal">
+              <Badge variant="outline" className="font-normal">
                 <CheckIcon className="size-3 text-primary" aria-hidden />
                 {intl.formatMessage(multilingualMessages.approved)}
               </Badge>
@@ -416,7 +416,7 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
           <GalleryCard
             locale={config.sourceLocale}
             badge={
-              <Badge variant="secondary" className="shrink-0 text-xs font-normal">
+              <Badge variant="secondary" className="font-normal">
                 {intl.formatMessage(messages.original)}
               </Badge>
             }

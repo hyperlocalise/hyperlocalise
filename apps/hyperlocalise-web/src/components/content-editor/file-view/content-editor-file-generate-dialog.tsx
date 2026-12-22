@@ -80,7 +80,7 @@ export function ContentEditorFileGenerateDialog({
         if (!isSubmitting) onOpenChange(next);
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage
@@ -142,7 +142,7 @@ export function ContentEditorFileGenerateDialog({
             <FormattedMessage {...imageViewerMessages.generationError} />
           </p>
         ) : null}
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline"

@@ -108,7 +108,9 @@ export function VisualWorkflowExecutionsPanel({
                   <Button
                     type="button"
                     variant={selectedRunId === run.id ? "secondary" : "ghost"}
-                    className="h-auto w-full justify-start rounded-none px-4 py-3 text-left"
+                    width="full"
+                    align="start"
+                    className="h-auto rounded-none px-4 py-3"
                     onClick={() => onSelectRun(run.id)}
                   >
                     <div className="flex w-full flex-col gap-1">
@@ -121,9 +123,7 @@ export function VisualWorkflowExecutionsPanel({
                             minute: "2-digit",
                           })}
                         </span>
-                        <Badge variant={runStatusVariant(run.status)} className="rounded-full">
-                          {run.status}
-                        </Badge>
+                        <Badge variant={runStatusVariant(run.status)}>{run.status}</Badge>
                       </div>
                       <span className="text-sm">{run.triggerSource}</span>
                     </div>
@@ -213,12 +213,7 @@ export function VisualWorkflowExecutionsPanel({
                           ) : null}
                         </td>
                         <td className="px-3 py-2">
-                          <Badge
-                            variant={runStatusVariant(nodeRun.status)}
-                            className="rounded-full"
-                          >
-                            {nodeRun.status}
-                          </Badge>
+                          <Badge variant={runStatusVariant(nodeRun.status)}>{nodeRun.status}</Badge>
                           <details className="mt-2">
                             <summary>
                               {nodeRun.nodeId} · {nodeRun.iteration ?? -1} · {nodeRun.attempt ?? 1}

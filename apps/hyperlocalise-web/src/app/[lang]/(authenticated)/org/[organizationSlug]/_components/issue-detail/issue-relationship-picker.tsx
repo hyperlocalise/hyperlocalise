@@ -103,14 +103,14 @@ export function IssueRelationshipPicker({
         <PlusIcon className="size-3.5" />
         <FormattedMessage {...messages.addButton} />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0" sideOffset={4}>
+      <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
         <div className="border-b border-border p-2">
           <Select
             value={kind}
             items={kindItems}
             onValueChange={(value) => setKind(value as IssueRelationshipRequestKind)}
           >
-            <SelectTrigger className="h-8 w-full text-sm">
+            <SelectTrigger size="sm" width="full" className="text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

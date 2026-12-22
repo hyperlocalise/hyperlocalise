@@ -109,7 +109,7 @@ function TestValueField({
         items={items}
         onValueChange={(next) => onChange(next ?? undefined)}
       >
-        <SelectTrigger id={id} className="w-full" aria-invalid={invalid}>
+        <SelectTrigger id={id} width="full" aria-invalid={invalid}>
           <SelectValue placeholder={intl.formatMessage(messages.testDataChooseProject)}>
             {selected?.label ?? (typeof value === "string" && value ? value : undefined)}
           </SelectValue>
@@ -130,7 +130,7 @@ function TestValueField({
         items={BOOLEAN_ITEMS}
         onValueChange={(next) => onChange(next === null ? undefined : next === "true")}
       >
-        <SelectTrigger id={id} className="w-full" aria-invalid={invalid}>
+        <SelectTrigger id={id} width="full" aria-invalid={invalid}>
           <SelectValue placeholder={intl.formatMessage(messages.testDataNotSet)} />
         </SelectTrigger>
         <SelectContent>
@@ -147,7 +147,7 @@ function TestValueField({
       <Textarea
         id={id}
         key={JSON.stringify(value)}
-        className="font-mono text-xs"
+        font="mono"
         aria-invalid={invalid}
         defaultValue={value === undefined ? "" : JSON.stringify(value, null, 2)}
         onBlur={(event) => {
@@ -240,7 +240,7 @@ function TestChoiceField<T extends string>({
           if (next !== null) onChange(next as T);
         }}
       >
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} width="full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -364,7 +364,7 @@ export function WorkflowTestDataPanel({
                   id={`vw-test-failure-code-${node.id}`}
                   value={failure?.code ?? ""}
                   placeholder={TEST_FAILURE_CODE}
-                  className="font-mono text-xs"
+                  font="mono"
                   onChange={(event) => onFailureChange({ ...failure, code: event.target.value })}
                 />
               </Field>

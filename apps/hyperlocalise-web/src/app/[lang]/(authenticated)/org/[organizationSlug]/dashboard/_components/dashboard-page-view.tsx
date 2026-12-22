@@ -200,11 +200,7 @@ function Sparkline({ label, series }: { label: string; series: readonly number[]
   });
 
   return (
-    <div
-      className="flex h-10 w-full shrink-0 items-end gap-[5px]"
-      role="group"
-      aria-label={chartLabel}
-    >
+    <div className="flex h-10 w-full shrink-0 items-end gap-1" role="group" aria-label={chartLabel}>
       {series.map((value, index) => {
         const day = days[index];
         const tooltip = intl.formatMessage(dashboardPageViewMessages.sparklineBarTooltip, {
@@ -215,16 +211,15 @@ function Sparkline({ label, series }: { label: string; series: readonly number[]
         });
 
         return (
-          <Tooltip key={day?.toISOString() ?? index}>
+          <Tooltip key={day?.toISOString() ?? index} delay={0}>
             <TooltipTrigger
-              delay={0}
               render={
                 <button
                   type="button"
                   tabIndex={-1}
                   aria-label={tooltip}
                   className={cn(
-                    "min-w-0 grow rounded-[2px] border-0 p-0",
+                    "min-w-0 grow rounded-xs border-0 p-0",
                     SPARKLINE_BAR_CLASSES[index % SPARKLINE_BAR_CLASSES.length],
                   )}
                   style={{
@@ -281,7 +276,7 @@ function OverviewSectionHeader({
       <OverviewSectionLabel>{label}</OverviewSectionLabel>
       {renderLink({
         href,
-        className: "text-[13px] leading-5 font-medium text-foreground hover:underline",
+        className: "text-sm font-medium text-foreground hover:underline",
         children: hrefLabel,
       })}
     </Row>
@@ -312,9 +307,9 @@ function OverviewFeed({
   if (isLoading) {
     return (
       <Rows spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
-        <Skeleton className="h-14 w-full rounded-xl" />
-        <Skeleton className="h-14 w-full rounded-xl" />
-        <Skeleton className="h-14 w-full rounded-xl" />
+        <Skeleton height={14} width="full" />
+        <Skeleton height={14} width="full" />
+        <Skeleton height={14} width="full" />
       </Rows>
     );
   }
@@ -362,7 +357,11 @@ function OverviewMetricCard({
         isLoading && "bg-transparent ring-0",
       )}
     >
-      {isLoading ? <Skeleton className="absolute inset-0" aria-hidden /> : null}
+      {isLoading ? (
+        <div className="absolute inset-0" aria-hidden>
+          <Skeleton width="full" height="full" />
+        </div>
+      ) : null}
       <CardContent
         className={cn(
           revealOnLoad && "transition-opacity duration-enter ease-out-quint",
@@ -375,7 +374,7 @@ function OverviewMetricCard({
             {label}
           </TypographyP>
           <Rows spacing="0.5u">
-            <TypographyP weight="medium" className="text-3xl/loose tabular-nums">
+            <TypographyP weight="medium" numeric="tabular" className="text-3xl/loose">
               {intl.formatNumber(value)}
             </TypographyP>
             <TypographyP size="small" tone="subtle">
@@ -565,7 +564,7 @@ function OverviewMetricsTray({
   const columns = Math.min(Math.max(metrics.length, 1), 4) as 1 | 2 | 3 | 4;
   return (
     <section
-      className="relative overflow-clip rounded-3xl border border-border p-3"
+      className="relative overflow-clip rounded-2xl border border-border p-3"
       aria-busy={isLoading || undefined}
       aria-label={isLoading ? loadingLabel : undefined}
     >
@@ -874,7 +873,7 @@ export function DashboardPageView({
         description={overviewSubtitle(mode, now, intl)}
         actions={
           isSetup ? null : (
-            <Button type="button" className="w-full sm:w-fit" onClick={onNewRequest}>
+            <Button type="button" width="full-on-mobile" onClick={onNewRequest}>
               <ChatCircleIcon />
               <FormattedMessage {...dashboardPageViewMessages.newRequest} />
             </Button>
@@ -914,7 +913,7 @@ export function DashboardPageView({
               <OverviewSectionLabel>
                 {intl.formatMessage(stateMessages.setupLabel)}
               </OverviewSectionLabel>
-              <TypographyP size="small" weight="medium" className="tabular-nums">
+              <TypographyP size="small" weight="medium" numeric="tabular">
                 <FormattedMessage
                   {...stateMessages.setupProgress}
                   values={{
@@ -1240,7 +1239,7 @@ function OverviewBoardRow({
         <IssuePriorityIcon
           priority={issue.priority}
           size="sm"
-          className={issue.priority === "P1" ? "bg-warning-solid text-[11px]" : "text-[11px]"}
+          className={issue.priority === "P1" ? "bg-warning-solid text-2xs" : "text-2xs"}
         />
         <span
           className="w-24 shrink-0 truncate font-mono text-xs leading-4 text-muted-foreground tabular-nums"
@@ -1249,9 +1248,7 @@ function OverviewBoardRow({
           {issue.identifier}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="truncate text-[13px] leading-5 font-medium text-foreground">
-            {issue.title}
-          </p>
+          <p className="truncate text-sm font-medium text-foreground">{issue.title}</p>
           <p className="truncate text-xs leading-4 text-muted-foreground">
             {[issue.projectName, issue.locale, asked].filter(Boolean).join(" · ")}
           </p>

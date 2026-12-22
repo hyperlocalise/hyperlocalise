@@ -181,7 +181,7 @@ export function DocumentEditorBlockHandle({
     setHovered(null);
   };
 
-  const buttonClass = "w-5 text-muted-foreground/70";
+  const buttonClass = "w-5 text-subtle-foreground";
 
   return (
     <div

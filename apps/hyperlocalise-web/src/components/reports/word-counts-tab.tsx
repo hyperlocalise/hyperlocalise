@@ -238,7 +238,7 @@ function VolumeChart({
         </>
       }
     >
-      <ReportSectionState query={series} skeletonHeight={224}>
+      <ReportSectionState query={series} skeletonHeight={56}>
         {(shown) => {
           // A first week or month can start in the year before the period does.
           const withYear = spansYears({
@@ -311,7 +311,7 @@ function BandSummary({ data }: { data: WordCountsData }) {
           const share = count / data.total;
           const name = bandLabel(intl, bucket);
           return (
-            <li key={bucket} className="col-span-3 grid grid-cols-subgrid items-center text-[13px]">
+            <li key={bucket} className="col-span-3 grid grid-cols-subgrid items-center text-sm">
               <span className="sr-only">
                 {intl.formatMessage(messages.bandShare, {
                   band: name,
@@ -410,7 +410,7 @@ export function WordCountsTab({
       <ReportSectionState
         query={counts}
         isEmpty={(data) => data.rows.length === 0}
-        skeletonHeight={320}
+        skeletonHeight={80}
       >
         {(data) => {
           // Labels follow the counts on screen, which stay while the next ones load.
@@ -430,7 +430,7 @@ export function WordCountsTab({
             });
           return (
             <>
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {joinSentences([
                   intl.formatMessage(
                     data.mode === "arrived" ? messages.arrivedNote : messages.finishedNote,
@@ -506,7 +506,7 @@ export function WordCountsTab({
                 totals={{ bands: data.bandTotals, trailing: [formatCount(intl, data.total)] }}
               />
               {data.uncounted > 0 && data.unit !== "strings" ? (
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {intl.formatMessage(pageMessages.notCounted, { count: data.uncounted })}
                 </p>
               ) : null}

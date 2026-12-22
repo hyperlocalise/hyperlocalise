@@ -142,7 +142,7 @@ export function statusPickerItemClass(_status: GlossaryTermStatus) {
   return "rounded-lg px-2 py-1.5 hover:bg-muted! focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!";
 }
 
-export const statusPickerContentClassName = "min-w-44 p-1.5";
+export const statusPickerContentClassName = "min-w-44";
 
 function statusClass(status: GlossaryTermStatus) {
   if (status === "preferred") {
@@ -157,18 +157,19 @@ function statusClass(status: GlossaryTermStatus) {
   if (status === "not_recommended") {
     return "!border-destructive-border !bg-destructive-muted !text-destructive";
   }
-  return "!border-gray-600/30 !bg-gray-600/10 !text-gray-800";
+  return "!border-neutral-border !bg-neutral-muted !text-neutral";
 }
 
 export function statusBadgeClass(status: GlossaryTermStatus) {
-  return cn(statusClass(status), "px-1.5 py-0 text-[11px] leading-5");
+  return cn(statusClass(status), "px-1.5 py-0 text-2xs leading-5");
 }
 
 function TermMark({ mark }: { mark: string }) {
   return (
     <Badge
       variant="outline"
-      className="h-5 min-w-7 justify-center rounded-md border-border/70 bg-muted/35 px-1 py-0 text-[11px] font-medium leading-4 text-foreground"
+      size="sm"
+      className="min-w-7 justify-center rounded-md border-border/70 bg-muted/35 px-1 py-0 leading-4 text-foreground"
       aria-hidden="true"
     >
       {mark}
@@ -287,7 +288,7 @@ export function TermStatusIcon({
 
   return (
     <svg viewBox="0 0 16 16" fill="none" className={iconClassName} aria-hidden="true">
-      <circle cx="8" cy="8" r="7" className="fill-gray-600" />
+      <circle cx="8" cy="8" r="7" className="fill-neutral" />
       <path d="m5.5 5.5 5 5m0-5-5 5" stroke="white" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
   );
@@ -369,11 +370,7 @@ export function PartOfSpeechPicker({
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={4}
-        className="w-[280px] max-w-[calc(100vw-2rem)] p-0"
-      >
+      <PopoverContent align="start" sideOffset={4} padding="0">
         <Command>
           <CommandInput
             placeholder={intl.formatMessage(messages.partOfSpeechSearchPlaceholder)}
@@ -436,11 +433,7 @@ export function GenderPicker({
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={4}
-        className="w-[280px] max-w-[calc(100vw-2rem)] p-0"
-      >
+      <PopoverContent align="start" sideOffset={4} padding="0">
         <Command>
           <CommandList className="max-h-64" label={intl.formatMessage(messages.genderLabel)}>
             <CommandEmpty>{intl.formatMessage(messages.partOfSpeechNoMatches)}</CommandEmpty>
@@ -501,11 +494,7 @@ export function TermTypePicker({
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={4}
-        className="w-[280px] max-w-[calc(100vw-2rem)] p-0"
-      >
+      <PopoverContent align="start" sideOffset={4} padding="0">
         <Command>
           <CommandList className="max-h-64" label={intl.formatMessage(messages.typeLabel)}>
             <CommandEmpty>{intl.formatMessage(messages.partOfSpeechNoMatches)}</CommandEmpty>

@@ -321,6 +321,37 @@ describe("captureEditorSaves", () => {
     expect(analyses.find((row) => row.segmentId === keyIds[1])?.bucket).toBe("repetition");
   });
 
+  it("does not count a string as a repetition of a text that a save in the same run replaced", async () => {
+    const { organization, project, user, keyIds } = await createProjectWithSavedOccurrences();
+    const [replaced, added] = keyIds as [string, string];
+    const save = (segmentId: string, createdAt?: Date, actorKind?: "agent") =>
+      insertSaveEvent({
+        organizationId: organization.id,
+        projectId: project.id,
+        actorUserId: user.id,
+        segmentId,
+        createdAt,
+        actorKind,
+      });
+    await save(replaced);
+    await captureEditorSaves({ now: minutesFromNow(3), organizationIds: [organization.id] });
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ sourceText: "Goodbye" })
+      .where(eq(schema.projectTranslationKeys.id, replaced));
+    // The agent's save is recorded in a group of its own, after the person's.
+    await save(replaced, minutesFromNow(2));
+    await save(added, minutesFromNow(2.5), "agent");
+    await captureEditorSaves({ now: minutesFromNow(5), organizationIds: [organization.id] });
+
+    const analyses = await db
+      .select({ bucket: schema.reportingAnalyses.bucket })
+      .from(schema.reportingAnalyses)
+      .where(eq(schema.reportingAnalyses.segmentId, added));
+    expect(analyses).toHaveLength(1);
+    expect(analyses[0]?.bucket).not.toBe("repetition");
+  });
+
   it("records an approval made by an agent as automated, not billable, with no person", async () => {
     const { organization, project, user, keyIds } = await createProjectWithSavedOccurrences();
     await insertSaveEvent({
@@ -423,6 +454,53 @@ describe("captureEditorSaves", () => {
       .where(eq(schema.reportingAnalyses.organizationId, organization.id));
     expect(analyses).toHaveLength(2);
     expect(analyses.every((row) => row.jobId === task.id && row.step === "review")).toBe(true);
+  });
+
+  it("credits the person who edited a string first when another approves it in the same run", async () => {
+    const { organization, project, user, keyIds } = await createProjectWithSavedOccurrences();
+    const task = await createProofreadTask({
+      organizationId: organization.id,
+      projectId: project.id,
+      userId: user.id,
+    });
+    const [approver] = await db
+      .insert(schema.users)
+      .values({
+        workosUserId: `user_${randomUUID()}`,
+        email: `${randomUUID()}@example.com`,
+      })
+      .returning();
+    // Inside a proofread task both are the task's review work on one string, so both would write
+    // the same analysis and completion.
+    const save = { organizationId: organization.id, projectId: project.id, segmentId: keyIds[0] };
+    await insertSaveEvent({ ...save, actorUserId: user.id });
+    await insertSaveEvent({
+      ...save,
+      actorUserId: approver!.id,
+      eventType: "string_segment_approved",
+      nextStatus: "approved",
+    });
+    await captureEditorSaves({ now: LATER(), organizationIds: [organization.id] });
+
+    const completions = await db
+      .select({
+        jobId: schema.reportingActivity.jobId,
+        actorUserId: schema.reportingActivity.actorUserId,
+      })
+      .from(schema.reportingActivity)
+      .where(
+        and(
+          eq(schema.reportingActivity.organizationId, organization.id),
+          eq(schema.reportingActivity.kind, "completion"),
+        ),
+      );
+    const costs = await db
+      .select({ jobId: schema.reportingCosts.jobId })
+      .from(schema.reportingCosts)
+      .where(eq(schema.reportingCosts.organizationId, organization.id));
+    await db.delete(schema.users).where(eq(schema.users.id, approver!.id));
+    expect(completions).toEqual([{ jobId: task.id, actorUserId: user.id }]);
+    expect(costs).toEqual([{ jobId: task.id }]);
   });
 
   it("attributes a save to an open task made of chosen strings that holds the string", async () => {
@@ -818,13 +896,13 @@ describe("captureEditorSaves", () => {
         }),
       );
     }
-    // Not aborted for the workspace and its first batch (one memory pass, one group), then aborted
-    // when the second batch starts its memory pass.
+    // Not aborted for the workspace and its first batch's memory pass, then aborted when the
+    // second batch starts its own.
     let checks = 0;
     const signal = {
       get aborted() {
         checks += 1;
-        return checks > 3;
+        return checks > 2;
       },
     } as AbortSignal;
 
@@ -844,29 +922,34 @@ describe("captureEditorSaves", () => {
     expect(resumed).toMatchObject({ stopped: null, eventsProcessed: 1 });
   });
 
-  it("stops between groups once the time is up, and records the whole batch next run", async () => {
+  it("records the saves scored before the time was up, and the rest next run", async () => {
     const { organization, project, user, keyIds } = await createProjectWithSavedOccurrences();
-    await insertSaveEvent({
+    await db.insert(schema.projectTranslations).values({
       organizationId: organization.id,
       projectId: project.id,
-      actorUserId: user.id,
-      segmentId: keyIds[0],
+      translationKeyId: keyIds[1],
+      targetLocale: "de-DE",
+      text: "Hallo Welt",
+      status: "approved",
     });
-    await insertSaveEvent({
-      organizationId: organization.id,
-      projectId: project.id,
-      actorUserId: user.id,
-      segmentId: keyIds[1],
-      eventType: "string_segment_approved",
-    });
-    const before = await positionOf(organization.id);
-    // Not aborted for the workspace, the batch's memory pass and its first group; aborted at the
-    // second group (translation and review are separate groups).
+    const save = (segmentId: string, targetLocale?: string) =>
+      insertSaveEvent({
+        organizationId: organization.id,
+        projectId: project.id,
+        actorUserId: user.id,
+        segmentId,
+        ...(targetLocale ? { extraPayload: { targetLocale } } : {}),
+      });
+    const first = await save(keyIds[0]);
+    await save(keyIds[1], "de-DE");
+    // Scored with the first save's language, but later than the German save that was not scored.
+    await save(keyIds[1]);
+    // Not aborted for the workspace and the first language's memory pass, then aborted.
     let checks = 0;
     const signal = {
       get aborted() {
         checks += 1;
-        return checks > 3;
+        return checks > 2;
       },
     } as AbortSignal;
 
@@ -875,8 +958,12 @@ describe("captureEditorSaves", () => {
       organizationIds: [organization.id],
       signal,
     });
-    expect(stopped).toMatchObject({ stopped: "time_budget", eventsProcessed: 0 });
-    expect(await positionOf(organization.id)).toEqual(before);
+    expect(stopped).toMatchObject({
+      stopped: "time_budget",
+      eventsProcessed: 1,
+      segmentsRecorded: 1,
+    });
+    expect((await positionOf(organization.id)).lastEventId).toBe(first.id);
 
     const resumed = await captureEditorSaves({
       now: minutesFromNow(3),

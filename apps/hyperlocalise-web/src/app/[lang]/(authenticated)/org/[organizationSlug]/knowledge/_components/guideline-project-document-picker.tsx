@@ -126,7 +126,7 @@ export function GuidelineProjectDocumentPicker({
     : null;
 
   if (loading || documentsQuery.isPending || assignmentsQuery.isPending) {
-    return <Skeleton className="h-20 w-full" />;
+    return <Skeleton height={20} width="full" />;
   }
   if (available.length === 0) {
     return null;
@@ -154,7 +154,7 @@ export function GuidelineProjectDocumentPicker({
       ) : null}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border px-4 py-3">
         <Select value={selected} onValueChange={(value) => setSelected(value ?? "")}>
-          <SelectTrigger className="w-full min-w-56 sm:w-72">
+          <SelectTrigger width="full" className="min-w-56 sm:w-72">
             {selectedTitle ? (
               <span className="truncate">{selectedTitle}</span>
             ) : (

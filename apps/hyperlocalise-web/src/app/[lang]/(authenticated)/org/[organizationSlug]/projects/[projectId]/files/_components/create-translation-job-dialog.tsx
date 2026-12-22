@@ -156,7 +156,9 @@ function TargetLocalesField({
         multiple
         value={selectedOptions}
         onValueChange={(next) => onChange(sortLocaleCodes(next.map((option) => option.id)))}
-        itemToStringValue={(option) => option.searchValue}
+        itemToValue={(option) => option.id}
+        itemToLabel={(option) => option.label}
+        itemToKeywords={(option) => [option.searchValue]}
         disabled={disabled}
       >
         <ComboboxChips className="max-h-28 w-full overflow-y-auto">
@@ -164,6 +166,7 @@ function TargetLocalesField({
             {selectedOptions.map((option) => (
               <ComboboxChip
                 key={option.id}
+                value={option}
                 title={option.searchValue}
                 removeLabel={intl.formatMessage(messages.removeLocale, { locale: option.id })}
               >
@@ -317,7 +320,7 @@ export function CreateTranslationJobDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent size="lg" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />

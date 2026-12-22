@@ -311,12 +311,18 @@ const maxSpellingFindingsPerSegment = 5
 type glossaryMatcher struct {
 	enabled  bool
 	severity string
-	byLocale map[string][]GlossaryTerm
+	byLocale map[string]*localeGlossary
+}
+
+// localeGlossary is one locale's terms, with an index of their source terms.
+type localeGlossary struct {
+	terms []GlossaryTerm
+	index *glossarymatch.TermIndex
 }
 
 func newGlossaryMatcher(policy Policy) glossaryMatcher {
 	setting := policy.Checks["glossary_violation"]
-	matcher := glossaryMatcher{enabled: setting.Enabled, severity: setting.Severity, byLocale: map[string][]GlossaryTerm{}}
+	matcher := glossaryMatcher{enabled: setting.Enabled, severity: setting.Severity, byLocale: map[string]*localeGlossary{}}
 	if !setting.Enabled {
 		return matcher
 	}
@@ -325,16 +331,22 @@ func newGlossaryMatcher(policy Policy) glossaryMatcher {
 			continue
 		}
 		locale := glossarymatch.NormalizeLocale(term.TargetLocale)
-		matcher.byLocale[locale] = append(matcher.byLocale[locale], term)
+		glossary := matcher.byLocale[locale]
+		if glossary == nil {
+			glossary = &localeGlossary{index: glossarymatch.NewTermIndex()}
+			matcher.byLocale[locale] = glossary
+		}
+		glossary.terms = append(glossary.terms, term)
+		glossary.index.Add(term.SourceTerm)
 	}
 	return matcher
 }
 
-// termsFor returns the terms for a locale, or for its language when it has none.
-func (m glossaryMatcher) termsFor(locale string) []GlossaryTerm {
+// glossaryFor returns the glossary for a locale, or for its language when it has none.
+func (m glossaryMatcher) glossaryFor(locale string) *localeGlossary {
 	normalized := glossarymatch.NormalizeLocale(locale)
-	if terms := m.byLocale[normalized]; len(terms) > 0 {
-		return terms
+	if glossary := m.byLocale[normalized]; glossary != nil {
+		return glossary
 	}
 	if language := glossarymatch.Language(locale); language != normalized {
 		return m.byLocale[language]
@@ -347,7 +359,12 @@ func (m glossaryMatcher) findings(segment Segment) []Finding {
 		return nil
 	}
 	findings := []Finding{}
-	for _, term := range m.termsFor(segment.TargetLocale) {
+	glossary := m.glossaryFor(segment.TargetLocale)
+	if glossary == nil {
+		return findings
+	}
+	for _, i := range glossary.index.Candidates(segment.SourceText) {
+		term := glossary.terms[i]
 		source := glossarymatch.SourceTerm{SourceTerm: term.SourceTerm, CaseSensitive: term.CaseSensitive, ExactFormOnly: term.ExactFormOnly}
 		if !source.AppliesTo(segment.SourceText, term.OverriddenBy) {
 			continue

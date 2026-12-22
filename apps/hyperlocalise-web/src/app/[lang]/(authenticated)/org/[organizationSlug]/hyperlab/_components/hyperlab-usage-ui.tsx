@@ -204,7 +204,7 @@ export function DeleteSharedItem({
         type="button"
         size="sm"
         variant="outline"
-        className="text-destructive hover:text-destructive"
+        tone="critical"
         onClick={() => {
           deleteMutation.reset();
           setOpen(true);
@@ -216,7 +216,7 @@ export function DeleteSharedItem({
       <AlertDialog open={open} onOpenChange={(next) => !deleteMutation.isPending && setOpen(next)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="break-words">
+            <AlertDialogTitle>
               <FormattedMessage
                 {...(inUse ? messages.blockedTitle : messages.deleteTitle)}
                 values={{ name }}

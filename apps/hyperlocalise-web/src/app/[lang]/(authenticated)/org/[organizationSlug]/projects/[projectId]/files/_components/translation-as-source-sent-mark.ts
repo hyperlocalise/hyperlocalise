@@ -24,7 +24,7 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 
 import { translationAsSourceSentMarkMessages as messages } from "./translation-as-source-sent-mark.messages";
 
-const CHANGED_COLOR = "var(--ds-amber-900)";
+const CHANGED_COLOR = "var(--warning)";
 
 /** Longer project names are cut in the row's mark; the tooltip has the whole name. */
 const MARK_PROJECT_NAME_MAX_LENGTH = 24;

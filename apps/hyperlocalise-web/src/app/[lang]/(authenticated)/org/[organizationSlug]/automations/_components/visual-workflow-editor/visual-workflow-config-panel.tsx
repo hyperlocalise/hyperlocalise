@@ -294,6 +294,14 @@ export function VisualWorkflowConfigPanel({
   const intl = useIntl();
   const { config } = node.data;
   const resources = useVisualWorkflowResourceOptions(organizationSlug);
+  // A called workflow stays on its version when a newer one is published, until it is picked again.
+  const pinnedWorkflow =
+    config.kind === "flow.call_workflow"
+      ? resources.workflows.find(
+          (workflow) =>
+            workflow.id === config.workflowId && workflow.publishedVersion !== config.version,
+        )
+      : undefined;
   const isTrigger = isTriggerType(node.data.catalogType);
   // The settings and inputs of this step that an issue names.
   const invalidFields = new Set(
@@ -946,7 +954,7 @@ export function VisualWorkflowConfigPanel({
             </Label>
 
             {config.outputs.length === 0 ? (
-              <TypographyP className="text-sm text-muted-foreground">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.sequenceOutputsEmpty} />
               </TypographyP>
             ) : null}
@@ -1097,22 +1105,32 @@ export function VisualWorkflowConfigPanel({
                 id: "zMLRlSi4TO",
                 description: "Workflow selected by a Call Workflow node",
               })}
-              value={config.workflowId}
+              value={pinnedWorkflow ? `${config.workflowId}@${config.version}` : config.workflowId}
               placeholder={intl.formatMessage({
                 defaultMessage: "Select a reusable workflow",
                 id: "UbCGk5WHRG",
                 description: "Placeholder for selecting a reusable workflow",
               })}
-              items={resources.workflows
-                .filter(
-                  (workflow) =>
-                    workflow.publishedDefinition !== null &&
-                    deriveReusableWorkflowContract(workflow.publishedDefinition) !== null,
-                )
-                .map((workflow) => ({
-                  value: workflow.id,
-                  label: `${workflow.name} · v${workflow.publishedVersion}`,
-                }))}
+              items={[
+                ...(pinnedWorkflow
+                  ? [
+                      {
+                        value: `${config.workflowId}@${config.version}`,
+                        label: `${pinnedWorkflow.name} · v${config.version}`,
+                      },
+                    ]
+                  : []),
+                ...resources.workflows
+                  .filter(
+                    (workflow) =>
+                      workflow.publishedDefinition !== null &&
+                      deriveReusableWorkflowContract(workflow.publishedDefinition) !== null,
+                  )
+                  .map((workflow) => ({
+                    value: workflow.id,
+                    label: `${workflow.name} · v${workflow.publishedVersion}`,
+                  })),
+              ]}
               onValueChange={(workflowId) => {
                 const workflow = resources.workflows.find((entry) => entry.id === workflowId);
                 if (!workflow?.publishedDefinition || workflow.publishedVersion === null) return;
@@ -1164,7 +1182,7 @@ export function VisualWorkflowConfigPanel({
               <FormattedMessage {...messages.returnOutputs} />
             </Label>
             {config.outputs.length === 0 ? (
-              <TypographyP className="text-sm text-muted-foreground">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.returnOutputsEmpty} />
               </TypographyP>
             ) : null}
@@ -1287,7 +1305,7 @@ export function VisualWorkflowConfigPanel({
               <FormattedMessage {...messages.createObjectFields} />
             </Label>
             {config.fields.length === 0 ? (
-              <TypographyP className="text-sm text-muted-foreground">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.createObjectFieldsEmpty} />
               </TypographyP>
             ) : null}
@@ -2675,7 +2693,7 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, provider: value });
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger width="full">
                   <SelectValue>
                     {config.provider === "sendgrid"
                       ? intl.formatMessage(messages.emailProviderSendgrid)
@@ -3255,7 +3273,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <div className="grid gap-2">
                   <Label>{intl.formatMessage(messages.runQaSelectedChecks)}</Label>
-                  <TypographyP className="text-xs text-muted-foreground">
+                  <TypographyP size="xsmall" tone="subtle">
                     <FormattedMessage {...messages.runQaSelectedChecksHint} />
                   </TypographyP>
                   <div className="grid grid-cols-2 gap-2">
@@ -3330,7 +3348,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.translation_as_source" ? (
           <>
-            <TypographyP className="text-xs text-muted-foreground">
+            <TypographyP size="xsmall" tone="subtle">
               <FormattedMessage {...messages.translationAsSourceHint} />
             </TypographyP>
             <TextField
@@ -3382,7 +3400,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.find_string_context" ? (
           <>
-            <TypographyP className="text-xs text-muted-foreground">
+            <TypographyP size="xsmall" tone="subtle">
               <FormattedMessage {...messages.findStringContextHint} />
             </TypographyP>
             <TextField
@@ -3496,7 +3514,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.update_job" ? (
           <>
-            <TypographyP className="text-xs text-muted-foreground">
+            <TypographyP size="xsmall" tone="subtle">
               <FormattedMessage {...messages.updateJobHint} />
             </TypographyP>
             <TextField
@@ -3565,7 +3583,7 @@ export function VisualWorkflowConfigPanel({
         !config.scope ? (
           <>
             {config.kind === "action.run_qa" ? (
-              <TypographyP className="text-xs text-muted-foreground">
+              <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.runQaScopeHint} />
               </TypographyP>
             ) : null}
@@ -4080,7 +4098,13 @@ export function VisualWorkflowConfigPanel({
           </>
         ) : null}
         {config.kind === "trigger.manual" || config.kind === "logic.try_catch" ? (
-          <TypographyP size="small" tone="subtle" className="py-6 text-center text-balance">
+          <TypographyP
+            size="small"
+            tone="subtle"
+            wrapStyle="balance"
+            alignment="center"
+            className="py-6"
+          >
             <FormattedMessage
               {...(config.kind === "trigger.manual" ? messages.noConfig : messages.noSettings)}
             />
@@ -4119,7 +4143,9 @@ export function VisualWorkflowConfigPanel({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="w-full justify-between px-1"
+                  width="full"
+                  align="between"
+                  className="px-1"
                 />
               }
             >
@@ -5343,12 +5369,13 @@ function RuleLocalesField({
               className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs"
             >
               <span>{localeName(intl, code)}</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{code}</span>
+              <span className="font-mono text-2xs text-muted-foreground">{code}</span>
               <Button
                 type="button"
                 variant="quiet"
                 size="icon-xs"
-                className="size-4 rounded-full"
+                shape="pill"
+                className="size-4"
                 aria-label={intl.formatMessage(messages.pickAssigneeRemoveLocale, {
                   locale: localeName(intl, code),
                 })}
@@ -5363,7 +5390,7 @@ function RuleLocalesField({
       <Input
         id={id}
         value={draft}
-        className="font-mono text-sm"
+        font="mono"
         spellCheck={false}
         aria-label={intl.formatMessage(messages.pickAssigneeAddLocale)}
         aria-invalid={invalid ? true : undefined}
@@ -5749,13 +5776,15 @@ function MemberPickerField({
         onValueChange={(next: VisualWorkflowMemberOption[]) =>
           onChange(next.map((member) => member.workosUserId))
         }
-        itemToStringValue={(member: VisualWorkflowMemberOption) => member.label}
-        isItemEqualToValue={(item, current) => item.workosUserId === current.workosUserId}
+        itemToValue={(member) => member.workosUserId}
+        itemToLabel={(member) => member.label}
       >
         <ComboboxChips id={id} className="w-full">
           <ComboboxValue>
             {selected.map((member) => (
-              <ComboboxChip key={member.workosUserId}>{member.label}</ComboboxChip>
+              <ComboboxChip key={member.workosUserId} value={member}>
+                {member.label}
+              </ComboboxChip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
@@ -6044,7 +6073,7 @@ function WebhookTriggerFields({
               id="vw-webhook-url"
               readOnly
               value={url ?? ""}
-              className="font-mono text-xs"
+              font="mono"
               onFocus={(event) => event.currentTarget.select()}
             />
             <Tooltip>
@@ -6158,11 +6187,7 @@ function ProjectIdField({
               }
             }}
           >
-            <SelectTrigger
-              id={PROJECT_FIELD_ID}
-              className="min-w-0 flex-1"
-              aria-invalid={invalid || undefined}
-            >
+            <SelectTrigger id={PROJECT_FIELD_ID} width="fill" aria-invalid={invalid || undefined}>
               {/* No project passes no text, so the placeholder shows. */}
               <SelectValue placeholder={loading ? undefined : pickLabel}>
                 {project?.name}
@@ -6223,7 +6248,7 @@ function ProjectIdField({
             }
           }}
         >
-          <SelectTrigger size="sm" className="w-full" aria-label={pickLabel}>
+          <SelectTrigger size="sm" width="full" aria-label={pickLabel}>
             <SelectValue>{pickLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -6393,7 +6418,7 @@ function SelectField({
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value || null} items={items} onValueChange={onValueChange}>
-        <SelectTrigger id={id} className="w-full" aria-invalid={invalid || undefined}>
+        <SelectTrigger id={id} width="full" aria-invalid={invalid || undefined}>
           {/* An empty value passes no text, so the placeholder shows. */}
           <SelectValue placeholder={placeholder}>
             {selected?.label ?? (value || undefined)}
@@ -6670,7 +6695,7 @@ function JobChangedTriggerFields({
         values={config.toStatuses}
         onChange={(toStatuses) => onChangeConfig({ ...config, toStatuses })}
       />
-      <TypographyP className="text-xs text-muted-foreground">
+      <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...messages.jobChangedFiltersHint} />
       </TypographyP>
     </>

@@ -14,6 +14,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -171,22 +172,16 @@ function QaFailureStatus({
           {lastSuccessfulAction}
         </div>
       ) : null}
-      <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-        <div className="flex gap-2">
-          <dt className="text-muted-foreground">{intl.formatMessage(m.attemptedAt)}</dt>
-          <dd className="tabular-nums">
-            {intl.formatDate(attemptedAt, { dateStyle: "medium", timeStyle: "short" })}
-          </dd>
-        </div>
-        <div className="flex gap-2">
-          <dt className="text-muted-foreground">{intl.formatMessage(m.trigger)}</dt>
-          <dd>
-            {intl.formatMessage(
-              report.trigger === "scheduled" ? m.triggerScheduled : m.triggerManual,
-            )}
-          </dd>
-        </div>
-      </dl>
+      <DescriptionList>
+        <DescriptionItem label={intl.formatMessage(m.attemptedAt)} numeric>
+          {intl.formatDate(attemptedAt, { dateStyle: "medium", timeStyle: "short" })}
+        </DescriptionItem>
+        <DescriptionItem label={intl.formatMessage(m.trigger)}>
+          {intl.formatMessage(
+            report.trigger === "scheduled" ? m.triggerScheduled : m.triggerManual,
+          )}
+        </DescriptionItem>
+      </DescriptionList>
       <details className="border-t border-border pt-3 text-sm">
         <summary className="w-fit cursor-pointer font-medium">
           {intl.formatMessage(m.technicalDetails)}

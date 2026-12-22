@@ -13,6 +13,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 export function SettingsSection({
   title,
@@ -38,7 +39,9 @@ export function SettingsSection({
       {description ? (
         <p className="pt-1 pb-3.5 text-sm leading-5 text-muted-foreground">{description}</p>
       ) : null}
-      <div className="flex w-full flex-col">{children}</div>
+      <Box display="flex" width="full" flexDirection="column">
+        {children}
+      </Box>
     </section>
   );
 }

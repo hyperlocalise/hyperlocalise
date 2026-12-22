@@ -205,7 +205,11 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     }, [active]);
 
     if (pending || queries.some((query) => query.isPending)) {
-      return <Skeleton className="row-start-2 mx-4 h-4 w-3/4 self-center" />;
+      return (
+        <div className="row-start-2 self-center px-4">
+          <Skeleton height={4} width="3/4" />
+        </div>
+      );
     }
     // A form whose read failed would show as missing and keep the cell from opening.
     const failed = queries.filter((query) => query.isError && query.data === undefined);
@@ -346,7 +350,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
             const text = textOf(index);
             return (
               <li key={form.id} className="flex min-w-0 items-baseline gap-2">
-                <span className="w-10 shrink-0 font-mono text-[11px] text-muted-foreground">
+                <span className="w-10 shrink-0 font-mono text-2xs text-muted-foreground">
                   {form.pluralCategory}
                 </span>
                 <span

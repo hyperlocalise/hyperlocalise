@@ -24,7 +24,7 @@ describe("SchemaDisplayPath", () => {
         React.createElement(SchemaDisplayPath, {}),
       ),
     );
-    expect(markup).toContain('<span class="text-blue-600 dark:text-blue-400">{id}</span>');
+    expect(markup).toContain('<span class="text-info">{id}</span>');
   });
 
   it("is no longer vulnerable to XSS in path", () => {
@@ -65,8 +65,8 @@ describe("SchemaDisplayPath", () => {
         React.createElement(SchemaDisplayPath, {}),
       ),
     );
-    expect(markup).toContain('<span class="text-blue-600 dark:text-blue-400">{orgId}</span>');
-    expect(markup).toContain('<span class="text-blue-600 dark:text-blue-400">{projectId}</span>');
+    expect(markup).toContain('<span class="text-info">{orgId}</span>');
+    expect(markup).toContain('<span class="text-info">{projectId}</span>');
     expect(markup).toContain("/org/");
     expect(markup).toContain("/project/");
   });

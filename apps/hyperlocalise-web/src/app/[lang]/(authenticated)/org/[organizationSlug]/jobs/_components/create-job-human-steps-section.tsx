@@ -186,7 +186,7 @@ export function CreateJobHumanStepsSection({
         >
           <SelectTrigger
             id={selectId}
-            className="w-full"
+            width="full"
             aria-label={intl.formatMessage(messages.templateLabel)}
           >
             <SelectValue />

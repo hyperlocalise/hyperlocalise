@@ -69,6 +69,32 @@ const buttonVariants = cva(
         "icon-sm": CONTROL_SIZES.sm.square,
         "icon-lg": CONTROL_SIZES.lg.square,
       },
+      width: {
+        full: "w-full",
+        /** Stays at its content width where a flex or grid parent would stretch it. */
+        content: "w-fit",
+        /** Fills the row on phones, content width from the `sm` breakpoint. */
+        "full-on-mobile": "w-full sm:w-fit",
+      },
+      shape: {
+        rounded: "",
+        pill: "rounded-full",
+      },
+      align: {
+        center: "",
+        start: "justify-start text-start",
+        between: "justify-between text-start",
+      },
+      /** Resting text color. `muted` turns to the normal text color on hover. */
+      tone: {
+        default: "",
+        muted: "text-muted-foreground hover:text-foreground",
+        critical: "text-destructive hover:text-destructive",
+      },
+      underline: {
+        hover: "",
+        always: "underline",
+      },
     },
     compoundVariants: [
       {
@@ -88,6 +114,11 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  width,
+  shape,
+  align,
+  tone,
+  underline,
   render,
   children,
   ...props
@@ -98,7 +129,9 @@ function Button({
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        buttonVariants({ variant, size, width, shape, align, tone, underline, className }),
+      )}
       render={render}
       {...props}
     >
@@ -144,7 +177,7 @@ function ButtonCount({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="button-count"
       className={cn(
-        "-me-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-background px-1.5 font-mono text-[11px] text-muted-foreground tabular-nums",
+        "-me-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-background px-1.5 font-mono text-2xs text-muted-foreground tabular-nums",
         className,
       )}
       {...props}

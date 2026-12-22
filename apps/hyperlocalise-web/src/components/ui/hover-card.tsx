@@ -12,43 +12,32 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useMemo } from "react";
-import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
+import type * as React from "react";
+import * as SDK from "@ui-sdk/react/hover-card";
 
+import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { POPUP_MOTION_CLASS_NAME } from "@/components/ui/popup-motion";
 import { cn } from "@/lib/primitives/cn";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
-type HoverCardDelayContextValue = {
-  closeDelay?: number;
+type HoverCardProps = Omit<SDK.HoverCardProps, "delay"> & {
+  /** Milliseconds the pointer or keyboard focus rests on the trigger before the card opens. */
   openDelay?: number;
 };
 
-const HoverCardDelayContext = createContext<HoverCardDelayContextValue>({});
-
-type HoverCardProps = PreviewCardPrimitive.Root.Props & HoverCardDelayContextValue;
-
-function HoverCard({ closeDelay, openDelay, ...props }: HoverCardProps) {
-  const delayContext = useMemo(() => ({ closeDelay, openDelay }), [closeDelay, openDelay]);
-
-  return (
-    <HoverCardDelayContext.Provider value={delayContext}>
-      <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />
-    </HoverCardDelayContext.Provider>
-  );
+function HoverCard({ openDelay, ...props }: HoverCardProps) {
+  return <SDK.HoverCard delay={openDelay} {...props} />;
 }
 
-function HoverCardTrigger({ closeDelay, delay, ...props }: PreviewCardPrimitive.Trigger.Props) {
-  const delayContext = useContext(HoverCardDelayContext);
-
-  return (
-    <PreviewCardPrimitive.Trigger
-      data-slot="hover-card-trigger"
-      closeDelay={closeDelay ?? delayContext.closeDelay}
-      delay={delay ?? delayContext.openDelay}
-      {...props}
-    />
-  );
+function HoverCardTrigger(props: React.ComponentProps<typeof SDK.HoverCardTrigger>) {
+  return <SDK.HoverCardTrigger {...props} />;
 }
+
+type HoverCardContentProps = Omit<
+  React.ComponentProps<typeof SDK.HoverCardContent>,
+  "className"
+> & {
+  className?: string;
+};
 
 function HoverCardContent({
   className,
@@ -56,29 +45,24 @@ function HoverCardContent({
   sideOffset = 4,
   align = "center",
   alignOffset = 4,
+  container,
   ...props
-}: PreviewCardPrimitive.Popup.Props &
-  Pick<PreviewCardPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
-  const popoutContainer = usePopoutPortalContainer();
+}: HoverCardContentProps) {
+  const defaultContainer = useTopLayerContainer();
   return (
-    <PreviewCardPrimitive.Portal container={popoutContainer} data-slot="hover-card-portal">
-      <PreviewCardPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        className="isolate z-50"
-      >
-        <PreviewCardPrimitive.Popup
-          data-slot="hover-card-content"
-          className={cn(
-            "z-50 w-72 origin-(--transform-origin) rounded-2xl bg-popover p-4 text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-start-2 data-[side=inline-start]:slide-in-from-end-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ease-out-quint data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            className,
-          )}
-          {...props}
-        />
-      </PreviewCardPrimitive.Positioner>
-    </PreviewCardPrimitive.Portal>
+    <SDK.HoverCardContent
+      align={align}
+      alignOffset={alignOffset}
+      side={side}
+      sideOffset={sideOffset}
+      container={container ?? defaultContainer}
+      className={cn(
+        "w-72 rounded-2xl bg-popover p-4 text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden",
+        POPUP_MOTION_CLASS_NAME,
+        className,
+      )}
+      {...props}
+    />
   );
 }
 

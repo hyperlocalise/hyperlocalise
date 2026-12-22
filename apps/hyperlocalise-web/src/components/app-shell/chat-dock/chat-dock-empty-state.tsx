@@ -144,7 +144,8 @@ export function ChatDockEmptyState({
               variant="outline"
               size="sm"
               title={suggestion.prompt}
-              className="h-auto min-h-8 max-w-full gap-1.5 rounded-full bg-background py-1 text-xs font-medium whitespace-normal"
+              shape="pill"
+              className="h-auto min-h-8 max-w-full gap-1.5 bg-background py-1 text-xs font-medium whitespace-normal"
               onClick={() => onSelectSuggestion(suggestion.prompt)}
             >
               {createElement(suggestion.icon, { className: "size-3.5" })}

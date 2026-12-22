@@ -55,11 +55,11 @@ export type IssueGroupedListItem = {
 function IssueRowSkeleton() {
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
-      <Skeleton className="size-5 rounded-full" />
-      <Skeleton className="h-4 w-64 max-w-[50%]" />
-      <Skeleton className="ms-auto h-4 w-16" />
-      <Skeleton className="size-6 rounded-full" />
-      <Skeleton className="h-4 w-10" />
+      <Skeleton shape="round" size={5} />
+      <Skeleton height={4} width={64} maxWidth="1/2" />
+      <Skeleton height={4} width={16} align="end" />
+      <Skeleton shape="round" size={6} />
+      <Skeleton height={4} width={10} />
     </div>
   );
 }
@@ -274,8 +274,8 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
         aria-label={intl.formatMessage(messages.loadingAria)}
       >
         <div className="flex items-center gap-2 border-b px-3 py-2">
-          <Skeleton className="size-4 rounded-full" />
-          <Skeleton className="h-4 w-24" />
+          <Skeleton shape="round" size={4} />
+          <Skeleton height={4} width={24} />
         </div>
         {Array.from({ length: 5 }).map((_, index) => (
           <IssueRowSkeleton key={index} />
@@ -368,7 +368,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
             variant="outline"
             onClick={onLoadMore}
             disabled={isFetchingMore}
-            className="rounded-full"
+            shape="pill"
           >
             {isFetchingMore ? (loadingMoreLabel ?? "Loading...") : (loadMoreLabel ?? "Load more")}
           </Button>

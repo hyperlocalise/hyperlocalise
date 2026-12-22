@@ -14,6 +14,8 @@
  */
 import type { ReactNode } from "react";
 
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 export function SettingsPageHeader({
@@ -26,18 +28,25 @@ export function SettingsPageHeader({
   visible?: boolean;
 }) {
   if (!visible) {
-    return <h1 className="sr-only">{title}</h1>;
+    return <VisuallyHidden tagName="h1">{title}</VisuallyHidden>;
   }
 
   return (
-    <header className="flex w-full flex-col items-start gap-2">
-      <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-foreground">
-        {title}
-      </h1>
+    <Box
+      tagName="header"
+      display="flex"
+      width="full"
+      flexDirection="column"
+      alignY="start"
+      spacing="1u"
+    >
+      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">{title}</h1>
       {description ? (
-        <p className="text-[15px] leading-snug text-muted-foreground">{description}</p>
+        <Text size="small" tone="subtle">
+          {description}
+        </Text>
       ) : null}
-    </header>
+    </Box>
   );
 }
 

@@ -331,11 +331,10 @@ function ContentTypePicker({
           <Button
             key={contentType.id}
             type="button"
-            size="sm"
+            size="compact"
             variant={isSelected ? "default" : "outline"}
             disabled={disabled}
             onClick={() => toggleContentType(contentType.id)}
-            className="h-7 px-2.5 text-xs"
           >
             {contentType.name}
           </Button>
@@ -501,7 +500,7 @@ export function ContentfulConnectionPanel({
               type="button"
               variant="outline"
               disabled={disabled}
-              className="justify-start"
+              align="start"
               onClick={() => setIsReplacingToken(true)}
             >
               {intl.formatMessage(contentfulConnectionPanelMessages.replaceToken)}

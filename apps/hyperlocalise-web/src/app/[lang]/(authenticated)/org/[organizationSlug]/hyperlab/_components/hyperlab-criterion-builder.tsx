@@ -148,7 +148,7 @@ export function HyperlabCriterionBuilder({
                           }}
                           disabled={disabled}
                         >
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger width="full">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -182,7 +182,7 @@ export function HyperlabCriterionBuilder({
                           }}
                           disabled={disabled}
                         >
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger width="full">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -265,7 +265,7 @@ export function HyperlabCriterionBuilder({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="w-fit"
+                      width="content"
                       onClick={() =>
                         onChange({
                           ...group,

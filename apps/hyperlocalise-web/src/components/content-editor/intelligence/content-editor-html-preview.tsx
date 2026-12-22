@@ -117,7 +117,7 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
             <SelectTrigger
               size="sm"
               aria-label={intl.formatMessage(messages.screenLabel)}
-              className="w-full min-w-0"
+              width="full"
             >
               <SelectValue>{screen.title}</SelectValue>
             </SelectTrigger>
@@ -382,8 +382,9 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
             <FormattedMessage {...messages.loading} />
           </span>
           <Skeleton
-            className="w-full rounded-lg bg-skeleton"
-            style={{ aspectRatio: `${capture.viewport.width} / ${capture.viewport.height}` }}
+            shape="control"
+            width="full"
+            aspectRatio={`${capture.viewport.width}/${capture.viewport.height}`}
           />
         </div>
       ) : null}

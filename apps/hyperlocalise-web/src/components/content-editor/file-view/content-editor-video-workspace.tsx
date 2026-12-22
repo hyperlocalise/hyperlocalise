@@ -298,7 +298,8 @@ export function ContentEditorVideoWorkspace(props: {
         </div>
         {!source && props.isLoading ? (
           <Skeleton
-            className="aspect-video w-full"
+            width="full"
+            aspectRatio="16/9"
             aria-label={intl.formatMessage(messages.loading)}
           />
         ) : src ? (

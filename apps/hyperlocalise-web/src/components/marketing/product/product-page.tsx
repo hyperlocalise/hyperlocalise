@@ -226,7 +226,7 @@ function ProductDetailsSection({ content }: ProductPageProps) {
                 key={link.href}
                 variant="outline"
                 size="sm"
-                className="rounded-full"
+                shape="pill"
                 nativeButton={false}
                 render={<Link href={rewriteAppLocalePath(link.href, locale)} />}
               >

@@ -220,7 +220,7 @@ export function TranslationMemoriesPageView({
                 variant="outline"
                 size="sm"
                 onClick={onImportMemory}
-                className="w-full sm:w-fit"
+                width="full-on-mobile"
               >
                 <UploadSimpleIcon />
                 <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
@@ -229,7 +229,7 @@ export function TranslationMemoriesPageView({
                 type="button"
                 size="sm"
                 onClick={() => onCreateDialogOpenChange(true)}
-                className="w-full sm:w-fit"
+                width="full-on-mobile"
               >
                 <PlusIcon />
                 <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
@@ -372,7 +372,8 @@ export function TranslationMemoriesPageView({
                   type="button"
                   variant="link"
                   onClick={onClearFilters}
-                  className="text-subtle-foreground underline hover:text-foreground"
+                  underline="always"
+                  className="text-subtle-foreground hover:text-foreground"
                 >
                   {chunks}
                 </Button>
@@ -538,7 +539,7 @@ export function TranslationMemoriesPageView({
       ) : null}
 
       <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...translationMemoriesPageViewMessages.createDialogTitle} />

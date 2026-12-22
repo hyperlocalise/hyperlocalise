@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
 import {
   Popover,
   PopoverContent,
@@ -72,7 +73,7 @@ export function GlossaryProposalRejectPopover({
       <PopoverTrigger disabled={disabled} render={trigger}>
         {null}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80">
+      <PopoverContent align="end" width="lg">
         <PopoverHeader>
           <PopoverTitle>
             <FormattedMessage {...messages.rejectTitle} values={{ count }} />
@@ -81,10 +82,13 @@ export function GlossaryProposalRejectPopover({
             <FormattedMessage {...messages.rejectDescription} />
           </PopoverDescription>
         </PopoverHeader>
-        <div
+        <Row
           role="group"
           aria-label={intl.formatMessage(messages.rejectReasons)}
-          className="flex flex-wrap gap-1.5"
+          spacing="0.75u"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
         >
           {REASONS.map(({ code, message }) => (
             <Button
@@ -98,7 +102,7 @@ export function GlossaryProposalRejectPopover({
               <FormattedMessage {...message} />
             </Button>
           ))}
-        </div>
+        </Row>
         <Field className="gap-1.5">
           <FieldLabel htmlFor={noteId}>
             <FormattedMessage {...messages.rejectNote} />
@@ -112,7 +116,7 @@ export function GlossaryProposalRejectPopover({
             onChange={(event) => setNote(event.currentTarget.value)}
           />
         </Field>
-        <div className="flex justify-end gap-2">
+        <Row spacing="1u" alignX="end" width="auto">
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>
@@ -130,7 +134,7 @@ export function GlossaryProposalRejectPopover({
           >
             <FormattedMessage {...messages.reject} />
           </Button>
-        </div>
+        </Row>
       </PopoverContent>
     </Popover>
   );

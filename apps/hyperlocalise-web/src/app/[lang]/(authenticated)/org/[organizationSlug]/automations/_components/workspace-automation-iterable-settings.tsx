@@ -150,7 +150,7 @@ export function WorkspaceAutomationIterableSettings({
               }
             }}
           >
-            <SelectTrigger id="iterable-source-locale" className="w-full">
+            <SelectTrigger id="iterable-source-locale" width="full">
               <SelectValue>
                 {form.iterableSourceLocale
                   ? formatLocaleOptionLabel(intl, form.iterableSourceLocale)
@@ -232,7 +232,7 @@ export function WorkspaceAutomationIterableSettings({
             onChange({ ...form, iterableExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="iterable-existing-translation-policy" className="w-full">
+          <SelectTrigger id="iterable-existing-translation-policy" width="full">
             <SelectValue>
               {ITERABLE_EXISTING_TRANSLATION_POLICY_LABELS[form.iterableExistingTranslationPolicy]}
             </SelectValue>
@@ -305,7 +305,9 @@ function LibraryPicker({
                 type="button"
                 variant="outline"
                 disabled={!connected || items.length === 0}
-                className="w-full justify-between font-normal"
+                width="full"
+                align="between"
+                className="font-normal"
                 id={id}
               />
             }
@@ -314,7 +316,7 @@ function LibraryPicker({
               {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
             </span>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-[var(--anchor-width)] p-0">
+          <PopoverContent align="start" width="anchor" padding="0">
             <Command>
               <CommandInput placeholder="Search" />
               <CommandList label={label} aria-multiselectable={true}>

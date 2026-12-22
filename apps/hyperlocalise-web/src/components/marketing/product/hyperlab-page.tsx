@@ -135,7 +135,8 @@ function SolutionPreview({
               size="lg"
               data-active={rolloutPercent === value || undefined}
               onClick={() => onRolloutChange(value)}
-              className="min-h-11 bg-background/80 px-3 font-normal text-muted-foreground"
+              tone="muted"
+              className="min-h-11 bg-background/80 px-3 font-normal"
             >
               <FormattedMessage
                 {...(value === 25

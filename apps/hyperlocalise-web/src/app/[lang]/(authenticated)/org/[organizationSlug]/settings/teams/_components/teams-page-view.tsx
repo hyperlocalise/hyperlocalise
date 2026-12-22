@@ -35,7 +35,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { TypographyP } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
@@ -69,7 +73,7 @@ function TeamAvatar({ team }: { team: TeamSummaryRow }) {
     <div
       aria-hidden
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-xl text-[11px] leading-[14px] font-semibold",
+        "flex size-7 shrink-0 items-center justify-center rounded-xl text-2xs leading-[14px] font-semibold",
         identityTintClass(team.id),
       )}
     >
@@ -100,10 +104,10 @@ function TeamsTableHeader({ showActions }: { showActions: boolean }) {
         <FormattedMessage {...teamsPageViewMessages.columnMembers} />
       </div>
       {showActions ? (
-        <div role="columnheader" className="text-right">
-          <span className="sr-only">
+        <div role="columnheader" className="text-end">
+          <VisuallyHidden>
             <FormattedMessage {...teamsPageViewMessages.columnActions} />
-          </span>
+          </VisuallyHidden>
         </div>
       ) : null}
     </div>
@@ -134,9 +138,9 @@ function TeamRowActions({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
             size="icon-sm"
-            className="text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="hover:bg-accent"
             aria-label={intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
               teamName: team.name,
             })}
@@ -232,7 +236,7 @@ export function TeamsPageView({
             <Button
               type="button"
               onClick={() => onCreateOpenChange(true)}
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
               disabled={isCreating}
             >
               <PlusIcon />
@@ -242,31 +246,32 @@ export function TeamsPageView({
         }
       />
 
-      <section
+      <Box
+        tagName="section"
         aria-label={intl.formatMessage(teamsPageViewMessages.sectionLabel)}
-        className="min-w-0"
+        minWidth="0"
       >
         {isLoading ? (
-          <TypographyP className="py-8" size="small" tone="subtle">
+          <Text className="py-8" size="small" tone="subtle">
             <FormattedMessage {...teamsPageViewMessages.loading} />
-          </TypographyP>
+          </Text>
         ) : error ? (
-          <div className="py-8">
-            <TypographyP className="text-destructive" size="small" weight="medium">
+          <Box paddingY="4u">
+            <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamsPageViewMessages.loadFailed} />
-            </TypographyP>
-            <TypographyP className="mt-1" size="xsmall" tone="subtle">
+            </Text>
+            <Text className="mt-1" size="xsmall" tone="subtle">
               {error instanceof Error
                 ? error.message
                 : intl.formatMessage(teamsPageViewMessages.loadFailedFallback)}
-            </TypographyP>
-          </div>
+            </Text>
+          </Box>
         ) : pageState.teams.length === 0 ? (
           <div className="py-10">
-            <TypographyP size="small" weight="medium" tone="content">
+            <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamsPageViewMessages.emptyTitle} />
-            </TypographyP>
-            <TypographyP className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            </Text>
+            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
               <FormattedMessage
                 {...teamsPageViewMessages.emptyDescription}
                 values={{
@@ -280,10 +285,10 @@ export function TeamsPageView({
                   ),
                 }}
               />
-            </TypographyP>
+            </Text>
           </div>
         ) : (
-          <div role="table" className="min-w-0 border-t border-border">
+          <Box role="table" minWidth="0" border="top">
             <TeamsTableHeader showActions />
             {pageState.teams.map((team) => (
               <div
@@ -294,56 +299,56 @@ export function TeamsPageView({
                   teamsTableColumns,
                 )}
               >
-                <div role="cell" className="min-w-0">
-                  <div className="flex min-w-0 items-center gap-3">
+                <Box role="cell" minWidth="0">
+                  <Row spacing="1.5u" alignY="center">
                     <TeamAvatar team={team} />
-                    <div className="min-w-0 flex-1">
+                    <Column alignY="center">
                       {renderTeamLink({
                         href: `/org/${organizationSlug}/settings/teams/${team.id}`,
                         className:
                           "block min-w-0 rounded-md transition-colors hover:text-foreground",
                         children: (
                           <>
-                            <div className="flex min-w-0 items-center gap-2">
-                              <p className="truncate text-[15px] leading-[18px] font-medium text-foreground">
+                            <Row spacing="1u" alignY="center" width="auto" minWidth="0">
+                              <Text lineClamp={1} size="small" weight="medium" tone="content">
                                 {team.name}
-                              </p>
+                              </Text>
                               {team.isVendor ? (
                                 <Badge variant="outline">
                                   <FormattedMessage {...teamsPageViewMessages.vendorTeam} />
                                 </Badge>
                               ) : null}
-                            </div>
-                            <p className="mt-0.5 truncate text-[13px] leading-4 text-muted-foreground md:hidden">
+                            </Row>
+                            <p className="mt-0.5 truncate text-sm text-muted-foreground md:hidden">
                               {team.slug}
                             </p>
                           </>
                         ),
                       })}
-                    </div>
-                  </div>
-                </div>
+                    </Column>
+                  </Row>
+                </Box>
 
                 <div role="cell" className="hidden min-w-0 md:block">
-                  <p className="truncate text-[13px] leading-4 text-muted-foreground">
+                  <Text lineClamp={1} size="small" tone="subtle">
                     {team.slug}
-                  </p>
+                  </Text>
                 </div>
 
-                <div role="cell" className="min-w-0">
+                <Box role="cell" minWidth="0">
                   <div className="flex items-center justify-between gap-3 md:block">
                     <span className="text-xs text-muted-foreground md:hidden">
                       <FormattedMessage {...teamsPageViewMessages.columnYourRole} />
                     </span>
-                    <span className="text-[13px] leading-4 text-foreground">
+                    <Text tagName="span" size="small" tone="content">
                       {team.currentUserRole ? (
                         getTeamRoleLabel(team.currentUserRole, intl)
                       ) : (
                         <FormattedMessage {...teamsPageViewMessages.noRole} />
                       )}
-                    </span>
+                    </Text>
                   </div>
-                </div>
+                </Box>
 
                 <div
                   role="cell"
@@ -357,7 +362,7 @@ export function TeamsPageView({
                   </span>
                 </div>
 
-                <div role="cell" className="flex items-center justify-end">
+                <Row role="cell" spacing="0" alignX="end" alignY="center" width="auto">
                   <TeamRowActions
                     team={team}
                     organizationSlug={organizationSlug}
@@ -366,12 +371,12 @@ export function TeamsPageView({
                     onEditTeam={onEditingTeamChange}
                     onDeleteTeam={onDeletingTeamChange}
                   />
-                </div>
+                </Row>
               </div>
             ))}
-          </div>
+          </Box>
         )}
-      </section>
+      </Box>
 
       <TeamDialog
         open={isCreateOpen}
@@ -399,7 +404,7 @@ export function TeamsPageView({
         open={deletingTeam !== null}
         onOpenChange={(open) => !open && onDeletingTeamChange(null)}
       >
-        <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...teamsPageViewMessages.deleteTeamTitle} />

@@ -143,7 +143,7 @@ export function WorkspaceAutomationStoryblokSettings({
           >
             <SelectTrigger
               id="storyblok-connection"
-              className="w-full"
+              width="full"
               aria-invalid={Boolean(errors.storyblokConnectionId)}
             >
               <SelectValue placeholder="Select a Storyblok connection">
@@ -259,7 +259,7 @@ export function WorkspaceAutomationStoryblokSettings({
             onChange({ ...form, storyblokExistingTranslationPolicy: next });
           }}
         >
-          <SelectTrigger id="storyblok-existing-translation-policy" className="w-full">
+          <SelectTrigger id="storyblok-existing-translation-policy" width="full">
             <SelectValue>
               {
                 STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS[

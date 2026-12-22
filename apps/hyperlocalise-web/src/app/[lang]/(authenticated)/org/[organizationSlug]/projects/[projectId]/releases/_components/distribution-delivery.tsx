@@ -33,6 +33,15 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { TypographyP } from "@/components/ui/typography";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { OtaDelivery } from "@/lib/ota/delivery";
@@ -65,7 +74,7 @@ export function DeliveryLoadState({ query }: { query: ReturnType<typeof useDeliv
   if (query.isPending) {
     return (
       <div aria-busy="true">
-        <Skeleton className="h-48 w-full" />
+        <Skeleton height={48} width="full" />
       </div>
     );
   }
@@ -238,107 +247,105 @@ export function DistributionDelivery({
         </Alert>
       ) : null}
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-xl text-sm">
-          <thead className="bg-muted/50 text-left text-muted-foreground rtl:text-right">
-            <tr>
-              <th scope="col" className="px-4 py-2 font-medium">
-                <FormattedMessage {...messages.columnLanguage} />
-              </th>
-              <th scope="col" className="px-4 py-2 font-medium">
-                <FormattedMessage {...messages.columnDisplayName} />
-              </th>
-              <th scope="col" className="px-4 py-2 font-medium">
-                <FormattedMessage {...messages.columnStrings} />
-              </th>
-              <th scope="col" className="px-4 py-2 font-medium">
-                <FormattedMessage {...messages.columnAvailability} />
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {delivery.locales.map((locale) => {
-              const language = getLocaleLabel(locale.locale);
-              const isOn = isEnabled(locale);
-              const isChanging = changing?.locale === locale.locale;
-              const isLast = required.includes(locale);
-              return (
-                <tr key={locale.locale}>
-                  <th scope="row" className="px-4 py-2 text-left font-medium rtl:text-right">
-                    <span className="flex flex-wrap items-center gap-2">
-                      {language}
-                      <span className="font-mono text-xs font-normal text-muted-foreground">
-                        {locale.locale}
-                      </span>
-                      {!locale.isInNextRelease ? (
-                        <Badge intent="warning">
-                          <FormattedMessage {...messages.dropped} />
-                        </Badge>
-                      ) : delivery.live && !locale.isInLiveRelease ? (
-                        <Badge intent="info">
-                          <FormattedMessage {...messages.nextRelease} />
-                        </Badge>
-                      ) : null}
+      <Table minWidth="medium" frame="outline">
+        <TableHeader background="muted">
+          <TableRow>
+            <TableHead>
+              <FormattedMessage {...messages.columnLanguage} />
+            </TableHead>
+            <TableHead>
+              <FormattedMessage {...messages.columnDisplayName} />
+            </TableHead>
+            <TableHead numeric>
+              <FormattedMessage {...messages.columnStrings} />
+            </TableHead>
+            <TableHead>
+              <FormattedMessage {...messages.columnAvailability} />
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {delivery.locales.map((locale) => {
+            const language = getLocaleLabel(locale.locale);
+            const isOn = isEnabled(locale);
+            const isChanging = changing?.locale === locale.locale;
+            const isLast = required.includes(locale);
+            return (
+              <TableRow key={locale.locale}>
+                <TableRowHeader>
+                  <span className="flex flex-wrap items-center gap-2">
+                    {language}
+                    <span className="font-mono text-xs font-normal text-muted-foreground">
+                      {locale.locale}
                     </span>
-                  </th>
-                  <td className="px-4 py-2">
-                    <span className="flex items-center gap-1">
-                      <span
-                        className={
-                          locale.displayName ? "min-w-0 break-words" : "text-muted-foreground"
-                        }
+                    {!locale.isInNextRelease ? (
+                      <Badge intent="warning">
+                        <FormattedMessage {...messages.dropped} />
+                      </Badge>
+                    ) : delivery.live && !locale.isInLiveRelease ? (
+                      <Badge intent="info">
+                        <FormattedMessage {...messages.nextRelease} />
+                      </Badge>
+                    ) : null}
+                  </span>
+                </TableRowHeader>
+                <TableCell>
+                  <span className="flex items-center gap-1">
+                    <span
+                      className={
+                        locale.displayName ? "min-w-0 break-words" : "text-muted-foreground"
+                      }
+                    >
+                      {locale.displayName ?? intl.formatMessage(messages.noDisplayName)}
+                    </span>
+                    {canEdit && locale.isInNextRelease ? (
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={intl.formatMessage(messages.editDisplayName, { language })}
+                        onClick={() => setRenaming(locale)}
                       >
-                        {locale.displayName ?? intl.formatMessage(messages.noDisplayName)}
-                      </span>
-                      {canEdit && locale.isInNextRelease ? (
-                        <Button
-                          type="button"
-                          size="icon-sm"
-                          variant="ghost"
-                          aria-label={intl.formatMessage(messages.editDisplayName, { language })}
-                          onClick={() => setRenaming(locale)}
-                        >
-                          <PencilSimpleIcon />
-                        </Button>
-                      ) : null}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 tabular-nums">
-                    {locale.publishedStrings === null
-                      ? "—"
-                      : intl.formatNumber(locale.publishedStrings)}
-                  </td>
-                  <td className="px-4 py-2">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <Switch
-                        checked={isOn}
-                        disabled={!canEdit || isLast || availability.isPending}
-                        aria-label={intl.formatMessage(messages.switchLabel, { language })}
-                        aria-busy={isChanging}
-                        onCheckedChange={(next) =>
-                          next
-                            ? availability.mutate({ locale: locale.locale, enabled: true })
-                            : setTurningOff(locale.locale)
-                        }
+                        <PencilSimpleIcon />
+                      </Button>
+                    ) : null}
+                  </span>
+                </TableCell>
+                <TableCell numeric>
+                  {locale.publishedStrings === null
+                    ? "—"
+                    : intl.formatNumber(locale.publishedStrings)}
+                </TableCell>
+                <TableCell>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <Switch
+                      checked={isOn}
+                      disabled={!canEdit || isLast || availability.isPending}
+                      aria-label={intl.formatMessage(messages.switchLabel, { language })}
+                      aria-busy={isChanging}
+                      onCheckedChange={(next) =>
+                        next
+                          ? availability.mutate({ locale: locale.locale, enabled: true })
+                          : setTurningOff(locale.locale)
+                      }
+                    />
+                    <span aria-live="polite">
+                      <FormattedMessage
+                        {...(isChanging ? messages.updating : isOn ? messages.on : messages.off)}
                       />
-                      <span aria-live="polite">
-                        <FormattedMessage
-                          {...(isChanging ? messages.updating : isOn ? messages.on : messages.off)}
-                        />
-                      </span>
-                      {isLast ? (
-                        <Badge intent="warning">
-                          <FormattedMessage {...messages.required} />
-                        </Badge>
-                      ) : null}
                     </span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    {isLast ? (
+                      <Badge intent="warning">
+                        <FormattedMessage {...messages.required} />
+                      </Badge>
+                    ) : null}
+                  </span>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
 
       {turningOff !== null ? (
         <TurnOffDialog
@@ -422,7 +429,7 @@ function TurnOffDialog({
   const live = delivery.locales.find((item) => item.locale === locale);
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent size="lg" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.disableTitle} values={{ language }} />
@@ -512,7 +519,7 @@ function DisplayNameDialog({
   });
   return (
     <Dialog open onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <form
           className="grid gap-4"
           onSubmit={(event) => {

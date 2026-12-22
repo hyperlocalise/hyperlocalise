@@ -314,7 +314,7 @@ export function SanityConnectionPanel({
       isLast={isLast}
     >
       {statusQuery.isLoading ? (
-        <Skeleton className="h-16 rounded-lg" />
+        <Skeleton shape="control" height={16} />
       ) : (
         <form
           className="flex flex-col gap-5"
@@ -357,7 +357,7 @@ export function SanityConnectionPanel({
               <p className="text-sm leading-6 text-muted-foreground">
                 <FormattedMessage {...sanityConnectionPanelMessages.connectedDescription} />
               </p>
-              {projectsQuery.isPending ? <Skeleton className="h-4 w-32" /> : null}
+              {projectsQuery.isPending ? <Skeleton height={4} width={32} /> : null}
               {projects.length > 0 ? (
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-foreground">
@@ -406,7 +406,7 @@ export function SanityConnectionPanel({
                       }
                     }}
                   >
-                    <SelectTrigger id={authMethodFieldId} className="h-9 w-full">
+                    <SelectTrigger id={authMethodFieldId} width="full">
                       <SelectValue aria-label={authModeLabel}>{authModeLabel}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -435,7 +435,7 @@ export function SanityConnectionPanel({
                       type="button"
                       onClick={() => oauthConnect.mutate()}
                       disabled={oauthConnect.isPending || !pipesConnectable}
-                      className="w-fit"
+                      width="content"
                     >
                       {oauthConnect.isPending ? (
                         <FormattedMessage

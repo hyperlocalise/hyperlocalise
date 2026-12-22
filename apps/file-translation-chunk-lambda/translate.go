@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
@@ -29,12 +30,14 @@ type translateFunc func(ctx context.Context, req translator.Request) (string, er
 // chunkAnswers is what the model returned for a chunk's strings.
 type chunkAnswers struct {
 	Translated map[string]string
-	// Rejected strings broke the format's checks after every correction: trying again would
-	// not help, so they fail.
-	Rejected []string
+	// Rejected strings broke the format's checks after every correction, or were refused for a
+	// reason that asking again does not change: they fail with this code.
+	Rejected map[string]string
 	// Unanswered strings hit an API error or the deadline: another delivery may still answer
-	// them.
-	Unanswered   []string
+	// them. The code is why this one did not.
+	Unanswered map[string]string
+	// Failure is the first model error the provider answered with a status, or else the first one.
+	Failure      translator.Failure
 	InputTokens  int
 	OutputTokens int
 }
@@ -51,7 +54,7 @@ var sleepWithContext = func(ctx context.Context, delay time.Duration) error {
 }
 
 func translateChunk(ctx context.Context, translate translateFunc, work chunkWork, systemPrompt string, items []pendingString, concurrency int) chunkAnswers {
-	answers := chunkAnswers{Translated: map[string]string{}}
+	answers := chunkAnswers{Translated: map[string]string{}, Rejected: map[string]string{}, Unanswered: map[string]string{}}
 	if concurrency < 1 {
 		concurrency = 1
 	}
@@ -67,7 +70,7 @@ func translateChunk(ctx context.Context, translate translateFunc, work chunkWork
 			case sem <- struct{}{}:
 			case <-ctx.Done():
 				mu.Lock()
-				answers.Unanswered = append(answers.Unanswered, item.Key)
+				answers.Unanswered[item.Key] = string(translator.FailureTimeout)
 				mu.Unlock()
 				return
 			}
@@ -93,14 +96,28 @@ func translateChunk(ctx context.Context, translate translateFunc, work chunkWork
 			case err == nil:
 				answers.Translated[item.Key] = translated
 			case errors.As(err, &rejected):
-				answers.Rejected = append(answers.Rejected, item.Key)
+				answers.Rejected[item.Key] = joblifecycle.CauseValidationFailed
 			default:
-				answers.Unanswered = append(answers.Unanswered, item.Key)
+				failure := translator.ClassifyFailure(err)
+				answers.Failure = firstFailure(answers.Failure, failure)
+				if failure.Permanent() {
+					answers.Rejected[item.Key] = string(failure.Code)
+				} else {
+					answers.Unanswered[item.Key] = string(failure.Code)
+				}
 			}
 		}(item)
 	}
 	wg.Wait()
 	return answers
+}
+
+// firstFailure keeps the failure worth logging: one with a status names the provider's answer.
+func firstFailure(current, next translator.Failure) translator.Failure {
+	if current.Code == "" || (current.HTTPStatus == 0 && next.HTTPStatus != 0) {
+		return next
+	}
+	return current
 }
 
 // renderUserPrompt matches the user prompt the web app writes into the sandbox's i18n.yml.
@@ -173,32 +190,17 @@ func translateWithAPIRetries(ctx context.Context, translate translateFunc, reque
 			return translated, nil
 		}
 		lastErr = err
-		if !isRetryableTranslateError(err) || attempt+1 >= translationAPIMaxAttempts {
+		if !translator.ClassifyFailure(err).Transient() || attempt+1 >= translationAPIMaxAttempts {
 			break
 		}
 		delay := translationRetryBaseDelay << attempt
 		if delay > translationRetryMaxDelay {
 			delay = translationRetryMaxDelay
 		}
-		if err := sleepWithContext(ctx, delay); err != nil {
-			return "", err
+		if sleepWithContext(ctx, delay) != nil {
+			// Out of time while waiting: the model's last error says why, not the deadline.
+			break
 		}
 	}
 	return "", fmt.Errorf("translate: %w", lastErr)
-}
-
-func isRetryableTranslateError(err error) bool {
-	if errors.Is(err, context.Canceled) {
-		return false
-	}
-	if errors.Is(err, context.DeadlineExceeded) {
-		return true
-	}
-	msg := strings.ToLower(err.Error())
-	for _, marker := range []string{"429", "rate limit", "too many requests", "timeout", "timed out", "status code 500", "status code 502", "status code 503", "status code 504", "connection reset"} {
-		if strings.Contains(msg, marker) {
-			return true
-		}
-	}
-	return false
 }

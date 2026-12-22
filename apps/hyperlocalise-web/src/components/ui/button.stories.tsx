@@ -208,3 +208,37 @@ export const Overview: Story = {
     );
   },
 };
+
+export const WidthShapeAndTone: Story = {
+  render: () => (
+    <div className="flex max-w-sm flex-col gap-3 p-6">
+      <Button width="full">Full width</Button>
+      <Button width="full-on-mobile">Full width on phones</Button>
+      <Button width="content" variant="outline" shape="pill">
+        Pill
+      </Button>
+      <Button width="full" variant="outline" align="between">
+        Choose a project
+        <ButtonChevron />
+      </Button>
+      <Button width="full" variant="ghost" align="start">
+        <PlusIcon data-icon="inline-start" />
+        Add language
+      </Button>
+      <Button width="content" variant="link" tone="muted" underline="always">
+        Learn more
+      </Button>
+      <Button width="content" variant="ghost" tone="critical">
+        Remove
+      </Button>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const full = canvas.getByRole("button", { name: "Full width" });
+    const pill = canvas.getByRole("button", { name: "Pill" });
+    await expect(full.offsetWidth).toBeGreaterThan(pill.offsetWidth * 2);
+    await expect(canvas.getByRole("button", { name: "Learn more" })).toHaveStyle({
+      textDecorationLine: "underline",
+    });
+  },
+};

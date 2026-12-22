@@ -84,7 +84,7 @@ export function SaveAsTemplateDialog({
         onOpenChange(open);
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>

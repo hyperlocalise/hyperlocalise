@@ -96,7 +96,7 @@ export function JobsListToolbar({
           value={searchDraft}
           onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
           placeholder={intl.formatMessage(jobsPageViewMessages.filterSearchPlaceholder)}
-          className="h-9 min-w-[12rem] flex-1 md:max-w-md"
+          className="min-w-[12rem] flex-1 md:max-w-md"
           aria-label={intl.formatMessage(messages.searchLabel)}
         />
 
@@ -115,7 +115,7 @@ export function JobsListToolbar({
                 <FormattedMessage {...messages.filterButton} />
               )}
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-[18rem] gap-3 p-3">
+            <PopoverContent align="end" padding="1.5u" spacing="1.5u">
               <PopoverHeader className="px-1">
                 <PopoverTitle className="text-sm font-medium">
                   <FormattedMessage {...messages.filterPopoverTitle} />
@@ -172,13 +172,14 @@ export function JobsListToolbar({
           {chips.map((chip) => {
             const label = formatJobsFilterChipLabel(intl, chip);
             return (
-              <Badge key={chip.key} variant="secondary" className="gap-1 rounded-full pe-1">
+              <Badge key={chip.key} variant="secondary" className="pe-1">
                 <span>{label}</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  className="size-[18px] rounded-full"
+                  shape="pill"
+                  className="size-[18px]"
                   aria-label={intl.formatMessage(messages.removeChipAriaLabel, { label })}
                   onClick={() => {
                     if (chip.key === "search") {

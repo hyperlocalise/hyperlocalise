@@ -40,7 +40,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
@@ -158,13 +158,15 @@ export function ContentEditorGroupVariantsCell({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-full w-full justify-start rounded-none px-3 font-normal text-xs"
+            width="full"
+            align="start"
+            className="h-full rounded-none font-normal text-xs"
           />
         }
       >
         <ContentEditorDifferentTranslationsBadge />
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-h-[min(32rem,70vh)] w-[28rem] overflow-y-auto">
+      <PopoverContent align="start" width="2xl" className="max-h-[min(32rem,70vh)] overflow-y-auto">
         <GroupVariantsContent segment={segment} locale={locale}>
           {null}
         </GroupVariantsContent>
@@ -175,7 +177,7 @@ export function ContentEditorGroupVariantsCell({
 
 export function ContentEditorDifferentTranslationsBadge({ className }: { className?: string }) {
   return (
-    <Badge variant="warning" className={cn("h-5 px-1.5 font-normal text-[0.625rem]", className)}>
+    <Badge variant="warning" className={cn("h-5 px-1.5 font-normal text-2xs", className)}>
       <FormattedMessage {...m.differentTranslations} />
     </Badge>
   );
@@ -261,15 +263,15 @@ function GroupVariantsSkeleton({
   return (
     <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2", className)} aria-busy>
       <div className={cn("flex items-center", compact ? "h-(--editor-line-height)" : "min-h-8")}>
-        <Skeleton className={cn("w-40", compact ? "h-3" : "h-4")} />
+        <Skeleton width={40} height={compact ? 3 : 4} />
       </div>
       <div className="divide-y divide-border rounded-lg border border-border">
         {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
           <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
-            <Skeleton className="h-4 w-28" />
-            {compact ? null : <Skeleton className="h-3 w-44" />}
-            <Skeleton className={cn("w-full rounded-md", compact ? "h-8" : "h-10")} />
-            <Skeleton className={cn("w-40", compact ? "h-6" : "h-8")} />
+            <Skeleton height={4} width={28} />
+            {compact ? null : <Skeleton height={3} width={44} />}
+            <Skeleton shape="tile" width="full" height={compact ? 8 : 10} />
+            <Skeleton width={40} height={compact ? 6 : 8} />
           </div>
         ))}
       </div>
@@ -330,48 +332,43 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
   const hint = intl.formatMessage(m.variantsHint);
 
   return (
-    <TooltipProvider>
-      <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2", className)}>
-        {/* Compact keeps the header one line tall so it lines up with the source and row marks. */}
-        <div
-          className={cn(
-            "flex items-center gap-1",
-            compact ? "h-(--editor-line-height)" : "min-h-8",
-          )}
-        >
-          <p className={cn("font-medium", compact ? "text-xs" : "text-sm")}>
-            <FormattedMessage {...m.variantsHeading} values={{ count: group.variants.length }} />
-          </p>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className={cn("text-muted-foreground", compact && "size-5")}
-                  aria-label={hint}
-                />
-              }
-            >
-              <InfoIcon className="size-3.5" aria-hidden />
-            </TooltipTrigger>
-            <TooltipContent className="max-w-64">{hint}</TooltipContent>
-          </Tooltip>
-          <div className={cn("ms-auto flex items-center gap-0.5", compact && "-my-1")}>
-            {ai ? <GroupVariantsAiTrigger group={group} ai={ai} /> : null}
-            {actions}
-          </div>
-        </div>
-        {ai ? <GroupVariantsAiSuggestion group={group} ai={ai} /> : null}
-        {group.applyError ? <p className="text-destructive text-xs">{group.applyError}</p> : null}
-        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
-          {group.variants.map((variant) => (
-            <VariantEditor key={variant.id} group={group} variant={variant} compact={compact} />
-          ))}
+    <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2", className)}>
+      {/* Compact keeps the header one line tall so it lines up with the source and row marks. */}
+      <div
+        className={cn("flex items-center gap-1", compact ? "h-(--editor-line-height)" : "min-h-8")}
+      >
+        <p className={cn("font-medium", compact ? "text-xs" : "text-sm")}>
+          <FormattedMessage {...m.variantsHeading} values={{ count: group.variants.length }} />
+        </p>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className={cn("text-muted-foreground", compact && "size-5")}
+                aria-label={hint}
+              />
+            }
+          >
+            <InfoIcon className="size-3.5" aria-hidden />
+          </TooltipTrigger>
+          <TooltipContent className="max-w-64">{hint}</TooltipContent>
+        </Tooltip>
+        <div className={cn("ms-auto flex items-center gap-0.5", compact && "-my-1")}>
+          {ai ? <GroupVariantsAiTrigger group={group} ai={ai} /> : null}
+          {actions}
         </div>
       </div>
-    </TooltipProvider>
+      {ai ? <GroupVariantsAiSuggestion group={group} ai={ai} /> : null}
+      {group.applyError ? <p className="text-destructive text-xs">{group.applyError}</p> : null}
+      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
+        {group.variants.map((variant) => (
+          <VariantEditor key={variant.id} group={group} variant={variant} compact={compact} />
+        ))}
+      </div>
+    </div>
   );
 });
 
@@ -597,7 +594,7 @@ const VariantEditor = observer(function VariantEditor({
       {compact ? (
         // One line of keys; hover lists every occurrence.
         <p
-          className="truncate font-mono text-[0.6875rem] text-muted-foreground"
+          className="truncate font-mono text-2xs text-muted-foreground"
           title={occurrences
             .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
             .join("\n")}
@@ -608,7 +605,7 @@ const VariantEditor = observer(function VariantEditor({
         <ul className="space-y-0.5 text-muted-foreground text-xs">
           {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (
             <li key={occurrence.id} className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate font-mono text-foreground/80">{occurrence.key}</span>
+              <span className="truncate font-mono text-muted-foreground">{occurrence.key}</span>
               <span className="truncate">{occurrence.sourcePath}</span>
               {occurrence.isLocked && unlockedCount > 0 ? (
                 <LockSimpleIcon className="size-3 shrink-0" aria-label={lockedLabel} />

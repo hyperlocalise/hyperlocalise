@@ -186,7 +186,7 @@ export function DistributionSettingsDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={requestClose}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent scroll="content">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...messages.title} />

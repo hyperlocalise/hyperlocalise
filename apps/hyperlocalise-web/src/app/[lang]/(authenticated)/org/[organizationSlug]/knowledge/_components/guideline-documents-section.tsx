@@ -62,7 +62,7 @@ import { filterProjectVisibleGuidelineDocuments } from "./guideline-project-visi
 import { GuidelineTextDocumentDialog } from "./guideline-text-document-dialog";
 import { GuidelinesEmptyState } from "./guidelines-empty-state";
 
-const PROCESSING_POLL_MS = 3000;
+export const PROCESSING_POLL_MS = 3000;
 const ENQUEUE_RECOVERY_POLL_MS = 15_000;
 
 /** Transient SQS publish failure; go-svc sweep moves these back to processing. */

@@ -2421,7 +2421,7 @@ export function ProjectFileContentEditorWorkspace({
               {showLocaleSelector ? (
                 <div className="flex w-full flex-col gap-1.5 sm:max-w-44">
                   <TypographyP
-                    className="text-[10px]"
+                    size="xxsmall"
                     weight="medium"
                     tone="subtle"
                     capitalization="uppercase"
@@ -2440,18 +2440,14 @@ export function ProjectFileContentEditorWorkspace({
                       });
                     }}
                   >
-                    <SelectTrigger className="h-9 w-full text-xs">
+                    <SelectTrigger width="full" className="text-xs">
                       <SelectValue
                         placeholder={intl.formatMessage(
                           projectFileCatWorkspaceMessages.selectLocalePlaceholder,
                         )}
                       />
                     </SelectTrigger>
-                    <SelectContent
-                      align="start"
-                      alignItemWithTrigger={false}
-                      className="w-max min-w-[17rem] max-w-[min(22rem,calc(100vw-2rem))]"
-                    >
+                    <SelectContent align="start" alignItemWithTrigger={false} width="content">
                       {(targetLocales ?? []).map((locale) => (
                         <SelectItem
                           key={locale}

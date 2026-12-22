@@ -211,7 +211,8 @@ function JobComesAfterPicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-80 p-0"
+        width="lg"
+        padding="0"
         sideOffset={4}
         data-testid="job-comes-after-picker"
       >

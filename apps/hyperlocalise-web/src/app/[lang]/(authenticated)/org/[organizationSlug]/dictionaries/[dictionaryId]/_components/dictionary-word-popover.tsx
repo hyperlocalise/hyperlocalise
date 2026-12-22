@@ -100,7 +100,7 @@ export function DictionaryWordPopover({
           </Badge>
         ) : null}
       </PopoverTrigger>
-      <PopoverContent align="start" className="grid w-72 gap-3" sideOffset={6}>
+      <PopoverContent align="start" spacing="1.5u" className="grid" sideOffset={6}>
         <PopoverHeader>
           <PopoverTitle className="wrap-break-word">{word.word}</PopoverTitle>
           <PopoverDescription>

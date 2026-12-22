@@ -217,7 +217,7 @@ export function JobSourceFilesPanel({
 
       {isLoading ? (
         <div className="mt-4">
-          <Skeleton className="h-80 w-full" />
+          <Skeleton height={80} width="full" />
         </div>
       ) : null}
 
@@ -236,7 +236,7 @@ export function JobSourceFilesPanel({
           {encodedJobId ? (
             <div className="flex flex-col gap-2 rounded-lg border border-border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <TypographyP className="font-mono" lineClamp={1} size="xsmall" tone="content">
+                <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
                   {selectedFileLabel}
                 </TypographyP>
                 <TypographyP size="xsmall" tone="subtle">
@@ -253,7 +253,7 @@ export function JobSourceFilesPanel({
               <Button
                 type="button"
                 size="sm"
-                className="shrink-0"
+
                 disabled={!stringsHrefForSelected}
                 render={stringsHrefForSelected ? <Link href={stringsHrefForSelected} /> : undefined}
               >

@@ -63,7 +63,7 @@ describe("project files tree decoration", () => {
     expect(decoration).toEqual({
       text: "40%",
       title: "Translated 40% · Approved 0% · 12 strings",
-      parts: [{ text: "40%", color: "var(--ds-blue-900)" }],
+      parts: [{ text: "40%", color: "var(--info)" }],
     });
   });
 
@@ -79,7 +79,7 @@ describe("project files tree decoration", () => {
     ).toMatchObject({ parts: [{ text: "0%", color: "var(--muted-foreground)" }] });
     expect(
       buildProjectFileProgressDecoration(file, progress({ approvalProgress: 100 }), intl),
-    ).toMatchObject({ parts: [{ text: "100%", color: "var(--ds-green-900)" }] });
+    ).toMatchObject({ parts: [{ text: "100%", color: "var(--success)" }] });
   });
 
   it("replaces progress with a hidden marker on hidden files", () => {

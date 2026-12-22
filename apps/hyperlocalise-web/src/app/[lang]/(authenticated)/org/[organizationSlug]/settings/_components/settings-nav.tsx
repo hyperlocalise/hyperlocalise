@@ -33,6 +33,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import type { OrganizationCapability } from "@/api/auth/policy";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 
 import {
   buildSettingsItemHref,
@@ -100,11 +102,18 @@ export function SettingsNav({
   return (
     <nav
       aria-label={intl.formatMessage(messages.navAriaLabel)}
-      className="w-full border-b border-border bg-sidebar md:h-full md:w-[14.5rem] md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0"
+      className="w-full border-b border-border bg-sidebar md:h-full md:w-[14.5rem] md:shrink-0 md:overflow-y-auto md:border-e md:border-b-0"
     >
-      <div className="flex flex-col gap-5 px-2 pt-4 pb-6">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="2.5u"
+        paddingX="1u"
+        paddingTop="2u"
+        paddingBottom="3u"
+      >
         {visibleGroups.map((group) => (
-          <div key={group.id} className="flex flex-col gap-0.5">
+          <Rows key={group.id} spacing="0.25u">
             <span className="px-2.5 pb-1 text-sm font-medium text-sidebar-muted-foreground">
               <FormattedMessage {...groupMessages[group.id]} />
             </span>
@@ -130,9 +139,9 @@ export function SettingsNav({
                 </Link>
               );
             })}
-          </div>
+          </Rows>
         ))}
-      </div>
+      </Box>
     </nav>
   );
 }

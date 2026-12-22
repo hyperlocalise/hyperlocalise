@@ -215,7 +215,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                       }}
                       onChange={(event) => onFormChange(form.id, event.target.value)}
                       className={cn(
-                        "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none rounded-[2px] bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                        "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
                         hasError && "outline-destructive",
                       )}
                     />
@@ -232,7 +232,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   </span>
                 )}
                 {editable && form.outsideTask && !form.isLocked ? (
-                  <ContentEditorOutsideTaskBadge className="h-5 shrink-0 self-center px-1.5 text-[0.625rem]" />
+                  <ContentEditorOutsideTaskBadge className="h-5 shrink-0 self-center px-1.5 text-2xs" />
                 ) : null}
                 <span
                   className="flex h-(--editor-line-height) w-3.5 shrink-0 items-center"
@@ -371,7 +371,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
         <label htmlFor={fieldId} className="inline-flex items-baseline gap-1.5">
           <span className="font-mono text-xs font-medium text-foreground">{category}</span>
           {example ? (
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-2xs text-muted-foreground tabular-nums">
               {example.includes(".")
                 ? example
                 : intl.formatMessage(messages.usedFor, { numbers: example })}
@@ -379,7 +379,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
           ) : null}
         </label>
         {form.outsideTask && !form.isLocked ? (
-          <ContentEditorOutsideTaskBadge className="h-5 shrink-0 px-1.5 text-[0.625rem]" />
+          <ContentEditorOutsideTaskBadge className="h-5 shrink-0 px-1.5 text-2xs" />
         ) : null}
       </div>
       <p className="text-sm text-pretty text-muted-foreground [overflow-wrap:anywhere]">

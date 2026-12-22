@@ -218,7 +218,7 @@ export function InboxJobNotificationPanel({
             render={<Link href={taskHref} />}
             size="sm"
             variant="outline"
-            className="w-fit"
+            width="content"
           >
             {intl.formatMessage(jobPrimaryActionMessage(notification.type))}
             <ArrowRightIcon className="size-3.5" />
@@ -316,7 +316,7 @@ export function InboxStringCommentNotificationPanel({
             render={<Link href={editorHref} />}
             size="sm"
             variant="outline"
-            className="w-fit"
+            width="content"
           >
             {intl.formatMessage(messages.openString)}
           </Button>

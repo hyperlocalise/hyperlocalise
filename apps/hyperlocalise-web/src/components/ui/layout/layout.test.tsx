@@ -74,6 +74,58 @@ describe("layout components", () => {
     expect(markup).toContain("gap-4");
   });
 
+  it("wraps a Row without restyling its children when they are not constrained", () => {
+    const constrained = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" />);
+    const plain = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" constrainChildren={false} />);
+    expect(constrained).toContain("whitespace-normal");
+    expect(plain).toContain("flex-wrap");
+    expect(plain).not.toContain("whitespace-normal");
+  });
+
+  it("sizes an auto width Row like a plain flex child", () => {
+    const auto = renderToStaticMarkup(<Row spacing="1u" width="auto" />);
+    expect(auto).not.toMatch(/w-full|w-fit|min-w-0/);
+    expect(renderToStaticMarkup(<Row spacing="1u" width="auto" minWidth="0" />)).toContain(
+      "min-w-0",
+    );
+    expect(renderToStaticMarkup(<Rows spacing="1u" minWidth="0" />)).toContain("min-w-0");
+  });
+
+  it("maps Box shrinking, borders, radius and scrolling to classes", () => {
+    const markup = renderToStaticMarkup(
+      <Box
+        minWidth="0"
+        minHeight="0"
+        flexSize="grow"
+        border="top"
+        borderRadius="panel"
+        overflow="scrollX"
+      />,
+    );
+    for (const className of [
+      "min-w-0",
+      "min-h-0",
+      "flex-1",
+      "border-t",
+      "rounded-xl",
+      "overflow-x-auto",
+    ]) {
+      expect(markup).toContain(className);
+    }
+  });
+
+  it("stacks and stretches a Row below its collapse breakpoint", () => {
+    const markup = renderToStaticMarkup(
+      <Row spacing="0.75u" alignY="center" collapseBelow="medium">
+        Filters
+      </Row>,
+    );
+    expect(markup).toContain("gap-1.5");
+    expect(markup).toContain("max-md:flex-col");
+    expect(markup).toContain("items-center");
+    expect(markup).toContain("max-md:items-stretch");
+  });
+
   it("keeps Row defaults and resolves preferred spacing and alignment aliases", () => {
     const defaults = renderToStaticMarkup(<Row spacing="1u">Default</Row>);
     expect(defaults).toContain("w-full");

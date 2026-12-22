@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"slices"
 	"strconv"
-	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
 	"github.com/jackc/pgx/v5"
@@ -66,18 +65,11 @@ type analysisRow struct {
 	bucket         string
 }
 
-type versionRow struct {
-	projectID      *string
-	createdAt      time.Time
-	segmentID      string
-	sourceRevision string
-}
-
 // CaptureAnalysis ports writeReportingAnalysis for a file job (captureAnalysis/recordAnalysis
 // with segmentContexts keyed by the string key): it records each string of one language with its
 // word and character counts and memory band, makes earlier analyses of changed texts not current,
-// and marks the summary days it changes. Running it again for the same strings changes nothing
-// but the marks. It returns the days it marked.
+// and marks the strings for the daily summary. Running it again for the same strings changes
+// nothing but the marks. It returns the strings it marked.
 //
 // It writes in one transaction opened from db (a savepoint when db is a transaction). The web
 // app's captureAnalysis logs and drops a failure; the caller decides here.
@@ -179,10 +171,6 @@ func CaptureAnalysis(ctx context.Context, db DB, in AnalysisInput) ([]SummaryMar
 		}
 	}
 
-	var marks []SummaryMark
-	// Versions whose other current analyses' days must be worked out again: every version written,
-	// and every old version that stopped being current here.
-	var moved []versionRow
 	for start := 0; start < len(rows); start += batchSize {
 		batch := rows[start:min(start+batchSize, len(rows))]
 		segmentIDs := make([]string, len(batch))
@@ -202,16 +190,14 @@ func CaptureAnalysis(ctx context.Context, db DB, in AnalysisInput) ([]SummaryMar
 		}
 		// Only a current analysis of a different text stops being current: a re-save of the same
 		// text keeps its row as it is.
-		superseded, err := collectVersions(tx.Query(ctx, `UPDATE reporting_analyses SET is_current = false
+		if _, err := tx.Exec(ctx, `UPDATE reporting_analyses SET is_current = false
 			WHERE job_id = $1 AND organization_id = $2::uuid AND segment_id = ANY($3::text[])
 				AND target_locale = $4 AND step = $5 AND is_current
-				AND (segment_id, source_revision) NOT IN (SELECT * FROM unnest($3::text[], $6::text[]))
-			RETURNING project_id, created_at, segment_id, source_revision`,
-			in.JobID, in.OrganizationID, segmentIDs, in.TargetLocale, stepTranslation, revisions))
-		if err != nil {
+				AND (segment_id, source_revision) NOT IN (SELECT * FROM unnest($3::text[], $6::text[]))`,
+			in.JobID, in.OrganizationID, segmentIDs, in.TargetLocale, stepTranslation, revisions); err != nil {
 			return nil, fmt.Errorf("supersede analyses: %w", err)
 		}
-		written, err := collectVersions(tx.Query(ctx, `INSERT INTO reporting_analyses (organization_id, project_id, job_id,
+		if _, err := tx.Exec(ctx, `INSERT INTO reporting_analyses (organization_id, project_id, job_id,
 				step, segment_id, source_revision, source_locale, target_locale, words, characters,
 				characters_with_spaces, billable, match_score, bucket, algorithm_version)
 			SELECT $1::uuid, $2, $3, $4, r.segment_id, r.source_revision, $5, $6, r.words, r.characters,
@@ -220,35 +206,17 @@ func CaptureAnalysis(ctx context.Context, db DB, in AnalysisInput) ([]SummaryMar
 				WITH ORDINALITY AS r(segment_id, source_revision, words, characters, characters_with_spaces, match_score, bucket, n)
 			ORDER BY r.n
 			ON CONFLICT (organization_id, job_id, segment_id, source_revision, target_locale, step)
-			DO UPDATE SET is_current = true
-			RETURNING project_id, created_at, segment_id, source_revision`,
+			DO UPDATE SET is_current = true`,
 			in.OrganizationID, in.ProjectID, in.JobID, stepTranslation, in.SourceLocale, in.TargetLocale,
-			MatchAlgorithmVersion, segmentIDs, revisions, words, characters, withSpaces, scores, buckets))
-		if err != nil {
+			MatchAlgorithmVersion, segmentIDs, revisions, words, characters, withSpaces, scores, buckets); err != nil {
 			return nil, fmt.Errorf("write analyses: %w", err)
 		}
-		for _, row := range append(superseded, written...) {
-			marks = append(marks, mark(row.projectID, row.createdAt))
-		}
-		moved = append(moved, superseded...)
-		moved = append(moved, written...)
 	}
-	// The project counts a string once, on its earliest current analysis across tasks, so a
-	// change here can move another task's day too.
-	for start := 0; start < len(moved); start += batchSize {
-		batch := moved[start:min(start+batchSize, len(moved))]
-		segmentIDs, revisions := versionPairs(batch)
-		others, err := collectMarks(tx.Query(ctx, `SELECT project_id, created_at FROM reporting_analyses
-			WHERE organization_id = $1::uuid AND project_id = $2 AND step = $3 AND is_current
-				AND segment_id = ANY($4::text[])
-				AND (segment_id, source_revision) IN (SELECT * FROM unnest($4::text[], $5::text[]))`,
-			in.OrganizationID, in.ProjectID, stepTranslation, segmentIDs, revisions))
-		if err != nil {
-			return nil, fmt.Errorf("read sibling analyses: %w", err)
-		}
-		marks = append(marks, others...)
+	marks := make([]SummaryMark, len(rows))
+	for i, row := range rows {
+		marks[i] = SummaryMark{ProjectID: in.ProjectID, SegmentID: row.segmentID}
 	}
-	if err := MarkSummaryDays(ctx, tx, in.OrganizationID, marks); err != nil {
+	if err := MarkSummaryStrings(ctx, tx, in.OrganizationID, marks); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -350,40 +318,6 @@ func revisionsRecordedEarlier(ctx context.Context, tx pgx.Tx, in AnalysisInput, 
 		}
 	}
 	return found, nil
-}
-
-func collectVersions(rows pgx.Rows, err error) ([]versionRow, error) {
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (versionRow, error) {
-		var v versionRow
-		err := row.Scan(&v.projectID, &v.createdAt, &v.segmentID, &v.sourceRevision)
-		return v, err
-	})
-}
-
-func collectMarks(rows pgx.Rows, err error) ([]SummaryMark, error) {
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (SummaryMark, error) {
-		var projectID *string
-		var createdAt time.Time
-		if err := row.Scan(&projectID, &createdAt); err != nil {
-			return SummaryMark{}, err
-		}
-		return mark(projectID, createdAt), nil
-	})
-}
-
-func versionPairs(rows []versionRow) (segmentIDs, revisions []string) {
-	segmentIDs = make([]string, len(rows))
-	revisions = make([]string, len(rows))
-	for i, row := range rows {
-		segmentIDs[i], revisions[i] = row.segmentID, row.sourceRevision
-	}
-	return segmentIDs, revisions
 }
 
 type orderedSet struct {

@@ -151,8 +151,7 @@ describe("analyseTaskStrings", () => {
       targetLocales: ["fr-FR", "de-DE"],
       repositorySourceFileId: sourceFile.id,
     };
-    const today = new Date().toISOString().slice(0, 10);
-    expect(await analyseTaskStrings(input)).toEqual({ strings: 2, days: [today] });
+    expect(await analyseTaskStrings(input)).toEqual({ strings: 2 });
     // Running again, as a retried step would, adds nothing.
     expect((await analyseTaskStrings(input)).strings).toBe(2);
 
@@ -170,10 +169,10 @@ describe("analyseTaskStrings", () => {
     ]);
   });
 
-  it("marks the task's days, so the scheduled run shows its strings in its report", async () => {
+  it("marks the task's strings, so the scheduled run shows its strings in its report", async () => {
     const { organization, project, sourceFile, createPersonTask } = await createFileWithStrings();
     const task = await createPersonTask({ kind: "proofread" });
-    const { days } = await analyseTaskStrings({
+    const { strings } = await analyseTaskStrings({
       organizationId: organization.id,
       projectId: project.id,
       jobId: task.id,
@@ -185,10 +184,10 @@ describe("analyseTaskStrings", () => {
     // Recorded, but the summary the report reads does not have it until the scheduled run.
     expect(await summaryWords(task.id)).toBe(0);
     const marks = await db
-      .select({ day: schema.reportingSummaryQueue.day })
-      .from(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.projectId, project.id));
-    expect(marks.map((mark) => mark.day)).toEqual(days);
+      .selectDistinct({ segmentId: schema.reportingSummaryStrings.segmentId })
+      .from(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.projectId, project.id));
+    expect(marks).toHaveLength(strings);
 
     await refreshPendingSummary({ organizationIds: [organization.id] });
     expect(await summaryWords(task.id)).toBe(5);

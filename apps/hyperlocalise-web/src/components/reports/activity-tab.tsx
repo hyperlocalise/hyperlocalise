@@ -21,6 +21,14 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { describeChange, shareOf } from "@/lib/reporting/report-period";
 import { REPORT_STEPS, SUMMARY_SOURCES } from "@/lib/reporting/report-units";
 import { VISUAL_NODE_DESCRIPTIONS } from "@/lib/visual-workflows/catalog/node-descriptions";
@@ -37,7 +45,6 @@ import {
 import { chartDayLabel, spansYears } from "./report-chart";
 import { ReportSection, ReportSectionState, DownloadCsvButton } from "./report-section";
 import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./report-table";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import {
   useReportCsv,
@@ -69,10 +76,10 @@ export function ActivityTab({
         </ReportSectionState>
       )}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <ReportSectionState query={activity} showFailure={false} skeletonHeight={280}>
+        <ReportSectionState query={activity} showFailure={false} skeletonHeight={70}>
           {(data) => <FinishedWordsChart data={data} onChange={onChange} />}
         </ReportSectionState>
-        <ReportSectionState query={activity} showFailure={false} skeletonHeight={280}>
+        <ReportSectionState query={activity} showFailure={false} skeletonHeight={70}>
           {(data) => <FinishedByLanguage data={data} />}
         </ReportSectionState>
       </div>
@@ -199,7 +206,7 @@ function FinishedWordsChart({
               <span key={key} className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden
-                  className="size-2.5 rounded-[3px]"
+                  className="size-2.5 rounded-xs"
                   style={{ background: config[key].color }}
                 />
                 {config[key].label}
@@ -282,15 +289,13 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
       })}
     >
       {data.byLanguage.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">
-          {intl.formatMessage(pageMessages.noData)}
-        </p>
+        <p className="text-sm text-muted-foreground">{intl.formatMessage(pageMessages.noData)}</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {data.byLanguage.map((row) => (
             <li
               key={row.targetLocale}
-              className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 text-[13px]"
+              className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm"
             >
               <span className="text-muted-foreground">{row.targetLocale}</span>
               <span aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
@@ -345,16 +350,12 @@ function StepTimesSection({ input }: { input: SectionInput }) {
         }
       >
         {(data) => (
-          <Table aria-label={intl.formatMessage(messages.stepTimes)}>
+          <Table density="compact" rowHover aria-label={intl.formatMessage(messages.stepTimes)}>
             <TableHeader>
               <TableRow>
                 <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>
-                <TableHead className="text-right">
-                  {intl.formatMessage(messages.timeColumn)}
-                </TableHead>
-                <TableHead className="text-right">
-                  {intl.formatMessage(messages.whoColumn)}
-                </TableHead>
+                <TableHead numeric>{intl.formatMessage(messages.timeColumn)}</TableHead>
+                <TableHead numeric>{intl.formatMessage(messages.whoColumn)}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -365,10 +366,8 @@ function StepTimesSection({ input }: { input: SectionInput }) {
                       step: taskStepLabel(intl, row.taskStep),
                     })}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatDuration(intl, row.minutes)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell numeric>{formatDuration(intl, row.minutes)}</TableCell>
+                  <TableCell numeric>
                     {intl.formatMessage(messages.peopleCount, { count: row.people })}
                   </TableCell>
                 </TableRow>
@@ -377,10 +376,10 @@ function StepTimesSection({ input }: { input: SectionInput }) {
                 <>
                   <TableRow>
                     <TableCell>{intl.formatMessage(messages.taskRuns)}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell numeric>
                       {formatDuration(intl, data.automated.taskRuns.milliseconds / 60_000)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell numeric>
                       {intl.formatMessage(messages.runsCount, {
                         count: data.automated.taskRuns.runs,
                       })}
@@ -391,12 +390,12 @@ function StepTimesSection({ input }: { input: SectionInput }) {
                     .filter((row) => row.milliseconds >= 30_000)
                     .map((row) => (
                       <TableRow key={row.stage}>
-                        <TableCell className="pl-8 text-muted-foreground">
+                        <TableCell indent tone="subtle">
                           {intl.formatMessage(messages.taskRunStage, {
                             stage: intl.formatMessage(messages[`stage_${row.stage}`]),
                           })}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell numeric>
                           {formatDuration(intl, row.milliseconds / 60_000)}
                         </TableCell>
                         <TableCell />
@@ -411,10 +410,8 @@ function StepTimesSection({ input }: { input: SectionInput }) {
                       step: workflowStepName(row.nodeType),
                     })}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatDuration(intl, row.milliseconds / 60_000)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell numeric>{formatDuration(intl, row.milliseconds / 60_000)}</TableCell>
+                  <TableCell numeric>
                     {intl.formatMessage(messages.runsCount, { count: row.runs })}
                   </TableCell>
                 </TableRow>

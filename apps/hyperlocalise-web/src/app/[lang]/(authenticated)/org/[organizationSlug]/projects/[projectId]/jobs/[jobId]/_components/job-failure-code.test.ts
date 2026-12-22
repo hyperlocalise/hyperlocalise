@@ -33,6 +33,18 @@ describe("jobFailureCodeMessage", () => {
     );
   });
 
+  it("names why the Go workers' strings failed", () => {
+    expect(jobFailureCodeMessage("model_unavailable")).toBe(
+      jobFailureCodeMessages.modelUnavailable,
+    );
+    expect(jobFailureCodeMessage("validation_failed")).toBe(
+      jobFailureCodeMessages.validationFailed,
+    );
+    expect(jobFailureCodeMessage("output_assembly_failed")).toBe(
+      jobFailureCodeMessages.outputAssemblyFailed,
+    );
+  });
+
   it("returns null for unknown or missing codes so the recorded message is used", () => {
     expect(jobFailureCodeMessage("something_new")).toBeNull();
     expect(jobFailureCodeMessage(null)).toBeNull();

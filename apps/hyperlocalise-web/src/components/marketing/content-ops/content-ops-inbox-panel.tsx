@@ -307,7 +307,7 @@ function IssueDetailMock({
         <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto px-6 py-5">
           <span className="font-mono text-xs text-muted-foreground tabular-nums">WEB-2</span>
           <p className="text-lg font-semibold leading-snug text-foreground md:text-xl">{title}</p>
-          <TypographyP className="text-sm leading-relaxed text-foreground">
+          <TypographyP tone="content" className="text-sm leading-relaxed">
             {description}
           </TypographyP>
 
@@ -321,7 +321,9 @@ function IssueDetailMock({
                   <span className="text-sm font-medium text-foreground">{commentAuthor}</span>
                   <span className="text-xs text-muted-foreground">{timestamp}</span>
                 </div>
-                <TypographyP className="mt-0.5 text-sm">{commentBody}</TypographyP>
+                <TypographyP size="small" className="mt-0.5">
+                  {commentBody}
+                </TypographyP>
               </div>
             </div>
           </section>

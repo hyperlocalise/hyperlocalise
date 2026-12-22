@@ -17,6 +17,10 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   Sheet,
   SheetContent,
@@ -30,6 +34,7 @@ import type { MemberProjectAccess } from "@/lib/go-svc/go-svc-member-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { List, ListItem } from "@/components/ui/list";
 
 import {
   ProjectAccessLanguages,
@@ -89,16 +94,22 @@ export function MemberProjectAccessSheet({
                   {identityInitials(member.displayName)}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex min-w-0 flex-col gap-1">
-                <SheetTitle className="text-[17px] leading-snug font-semibold">
-                  {member.displayName}
-                </SheetTitle>
+              <Rows spacing="0.5u" minWidth="0">
+                <SheetTitle className="text-lg font-semibold">{member.displayName}</SheetTitle>
                 <SheetDescription>
                   {member.email} · {getRoleLabel(member.role, intl)}
                 </SheetDescription>
-              </div>
+              </Rows>
             </SheetHeader>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
+            <Box
+              display="flex"
+              minHeight="0"
+              flexSize="grow"
+              flexDirection="column"
+              spacing="2u"
+              overflow="scrollY"
+              padding="3u"
+            >
               <MemberProjectAccessBody
                 organizationSlug={organizationSlug}
                 member={member}
@@ -106,7 +117,7 @@ export function MemberProjectAccessSheet({
                 error={query.isError ? query.error.message : null}
                 data={query.data}
               />
-            </div>
+            </Box>
           </>
         ) : null}
       </SheetContent>
@@ -130,69 +141,75 @@ export function MemberProjectAccessBody({
   const intl = useIntl();
   if (isPending) {
     return (
-      <div className="flex justify-center py-6">
+      <Box display="flex" alignX="center" paddingY="3u">
         <Spinner />
-      </div>
+      </Box>
     );
   }
   if (error || !data) {
-    return <p className="text-sm text-destructive">{error}</p>;
+    return (
+      <Text size="small" tone="critical">
+        {error}
+      </Text>
+    );
   }
   if (data.allProjects) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage
           {...messages.allProjects}
           values={{ role: getRoleLabel(member.role, intl), name: member.displayName }}
         />
-      </p>
+      </Text>
     );
   }
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <h3 className="flex-1 text-[15px] leading-5 font-semibold">
+      <Row spacing="1u" alignY="center" width="auto">
+        <h3 className="flex-1 text-sm font-semibold">
           <FormattedMessage {...messages.title} />
         </h3>
-        <span className="text-[13px] leading-4 text-muted-foreground">
+        <Text tagName="span" size="small" tone="subtle">
           <FormattedMessage
             {...messages.count}
             values={{ count: data.projects.length, total: data.totalProjects }}
           />
-        </span>
-      </div>
-      <p className="text-[13px] leading-[18px] text-muted-foreground">
+        </Text>
+      </Row>
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.explanation} />
-      </p>
+      </Text>
       {data.projects.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.empty} values={{ name: member.displayName }} />
-        </p>
+        </Text>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-[10px] border border-border">
+        <List variant="divided" frame="outline">
           {data.projects.map((project) => (
-            <li key={project.projectId} className="flex flex-col gap-1.5 px-3.5 py-3">
-              <Link
-                href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.projectId)}/settings?section=people`}
-                className="w-fit text-sm leading-[18px] font-medium text-primary hover:underline"
-              >
-                {project.projectName}
-              </Link>
-              <div className="flex items-start gap-3 text-[13px] leading-4">
-                <ProjectAccessPathList
-                  paths={project.access}
-                  className="flex-1 text-muted-foreground"
-                />
-                <ProjectAccessLanguages paths={project.access} className="shrink-0 text-end" />
-              </div>
-            </li>
+            <ListItem key={project.projectId}>
+              <Rows spacing="0.75u">
+                <Link
+                  href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.projectId)}/settings?section=people`}
+                  className="w-fit text-sm leading-[18px] font-medium text-primary hover:underline"
+                >
+                  {project.projectName}
+                </Link>
+                <div className="flex items-start gap-3 text-sm">
+                  <ProjectAccessPathList
+                    paths={project.access}
+                    className="flex-1 text-muted-foreground"
+                  />
+                  <ProjectAccessLanguages paths={project.access} className="shrink-0 text-end" />
+                </div>
+              </Rows>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
-      <p className="text-[13px] leading-[18px] text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.changeHint} />
-      </p>
+      </Text>
     </>
   );
 }

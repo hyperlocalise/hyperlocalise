@@ -112,12 +112,12 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
           <Button
             variant="outline"
             size="icon-sm"
-            className="relative"
+
             aria-label={intl.formatMessage(messages.open, { count: unread })}
           >
             <BellIcon className="size-4" />
             {unread > 0 ? (
-              <span className="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-primary-solid px-1 text-[10px] leading-4 font-medium text-primary-foreground tabular-nums">
+              <span className="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-primary-solid px-1 text-2xs leading-4 font-medium text-primary-foreground tabular-nums">
                 {unread > 9 ? "9+" : unread}
               </span>
             ) : null}

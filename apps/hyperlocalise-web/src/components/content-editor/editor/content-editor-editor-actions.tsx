@@ -52,7 +52,7 @@ export function ContentEditorEditorActions({
       {showApprove ? (
         <Button
           variant="default"
-          className="relative min-h-11 flex-1 sm:flex-none lg:min-h-0"
+          className="min-h-11 flex-1 sm:flex-none lg:min-h-0"
           onClick={onApprove}
           disabled={!canTriggerApprove}
         >
@@ -70,7 +70,7 @@ export function ContentEditorEditorActions({
       {onSaveDraft ? (
         <Button
           variant="outline"
-          className="relative min-h-11 flex-1 sm:flex-none lg:min-h-0"
+          className="min-h-11 flex-1 sm:flex-none lg:min-h-0"
           onClick={onSaveDraft}
           disabled={!canTriggerSaveDraft}
         >

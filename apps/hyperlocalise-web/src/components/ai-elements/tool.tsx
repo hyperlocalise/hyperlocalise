@@ -72,7 +72,7 @@ const statusMessageKeys: Record<ToolPart["state"], keyof typeof toolMessages> = 
 
 const statusIcons: Record<ToolPart["state"], ReactNode> = {
   "approval-requested": <ClockIcon className="size-4 text-warning" />,
-  "approval-responded": <CheckCircleIcon className="size-4 text-blue-600" />,
+  "approval-responded": <CheckCircleIcon className="size-4 text-info" />,
   "input-available": <AgentPulse />,
   "input-streaming": <CircleIcon className="size-4" />,
   "output-available": <CheckCircleIcon className="size-4 text-success" />,
@@ -136,7 +136,7 @@ export const ToolStatusBadge = ({ status }: { status: ToolPart["state"] }) => {
   const intl = useIntl();
 
   return (
-    <Badge className="gap-1.5 rounded-full text-xs" variant="secondary">
+    <Badge className="gap-1.5" variant="secondary">
       {statusIcons[status]}
       {intl.formatMessage(toolMessages[statusMessageKeys[status]])}
     </Badge>

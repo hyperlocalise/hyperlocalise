@@ -144,7 +144,8 @@ export function WorkspaceListHeader({
                 aria-label={intl.formatMessage(workspaceListHeaderMessages.search)}
                 placeholder={search.placeholder}
                 value={search.value}
-                className="h-7 w-40 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0 md:w-56"
+                size="compact"
+                className="w-40 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0 md:w-56"
                 onChange={(event) => search.onChange(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Escape") closeSearch();
@@ -188,7 +189,7 @@ export function WorkspaceListHeader({
               <FunnelSimpleIcon />
               {activeFilterCount || null}
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
+            <PopoverContent align="end" width="lg">
               {filters}
             </PopoverContent>
           </Popover>

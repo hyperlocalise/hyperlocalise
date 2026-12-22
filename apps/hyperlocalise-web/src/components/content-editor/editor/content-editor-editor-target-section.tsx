@@ -93,7 +93,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
             <Button
               variant="ghost"
               size="xs"
-              className="relative"
+
               onClick={onCopySource}
               disabled={isLoading}
             >
@@ -104,7 +104,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
             <Button
               variant="ghost"
               size="xs"
-              className="relative"
+
               onClick={onClearTarget}
               disabled={isLoading || segment.targetText.length === 0}
             >
@@ -116,7 +116,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
         ) : null}
       </div>
       {isLoading ? (
-        <Skeleton className="min-h-36 w-full rounded-2xl" />
+        <Skeleton width="full" height={36} />
       ) : pluralForms && onPluralFormChange ? (
         <ContentEditorKeyPluralStackedForms
           forms={pluralForms}

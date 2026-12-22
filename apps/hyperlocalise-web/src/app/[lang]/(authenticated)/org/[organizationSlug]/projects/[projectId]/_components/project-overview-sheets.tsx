@@ -15,18 +15,19 @@
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CaretDownIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
-import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@ui-sdk/react/menu";
+import { CaretDownIcon, CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -60,8 +61,6 @@ import type { AgentRunRecord } from "../jobs/[jobId]/_components/job-detail-type
 import { jobTitle } from "./project-overview-focus";
 import { summarizeJobProgress } from "./project-overview-focus-model";
 import {
-  MENU_CONTENT_CLASS_NAME,
-  MENU_ITEM_CLASS_NAME,
   languageRowAction,
   type LanguageRowAction,
   type LanguagesMode,
@@ -138,7 +137,7 @@ export function FieldList({
             </Text>
           </dt>
           <dd>
-            <Text tagName="span" size="small" weight="medium" className="break-words">
+            <Text tagName="span" size="small" weight="medium" breakBehavior="word">
               {field.value}
             </Text>
           </dd>
@@ -279,7 +278,7 @@ export function FailedJobSheet({
             <FormattedMessage {...messages.runHistory} />
           </SectionLabel>
           {eventsQuery.isLoading ? (
-            <Skeleton className="h-16 w-full" />
+            <Skeleton height={16} width="full" />
           ) : history.length === 0 ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.noRunHistory} />
@@ -294,7 +293,7 @@ export function FailedJobSheet({
                         {...RUN_EVENT_MESSAGES[event.type as keyof typeof RUN_EVENT_MESSAGES]}
                       />
                     </Text>
-                    <Text tagName="span" size="xsmall" tone="subtle" className="tabular-nums">
+                    <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                       {formatRelativeTimestamp(event.createdAt, intl)}
                     </Text>
                   </Row>
@@ -353,7 +352,8 @@ function TextBlock({
         <Text
           size="small"
           tone={muted ? "subtle" : "content"}
-          className="break-words whitespace-pre-wrap"
+          breakBehavior="word"
+          className="whitespace-pre-wrap"
         >
           {children}
         </Text>
@@ -375,33 +375,32 @@ function LocalePicker({
   const label = (locale: string | null) =>
     locale ? formatLocaleDisplayName(intl, locale) : intl.formatMessage(messages.allLanguages);
   return (
-    <Menu presentation="auto">
-      <MenuTrigger
+    <DropdownMenu presentation="auto">
+      <DropdownMenuTrigger
         render={<Button type="button" variant="outline" size="sm" />}
         aria-label={intl.formatMessage(messages.languageLabel)}
       >
         {label(value)}
         <CaretDownIcon data-icon="inline-end" />
-      </MenuTrigger>
-      <MenuContent align="start" sideOffset={6} className={MENU_CONTENT_CLASS_NAME}>
-        <MenuRadioGroup
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" sideOffset={6}>
+        <DropdownMenuRadioGroup
           value={value ?? ""}
           onValueChange={(next) => onChange((next as string) || null)}
         >
           {["", ...locales].map((locale) => (
-            <MenuRadioItem
+            <DropdownMenuRadioItem
               key={locale || "all"}
               value={locale}
               closeOnSelect
-              className={cn(MENU_ITEM_CLASS_NAME, "group/radio")}
+              indicator="start"
             >
-              <CheckIcon className="invisible text-primary group-data-checked/radio:visible" />
               {label(locale || null)}
-            </MenuRadioItem>
+            </DropdownMenuRadioItem>
           ))}
-        </MenuRadioGroup>
-      </MenuContent>
-    </Menu>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -466,7 +465,7 @@ function ProposalReview({
         />
         {pending.length > 0 ? (
           <Row spacing="1u" alignY="center" width="content">
-            <Text tagName="span" size="small" tone="subtle" className="tabular-nums">
+            <Text tagName="span" size="small" tone="subtle" numeric="tabular">
               <FormattedMessage
                 {...messages.proposalPosition}
                 values={{ index: Math.min(index, pending.length - 1) + 1, total: pending.length }}
@@ -486,7 +485,7 @@ function ProposalReview({
       </Row>
       {current ? (
         <Rows spacing="2u">
-          <Text size="xsmall" tone="subtle" className="font-mono break-all">
+          <Text size="xsmall" tone="subtle" font="mono" breakBehavior="all">
             {current.key}
           </Text>
           <TextBlock label={<FormattedMessage {...messages.sourceLabel} />} muted>
@@ -835,14 +834,15 @@ export function LanguageRowDetails({
                 className="border-b border-border/50 py-1.5 last:border-b-0"
               >
                 <Row spacing="2u" align="spaceBetween" alignY="center">
-                  <Text tagName="span" size="small" lineClamp={1} className="font-mono">
+                  <Text tagName="span" size="small" lineClamp={1} font="mono">
                     {file.sourcePath ?? file.externalResourceId}
                   </Text>
                   <Text
                     tagName="span"
                     size="xsmall"
                     tone="subtle"
-                    className="shrink-0 tabular-nums"
+                    numeric="tabular"
+                    className="shrink-0"
                   >
                     <FormattedMessage
                       {...messages.fileStrings}

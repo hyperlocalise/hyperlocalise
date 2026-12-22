@@ -21,8 +21,11 @@ import { toast } from "sonner";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH1 } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -172,16 +175,22 @@ export function GlossaryConceptHistoryPage({
       className="mx-auto flex w-full max-w-4xl flex-col gap-6"
       data-testid="page-glossary-concept-history"
     >
-      <section className="flex flex-col gap-3">
+      <Rows tagName="section" spacing="1.5u">
         <OrgNavLink
           href={conceptHref}
-          className="inline-flex w-fit items-center gap-1.5 rounded text-[13px] font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="inline-flex w-fit items-center gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
           <FormattedMessage {...messages.back} />
         </OrgNavLink>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <TypographyH1 size="small" className="min-w-0 wrap-anywhere">
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="start"
+          wrap="wrap"
+          constrainChildren={false}
+        >
+          <TypographyH1 size="small" breakBehavior="anywhere" className="min-w-0">
             {conceptName ? (
               <FormattedMessage {...messages.title} values={{ term: conceptName }} />
             ) : (
@@ -197,7 +206,7 @@ export function GlossaryConceptHistoryPage({
             <ColumnsIcon data-icon="inline-start" />
             <FormattedMessage {...messages.compare} />
           </Button>
-        </div>
+        </Row>
         <div>
           <ViewToolbar className="bg-transparent px-0">
             <ViewToolbarViews
@@ -247,14 +256,14 @@ export function GlossaryConceptHistoryPage({
             className="px-0"
           />
         </div>
-      </section>
+      </Rows>
 
       {historyQuery.isPending ? (
-        <div className="grid gap-3" aria-busy="true">
+        <Box display="grid" spacing="1.5u" aria-busy="true">
           {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-20 w-full" />
+            <Skeleton key={index} height={20} width="full" />
           ))}
-        </div>
+        </Box>
       ) : historyQuery.isError ? (
         <GlossaryLoadError
           title={glossaryHistoryPageMessages.errorTitle}
@@ -263,15 +272,16 @@ export function GlossaryConceptHistoryPage({
           isRetrying={historyQuery.isFetching}
         />
       ) : events.length === 0 ? (
-        <TypographyP
+        <Text
           size="small"
           tone="subtle"
-          className="rounded-lg border border-dashed border-border px-5 py-10 text-center"
+          alignment="center"
+          className="rounded-lg border border-dashed border-border px-5 py-10"
         >
           <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
-        </TypographyP>
+        </Text>
       ) : (
-        <div className="grid gap-6">
+        <Box display="grid" spacing="3u">
           {runs.map((run) => (
             <HistoryRun
               key={run.id}
@@ -292,7 +302,7 @@ export function GlossaryConceptHistoryPage({
               <FormattedMessage {...messages.loadMore} />
             </Button>
           ) : null}
-        </div>
+        </Box>
       )}
       {events.length >= 2 ? (
         <GlossaryCompareVersionsDialog
@@ -328,7 +338,8 @@ function HistoryRun({
           type="button"
           variant="quiet"
           size="sm"
-          className="ms-9 w-fit"
+          width="content"
+          className="ms-9"
           onClick={() => setExpanded(true)}
         >
           <FormattedMessage {...messages.showMore} values={{ count: run.hidden.length }} />
@@ -358,18 +369,22 @@ function HistoryEntry({
         userId={event.actorUserId}
         avatarUrl={event.actorAvatarUrl}
       />
-      <div className="grid min-w-0 flex-1 gap-2">
+      <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <div className="min-w-0">
-            <p className="text-pretty wrap-anywhere">
-              <span className="font-medium">{event.actorDisplayName}</span>{" "}
-              <span className="text-muted-foreground">{summary}</span>
-            </p>
+          <Box minWidth="0">
+            <Text wrapStyle="pretty" breakBehavior="anywhere" size="inherit">
+              <Text tagName="span" weight="medium" size="inherit">
+                {event.actorDisplayName}
+              </Text>{" "}
+              <Text tagName="span" tone="subtle" size="inherit">
+                {summary}
+              </Text>
+            </Text>
             <time dateTime={event.occurredAt} className="text-xs text-muted-foreground">
               {intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
             </time>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
+          </Box>
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
             <GlossaryCategoryBadge category={event.category} />
             {canRestore && event.restorable ? (
               <Button
@@ -384,18 +399,18 @@ function HistoryEntry({
                 <FormattedMessage {...messages.restore} />
               </Button>
             ) : null}
-          </div>
+          </Box>
         </div>
         {event.reason ? (
-          <p className="text-[13px] text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...glossaryActivityMessages.reason}
               values={{ reason: event.reason }}
             />
-          </p>
+          </Text>
         ) : null}
         <GlossaryChangeList changes={event.changes} />
-      </div>
+      </Box>
     </article>
   );
 }

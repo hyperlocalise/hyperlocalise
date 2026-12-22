@@ -95,11 +95,11 @@ function GlossaryGuidanceSkeleton() {
       {Array.from({ length: GLOSSARY_SKELETON_CARD_COUNT }, (_, index) => (
         <div key={index} className="space-y-3 rounded-xl border border-border p-3.5">
           <div className="flex items-center gap-2">
-            <Skeleton className="h-4 w-28 rounded-full bg-skeleton" />
-            <Skeleton className="h-4 w-16 rounded-full bg-skeleton" />
+            <Skeleton shape="round" height={4} width={28} />
+            <Skeleton shape="round" height={4} width={16} />
           </div>
-          <Skeleton className="h-4 w-full rounded-full bg-skeleton" />
-          <Skeleton className="h-4 w-8/12 rounded-full bg-skeleton" />
+          <Skeleton shape="round" height={4} width="full" />
+          <Skeleton shape="round" height={4} width="8/12" />
         </div>
       ))}
     </div>
@@ -116,7 +116,7 @@ function AddConceptButton({
   onClick: () => void;
 }) {
   const button = (
-    <Button type="button" size="sm" className="shrink-0" disabled={disabled} onClick={onClick}>
+    <Button type="button" size="sm" disabled={disabled} onClick={onClick}>
       <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryAction} />
     </Button>
   );

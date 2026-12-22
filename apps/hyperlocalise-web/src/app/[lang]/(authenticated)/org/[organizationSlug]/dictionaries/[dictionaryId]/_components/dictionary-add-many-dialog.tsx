@@ -80,7 +80,7 @@ export function DictionaryAddManyDialog({
   const [submitting, setSubmitting] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         {open ? (
           <AddManyForm
             dictionaryId={dictionaryId}
@@ -188,7 +188,7 @@ function AddManyForm({
           rows={7}
           aria-describedby={helpId}
           onChange={(event) => setText(event.target.value)}
-          className="font-mono text-sm"
+          font="mono"
         />
         <p id={helpId} className="text-xs text-muted-foreground">
           {allEntries.length > DICTIONARY_ADD_MANY_MAX
@@ -243,7 +243,7 @@ function AddManyForm({
       ) : null}
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <DialogFooter className="items-center sm:justify-between">
+      <DialogFooter align="spaceBetween">
         <p className="text-xs text-muted-foreground">
           <FormattedMessage {...messages.invalidSkipped} />
         </p>

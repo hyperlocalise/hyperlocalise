@@ -17,7 +17,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TypographyP } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import type { AccessTokenSummary } from "./access-token-lifecycle";
@@ -67,7 +69,7 @@ export function SettingsAccessTokenTable({
   const intl = useIntl();
 
   return (
-    <div role="table" className="min-w-0 overflow-hidden rounded-lg border border-border">
+    <Box role="table" minWidth="0" overflow="hidden" borderRadius="medium" border="standard">
       <div
         role="row"
         className={cn("hidden gap-4 bg-muted px-3 py-2.5 md:grid md:items-center", TABLE_GRID)}
@@ -97,8 +99,8 @@ export function SettingsAccessTokenTable({
             TABLE_GRID,
           )}
         >
-          <div role="cell" className="min-w-0">
-            <TypographyP
+          <Box role="cell" minWidth="0">
+            <Text
               className="leading-tight"
               lineClamp={1}
               size="small"
@@ -106,10 +108,10 @@ export function SettingsAccessTokenTable({
               tone="content"
             >
               {token.name}
-            </TypographyP>
+            </Text>
             {token.revokedAt ? <Badge variant="outline">{revokedLabel}</Badge> : null}
-          </div>
-          <div role="cell" className="min-w-0">
+          </Box>
+          <Box role="cell" minWidth="0">
             <div className="flex items-center justify-between gap-3 md:block">
               <MobileColumnLabel>
                 <FormattedMessage {...messages.columnPrefix} />
@@ -121,8 +123,8 @@ export function SettingsAccessTokenTable({
                 />
               </span>
             </div>
-          </div>
-          <div role="cell" className="min-w-0">
+          </Box>
+          <Box role="cell" minWidth="0">
             <div className="flex items-start justify-between gap-3 md:block">
               <MobileColumnLabel>
                 <FormattedMessage {...messages.columnPermissions} />
@@ -131,22 +133,23 @@ export function SettingsAccessTokenTable({
                 {token.permissions.join(", ")}
               </p>
             </div>
-          </div>
-          <div role="cell" className="min-w-0">
+          </Box>
+          <Box role="cell" minWidth="0">
             <div className="flex items-center justify-between gap-3 md:block">
               <MobileColumnLabel>
                 <FormattedMessage {...messages.columnLastUsed} />
               </MobileColumnLabel>
-              <TypographyP
-                className="leading-tight whitespace-nowrap tabular-nums"
+              <Text
+                numeric="tabular"
+                className="leading-tight whitespace-nowrap"
                 size="small"
                 tone="subtle"
               >
                 {formatAccessTokenDate(intl, token.lastUsedAt, neverUsedLabel)}
-              </TypographyP>
+              </Text>
             </div>
-          </div>
-          <div role="cell" className="flex items-center justify-end gap-1">
+          </Box>
+          <Row role="cell" spacing="0.5u" alignX="end" alignY="center" width="auto">
             {onEdit && !token.revokedAt ? (
               <Button variant="ghost" size="sm" onClick={() => onEdit(token)}>
                 {editLabel}
@@ -156,16 +159,16 @@ export function SettingsAccessTokenTable({
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-destructive hover:text-destructive"
+                tone="critical"
                 onClick={() => onRevoke(token)}
                 disabled={revokePending}
               >
                 {revokeLabel}
               </Button>
             ) : null}
-          </div>
+          </Row>
         </div>
       ))}
-    </div>
+    </Box>
   );
 }
