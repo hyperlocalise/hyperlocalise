@@ -29,6 +29,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
@@ -237,19 +240,19 @@ export function ProjectFileImportSettingsDialog({
         </DialogHeader>
 
         {settingsQuery.isError ? (
-          <p className="text-sm text-destructive" role="alert">
+          <Text size="small" tone="critical" role="alert">
             {loadErrorMessage}
-          </p>
+          </Text>
         ) : settingsQuery.data == null && draft == null ? (
-          <div className="flex justify-center py-8">
+          <Box display="flex" alignX="center" paddingY="4u">
             <Spinner />
-          </div>
+          </Box>
         ) : kind === null ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.unsupported} />
-          </p>
+          </Text>
         ) : (
-          <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto pr-1">
+          <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto pe-1">
             {kind === "html" ? (
               <>
                 <Label htmlFor={excludedId}>
@@ -269,9 +272,9 @@ export function ProjectFileImportSettingsDialog({
                   spellCheck={false}
                   rows={3}
                 />
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.htmlExcludedHint} />
-                </p>
+                </Text>
                 <Label htmlFor={excludedAttributesId}>
                   <FormattedMessage {...messages.htmlExcludedAttributesLabel} />
                 </Label>
@@ -289,9 +292,9 @@ export function ProjectFileImportSettingsDialog({
                   spellCheck={false}
                   rows={2}
                 />
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.htmlExcludedAttributesHint} />
-                </p>
+                </Text>
                 <Label htmlFor={metaNamesId}>
                   <FormattedMessage {...messages.htmlMetaNamesLabel} />
                 </Label>
@@ -307,9 +310,9 @@ export function ProjectFileImportSettingsDialog({
                   spellCheck={false}
                   rows={2}
                 />
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.htmlMetaNamesHint} />
-                </p>
+                </Text>
                 <label className="flex items-start gap-2 text-sm">
                   <Checkbox
                     checked={settings.html.icuSubfilter}
@@ -344,9 +347,9 @@ export function ProjectFileImportSettingsDialog({
                   spellCheck={false}
                   rows={3}
                 />
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.keyPathsHint} />
-                </p>
+                </Text>
                 <Label htmlFor={excludePathsId}>
                   <FormattedMessage {...messages.excludeKeyPathsLabel} />
                 </Label>
@@ -378,9 +381,9 @@ export function ProjectFileImportSettingsDialog({
                   spellCheck={false}
                   rows={2}
                 />
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.contextFieldsHint} />
-                </p>
+                </Text>
                 <Label htmlFor={limitId}>
                   <FormattedMessage {...messages.limitFieldsLabel} />
                 </Label>
@@ -458,7 +461,7 @@ export function ProjectFileImportSettingsDialog({
                     ["maxLength", messages.excelMaxLengthLabel],
                   ] as const
                 ).map(([field, label]) => (
-                  <div key={field} className="flex flex-col gap-1">
+                  <Rows key={field} spacing="0.5u">
                     <Label htmlFor={`excel-${field}`}>
                       <FormattedMessage {...label} />
                     </Label>
@@ -479,7 +482,7 @@ export function ProjectFileImportSettingsDialog({
                       }
                       placeholder={intl.formatMessage(messages.excelColumnPlaceholder)}
                     />
-                  </div>
+                  </Rows>
                 ))}
                 <Label htmlFor={targetsId}>
                   <FormattedMessage {...messages.excelTargetsLabel} />
@@ -506,9 +509,9 @@ export function ProjectFileImportSettingsDialog({
                   spellCheck={false}
                   rows={3}
                 />
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.excelTargetsHint} />
-                </p>
+                </Text>
               </>
             ) : null}
           </div>

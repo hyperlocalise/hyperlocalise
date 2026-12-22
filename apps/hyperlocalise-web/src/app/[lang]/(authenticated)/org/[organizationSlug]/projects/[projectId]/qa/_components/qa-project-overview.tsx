@@ -30,6 +30,7 @@ import { qaMqmMessages as mqmMessages } from "@/components/qa/qa-mqm.messages";
 import { mqmDimensions } from "@/lib/qa/mqm";
 import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
 import type { QaExportFormat } from "@/lib/qa/qa-scorecard";
+import { Text } from "@/components/ui/typography";
 
 import { qaProjectMessages as messages } from "../qa-project.messages";
 import { qaTrendReports } from "./qa-project-trend";
@@ -117,14 +118,14 @@ export function QaProjectOverview({
       actions={
         <>
           {quality?.human ? (
-            <span className="text-xs text-muted-foreground">
+            <Text tagName="span" size="xsmall" tone="subtle">
               {quality.human.findingCount > 0
                 ? intl.formatMessage(messages.reviewedScore, {
                     score: intl.formatNumber(quality.human.score, { maximumFractionDigits: 1 }),
                     count: quality.human.findingCount,
                   })
                 : intl.formatMessage(messages.reviewedScoreNone)}
-            </span>
+            </Text>
           ) : null}
           {onExportScorecard ? (
             <QaExportMenu

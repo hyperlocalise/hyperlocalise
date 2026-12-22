@@ -25,8 +25,11 @@ import type {
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -308,7 +311,14 @@ export function ProjectFileDetailPanelView({
   }
 
   return (
-    <div className="flex min-h-0 flex-col gap-6 px-5 py-4">
+    <Box
+      display="flex"
+      minHeight="0"
+      flexDirection="column"
+      spacing="3u"
+      paddingX="2.5u"
+      paddingY="2u"
+    >
       <CreateTranslationJobDialog
         open={translateDialogOpen}
         onOpenChange={setTranslateDialogOpen}
@@ -336,7 +346,7 @@ export function ProjectFileDetailPanelView({
         <TypographyP font="mono" size="small" weight="medium" tone="content">
           {sourcePath}
         </TypographyP>
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {provider ? (
             <Badge variant="outline" size="sm">
               {providerName(provider.kind)}
@@ -356,7 +366,7 @@ export function ProjectFileDetailPanelView({
           <TypographyP size="xsmall" tone="subtle">
             {fileMetadataLine(displayByteSize, latestVersion?.revision, file.uploadedAt, intl)}
           </TypographyP>
-        </div>
+        </Row>
         {latestVersion?.sourceHash ? (
           <TypographyP font="mono" size="xsmall" tone="subtle">
             <FormattedMessage {...messages.hash} values={{ hash: latestVersion.sourceHash }} />
@@ -396,7 +406,7 @@ export function ProjectFileDetailPanelView({
           </TypographyP>
         ) : null}
         {!provider ? (
-          <div className="flex flex-wrap gap-2 pt-1">
+          <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="0.5u">
             <AiFeatureAction organizationSlug={organizationSlug} size="sm">
               <Button type="button" size="sm" onClick={() => setTranslateDialogOpen(true)}>
                 <TranslateIcon />
@@ -426,7 +436,7 @@ export function ProjectFileDetailPanelView({
                   </Button>
                 ))
               : null}
-          </div>
+          </Box>
         ) : null}
       </header>
 
@@ -435,7 +445,7 @@ export function ProjectFileDetailPanelView({
           <TypographyP size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
             <FormattedMessage {...messages.jobsByLocale} />
           </TypographyP>
-          <div className="flex flex-col gap-3">
+          <Rows spacing="1.5u">
             {orderedJobsByLocale.map((group) => (
               <div
                 key={group.locale}
@@ -454,7 +464,9 @@ export function ProjectFileDetailPanelView({
                         href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(job.id)}`}
                         className="flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted"
                       >
-                        <span className="font-mono text-xs text-foreground">{job.id}</span>
+                        <Text tagName="span" font="mono" size="xsmall" tone="content">
+                          {job.id}
+                        </Text>
                         <Badge variant="outline" size="sm">
                           {job.status}
                         </Badge>
@@ -464,9 +476,9 @@ export function ProjectFileDetailPanelView({
                 </List>
               </div>
             ))}
-          </div>
+          </Rows>
         </section>
       ) : null}
-    </div>
+    </Box>
   );
 }

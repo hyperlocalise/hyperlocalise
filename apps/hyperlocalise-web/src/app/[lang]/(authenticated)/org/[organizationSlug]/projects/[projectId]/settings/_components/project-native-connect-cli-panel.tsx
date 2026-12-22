@@ -18,6 +18,8 @@ import { FormattedMessage } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 
 import { projectNativeConnectCliPanelMessages } from "./project-native-connect-cli-panel.messages";
@@ -54,7 +56,15 @@ export function ProjectNativeConnectCliPanel({
   }
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={CodeIcon}
         tone="beam"
@@ -72,7 +82,7 @@ export function ProjectNativeConnectCliPanel({
         >
           <FormattedMessage {...projectNativeConnectCliPanelMessages.projectIdLabel} />
         </TypographyP>
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <code className="rounded-md border border-border bg-background px-2 py-1 font-mono text-xs">
             {projectId}
           </code>
@@ -89,11 +99,17 @@ export function ProjectNativeConnectCliPanel({
               <FormattedMessage {...projectNativeConnectCliPanelMessages.copy} />
             )}
           </Button>
-        </div>
+        </Row>
       </div>
 
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+        >
           <TypographyP
             className="tracking-[0.08em]"
             size="xsmall"
@@ -116,7 +132,7 @@ export function ProjectNativeConnectCliPanel({
               <FormattedMessage {...projectNativeConnectCliPanelMessages.copyConfig} />
             )}
           </Button>
-        </div>
+        </Row>
         <pre className="overflow-x-auto rounded-md border border-border bg-background p-3 text-xs leading-6 text-subtle-foreground">
           {sampleConfig}
         </pre>
@@ -163,6 +179,6 @@ export function ProjectNativeConnectCliPanel({
           <FormattedMessage {...projectNativeConnectCliPanelMessages.apiKeys} />
         </Button>
       </div>
-    </section>
+    </Box>
   );
 }

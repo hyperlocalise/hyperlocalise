@@ -29,6 +29,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { JobEventPayloads, JobEventRecord } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import type { JobActivityRun } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
 import { JobInspectorHost } from "./job-detail-view";
@@ -477,10 +479,10 @@ function EventInspector({
       aria-label={intl.formatMessage(heading)}
       className="min-w-0 space-y-3 rounded-lg border bg-card p-4 text-sm wrap-anywhere"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-semibold text-balance">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center">
+        <Title tagName="h3" typographyRole="card-title" wrapStyle="balance">
           <FormattedMessage {...heading} />
-        </h3>
+        </Title>
         <Button
           variant="quiet"
           size="icon-xs"
@@ -489,7 +491,7 @@ function EventInspector({
         >
           <XIcon />
         </Button>
-      </div>
+      </Row>
       <dl className="space-y-2 tabular-nums">
         {info(messages.event, step.type)}
         {info(messages.recorded, utc(step.createdAt))}
@@ -523,9 +525,9 @@ function EventInspector({
           <ul className="space-y-1 text-xs leading-5">
             {reasons.map(({ cause, count, message }) => (
               <li key={cause}>
-                <span className="font-medium tabular-nums">
+                <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
                   <FormattedMessage {...messages.failedStrings} values={{ count }} />
-                </span>{" "}
+                </Text>{" "}
                 · {message ? <FormattedMessage {...message} /> : <code>{cause}</code>}
               </li>
             ))}
@@ -541,10 +543,10 @@ function EventInspector({
             if (payload.step === "result" && payload.status === "ok" && payload.titles?.length) {
               return (
                 <div key={event.id}>
-                  <p className="text-foreground">
+                  <Text tone="content" size="inherit">
                     <FormattedMessage {...messages.retrieval} /> ·{" "}
                     <FormattedMessage {...messages.retrieved} />
-                  </p>
+                  </Text>
                   <h4 className="mt-2 font-medium text-foreground">
                     <FormattedMessage {...messages.included} />
                   </h4>
@@ -565,9 +567,9 @@ function EventInspector({
             return (
               <div key={event.id}>
                 {label && (
-                  <span className="font-medium text-foreground">
+                  <Text tagName="span" weight="medium" tone="content" size="inherit">
                     <FormattedMessage {...label} /> ·{" "}
-                  </span>
+                  </Text>
                 )}
                 <span>{stepMessage(event)}</span>
               </div>
@@ -597,7 +599,7 @@ function EventInspector({
             </p>
           ))}
           {retries.map((event) => (
-            <p key={event.id} className="text-xs">
+            <Text key={event.id} size="xsmall">
               <FormattedMessage {...messages.retryAt} /> · {event.locale} · {utc(event.createdAt)}
               {step.type === "job_failed" && (
                 <>
@@ -608,7 +610,7 @@ function EventInspector({
                   />
                 </>
               )}
-            </p>
+            </Text>
           ))}
         </div>
       )}
@@ -879,9 +881,9 @@ export function JobRunTimeline({
                           )}
                         </span>
                         {detail && (
-                          <span className="text-xs text-muted-foreground tabular-nums">
+                          <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                             {detail}
-                          </span>
+                          </Text>
                         )}
                       </span>
                       <CaretRightIcon

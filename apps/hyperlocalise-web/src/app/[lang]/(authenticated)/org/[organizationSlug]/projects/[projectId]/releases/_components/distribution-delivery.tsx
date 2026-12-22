@@ -31,6 +31,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -42,7 +44,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { OtaDelivery } from "@/lib/ota/delivery";
 import {
@@ -195,25 +197,37 @@ export function DistributionDelivery({
     : null;
 
   return (
-    <section className="grid gap-4" aria-label={intl.formatMessage(messages.availabilityTitle)}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-medium">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      aria-label={intl.formatMessage(messages.availabilityTitle)}
+    >
+      <Row
+        spacing="1u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Title tagName="h3" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.availabilityTitle} />
-          </h3>
+          </Title>
           <Badge intent="info">
             <FormattedMessage
               {...messages.enabledCount}
               values={{ enabled: enabled.length, total: delivery.locales.length }}
             />
           </Badge>
-        </div>
+        </Row>
         <Button type="button" size="sm" variant="outline" onClick={onOpenMapping}>
           <ArrowsLeftRightIcon data-icon="inline-start" />
           <FormattedMessage {...messages.openMapping} />
         </Button>
-      </div>
-      <div className="grid gap-1">
+      </Row>
+      <Box display="grid" spacing="0.5u">
         <TypographyP size="small" tone="subtle">
           <FormattedMessage
             {...(delivery.live ? messages.availabilityHelp : messages.unreleasedHelp)}
@@ -222,7 +236,7 @@ export function DistributionDelivery({
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.displayNameHelp} />
         </TypographyP>
-      </div>
+      </Box>
 
       {failed ? (
         <AvailabilityProblem
@@ -276,9 +290,9 @@ export function DistributionDelivery({
                 <TableRowHeader>
                   <span className="flex flex-wrap items-center gap-2">
                     {language}
-                    <span className="font-mono text-xs font-normal text-muted-foreground">
+                    <Text tagName="span" font="mono" size="xsmall" weight="regular" tone="subtle">
                       {locale.locale}
-                    </span>
+                    </Text>
                     {!locale.isInNextRelease ? (
                       <Badge intent="warning">
                         <FormattedMessage {...messages.dropped} />
@@ -370,7 +384,7 @@ export function DistributionDelivery({
           onChanged={onChanged}
         />
       ) : null}
-    </section>
+    </Box>
   );
 }
 
@@ -452,7 +466,7 @@ function TurnOffDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 text-sm">
-          <section className="grid gap-1">
+          <Box tagName="section" display="grid" spacing="0.5u">
             <h3 className="font-medium">
               <FormattedMessage {...messages.affectedRequests} />
             </h3>
@@ -466,7 +480,7 @@ function TurnOffDialog({
                 </ListItem>
               ))}
             </List>
-          </section>
+          </Box>
           <AffectedExperiments scope={scope} query={impact} />
         </div>
         <DialogFooter>

@@ -24,6 +24,7 @@ import type {
 } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
@@ -260,7 +261,7 @@ function ProjectFilesTreeBody({
 
   if (files.length === 0) {
     return (
-      <div className="flex flex-col gap-2 p-4">
+      <Box display="flex" flexDirection="column" spacing="1u" padding="2u">
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.noFilesYet} />
         </TypographyP>
@@ -273,23 +274,36 @@ function ProjectFilesTreeBody({
             )}
           </TypographyP>
         ) : null}
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
+    <Box
+      display="flex"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      spacing="1u"
+      padding="1u"
+    >
       {onActivateFile && selectedSourcePath && contentEditorOpenHint ? (
-        <div className="rounded-lg border border-border bg-background px-4 py-3">
+        <Box
+          borderRadius="medium"
+          border="standard"
+          background="canvas"
+          paddingX="2u"
+          paddingY="1.5u"
+        >
           <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
             {selectedSourcePath}
           </TypographyP>
           <TypographyP size="xsmall" tone="subtle">
             {contentEditorOpenHint}
           </TypographyP>
-        </div>
+        </Box>
       ) : null}
-      <div className="min-h-0 flex-1">
+      <Box minHeight="0" flexSize="grow">
         <ProjectFilesTree
           files={files}
           selectedSourcePath={selectedSourcePath}
@@ -299,8 +313,8 @@ function ProjectFilesTreeBody({
           fileSends={fileSends}
           fileReceipts={fileReceipts}
         />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -481,8 +495,18 @@ export function ProjectFilesTreePanel({
 
   return (
     <>
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-        <div className="min-w-0">
+      <Box
+        tagName="header"
+        display="flex"
+        flexSize="fixed"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        paddingX="2u"
+        paddingY="1.25u"
+      >
+        <Box minWidth="0">
           <ProjectSectionTitle>
             <FormattedMessage {...messages.projectFilesTitle} />
           </ProjectSectionTitle>
@@ -497,15 +521,22 @@ export function ProjectFilesTreePanel({
               <FormattedMessage {...messages.fileCount} values={{ count: files.length }} />
             )}
           </TypographyP>
-        </div>
+        </Box>
         {headerActions ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <Box
+            display="flex"
+            flexSize="fixed"
+            flexWrap="wrap"
+            alignY="center"
+            alignX="end"
+            spacing="1u"
+          >
             {headerActions}
-          </div>
+          </Box>
         ) : filesQuery.isFetching && !filesQuery.isLoading ? (
           <Spinner />
         ) : null}
-      </header>
+      </Box>
 
       {filesQuery.isLoading ? (
         <TypographyP className="p-4" size="small" tone="subtle">
@@ -533,7 +564,7 @@ export function ProjectFilesTreePanel({
             canUploadSources={canUploadSources}
           />
           {hasMoreFiles ? (
-            <div className="shrink-0 border-t border-border p-2">
+            <Box flexSize="fixed" border="top" padding="1u">
               <Button
                 type="button"
                 variant="ghost"
@@ -555,7 +586,7 @@ export function ProjectFilesTreePanel({
                   <FormattedMessage {...messages.loadMore} />
                 )}
               </Button>
-            </div>
+            </Box>
           ) : null}
         </ProjectFilesErrorBoundary>
       )}

@@ -18,6 +18,8 @@ import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -48,7 +50,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { List, ListItem } from "@/components/ui/list";
 
@@ -362,9 +364,9 @@ export function CreateDistributionDialog({
                       />
                     </AlertTitle>
                     <AlertDescription>
-                      <p className="font-mono text-xs break-all">
+                      <Text font="mono" size="xsmall" breakBehavior="all">
                         {intl.formatList(duplicate.sourcePaths, { type: "unit" })}
-                      </p>
+                      </Text>
                       <p>
                         <FormattedMessage {...messages.duplicateHelp} />
                       </p>
@@ -433,10 +435,14 @@ export function CreateDistributionDialog({
             ) : (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-4 py-3">
-                  <div className="grid min-w-0 gap-1">
-                    <span className="truncate text-sm font-medium">{draft.name.trim()}</span>
-                    <span className="text-sm text-muted-foreground">{outputSummary}</span>
-                  </div>
+                  <Box display="grid" minWidth="0" spacing="0.5u">
+                    <Text tagName="span" lineClamp={1} size="small" weight="medium">
+                      {draft.name.trim()}
+                    </Text>
+                    <Text tagName="span" size="small" tone="subtle">
+                      {outputSummary}
+                    </Text>
+                  </Box>
                   <Button
                     type="button"
                     size="sm"
@@ -473,7 +479,7 @@ export function CreateDistributionDialog({
                   ))}
                 </RadioGroup>
                 {canConnectStorage ? (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     <Button
                       type="button"
                       size="sm"
@@ -499,7 +505,7 @@ export function CreateDistributionDialog({
                     >
                       <FormattedMessage {...messages.manageStorage} />
                     </Button>
-                  </div>
+                  </Row>
                 ) : (
                   <TypographyP size="small" tone="subtle">
                     <FormattedMessage {...messages.selectStorageOnly} />
@@ -688,17 +694,17 @@ function SelectionList({
   return (
     <fieldset className="grid min-w-0 content-start gap-2">
       <legend className="sr-only">{title}</legend>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium" aria-hidden>
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+        <Text tagName="span" size="small" weight="medium" aria-hidden>
           {title}
-        </span>
-        <span className="text-xs text-muted-foreground">
+        </Text>
+        <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage
             {...messages.selectedCount}
             values={{ selected: selected.length, total: options.length }}
           />
-        </span>
-      </div>
+        </Text>
+      </Row>
       {options.length > SEARCHABLE_LIST_LENGTH ? (
         <Input
           type="search"
