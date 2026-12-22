@@ -172,6 +172,11 @@ export function isRtlLocale(locale: string): boolean {
   return language ? RTL_LANGUAGE_PREFIXES.has(language) : false;
 }
 
+/** The `dir` for content written in a locale. */
+export function localeDirection(locale: string): "ltr" | "rtl" {
+  return isRtlLocale(locale) ? "rtl" : "ltr";
+}
+
 export function normalizeTargetLocales(
   locales: string[],
   options?: { max?: number },
