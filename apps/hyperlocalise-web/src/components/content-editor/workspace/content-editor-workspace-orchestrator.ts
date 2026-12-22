@@ -466,6 +466,13 @@ export class ContentEditorWorkspaceOrchestrator {
     // workspace builds its ordered list. Offscreen drafts stay unsubscribed.
     const view: ContentEditorSegment = {
       ...meta,
+      // The file's format and patterns apply to a string that has none of its own.
+      get messageFormat() {
+        return meta.messageFormat ?? workspace.fileContext.messageFormat;
+      },
+      get placeholderPatterns() {
+        return meta.placeholderPatterns ?? workspace.fileContext.placeholderPatterns;
+      },
       get sourceLocale() {
         return workspace.fileContext.sourceLocale;
       },

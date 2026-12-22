@@ -176,29 +176,35 @@ export function DownloadTranslationsDialog({
   branch,
 }: DownloadTranslationsDialogProps) {
   const intl = useIntl();
-  const [locale, setLocale] = useState<string>(targetLocales[0] ?? "");
-  const [selectedSourcePaths, setSelectedSourcePaths] = useState<string[]>([]);
+  // What the person picked, or null for the default. The lists can load or refresh while the
+  // dialog is open, which must not undo a choice.
+  const [chosenLocale, setLocale] = useState<string | null>(null);
+  const [chosenSourcePaths, setChosenSourcePaths] = useState<string[] | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [approvedOnly, setApprovedOnly] = useState(false);
   const [skipUntranslatedStrings, setSkipUntranslatedStrings] = useState(false);
   const [skipUntranslatedFiles, setSkipUntranslatedFiles] = useState(false);
 
   useEffect(() => {
-    if (!open) {
-      return;
+    if (open) {
+      setLocale(null);
+      setChosenSourcePaths(null);
     }
+  }, [initialSourcePath, open]);
 
-    setLocale(targetLocales[0] ?? "");
-    setSelectedSourcePaths(
-      sourcePaths.includes(initialSourcePath) ? [initialSourcePath] : sourcePaths.slice(0, 1),
-    );
-  }, [initialSourcePath, open, sourcePaths, targetLocales]);
+  const locale =
+    chosenLocale !== null && (chosenLocale === ALL_LOCALES || targetLocales.includes(chosenLocale))
+      ? chosenLocale
+      : (targetLocales[0] ?? "");
+  const selectedSourcePaths =
+    chosenSourcePaths?.filter((path) => sourcePaths.includes(path)) ??
+    (sourcePaths.includes(initialSourcePath) ? [initialSourcePath] : sourcePaths.slice(0, 1));
 
   const toggleSourcePath = (sourcePath: string) => {
-    setSelectedSourcePaths((current) =>
-      current.includes(sourcePath)
-        ? current.filter((path) => path !== sourcePath)
-        : [...current, sourcePath],
+    setChosenSourcePaths(
+      selectedSourcePaths.includes(sourcePath)
+        ? selectedSourcePaths.filter((path) => path !== sourcePath)
+        : [...selectedSourcePaths, sourcePath],
     );
   };
 

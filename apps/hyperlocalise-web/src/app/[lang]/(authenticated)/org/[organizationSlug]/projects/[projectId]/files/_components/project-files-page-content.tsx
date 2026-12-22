@@ -326,7 +326,7 @@ export function ProjectFilesPageContent({
   canImportTranslations?: boolean;
   /** Whether the person's role may approve translations on import. */
   canApproveImports?: boolean;
-  /** Whether the person's role may upload source files. */
+  /** Whether the person's role may upload source files, and change, move or delete them. */
   canUploadSources?: boolean;
 }) {
   return (
@@ -788,14 +788,20 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       onTranslateFile: (file) => openFileDialog(file, "translate"),
       onImportFile: canImportTranslations ? (file) => openFileDialog(file, "import") : undefined,
       onDownloadFile: (file) => openFileDialog(file, "download"),
-      onSegmentationSettings: (file) => openFileDialog(file, "segmentation"),
-      onMessageFormatSettings: (file) => openFileDialog(file, "messageFormat"),
-      onImportSettings: (file) => openFileDialog(file, "importSettings"),
-      onUseTranslationAsSource: setTranslationAsSourceFile,
-      onMoveFile: setFileToMove,
-      onDeleteFile: setFileToDelete,
+      // The server refuses these from the same roles that may not upload source files.
+      ...(canUploadSources
+        ? {
+            onSegmentationSettings: (file) => openFileDialog(file, "segmentation"),
+            onMessageFormatSettings: (file) => openFileDialog(file, "messageFormat"),
+            onImportSettings: (file) => openFileDialog(file, "importSettings"),
+            onUseTranslationAsSource: setTranslationAsSourceFile,
+            onMoveFile: setFileToMove,
+            onDeleteFile: setFileToDelete,
+          }
+        : {}),
     }),
     [
+      canUploadSources,
       canImportTranslations,
       highlightLocale,
       nativeSourcePaths,

@@ -300,7 +300,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
   );
 
   it(
-    "HL-1395: reimporting the same Update existing file keeps concept and term counts and adds no duplicate terms",
+    "HL-1395: the same Update existing file again has nothing to import",
     async () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page, CART_AND_ACCOUNT);
@@ -311,30 +311,29 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
       const afterFirst = await snapshotGlossary(glossary.id);
 
       await openPage(page, glossaryPath(glossary.organizationSlug, glossary.id), "page-glossary");
-      const second = await importCsvInApp(page, messages.importModeUpdate, rows, "update-once.csv");
-      expect(second.runId).not.toBe(first.runId);
-      expect(second.run).toMatchObject({ status: "completed", mode: "update" });
-      expect(second.run.counts).toEqual(first.run.counts);
-      expect(second.run.counts).toMatchObject(UPDATE_COUNTS);
-
-      const afterSecond = await snapshotGlossary(glossary.id);
-      expect(afterSecond.concepts.map((row) => row.id)).toEqual(
-        afterFirst.concepts.map((row) => row.id),
+      const { preview } = await previewFileInApp(
+        page,
+        messages.importModeUpdate,
+        csvFile("update-once.csv", rows),
       );
-      expect(afterSecond.terms.map((row) => row.id)).toEqual(afterFirst.terms.map((row) => row.id));
+      expect(preview).toMatchObject({ status: "completed", mode: "preview" });
+      // Cart is as the file has it, and Update existing does not add checkout.
+      expect(preview.counts).toMatchObject({ new: 0, updated: 0, unchanged: 1, skipped: 1 });
+      await page
+        .getByText(uiText(importMessages.changesEmpty), { exact: true })
+        .waitFor({ state: "visible", ...UI_WAIT });
+      expect(await importConceptsButton(page).isDisabled()).toBe(true);
+
+      expect(await snapshotGlossary(glossary.id)).toEqual(afterFirst);
       // No locale holds two terms of one concept: `readGlossary` would list a `fr-FR#2`.
       expect(await readGlossary(glossary.id)).toEqual(UPDATED);
-
       const runs = await readInterchangeRuns(glossary.id);
       expect(
         runs.filter((run) => run.mode !== "preview").map((run) => [run.id, run.status]),
-      ).toEqual([
-        [first.runId, "completed"],
-        [second.runId, "completed"],
-      ]);
-      const report = await reloadReport(page, second.runId);
-      expect(report.report.counts).toEqual(second.run.counts);
-      await reportSummary(page, second.run).waitFor({ state: "visible", ...UI_WAIT });
+      ).toEqual([[first.runId, "completed"]]);
+      const report = await reloadReport(page, first.runId);
+      expect(report.report.counts).toEqual(first.run.counts);
+      await reportSummary(page, first.run).waitFor({ state: "visible", ...UI_WAIT });
     },
     TEST_TIMEOUT_MS,
   );
@@ -390,8 +389,11 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
             exact: true,
           })
           .click();
-        await page.getByPlaceholder(uiText(importMessages.targetSearch)).fill(locale);
+        const search = page.getByPlaceholder(uiText(importMessages.targetSearch));
+        await search.fill(locale);
         await page.getByRole("option", { name: new RegExp(locale) }).click();
+        // The next column's list has the same search box.
+        await search.waitFor({ state: "detached", ...UI_WAIT });
       }
       await previewImportButton(importPage).click(UI_WAIT);
       const previewId = await waitForPathId(page, /\/glossaries\/[^/]+\/imports\/(?!new$)[^/]+$/);
