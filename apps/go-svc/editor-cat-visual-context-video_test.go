@@ -10,6 +10,7 @@ import (
 	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -342,8 +343,9 @@ func TestEditorCatVisualContextVideoCaptions(t *testing.T) {
         insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text)
         values ($1,$2,$3,'fr','D''accord'), ($1,$2,$4,'fr','Valider')`, scope.OrganizationID, scope.ProjectID, first, third)
 	require.NoError(t, err)
+	_, finalize := visualContextTestPoster(t)
 	revision := readyVisualContextTestVideo(t, api, scope, visualContextTestVideo{
-		content: visualContextTestMP4(8000, "avc1", "one"), durationMs: 8000,
+		content: visualContextTestMP4(8000, "avc1", "one"), durationMs: 8000, finalize: finalize,
 	})
 	setCaptions := func(body string) int {
 		return editorCatRequestScope(api, scope, http.MethodPut,
@@ -377,11 +379,26 @@ func TestEditorCatVisualContextVideoCaptions(t *testing.T) {
 	require.Equal(t, 5000, cues[2].StartMs)
 	require.Empty(t, video.Ranges, "captions are not recorded text")
 
+	// A large file is read to its last cue, and one over the limit is never cut short.
+	largeSRT := func(size int) string {
+		return "1\n00:00:00,000 --> 00:00:01,000\n" + strings.Repeat("a", size) + "\n\n2\n00:00:02,000 --> 00:00:03,000\nLast\n"
+	}
+	mustVisualContextTestSubtitleFile(t, api, scope, file, "captions/en.srt", largeSRT(editorCatBodyLimit))
+	video = loadVisualContextTestVideo(t, api, scope, revision.Revision.ID, "fr")
+	require.Equal(t, visualContextCaptionsReady, video.Captions.Status)
+	require.Len(t, video.Captions.Cues, 2)
+	mustVisualContextTestSubtitleFile(t, api, scope, file, "captions/en.srt", largeSRT(visualContextCaptionsMaxBytes))
+	video = loadVisualContextTestVideo(t, api, scope, revision.Revision.ID, "fr")
+	require.Equal(t, visualContextCaptionsUnavailable, video.Captions.Status)
+	require.Empty(t, video.Captions.Cues)
+
 	// A caption string finds the video without being on screen in the recording.
 	assets = lookupVisualContextTestCaptions(t, api, scope, third)
 	require.Len(t, assets, 1)
 	require.Equal(t, "captions/en.srt", *assets[0].CaptionSourcePath)
 	require.Empty(t, assets[0].Occurrences)
+	require.NotNil(t, assets[0].FallbackImageURL, "the poster stands in when the video cannot load")
+	require.Contains(t, *assets[0].FallbackImageURL, visualContextPosterObjectName)
 
 	// So does the same file's string on a version branch.
 	mustVisualContextBranch(t, scope, "feature")

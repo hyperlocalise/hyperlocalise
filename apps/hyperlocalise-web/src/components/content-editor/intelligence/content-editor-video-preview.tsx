@@ -47,6 +47,8 @@ const NO_CUES: ProjectCaptureVideoCue[] = [];
 
 export type ContentEditorVideoPreviewProps = {
   assets: readonly ContentEditorVisualContextAsset[] | undefined;
+  /** `assets` are still the previous string's, because this string's are loading. */
+  isPending?: boolean;
   segmentKey: string;
   sourceText: string;
   /** The editor's text for the string, unsaved edits included. */
@@ -71,6 +73,10 @@ export const ContentEditorVideoPreview = observer(function ContentEditorVideoPre
   const [mode, setMode] = useState<VideoCaptionMode>("target");
   const capture = captures.find((item) => item.captureId === chosen) ?? captures[0];
   if (!capture) return null;
+
+  // The recording on screen stays for the next string when that string is in it too, wherever
+  // it comes in that string's list.
+  if (capture.captureId !== chosen) setChosen(capture.captureId);
 
   return (
     <div className="space-y-2" data-testid="content-editor-video-preview">
@@ -125,7 +131,7 @@ function RowLabel({ label }: { label: MessageDescriptor }) {
 
 type VideoLoad =
   | { status: "loading" }
-  | { status: "failed"; posterUrl: string | null }
+  | { status: "failed"; posterUrl?: string | null }
   | { status: "ready"; video: ProjectCaptureVideo };
 
 const VideoCapture = observer(function VideoCapture(
@@ -154,28 +160,26 @@ const VideoCapture = observer(function VideoCapture(
       .current(capture.revisionId, targetLocale)
       .then((result) => {
         if (!current) return;
-        setLoad(
-          isErr(result)
-            ? { status: "failed", posterUrl: capture.fallbackImageUrl }
-            : { status: "ready", video: result.value },
-        );
+        setLoad(isErr(result) ? { status: "failed" } : { status: "ready", video: result.value });
       })
       .catch(() => {
-        if (current) setLoad({ status: "failed", posterUrl: capture.fallbackImageUrl });
+        if (current) setLoad({ status: "failed" });
       });
     return () => {
       current = false;
     };
-  }, [capture.revisionId, capture.fallbackImageUrl, targetLocale, attempt]);
+  }, [capture.revisionId, targetLocale, attempt]);
 
   const video = load.status === "ready" ? load.video : null;
+  const posterUrl =
+    load.status === "failed" ? (capture.fallbackImageUrl ?? load.posterUrl) : undefined;
   const captions = video?.captions ?? null;
   const cues = captions?.status === "ready" ? captions.cues : NO_CUES;
   // The string is a caption only when its own file is the one that plays: another file can
   // use the same cue keys.
-  const activeKey = capture.captionSourcePath ? segmentKey : null;
+  const activeKey = !props.isPending && capture.captionSourcePath ? segmentKey : null;
   const activeCue = activeKey ? cues.find((cue) => cue.key === activeKey) : undefined;
-  const recorded = capture.occurrences.flatMap((occurrence) =>
+  const recorded = (props.isPending ? [] : capture.occurrences).flatMap((occurrence) =>
     occurrence.startMs !== undefined && occurrence.endMs !== undefined
       ? [{ startMs: occurrence.startMs, endMs: occurrence.endMs }]
       : [],
@@ -274,12 +278,7 @@ const VideoCapture = observer(function VideoCapture(
               onLoadedMetadata={() => {
                 if (startMs !== null) seek(startMs);
               }}
-              onError={() =>
-                setLoad({
-                  status: "failed",
-                  posterUrl: video.posterUrl ?? capture.fallbackImageUrl,
-                })
-              }
+              onError={() => setLoad({ status: "failed", posterUrl: video.posterUrl })}
             />
             {lines.length > 0 ? (
               <div
@@ -317,11 +316,11 @@ const VideoCapture = observer(function VideoCapture(
             >
               <FormattedMessage {...messages.retry} />
             </Button>
-            {load.posterUrl ? (
+            {posterUrl ? (
               // Signed object-storage URL; next/image cannot optimize it.
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={load.posterUrl}
+                src={posterUrl}
                 alt={intl.formatMessage(messages.posterAlt, { title })}
                 className="block h-auto w-full rounded-lg border border-border"
               />

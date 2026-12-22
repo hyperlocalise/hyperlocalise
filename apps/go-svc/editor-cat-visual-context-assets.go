@@ -909,7 +909,8 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 // listVisualContextAssets returns, for each capture that shows the string, its latest ready
 // revision and the string's occurrences in it. As with screenshots, a string on a version
 // branch also gets the default branch's captures of the same string, after its own. A video
-// whose captions are the string's file is listed too, with or without occurrences.
+// whose captions are the string's file is listed too, with or without occurrences. A video's
+// fallback image is its linked screenshot, else its poster.
 func (api *editorCatAPI) listVisualContextAssets(r *http.Request, actor editorCatActor, project editorCatProject, keyID string) ([]editorCatVisualContextAsset, error) {
 	rows, err := api.pool.Query(r.Context(), `
         with main_key as (
@@ -941,7 +942,8 @@ func (api *editorCatAPI) listVisualContextAssets(r *http.Request, actor editorCa
         )
         select c.id::text, v.id::text, v.revision, v.media_type, c.source, c.screen_id, c.title,
                c.locale, c.viewport_width, c.viewport_height, c.variant, v.duration_ms,
-               v.object_location, v.object_key, s.object_location, s.object_key,
+               v.object_location, v.object_key, coalesce(s.object_location, v.object_location),
+               coalesce(s.object_key, case when v.media_type = 'video' then v.thumbnail_object_key end),
                o.kind, o.region_left, o.region_top, o.region_width, o.region_height,
                o.node_id, o.start_ms, o.end_ms, coalesce(o.translation_key_id = $3, true), cf.source_path
         from latest v

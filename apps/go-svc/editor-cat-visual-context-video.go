@@ -28,6 +28,8 @@ import (
 const (
 	visualContextPosterObjectName = "poster.jpg"
 	visualContextPosterMaxBytes   = 1024 * 1024
+	// Far more than a day of cues. A larger file is unavailable rather than cut short.
+	visualContextCaptionsMaxBytes = 10 << 20
 	// The client's browser and the file's header can round the duration differently.
 	visualContextVideoDurationToleranceMs = 1000
 
@@ -430,7 +432,7 @@ func (api *editorCatAPI) visualContextCaptions(ctx context.Context, actor editor
 	if err != nil {
 		return captions, err
 	}
-	content := api.readStoredFileForQueue(ctx, record)
+	content := api.readVisualContextCaptions(ctx, record)
 	if content == nil {
 		return captions, nil
 	}
@@ -474,6 +476,23 @@ func (api *editorCatAPI) visualContextCaptions(ctx context.Context, actor editor
 	}
 	captions.Status = visualContextCaptionsReady
 	return captions, nil
+}
+
+// readVisualContextCaptions reads a whole caption file. Nil when it cannot be read, is empty
+// or is over the limit: a partial file would drop its later cues without saying so.
+func (api *editorCatAPI) readVisualContextCaptions(ctx context.Context, record storedFileRecord) []byte {
+	ctx, cancel := context.WithTimeout(ctx, editorCatStoredFileReadTimeout)
+	defer cancel()
+	body, _, err := api.storedFiles().Open(ctx, record)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = body.Close() }()
+	content, err := io.ReadAll(io.LimitReader(body, visualContextCaptionsMaxBytes+1))
+	if err != nil || len(content) == 0 || len(content) > visualContextCaptionsMaxBytes {
+		return nil
+	}
+	return content
 }
 
 // lockVisualContextVideoRevision locks a ready video revision for a range change, and refuses

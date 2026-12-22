@@ -27,13 +27,14 @@ A video was already an accepted asset type with `video_range` occurrences, but n
 
 - A capture has at most one caption file (`caption_source_file_id`): an SRT or WebVTT file of the capture's branch. It belongs to the capture, so a new recording keeps it.
 - Cue times come from the stored source file, read again on each request, and match strings by cue key (`srt.0001`), not by text. Two cues with the same text keep their own translation and time.
-- When the file's times cannot be read, captions are `unavailable` and the recording still plays.
+- When the file's times cannot be read, or the file is over 10 MB, captions are `unavailable` and the recording still plays.
 
 ### In the Content Editor
 
 - The string lookup lists a video for a string recorded in it and for a string of its caption file (`captionSourcePath`). The player goes to the first range, else to the string's cue, and never starts by itself.
 - **Recorded on screen** and **Caption** are separate rows. The first says that a translation does not change the recording.
 - The current draft plays over the picture, with a source and an off choice. Other cues show their loaded or saved translation, or the source when there is none.
+- The player stays mounted while the next string loads, so moving through a recording's strings does not load it again.
 - Links expire. If the video fails to load, the player shows the poster and **Try again** asks for new links. The string stays editable.
 - Full screen is turned off, because it would show the picture without the captions.
 

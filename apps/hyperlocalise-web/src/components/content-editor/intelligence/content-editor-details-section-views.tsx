@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import {
   DatabaseIcon,
   FileIcon,
@@ -514,6 +515,14 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
     organizationSlug,
     projectId,
   } = props;
+  // While the next string's context loads, the player keeps the last string's recording: the
+  // next string is often in the same one, and unmounting would load the video again.
+  const loadedAssets = intelligence.visualContext?.assets;
+  const [lastAssets, setLastAssets] = useState(loadedAssets);
+  const isVideoPending = isVisualContextLoading && !intelligence.visualContext;
+  if (!isVideoPending && lastAssets !== loadedAssets) {
+    setLastAssets(loadedAssets);
+  }
   if (!props.showVisualContext) {
     return null;
   }
@@ -525,11 +534,8 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
     hasContentEditorHtmlPreview(intelligence.visualContext?.assets),
   );
   const loadVisualContextVideo = props.loadVisualContextVideo;
-  const showVideo = Boolean(
-    loadVisualContextVideo &&
-    !isVisualContextLoading &&
-    listVideoCaptures(intelligence.visualContext?.assets).length > 0,
-  );
+  const videoAssets = isVideoPending ? lastAssets : loadedAssets;
+  const showVideo = Boolean(loadVisualContextVideo && listVideoCaptures(videoAssets).length > 0);
   const showRendered = showHtmlPreview || showVideo;
   const visualIsEmpty = !isVisualContextLoading && visualScreenshots.length === 0 && !showRendered;
   const visualCanUpload = Boolean(
@@ -584,7 +590,8 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
           {showVideo && loadVisualContextVideo ? (
             <div className={visualScreenshots.length > 0 || visualCanUpload ? "mb-3" : undefined}>
               <ContentEditorVideoPreview
-                assets={intelligence.visualContext?.assets}
+                assets={videoAssets}
+                isPending={isVideoPending}
                 segmentKey={props.segmentKey ?? ""}
                 sourceText={props.sourceText ?? ""}
                 targetText={props.targetText ?? ""}
