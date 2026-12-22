@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import { sandboxByokProviders, type SandboxByokProvider } from "@/lib/translation/sandbox-llm";
+
 const EXCEL_TARGET_COLUMN_MISSING_PATTERN =
   /has no column for "([^"]+)": map one in the import settings/g;
 
@@ -21,6 +23,19 @@ export function excelTargetColumnMissingLocales(output: string): string[] {
     locales.add(match[1]!);
   }
   return [...locales];
+}
+
+// `hl` names the managed gateway "ai_gateway", so these names mean the workspace's own key. The
+// OpenAI, Anthropic, Groq and Mistral APIs answer 401; Gemini answers 400 with its own words.
+const PROVIDER_KEY_REJECTED_PATTERN = new RegExp(
+  `translate with provider "(${sandboxByokProviders.join("|")})":[^\\n]*?` +
+    "(?:API error: 401\\b|API key not valid)",
+);
+
+/** The provider that refused the workspace's own API key, or null when none did. */
+export function rejectedKeyProvider(output: string): SandboxByokProvider | null {
+  const match = PROVIDER_KEY_REJECTED_PATTERN.exec(output);
+  return match ? (match[1] as SandboxByokProvider) : null;
 }
 
 const CLI_ERROR_LINE_PATTERN = /error|failed|xlsx:|refus/i;

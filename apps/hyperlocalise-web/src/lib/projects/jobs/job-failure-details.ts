@@ -76,6 +76,14 @@ export function excelTargetColumnMissingMessage(locales: readonly string[]): str
   return `set a target column for ${locales.join(", ")} in the file's Import filters, then run the job again.`;
 }
 
+/**
+ * Why a translation failed when the AI provider refused the workspace's own API key. Running the
+ * job again does not help until someone changes the key or the model.
+ */
+export function providerKeyRejectedMessage(providerName: string): string {
+  return `${providerName} refused this workspace's API key. Check or replace the key in AI engine, or pick another model, then run the job again.`;
+}
+
 export function formatJobFailureReason(reason: string): string {
   const trimmed = reason.trim();
   if (!trimmed) {

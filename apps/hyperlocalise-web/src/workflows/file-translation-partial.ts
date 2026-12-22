@@ -76,6 +76,7 @@ export const FILE_TRANSLATION_WORKFLOW_ERROR_CODES = [
   "pdf_script_unsupported",
   "leftover_locales",
   "excel_target_column_missing",
+  "provider_key_rejected",
 ] as const;
 
 export type FileTranslationWorkflowErrorCode =
