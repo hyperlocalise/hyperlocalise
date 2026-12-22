@@ -21,6 +21,14 @@ import { useIntl } from "react-intl";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   OPEN_TASK_STATUSES,
   REPORT_STEPS,
   type ReportStep,
@@ -48,7 +56,6 @@ import {
   ReportSectionState,
 } from "./report-section";
 import { ReportStatCard, ReportStatCards } from "./report-stat-card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./report-table";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import {
   reportsQueryKey,
@@ -603,20 +610,16 @@ function TimeSection({
       {time.entries.length === 0 ? (
         <ReportEmpty description={intl.formatMessage(messages.noTime)} />
       ) : (
-        <Table aria-label={intl.formatMessage(messages.timeLabel)}>
+        <Table density="compact" rowHover aria-label={intl.formatMessage(messages.timeLabel)}>
           <TableHeader>
             <TableRow>
               <TableHead>{intl.formatMessage(messages.dayColumn)}</TableHead>
               <TableHead>{intl.formatMessage(messages.personColumn)}</TableHead>
               <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>
               <TableHead>{intl.formatMessage(messages.languageColumn)}</TableHead>
-              <TableHead className="text-right">
-                {intl.formatMessage(messages.timeColumn)}
-              </TableHead>
+              <TableHead numeric>{intl.formatMessage(messages.timeColumn)}</TableHead>
               <TableHead>{intl.formatMessage(messages.noteColumn)}</TableHead>
-              <TableHead>
-                <span className="sr-only">{intl.formatMessage(messages.actionsColumn)}</span>
-              </TableHead>
+              <TableHead hideLabel>{intl.formatMessage(messages.actionsColumn)}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -625,14 +628,12 @@ function TimeSection({
                 <TableCell>{utcDay(intl, entry.workDate)}</TableCell>
                 <TableCell>{entry.person ?? "—"}</TableCell>
                 <TableCell>{stepLabel(intl, entry.step as ReportStep)}</TableCell>
-                <TableCell className="text-muted-foreground">{entry.targetLocale}</TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {formatDuration(intl, entry.minutes)}
-                </TableCell>
-                <TableCell className="max-w-64 truncate text-muted-foreground">
+                <TableCell tone="subtle">{entry.targetLocale}</TableCell>
+                <TableCell numeric>{formatDuration(intl, entry.minutes)}</TableCell>
+                <TableCell maxWidth="medium" overflow="truncate" tone="subtle">
                   {entry.note}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell align="end">
                   {entry.canEdit ? (
                     <Button
                       variant="outline"
@@ -708,18 +709,14 @@ function PricingSection({
       title={intl.formatMessage(messages.pricing)}
       description={intl.formatMessage(messages.pricingDetail)}
     >
-      <Table aria-label={intl.formatMessage(messages.pricingLabel)}>
+      <Table density="compact" rowHover aria-label={intl.formatMessage(messages.pricingLabel)}>
         <TableHeader>
           <TableRow>
             <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>
             <TableHead>{intl.formatMessage(messages.rateCardColumn)}</TableHead>
-            <TableHead className="text-right">
-              {intl.formatMessage(messages.estimateColumn)}
-            </TableHead>
-            <TableHead className="text-right">{intl.formatMessage(messages.feeColumn)}</TableHead>
-            <TableHead>
-              <span className="sr-only">{intl.formatMessage(messages.actionsColumn)}</span>
-            </TableHead>
+            <TableHead numeric>{intl.formatMessage(messages.estimateColumn)}</TableHead>
+            <TableHead numeric>{intl.formatMessage(messages.feeColumn)}</TableHead>
+            <TableHead hideLabel>{intl.formatMessage(messages.actionsColumn)}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -734,13 +731,13 @@ function PricingSection({
                     })
                   : none}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell numeric>
                 {row.estimatedMinutes === null ? none : formatDuration(intl, row.estimatedMinutes)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell numeric>
                 {row.overrideUsd === null ? none : formatUsd(intl, row.overrideUsd)}
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell align="end">
                 {row.locked ? (
                   <span className="text-[13px] text-muted-foreground">
                     {intl.formatMessage(ended ? messages.ended : messages.locked)}

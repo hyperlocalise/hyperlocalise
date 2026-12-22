@@ -18,8 +18,18 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableLoadingRows,
+  TableRow,
+  TableStateRow,
+  type TableAlign,
+  type TableColumnWidth,
+} from "@/components/ui/table";
 import { cn } from "@/lib/primitives/cn";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { hasTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
@@ -35,13 +45,16 @@ export type WorkspaceGroupedTableQuery = {
 };
 
 /** Horizontal alignment shared by a column's header and its cells. */
-export type WorkspaceGroupedTableAlign = "start" | "center" | "end";
+export type WorkspaceGroupedTableAlign = TableAlign;
 
 /**
  * Column width under the table's fixed layout. `fill` takes the remaining space; the
  * others reserve a fixed share so long values cannot push neighbouring columns.
  */
-export type WorkspaceGroupedTableWidth = "fill" | "narrow" | "compact" | "medium" | "wide";
+export type WorkspaceGroupedTableWidth = Extract<
+  TableColumnWidth,
+  "fill" | "narrow" | "compact" | "medium" | "wide"
+>;
 
 /** How a cell handles content wider than its column. */
 export type WorkspaceGroupedTableOverflow = "truncate" | "wrap";
@@ -95,30 +108,6 @@ export type WorkspaceGroupedTableGroup<T> = {
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
 };
-
-const ALIGN_CLASS: Record<WorkspaceGroupedTableAlign, string> = {
-  start: "text-start",
-  center: "text-center",
-  end: "text-end",
-};
-
-const WIDTH_CLASS: Record<WorkspaceGroupedTableWidth, string | undefined> = {
-  fill: undefined,
-  narrow: "w-28",
-  compact: "w-36",
-  medium: "w-48",
-  wide: "w-56",
-};
-
-const LOADING_ROW_COUNT = 3;
-
-function columnAlign<T>(column: WorkspaceGroupedTableColumn<T>): WorkspaceGroupedTableAlign {
-  return column.align ?? (column.numeric ? "end" : "start");
-}
-
-function columnSizingClassName<T>(column: WorkspaceGroupedTableColumn<T>) {
-  return cn(WIDTH_CLASS[column.width ?? "fill"], ALIGN_CLASS[columnAlign(column)]);
-}
 
 function isMissingCellValue(value: ReactNode) {
   return value === null || value === undefined || value === false || value === "";
@@ -224,126 +213,71 @@ export function WorkspaceGroupedTable<T>({
             ) : null}
 
             {isCollapsed ? null : (
-              <div className="overflow-x-auto">
-                <table
-                  className={cn("w-full table-fixed", compact ? "min-w-96" : "min-w-[48rem]")}
-                  aria-label={tableLabel}
-                  aria-busy={group.query.isLoading || group.isLoadingMore ? true : undefined}
-                >
-                  <thead>
-                    <tr
-                      className={cn(
-                        "text-xs font-medium text-muted-foreground",
-                        showGroupHeaders && "border-t border-border/70",
-                      )}
-                    >
-                      {columns.map((column) => (
-                        <th
-                          key={column.id}
-                          scope="col"
-                          className={cn(
-                            "px-3 py-2 align-bottom font-medium break-words hyphens-auto",
-                            columnSizingClassName(column),
-                          )}
-                        >
-                          {column.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.query.isLoading
-                      ? Array.from({ length: LOADING_ROW_COUNT }).map((_, index) => (
-                          <tr key={`${group.id}-skeleton-${index}`} aria-hidden="true">
-                            {columns.map((column) => (
-                              <td
-                                key={column.id}
-                                className={cn("px-3 py-2.5", columnSizingClassName(column))}
-                              >
-                                <Skeleton
-                                  className={cn(
-                                    "h-4 w-24 max-w-full",
-                                    columnAlign(column) === "end" && "ms-auto",
-                                    columnAlign(column) === "center" && "mx-auto",
-                                  )}
-                                />
-                              </td>
-                            ))}
-                          </tr>
-                        ))
-                      : null}
-                    {group.query.isError && !hasItems ? (
-                      <WorkspaceGroupedTableStateRow columnCount={columnCount}>
-                        <GroupedTableError
-                          error={group.query.error}
-                          onRetry={group.query.refetch}
-                        />
-                      </WorkspaceGroupedTableStateRow>
-                    ) : null}
-                    {showEmpty ? (
-                      <WorkspaceGroupedTableStateRow columnCount={columnCount}>
-                        <TypographyP size="small" weight="medium" tone="content">
-                          {emptyContent.title}
-                        </TypographyP>
-                        {emptyContent.description ? (
-                          <TypographyP
-                            className="mt-1 max-w-lg text-pretty"
-                            size="small"
-                            tone="subtle"
-                          >
-                            {emptyContent.description}
-                          </TypographyP>
-                        ) : null}
-                        {emptyContent.action ? (
-                          <div className="mt-3">{emptyContent.action}</div>
-                        ) : null}
-                      </WorkspaceGroupedTableStateRow>
-                    ) : null}
-                    {showRows
-                      ? group.items.map((item) => {
-                          const rowId = getRowId(item);
-                          return (
-                            <tr key={rowId} className="border-t border-border/50 hover:bg-muted/30">
-                              {columns.map((column) => (
-                                <WorkspaceGroupedTableCell
-                                  key={column.id}
-                                  column={column}
-                                  value={column.cell(item)}
-                                />
-                              ))}
-                            </tr>
-                          );
-                        })
-                      : null}
-                    {group.query.isError && hasItems ? (
-                      <WorkspaceGroupedTableStateRow columnCount={columnCount} compact>
-                        <GroupedTableError
-                          error={group.query.error}
-                          onRetry={group.query.refetch}
-                        />
-                      </WorkspaceGroupedTableStateRow>
-                    ) : null}
-                    {showLoadMore ? (
-                      <tr className="border-t border-border/50">
-                        <td colSpan={columnCount} className="px-3 py-2.5">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="rounded-full"
-                            onClick={group.onLoadMore}
-                            disabled={group.isLoadingMore}
-                          >
-                            <FormattedMessage
-                              {...(group.isLoadingMore ? messages.loadingMore : messages.loadMore)}
+              <Table
+                layout="fixed"
+                minWidth={compact ? "small" : "xlarge"}
+                rowHover
+                busy={group.query.isLoading || group.isLoadingMore}
+                aria-label={tableLabel}
+              >
+                <TableHeader>
+                  <TableRow>
+                    {columns.map((column) => (
+                      <TableHead
+                        key={column.id}
+                        align={column.align}
+                        numeric={column.numeric}
+                        width={column.width}
+                      >
+                        {column.label}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {group.query.isLoading ? <TableLoadingRows columns={columns} /> : null}
+                  {showEmpty ? <TableStateRow colSpan={columnCount} {...emptyContent} /> : null}
+                  {showRows
+                    ? group.items.map((item) => (
+                        <TableRow key={getRowId(item)}>
+                          {columns.map((column) => (
+                            <WorkspaceGroupedTableCell
+                              key={column.id}
+                              column={column}
+                              value={column.cell(item)}
                             />
-                          </Button>
-                        </td>
-                      </tr>
-                    ) : null}
-                  </tbody>
-                </table>
-              </div>
+                          ))}
+                        </TableRow>
+                      ))
+                    : null}
+                  {group.query.isError ? (
+                    <GroupedTableError
+                      columnCount={columnCount}
+                      error={group.query.error}
+                      onRetry={group.query.refetch}
+                      compact={hasItems}
+                    />
+                  ) : null}
+                  {showLoadMore ? (
+                    <TableRow>
+                      <TableCell colSpan={columnCount}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="rounded-full"
+                          onClick={group.onLoadMore}
+                          disabled={group.isLoadingMore}
+                        >
+                          <FormattedMessage
+                            {...(group.isLoadingMore ? messages.loadingMore : messages.loadMore)}
+                          />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </TableBody>
+              </Table>
             )}
           </section>
         );
@@ -359,26 +293,20 @@ function WorkspaceGroupedTableCell<T>({
   column: WorkspaceGroupedTableColumn<T>;
   value: ReactNode;
 }) {
-  const missing = isMissingCellValue(value);
+  const truncate = (column.overflow ?? "truncate") === "truncate";
 
   return (
-    <td
-      className={cn(
-        "px-3 py-2.5 text-sm text-muted-foreground",
-        column.primary && "font-medium text-foreground",
-        column.numeric && "tabular-nums",
-        columnSizingClassName(column),
-      )}
+    <TableCell
+      align={column.align}
+      numeric={column.numeric}
+      width={column.width}
+      tone={column.primary ? "content" : "subtle"}
+      weight={column.primary ? "medium" : undefined}
     >
-      <div
-        className={cn(
-          "min-w-0",
-          (column.overflow ?? "truncate") === "truncate" ? "truncate" : "break-words",
-        )}
-      >
-        {missing ? <MissingCellValue /> : value}
+      <div className={cn("min-w-0", truncate ? "truncate" : "break-words")}>
+        {isMissingCellValue(value) ? <MissingCellValue /> : value}
       </div>
-    </td>
+    </TableCell>
   );
 }
 
@@ -393,42 +321,36 @@ function MissingCellValue() {
   );
 }
 
-/** A full-width row for loading, empty, no-results or error content inside the table body. */
-export function WorkspaceGroupedTableStateRow({
+function GroupedTableError({
   columnCount,
-  compact = false,
-  children,
+  error,
+  onRetry,
+  compact,
 }: {
   columnCount: number;
-  /** Tighter padding for a row shown below existing rows. */
-  compact?: boolean;
-  children: ReactNode;
+  error: Error | null;
+  onRetry?: () => void;
+  /** Shown below rows that loaded earlier. */
+  compact: boolean;
 }) {
-  return (
-    <tr className={cn(compact && "border-t border-border/50")}>
-      <td colSpan={columnCount} className={cn("px-4", compact ? "py-4" : "py-6")}>
-        {children}
-      </td>
-    </tr>
-  );
-}
-
-function GroupedTableError({ error, onRetry }: { error: Error | null; onRetry?: () => void }) {
   const intl = useIntl();
 
   return (
-    <>
-      <TypographyP className="text-destructive" size="small" weight="medium">
-        {intl.formatMessage(messages.loadFailed)}
-      </TypographyP>
-      <TypographyP className="mt-1" size="xsmall" tone="subtle">
-        {error instanceof Error ? error.message : intl.formatMessage(messages.loadFailedFallback)}
-      </TypographyP>
-      {onRetry ? (
-        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      ) : null}
-    </>
+    <TableStateRow
+      colSpan={columnCount}
+      compact={compact}
+      tone="critical"
+      title={intl.formatMessage(messages.loadFailed)}
+      description={
+        error instanceof Error ? error.message : intl.formatMessage(messages.loadFailedFallback)
+      }
+      action={
+        onRetry ? (
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <FormattedMessage {...messages.retry} />
+          </Button>
+        ) : null
+      }
+    />
   );
 }

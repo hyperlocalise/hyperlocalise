@@ -16,13 +16,20 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { describeChange } from "@/lib/reporting/report-period";
 
 import { LogTimeDialog } from "./log-time-dialog";
 import { formatDuration, statCardChange, stepLabel, taskStepLabel } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportPager, ReportSectionState } from "./report-section";
 import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./report-table";
 import {
   loggedTimeQuery,
   useReportCsv,
@@ -117,19 +124,19 @@ export function TimeTab({
             <ReportEmpty description={intl.formatMessage(messages.noTime)} />
           ) : (
             <>
-              <Table aria-label={intl.formatMessage(messages.tableLabel)}>
+              <Table
+                density="compact"
+                rowHover
+                aria-label={intl.formatMessage(messages.tableLabel)}
+              >
                 <TableHeader>
                   <TableRow>
                     <TableHead>{intl.formatMessage(messages.taskColumn)}</TableHead>
                     <TableHead>{intl.formatMessage(messages.taskStepColumn)}</TableHead>
                     <TableHead>{intl.formatMessage(messages.costedAsColumn)}</TableHead>
                     <TableHead>{intl.formatMessage(messages.languageColumn)}</TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.timeColumn)}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {intl.formatMessage(messages.peopleColumn)}
-                    </TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.timeColumn)}</TableHead>
+                    <TableHead numeric>{intl.formatMessage(messages.peopleColumn)}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -140,13 +147,9 @@ export function TimeTab({
                       </TableCell>
                       <TableCell>{taskStepLabel(intl, row.taskStep)}</TableCell>
                       <TableCell>{stepLabel(intl, row.step)}</TableCell>
-                      <TableCell className="text-muted-foreground">{row.targetLocale}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatDuration(intl, row.minutes)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {intl.formatNumber(row.people)}
-                      </TableCell>
+                      <TableCell tone="subtle">{row.targetLocale}</TableCell>
+                      <TableCell numeric>{formatDuration(intl, row.minutes)}</TableCell>
+                      <TableCell numeric>{intl.formatNumber(row.people)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

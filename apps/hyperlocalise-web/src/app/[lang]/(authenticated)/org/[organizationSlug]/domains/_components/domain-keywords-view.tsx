@@ -34,13 +34,21 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableStateRow,
+} from "@/components/ui/table";
+import {
   isLiveDomainResearchId,
   type DomainResearchCatalog,
   type KeywordIdea,
 } from "@/lib/domains/research-prototype";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import { formatKeywordIntent } from "./domain-research-format";
 import { domainKeywordsViewMessages as shared } from "./domain-keywords-view.messages";
 import { keywordScreenMessages as messages } from "./domain-keyword-screen.messages";
@@ -428,106 +436,90 @@ const KeywordScreen = observer(function KeywordScreen({
                 </div>
               </div>
             ) : null}
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/30 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="p-3">
+            <Table density="comfortable" rowHover>
+              <TableHeader background="muted">
+                <TableRow>
+                  <TableHead width="icon">
+                    <Checkbox
+                      aria-label={t(messages.selectAll)}
+                      checked={allSelected ? true : selectedRows.length ? "indeterminate" : false}
+                      onCheckedChange={(checked) =>
+                        store.setSelectedIds(checked === true ? rows.map((row) => row.id) : [])
+                      }
+                    />
+                  </TableHead>
+                  {columns.map((col) => (
+                    <TableHead
+                      key={col.field}
+                      numeric={col.field !== "keyword"}
+                      title={"help" in col ? t(col.help) : undefined}
+                      sort={
+                        store.sort.field === col.field
+                          ? store.sort.direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none"
+                      }
+                      onSort={() => store.toggleSort(col.field)}
+                    >
+                      {t(col.label)}
+                    </TableHead>
+                  ))}
+                  <TableHead>{t(shared.columnIntent)}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow key={row.id} selected={active?.id === row.id}>
+                    <TableCell width="icon">
                       <Checkbox
-                        aria-label={t(messages.selectAll)}
-                        checked={allSelected ? true : selectedRows.length ? "indeterminate" : false}
+                        checked={store.selected.includes(row.id)}
+                        aria-label={t(shared.selectKeyword, { keyword: row.keyword })}
                         onCheckedChange={(checked) =>
-                          store.setSelectedIds(checked === true ? rows.map((row) => row.id) : [])
+                          store.toggleSelected(row.id, checked === true)
                         }
                       />
-                    </th>
-                    {columns.map((col) => (
-                      <th
-                        key={col.field}
-                        className="whitespace-nowrap px-3 py-2 text-start"
-                        aria-sort={
-                          store.sort.field === col.field
-                            ? store.sort.direction === "asc"
-                              ? "ascending"
-                              : "descending"
-                            : "none"
-                        }
+                    </TableCell>
+                    <TableCell>
+                      <button
+                        type="button"
+                        aria-pressed={active?.id === row.id}
+                        onClick={() => {
+                          void inspectSerp(row);
+                        }}
+                        className="min-w-40 text-start font-medium underline-offset-4 hover:underline"
                       >
-                        <button
-                          type="button"
-                          title={"help" in col ? t(col.help) : undefined}
-                          className="py-2"
-                          onClick={() => store.toggleSort(col.field)}
-                        >
-                          {t(col.label)}{" "}
-                          {store.sort.field === col.field
-                            ? store.sort.direction === "asc"
-                              ? "↑"
-                              : "↓"
-                            : ""}
-                        </button>
-                      </th>
+                        {row.keyword}
+                      </button>
+                    </TableCell>
+                    {(["volume", "kd", "cpc", "competition"] as const).map((field) => (
+                      <TableCell key={field} numeric tone="subtle">
+                        {metric(row, field)}
+                      </TableCell>
                     ))}
-                    <th className="px-3 py-2 text-start">{t(shared.columnIntent)}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {rows.map((row) => (
-                    <tr
-                      key={row.id}
-                      className={cn("hover:bg-muted/30", active?.id === row.id && "bg-muted/50")}
-                    >
-                      <td className="p-3">
-                        <Checkbox
-                          checked={store.selected.includes(row.id)}
-                          aria-label={t(shared.selectKeyword, { keyword: row.keyword })}
-                          onCheckedChange={(checked) =>
-                            store.toggleSelected(row.id, checked === true)
-                          }
-                        />
-                      </td>
-                      <td className="min-w-48 px-3 py-3">
-                        <button
-                          type="button"
-                          aria-pressed={active?.id === row.id}
-                          onClick={() => {
-                            void inspectSerp(row);
-                          }}
-                          className="text-start font-medium underline-offset-4 hover:underline"
-                        >
-                          {row.keyword}
-                        </button>
-                      </td>
-                      {(["volume", "kd", "cpc", "competition"] as const).map((field) => (
-                        <td
-                          key={field}
-                          className="whitespace-nowrap px-3 py-3 text-end tabular-nums text-muted-foreground"
-                        >
-                          {metric(row, field)}
-                        </td>
-                      ))}
-                      <td className="px-3 py-3">
-                        <Badge variant="outline">{formatKeywordIntent(intl, row.intent)}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!rows.length ? (
-              <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
-                <p className="text-sm text-muted-foreground">
-                  {t(
-                    live && keywords.length === 0 && !store.search
-                      ? shared.emptyDescription
-                      : messages.noMatches,
-                  )}
-                </p>
-                <Button size="sm" variant="outline" onClick={() => store.reset(catalog)}>
-                  {t(messages.resetSearch)}
-                </Button>
-              </div>
-            ) : null}
+                    <TableCell>
+                      <Badge variant="outline">{formatKeywordIntent(intl, row.intent)}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {!rows.length ? (
+                  <TableStateRow
+                    colSpan={columns.length + 2}
+                    align="center"
+                    title={t(
+                      live && keywords.length === 0 && !store.search
+                        ? shared.emptyDescription
+                        : messages.noMatches,
+                    )}
+                    action={
+                      <Button size="sm" variant="outline" onClick={() => store.reset(catalog)}>
+                        {t(messages.resetSearch)}
+                      </Button>
+                    }
+                  />
+                ) : null}
+              </TableBody>
+            </Table>
           </section>
         </div>
         <DomainKeywordAnalysis keyword={active} results={serpResults} loading={store.serpPending} />

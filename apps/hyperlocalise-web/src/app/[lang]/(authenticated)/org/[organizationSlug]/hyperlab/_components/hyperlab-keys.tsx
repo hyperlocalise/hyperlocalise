@@ -181,7 +181,7 @@ export function HyperlabKeysSection({
             <HyperlabTableCell>
               <ApiKeyStatusBadge revoked={key.revokedAt !== null} />
             </HyperlabTableCell>
-            <HyperlabTableCell className="px-4 py-3 text-end align-middle">
+            <HyperlabTableCell align="end">
               {canWrite && !key.revokedAt ? (
                 <Button
                   type="button"

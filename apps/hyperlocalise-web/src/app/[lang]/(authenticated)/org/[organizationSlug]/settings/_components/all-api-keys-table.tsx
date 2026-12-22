@@ -100,7 +100,7 @@ export function AllApiKeysTable({
               <HyperlabTableCell>
                 <ApiKeyStatusBadge revoked={row.item.revokedAt !== null} />
               </HyperlabTableCell>
-              <HyperlabTableCell className="px-4 py-3 text-end align-middle whitespace-nowrap">
+              <HyperlabTableCell align="end" overflow="nowrap">
                 {row.kind === "token" && canRevoke ? (
                   <Button
                     type="button"

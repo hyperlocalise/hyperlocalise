@@ -1,0 +1,150 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import * as React from "react";
+
+import { cn } from "@/lib/primitives/cn";
+
+type ElementProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit<
+  React.ComponentPropsWithRef<Tag>,
+  "className" | "style"
+>;
+
+/*
+ * Each item is a subgrid or a flex row inside the list's grid. The list sets how its items are
+ * laid out through these selectors, so an item needs no props or context of its own.
+ */
+const layoutClassNames = {
+  // Labels in one column, values in the next, all lined up.
+  inline:
+    "grid gap-x-6 gap-y-2 [&>div]:col-span-full [&>div]:grid [&>div]:grid-cols-subgrid [&>div]:items-baseline",
+  // The label above its value.
+  stacked: "grid gap-x-6 gap-y-4 [&>div]:flex [&>div]:flex-col [&>div]:gap-1",
+  // The label at the start and the value at the end.
+  spread:
+    "flex flex-col [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-4 [&>div>dd]:text-end",
+} as const;
+
+const labelWidthClassNames = {
+  content: "sm:grid-cols-[max-content_minmax(0,1fr)]",
+  narrow: "sm:grid-cols-[8rem_minmax(0,1fr)]",
+  wide: "sm:grid-cols-[10rem_minmax(0,1fr)]",
+} as const;
+
+const columnsClassNames = {
+  1: "grid-cols-1",
+  2: "grid-cols-1 sm:grid-cols-2",
+  3: "grid-cols-1 sm:grid-cols-3",
+  4: "grid-cols-2 sm:grid-cols-4",
+} as const;
+
+const frameClassNames = {
+  none: undefined,
+  outline: "rounded-xl border border-border px-4 py-3",
+  muted: "rounded-xl bg-muted/50 px-4 py-3",
+} as const;
+
+type InlineProps = {
+  /** `inline` puts the label beside its value, and above it on narrow screens. */
+  layout?: "inline";
+  labelWidth?: keyof typeof labelWidthClassNames;
+  columns?: never;
+  divided?: never;
+};
+
+type StackedProps = {
+  layout: "stacked";
+  columns?: keyof typeof columnsClassNames;
+  labelWidth?: never;
+  divided?: never;
+};
+
+type SpreadProps = {
+  layout: "spread";
+  /** A line between items. */
+  divided?: boolean;
+  labelWidth?: never;
+  columns?: never;
+};
+
+export type DescriptionListProps = ElementProps<"dl"> &
+  (InlineProps | StackedProps | SpreadProps) & {
+    frame?: keyof typeof frameClassNames;
+    /** `content` suits labels that people read first, such as an action beside its shortcut. */
+    labelTone?: "subtle" | "content";
+  };
+
+/** Label and value pairs. */
+function DescriptionList({
+  layout = "inline",
+  labelWidth = "content",
+  columns = 1,
+  divided = false,
+  frame = "none",
+  labelTone = "subtle",
+  ...props
+}: DescriptionListProps) {
+  return (
+    <dl
+      {...props}
+      data-slot="description-list"
+      data-layout={layout}
+      className={cn(
+        "min-w-0 text-sm",
+        layoutClassNames[layout],
+        layout === "inline" && labelWidthClassNames[labelWidth],
+        layout === "stacked" && columnsClassNames[columns],
+        layout === "spread" && (divided ? "divide-y divide-border [&>div]:py-2.5" : "gap-2"),
+        frameClassNames[frame],
+        labelTone === "subtle" ? "[&>div>dt]:text-muted-foreground" : "[&>div>dt]:text-foreground",
+      )}
+    />
+  );
+}
+
+export type DescriptionItemProps = Omit<ElementProps<"div">, "children"> & {
+  label: React.ReactNode;
+  /** The value. */
+  children: React.ReactNode;
+  /** Gives every digit the same width. */
+  numeric?: boolean;
+  /** Monospaced text that can break anywhere, for keys, paths and codes. */
+  mono?: boolean;
+};
+
+function DescriptionItem({
+  label,
+  children,
+  numeric = false,
+  mono = false,
+  ...props
+}: DescriptionItemProps) {
+  return (
+    <div {...props} data-slot="description-item">
+      <dt data-slot="description-label" className="min-w-0">
+        {label}
+      </dt>
+      <dd
+        data-slot="description-value"
+        className={cn(
+          "min-w-0 break-words",
+          numeric && "tabular-nums",
+          mono && "font-mono text-xs leading-5 break-all",
+        )}
+      >
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+export { DescriptionItem, DescriptionList };
