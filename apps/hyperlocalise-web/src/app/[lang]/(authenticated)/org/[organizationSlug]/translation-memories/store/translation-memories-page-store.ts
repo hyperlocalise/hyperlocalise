@@ -12,6 +12,8 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import { suggestedMemoryNameFromFilename } from "@/lib/memory/decode-import-file";
+
 import {
   effectiveWorkspaceSyncFilter,
   GLOSSARY_SYNC_FILTERS,
@@ -40,6 +42,18 @@ export type MemoryListFilters = {
 
 export function emptyMemoryCreateForm(): MemoryCreateForm {
   return { name: "", description: "", importFile: null };
+}
+
+/**
+ * The form with another import file, or none. A name suggested from the previous file goes with
+ * that file; a name the person typed stays.
+ */
+export function withMemoryImportFile(form: MemoryCreateForm, file: File | null): MemoryCreateForm {
+  const name = form.name.trim();
+  const isSuggested =
+    form.importFile !== null && name === suggestedMemoryNameFromFilename(form.importFile.name);
+  const suggestedName = file ? suggestedMemoryNameFromFilename(file.name) : "";
+  return { ...form, name: name && !isSuggested ? name : suggestedName, importFile: file };
 }
 
 export class TranslationMemoriesPageStore {
