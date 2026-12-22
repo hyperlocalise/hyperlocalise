@@ -56,6 +56,20 @@ export const Divided: Story = {
   ),
 };
 
+export const ItemHover: Story = {
+  render: () => (
+    <List variant="divided" frame="outline" itemHover size="small">
+      {FILES.map((file) => (
+        <ListItem key={file}>
+          <a href={`#${file}`} className="outline-none after:absolute after:inset-0">
+            {file}
+          </a>
+        </ListItem>
+      ))}
+    </List>
+  ),
+};
+
 export const Plain: Story = {
   render: () => (
     <Rows spacing="3u">
