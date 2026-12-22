@@ -13,7 +13,7 @@
 /**
  * The work an agent does through the MCP tools, with the rights of the person it signed in as.
  *
- * HL-1450 plans to move these tools onto go-svc, and these tests must hold before and after. So they
+ * Some tools read the database themselves and others call go-svc (HL-1450). So these tests
  * check what a tool answers and what the database holds, not how the tool gets there.
  */
 import { randomUUID } from "node:crypto";

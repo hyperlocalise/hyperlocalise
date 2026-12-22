@@ -97,10 +97,15 @@ export class GoSvcQaReportFindingsApi {
     });
   }
 
-  review(organizationSlug: string, findingId: string, body: GoSvcRecord) {
+  review(
+    organizationSlug: string,
+    findingId: string,
+    body: GoSvcRecord,
+    options: GoSvcRequestOptions = {},
+  ) {
     return this.request.json<GoSvcRecord>(
       orgPath(organizationSlug, "qa-reports", "findings", findingId),
-      { method: "PATCH", body },
+      { method: "PATCH", body, ...options },
     );
   }
 
@@ -158,6 +163,14 @@ export class GoSvcQaReportFindingsApi {
 
 export class GoSvcProjectQaReportApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  /** Starts a scan of the whole project; 409 `scan_in_progress` while one is running. */
+  start(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ run: { id: string; status: string } }>(
+      orgPath(organizationSlug, "projects", projectId, "qa-reports"),
+      { method: "POST", ...options },
+    );
+  }
 
   list(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<GoSvcRecord>(

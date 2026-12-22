@@ -188,4 +188,19 @@ describe("validateScanSegment", () => {
     );
     expect(validateSegment.mock.calls[1]?.[0]).not.toHaveProperty("caseSensitiveWords");
   });
+
+  it("stops the request when the caller cancels", async () => {
+    validateSegment.mockResolvedValue({ checks: [], skippedModes: [] });
+    const controller = new AbortController();
+    await validateScanSegment(
+      { sourceText: "Hi", targetText: "Hallo", targetLocale: "de-DE" },
+      undefined,
+      DEFAULT_QA_POLICY,
+      { signal: controller.signal },
+    );
+    const signal: AbortSignal = validateSegment.mock.calls[0]![1].signal;
+    expect(signal.aborted).toBe(false);
+    controller.abort();
+    expect(signal.aborted).toBe(true);
+  });
 });

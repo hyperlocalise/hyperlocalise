@@ -35,6 +35,7 @@ import { z } from "zod";
 import { registerZernioMcpTools } from "@/api/routes/mcp/zernio-tools";
 import { registerTranslatorMcpTools } from "@/api/routes/mcp/translator-tools";
 import { registerProjectManagerMcpTools } from "@/api/routes/mcp/project-manager-tools";
+import { registerWorkspaceMcpTools } from "@/api/routes/mcp/workspace-tools/register-workspace-tools";
 import {
   MCP_CREATE_TOOL,
   MCP_READ_ONLY_TOOL,
@@ -2840,6 +2841,7 @@ async function createMcpServerForRequest(
   }
   registerTranslatorMcpTools(server, apiAuth);
   registerProjectManagerMcpTools(server, apiAuth);
+  registerWorkspaceMcpTools(server, auth);
 
   server.registerTool(
     "query_translation_memory",

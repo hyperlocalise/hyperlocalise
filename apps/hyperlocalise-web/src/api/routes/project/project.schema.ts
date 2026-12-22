@@ -1438,6 +1438,7 @@ export type ProjectFileContentEditorMaxLengthResponse = z.infer<
 export type ProjectFileContentEditorImageRegenerateBody = z.infer<
   typeof projectFileCatImageRegenerateBodySchema
 >;
+export type ProjectFileCatStatusBody = z.infer<typeof projectFileCatStatusBodySchema>;
 export type ProjectFileContentEditorImageStatusBody = z.infer<
   typeof projectFileCatImageStatusBodySchema
 >;
