@@ -1,7 +1,8 @@
 // Stands in for the Crowdin API v2 (https://support.crowdin.com/developer/api/v2/) with the calls
 // behind live Crowdin projects and glossaries:
 // - Glossaries, concepts and terms, read-only. The web app lists glossaries; go-svc reads one
-//   glossary, its concepts and their terms.
+//   glossary, its concepts and their terms. go-svc also exports a glossary as TBX to import it: it
+//   starts an export, asks for its status, and downloads the file from a link of its own.
 // - Projects with their members, branches, directories, files, strings, translations, approvals,
 //   comments and progress. The content editor also writes: it adds, changes and removes
 //   translations, removes approvals, hides strings and adds comments.
@@ -19,26 +20,33 @@
 //                                         A project may hold members, branches, directories,
 //                                         files, strings, translations, approvals, comments and
 //                                         tasks, each a flat list
-//     PUT    /connections/{token}/mode      { "mode": "normal" | "empty" | "fail" }
+//     PUT    /connections/{token}/mode      { "mode": "normal" | "empty" | "fail" | "export-fail" }
 //     GET    /connections/{token}/projects  the projects as Crowdin holds them now
 //     GET    /connections/{token}/requests  every API request made with the token, oldest first,
 //                                           with the body of each write
 //     DELETE /connections/{token}           forget the token
 //   "empty": the account has no glossaries. "fail": every API call answers 503, as in an outage.
+//   "export-fail": glossary exports start but end as failed. Everything else works.
 // - A call that is not listed here, such as any write to a glossary, gets 404 and is logged and
 //   recorded, so a test can see that nothing tried to change Crowdin.
 // - Strings are filtered by the few CroQL conditions in `croqlCondition`. Any other gets 400.
 // - There are no labels, screenshots or task comments: listing them answers an empty list.
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
 const API_PORT = 4051;
 const CONTROL_PORT = 4050;
 const API_PREFIX = "/api/v2";
 const CREATED_AT = "2026-12-01T00:00:00+00:00";
-const MODES = new Set(["normal", "empty", "fail"]);
+const MODES = new Set(["normal", "empty", "fail", "export-fail"]);
+/** Where exported files are downloaded, on the API's host but outside the API. */
+const DOWNLOAD_PREFIX = "/downloads/";
 
-/** token -> { projects, glossaries, mode, requests } */
+/** token -> { projects, glossaries, exports, mode, requests } */
 const connections = new Map();
+
+/** Download id -> the exported file. The id is the only secret, as in Crowdin's signed links. */
+const downloads = new Map();
 
 /** Ids of the translations and comments the app adds. Far above the ids tests choose. */
 let nextId = 1_000_000_000;
@@ -783,6 +791,129 @@ function findGlossary(connection, id) {
   return connection.glossaries.find((glossary) => String(glossary.id) === id);
 }
 
+// ---- Glossary exports ---------------------------------------------------------------------------
+
+/** How Crowdin writes a term's status in TBX. */
+const TBX_STATUSES = {
+  preferred: "preferredTerm-admn-sts",
+  admitted: "admittedTerm-admn-sts",
+  "not recommended": "deprecatedTerm-admn-sts",
+  obsolete: "supersededTerm-admn-sts",
+};
+
+function escapeXml(text) {
+  return String(text).replace(/[<>&"]/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
+/** The TBX (version 3) file Crowdin exports. go-svc's testdata has a real one: crowdin-export.tbx. */
+function glossaryTbx(glossary) {
+  const terms = (glossary.terms ?? []).map((term) => termResource(term));
+  const termSec = (term) => `
+                    <termSec>
+                        <term id="${term.id}">${escapeXml(term.text)}</term>${
+                          term.partOfSpeech
+                            ? `
+                        <termNote type="partOfSpeech">${escapeXml(term.partOfSpeech)}</termNote>`
+                            : ""
+                        }
+                        <termNote type="administrativeStatus">${TBX_STATUSES[term.status]}</termNote>
+                    </termSec>`;
+  const langSec = (languageId, inLanguage) => `
+                <langSec xml:lang="${escapeXml(languageId)}">${inLanguage.map(termSec).join("")}
+                </langSec>`;
+  const conceptEntry = (concept) => {
+    const own = terms.filter((term) => term.conceptId === concept.id);
+    const languageIds = [...new Set(own.map((term) => term.languageId))];
+    return `
+            <conceptEntry id="${concept.id}">
+                <descrip type="translatable">${concept.translatable ? "yes" : "no"}</descrip>
+                <descrip type="subjectField">${escapeXml(concept.subject)}</descrip>
+                <descrip type="definition">${escapeXml(concept.definition)}</descrip>${languageIds
+                  .map((id) =>
+                    langSec(
+                      id,
+                      own.filter((term) => term.languageId === id),
+                    ),
+                  )
+                  .join("")}
+            </conceptEntry>`;
+  };
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<tbx type="TBX-Basic" style="dca" xml:lang="${escapeXml(glossary.languageId)}" xmlns="urn:iso:std:iso:30042:ed-2">
+    <tbxHeader>
+        <fileDesc>
+            <sourceDesc>
+                <p>Crowdin glossary download</p>
+            </sourceDesc>
+        </fileDesc>
+    </tbxHeader>
+    <text>
+        <body>${(glossary.concepts ?? []).map((concept) => conceptEntry(conceptResource(concept))).join("")}
+        </body>
+    </text>
+</tbx>
+`;
+}
+
+function exportResource(item) {
+  return {
+    identifier: item.id,
+    status: item.status,
+    progress: item.status === "finished" ? 100 : 0,
+    attributes: { format: "tbx" },
+    createdAt: CREATED_AT,
+    updatedAt: CREATED_AT,
+    startedAt: CREATED_AT,
+    finishedAt: item.status === "finished" ? CREATED_AT : null,
+  };
+}
+
+/** Answers `/glossaries/{id}/exports` and below. `rest` is what follows, such as `/{id}/download`. */
+function routeGlossaryExports(connection, glossary, method, rest, body, res) {
+  if (!rest && method === "POST") {
+    if (body.format !== "tbx") {
+      return crowdinError(res, 400, "The e2e Crowdin mock exports only TBX");
+    }
+    const item = { id: randomUUID(), glossaryId: glossary.id, status: "created" };
+    connection.exports.set(item.id, item);
+    return send(res, 202, { data: exportResource(item) });
+  }
+
+  const match = rest.match(/^\/([^/]+)(\/download)?$/);
+  if (!match || method !== "GET") {
+    return noRoute(method, `/glossaries/${glossary.id}/exports${rest}`, res);
+  }
+  const item = connection.exports.get(match[1]);
+  if (item?.glossaryId !== glossary.id) return crowdinError(res, 404, "Export Not Found");
+  if (!match[2]) {
+    // An export is never ready at once, so the app has to ask for its status.
+    if (item.status === "created") {
+      item.status = connection.mode === "export-fail" ? "failed" : "finished";
+    }
+    return send(res, 200, { data: exportResource(item) });
+  }
+  if (item.status !== "finished") return crowdinError(res, 404, "Export Not Found");
+  const downloadId = randomUUID();
+  downloads.set(downloadId, glossaryTbx(glossary));
+  return send(res, 200, {
+    data: {
+      url: `https://api.crowdin-mock.test${DOWNLOAD_PREFIX}${downloadId}`,
+      expireIn: "2099-01-01T00:00:00+00:00",
+    },
+  });
+}
+
+/** Sends an exported file. Like a signed storage link, it refuses a request with an API token. */
+function sendDownload(req, id, res) {
+  const file = downloads.get(id);
+  if (req.method !== "GET" || !file) return crowdinError(res, 404, "Not Found");
+  if (req.headers.authorization) {
+    return crowdinError(res, 400, "A download link takes no Authorization header");
+  }
+  res.writeHead(200, { "content-type": "application/octet-stream" });
+  return res.end(file);
+}
+
 function routeApi(connection, method, path, query, body, res) {
   if (connection.mode === "fail") {
     return crowdinError(res, 503, "Service Unavailable");
@@ -793,6 +924,13 @@ function routeApi(connection, method, path, query, body, res) {
     const project = connection.projects.find((item) => String(item.id) === projectMatch[1]);
     if (!project) return crowdinError(res, 404, "Project Not Found");
     return routeProject(project, method, projectMatch[2] ?? "", query, body, res);
+  }
+
+  const exportsMatch = path.match(/^\/glossaries\/(\d+)\/exports(\/.*)?$/);
+  if (exportsMatch) {
+    const glossary = findGlossary(connection, exportsMatch[1]);
+    if (!glossary) return crowdinError(res, 404, "Glossary Not Found");
+    return routeGlossaryExports(connection, glossary, method, exportsMatch[2] ?? "", body, res);
   }
 
   // Everything below is read-only.
@@ -848,6 +986,9 @@ function routeApi(connection, method, path, query, body, res) {
 
 async function handleApi(req, res) {
   const url = new URL(req.url ?? "/", "https://api.crowdin-mock.test");
+  if (url.pathname.startsWith(DOWNLOAD_PREFIX)) {
+    return sendDownload(req, url.pathname.slice(DOWNLOAD_PREFIX.length), res);
+  }
   if (!url.pathname.startsWith(API_PREFIX)) {
     return crowdinError(res, 404, "Not Found");
   }
@@ -899,6 +1040,7 @@ async function handleControl(req, res) {
         tasks: project.tasks ?? [],
       })),
       glossaries: body.glossaries ?? [],
+      exports: new Map(),
       mode: "normal",
       requests: [],
     });

@@ -16,6 +16,8 @@ description: "Inputs, behavior, permissions, and errors for Hyperlocalise MCP to
 
 OAuth authorize, token, and consent flows live under `/mcp/authorize`, `/mcp/token`, and related paths.
 
+Tokens work only for the MCP address in the protected resource metadata, `https://www.hyperlocalise.com/mcp`. Clients can send it as the OAuth `resource` parameter; without one, the token is issued for that address.
+
 ## Available tools
 
 Every tool has a title and says whether it only reads or can change existing work. Your agent can use these labels to decide when to ask you before it acts.
@@ -216,12 +218,131 @@ Missing or inaccessible jobs, including jobs from another organization, return `
 
 `get_report` returns JSON for one report kind. Optional filters include `from` and `to` (UTC `YYYY-MM-DD`, default last 28 days through today), `projectId`, `jobId`, `targetLocale`, `step` (`translation` or `review`), `unit` (`words`, `strings`, `characters`, `characters_with_spaces`), and word-count options `mode` (`arrived` or `finished`), `split` (`project`, `language`, `band`, or `task_step`), and `per` (`day`, `week`, or `month`). The response includes `stillUpdating` when summary rows are catching up (except `ai`, which reads billing directly). Roles without billing access return `report_forbidden`; someone no longer in the organization gets `organization_access_denied`; filters go-svc refuses return `invalid_report_query`. `reports_busy` and `report_timed_out` (ask for fewer days) can be tried again. `reports_unavailable` means Reports could not be read; try again, and contact support if it continues. See [Reports](/platform/workspace/reports).
 
+### Workspace tools
+
+The tools below act with your own workspace role, team, project and language access, the same as the app and Hyperlocalise Iris. An action you cannot take in the app is refused here too, with the same error code.
+
+- They work on native projects. A project synced from another TMS returns `project_not_found`.
+- Pass a project as its ID, its identifier or its exact name. When two have the same name, pass the ID.
+- Send files in the call: `filename` with `content` for text, or `contentBase64` for binary files.
+- Fields you leave out of an update stay as they are, and most updates list what `changed`.
+
+### Quality checks
+
+| Tool                  | Description                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `qa_start`            | Start a QA scan of a project. Answers at once; read the result with `qa_report`                                                                  |
+| `qa_reports`          | List a project's QA scans and its QA settings                                                                                                    |
+| `qa_report`           | Read one scan's findings (`run`, default the latest; optional `locale`, `checkType`, `severity`, `status`, `limit` default 50 max 100, `offset`) |
+| `qa_review_finding`   | Ignore a finding with a `reason`, or reopen it                                                                                                   |
+| `qa_promote_findings` | File issues for up to 100 findings; a finding that already has an issue is linked                                                                |
+| `qa_update_settings`  | Change the daily scan, the checks and their severity, or quality scoring                                                                         |
+| `validate_segment`    | Check one source and translation pair without saving anything                                                                                    |
+| `concordance`         | Find a project's glossary terms and translation memory matches for a source text                                                                 |
+
+`validate_segment` runs the checks the project turns on, and `blockingCount` counts the errors to fix before saving. It also uses the placeholder settings saved for `sourcePath`. It does not check glossary terms; use `concordance` for those.
+
+### Branches
+
+| Tool             | Description                                                           |
+| ---------------- | --------------------------------------------------------------------- |
+| `branches`       | List a project's branches                                             |
+| `create_branch`  | Create a branch from another active branch                            |
+| `update_branch`  | Change a branch's title or protection                                 |
+| `sync_branch`    | Bring the parent's changes into a branch                              |
+| `branch_changes` | Count what a merge would add, change, conflict or leave removed       |
+| `merge_branch`   | Merge a branch into its parent and remove its files. Cannot be undone |
+| `delete_branch`  | Delete an active branch and its unmerged work                         |
+
+### Project setup
+
+| Tool                      | Description                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `create_project`          | Create a native project, or create one from a project template                                |
+| `update_project`          | Change a project's name, identifier, description, brief or locales, or archive and restore it. Restoring needs the project's ID |
+| `project_templates`       | List project templates                                                                        |
+| `create_project_template` | Save a project template, copied from a project or with its own languages                      |
+| `editor_behavior`         | Read a project's editor and pre-translation settings                                          |
+| `update_editor_behavior`  | Change those settings                                                                         |
+
+### Glossaries, dictionaries, memories and guidelines
+
+| Tool                              | Description                                                                      |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `create_glossary`                 | Create a native glossary, optionally attached to projects                        |
+| `update_glossary`                 | Rename or describe a glossary, or attach and detach projects                     |
+| `dictionaries`                    | List spellcheck dictionaries                                                     |
+| `dictionary`                      | Read one dictionary with its words and projects                                  |
+| `create_dictionary`               | Create a spellcheck dictionary                                                   |
+| `update_dictionary`               | Rename or describe a dictionary, change its words, or attach and detach projects |
+| `translation_memories`            | List translation memories                                                        |
+| `translation_memory`              | Read a translation memory's entries, or one `entry`                              |
+| `update_translation_memory_entry` | Correct an entry in a native translation memory                                  |
+| `get_tm_segment`                  | Read the entry behind a concordance match                                        |
+| `update_tm_segment`               | Save new texts on that entry                                                     |
+| `delete_tm_segment_record`        | Delete one locale from that entry                                                |
+| `guidelines`                      | List guideline documents, or read one (admins and localization managers only)    |
+| `upload_guideline`                | Upload a guideline document                                                      |
+| `assign_guideline`                | Make a guideline apply to a project                                              |
+| `unassign_guideline`              | Stop a guideline applying to a project                                           |
+
+### Strings and files
+
+| Tool                        | Description                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `get_visual_context`        | Read the screenshots that show a string                                                   |
+| `upload_visual_context`     | Attach a PNG, JPEG or WebP screenshot (at most 10 MB, as `contentBase64`) to a string     |
+| `find_string_context`       | Summarize how connected repositories use a string                                         |
+| `set_segment_design_url`    | Set or clear a string's design link                                                       |
+| `set_source_text`           | Change a string's source text, where the project allows it                                |
+| `set_string_hidden`         | Hide or show strings                                                                      |
+| `set_string_locked`         | Lock or unlock strings in one locale                                                      |
+| `set_string_tags`           | Add and remove tags on strings                                                            |
+| `set_string_max_length`     | Set or clear a string's character limit                                                   |
+| `bulk_update_status`        | Approve, reject or send back up to 50 translations in one locale                          |
+| `list_revisions`            | List the saved versions of a translation                                                  |
+| `restore_revision`          | Put a saved version back, for review                                                      |
+| `undo_operation`            | Undo one multi-string change                                                              |
+| `list_activity_logs`        | List what happened to a file's strings                                                    |
+| `resolve_comment`           | Resolve a comment thread on a string                                                      |
+| `import_translations`       | Import a translated file into one locale                                                  |
+| `translate_file`            | Queue AI translation of one file. Uses AI credit                                          |
+| `file_settings`             | Read or change a file's segmentation, placeholder or import settings                      |
+| `use_translation_as_source` | Use one locale of a Word or Excel file as a source file of another project                |
+| `export_editor_strings`     | Export strings as CSV, TMX or XLIFF text (at most 500 a call; continue from `nextOffset`) |
+
+### Board setup
+
+| Tool                     | Description                                                                 |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `issue_columns`          | List the columns of a project's Board                                       |
+| `create_issue_column`    | Add a custom column                                                         |
+| `update_issue_column`    | Rename, show, hide or reorder columns, or replace a select column's choices |
+| `delete_issue_column`    | Delete a custom column and its values                                       |
+| `issue_templates`        | Read the default issue template and template assignees                      |
+| `update_issue_templates` | Change them                                                                 |
+| `bulk_queries`           | Change the assignee, status, priority or type of up to 100 issues           |
+| `import_queries`         | Create issues from CSV text. Run it with `dryRun` first                     |
+
+### Automations
+
+| Tool                | Description                                                    |
+| ------------------- | -------------------------------------------------------------- |
+| `automations`       | List automations                                               |
+| `automation`        | Read one automation and its recent runs                        |
+| `automation_skills` | List the skills an automation can have                         |
+| `create_automation` | Create an automation. It is paused unless `status` is `active` |
+| `update_automation` | Change an automation, or activate and pause it                 |
+| `delete_automation` | Delete an automation                                           |
+
 ## Troubleshooting
 
 | Symptom                                        | Likely cause                                                                                                                         |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Consent page loops or `invalid_request`        | Stale OAuth cookies; sign out and retry, or use a private window                                                                     |
 | `registration_disabled` on `/api/mcp/register` | Dynamic registration is off in production; use a client that supports metadata-based client IDs                                      |
+| `invalid_target` during sign-in | The client asked for a different address; set it to `https://www.hyperlocalise.com/mcp` |
+| `invalid_scope` during sign-in | The client asked for a scope other than `mcp` |
 | `forbidden` on issue tools                     | Your role is read-only for write-back operations                                                                                     |
 | `locale_forbidden` | Your project access does not include this language |
 | `issue_not_found`                              | Wrong `projectId`, issue id, or missing project access                                                                               |
@@ -254,6 +375,10 @@ Missing or inaccessible jobs, including jobs from another organization, return `
 | `invalid_guideline_check`                      | `check_guidelines` received no segments, duplicate segment IDs, too much text, or an invalid locale                                  |
 | `guideline_check_limit_reached`                | The organization has used its guideline check allowance                                                                              |
 | `guideline_check_unavailable`                  | Guideline checks are not configured for this deployment                                                                              |
+| `workspace_unavailable`                        | The workspace has no address yet; finish setting it up in the app                                                                    |
+| `invalid_input`                                | The arguments do not fit together, or an update has nothing to change; the message says which                                        |
+| `source_text_not_editable`                     | The project does not allow source editing, or the file's format does not support it                                                  |
+| `qa_report_not_found`                          | The project has no QA scan yet, or the `run` ID is wrong                                                                             |
 
 
 ## Next

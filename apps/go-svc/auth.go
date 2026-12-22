@@ -378,7 +378,13 @@ func authMiddleware(verifier SessionVerifier) func(http.Handler) http.Handler {
 				return
 			}
 
-			claims, err := verifier.VerifyAccessToken(r.Context(), accessToken)
+			var claims AuthClaims
+			var err error
+			if isDelegatedUserToken(accessToken) {
+				claims, err = verifyDelegatedUserToken(r, accessToken, time.Now())
+			} else {
+				claims, err = verifier.VerifyAccessToken(r.Context(), accessToken)
+			}
 			if err != nil {
 				logAuthRejected(r, authReason(err))
 				writeUnauthorized(w, err.Error())

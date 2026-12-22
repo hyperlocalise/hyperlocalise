@@ -24,6 +24,7 @@ import { createMiddleware } from "hono/factory";
 import type { EvlogVariables } from "evlog/hono";
 
 import { forbiddenResponse } from "@/api/response.schema";
+import { canonicalMcpResource } from "@/api/auth/mcp-resource";
 import { authenticateMcpAgentBearer } from "@/api/auth/workos-agent";
 import {
   isMembershipReconcileFresh,
@@ -65,6 +66,8 @@ type AuthorizationCodePayload = {
   codeChallenge: string;
   codeChallengeMethod: "S256";
   scope: string;
+  /** Missing only on codes issued before resources were stored. */
+  resource?: string;
   state?: string;
   userId: string;
   organizationId: string;
@@ -140,6 +143,8 @@ export type McpAuthorizationRequestPayload = {
   codeChallenge: string;
   codeChallengeMethod: "S256";
   scope: string;
+  /** Missing only on requests started before resources were stored. */
+  resource?: string;
   state?: string;
   organizationSlug?: string;
   expiresAt: number;
@@ -411,8 +416,8 @@ export async function resolveAuthoritativeMcpSessionAuth(
   };
 }
 
-export const mcpBearerAuthMiddleware = createMiddleware<{ Variables: McpAuthVariables }>(
-  async (c, next) => {
+export const createMcpBearerAuthMiddleware = (apiBasePath: string) =>
+  createMiddleware<{ Variables: McpAuthVariables }>(async (c, next) => {
     if (!env.MCP_AUTH_ENABLED) {
       return c.json({ error: "mcp_auth_disabled" }, 503);
     }
@@ -465,6 +470,7 @@ export const mcpBearerAuthMiddleware = createMiddleware<{ Variables: McpAuthVari
     const [session] = await db
       .select({
         id: schema.mcpSessions.id,
+        resource: schema.mcpSessions.resource,
         userId: schema.users.id,
         workosUserId: schema.users.workosUserId,
         email: schema.users.email,
@@ -493,6 +499,12 @@ export const mcpBearerAuthMiddleware = createMiddleware<{ Variables: McpAuthVari
       return unauthorizedResponse();
     }
 
+    // A session without a resource predates the column. Its access token soon expires, and the
+    // refresh stores one.
+    if (session.resource && session.resource !== canonicalMcpResource(c.req.url, apiBasePath)) {
+      return unauthorizedResponse();
+    }
+
     const authResult = await resolveAuthoritativeMcpSessionAuth(session);
 
     if (authResult.status === "unauthorized") {
@@ -513,5 +525,4 @@ export const mcpBearerAuthMiddleware = createMiddleware<{ Variables: McpAuthVari
     });
 
     await next();
-  },
-);
+  });

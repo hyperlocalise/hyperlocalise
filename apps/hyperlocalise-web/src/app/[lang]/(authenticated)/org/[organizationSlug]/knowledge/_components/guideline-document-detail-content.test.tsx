@@ -362,6 +362,32 @@ describe("GuidelineDocumentDetailContent", () => {
     expect(screen.queryByText(/Preview is not available/)).toBeNull();
   });
 
+  it("shows a guideline as ready once it has been read, without a reload", async () => {
+    defaultMocks();
+    let read = false;
+    mocks.getDocument.mockImplementation(async () =>
+      read
+        ? guidelineDocument()
+        : guidelineDocument({ status: "processing", indexed: false, content: "" }),
+    );
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(
+        <GuidelineDocumentDetailContent organizationSlug="acme" documentId="doc-brand" canUpdate />,
+        { wrapper },
+      );
+
+      expect(await screen.findByText("Processing")).toBeTruthy();
+      expect(await screen.findByRole("link", { name: "Mobile app" })).toBeTruthy();
+      read = true;
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(await screen.findByText("Ready")).toBeTruthy();
+      expect(screen.getByText(/Keep product names in English/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("retries when loading fails", async () => {
     mocks.getDocument.mockRejectedValueOnce(new Error("boom"));
     mocks.getDocument.mockResolvedValue(guidelineDocument());

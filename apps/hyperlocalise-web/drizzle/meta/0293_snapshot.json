@@ -1,5 +1,5 @@
 {
-  "id": "9b9f4f1e-62db-482c-a5a2-bb04152d9ff2",
+  "id": "ee67d034-77fe-47b5-a6a8-3df7dc15d27c",
   "prevId": "07eac673-42f9-4e80-b14c-2fd93bb0288a",
   "version": "7",
   "dialect": "postgresql",
@@ -12452,6 +12452,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'mcp'"
+        },
+        "resource": {
+          "name": "resource",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "access_token_hash": {
           "name": "access_token_hash",
@@ -46709,12 +46715,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "failure_code": {
-          "name": "failure_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "chunk_id": {
           "name": "chunk_id",

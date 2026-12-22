@@ -1,0 +1,309 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { z } from "zod";
+
+import {
+  projectFileCatQueueFilterSchema,
+  projectFileCatQueueSortSchema,
+  type ProjectFileContentEditorQueueSegment,
+} from "@/api/routes/project/project.schema";
+import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
+import { isErr } from "@/lib/primitives/result/results";
+import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
+
+import { uploadedBytes, uploadedFileFields } from "./uploaded-file";
+import { resolveProject } from "./workspace-resolvers";
+import { localeField, projectField, sourcePathField } from "./workspace-tool-fields";
+import {
+  CHANGE_ONCE_TOOL,
+  CHANGE_TOOL,
+  invalidInput,
+  READ_TOOL,
+  registerWorkspaceTool,
+  WorkspaceToolError,
+  type WorkspaceToolContext,
+  type WorkspaceToolRegistry,
+} from "./workspace-tool";
+
+/** go-svc reads at most this many strings' translations at once. */
+const EXPORT_PAGE_SIZE = 50;
+/** The export comes back in the answer, so it stays small enough for a client to read. */
+const EXPORT_MAX_STRINGS = 500;
+
+async function collectExportRows(
+  { client, org, signal }: WorkspaceToolContext,
+  project: { id: string; sourceLocale: string | null },
+  {
+    offset,
+    limit,
+    ...query
+  }: {
+    sourcePath: string;
+    targetLocale: string;
+    offset: number;
+    limit: number;
+    queueFilter?: z.output<typeof projectFileCatQueueFilterSchema>;
+    queueSort?: z.output<typeof projectFileCatQueueSortSchema>;
+    search?: string;
+    grouped?: "true";
+  },
+) {
+  const segments: ProjectFileContentEditorQueueSegment[] = [];
+  let more = true;
+  while (more && segments.length < limit) {
+    const pageSize = Math.min(EXPORT_PAGE_SIZE, limit - segments.length);
+    const { contentEditorQueue: page } = await client.cat.queue(
+      org,
+      project.id,
+      { ...query, offset: offset + segments.length, limit: pageSize },
+      { signal },
+    );
+    segments.push(...page.segments);
+    more = page.pagination?.hasMore ?? page.segments.length === pageSize;
+  }
+
+  const pathOf = (segment: ProjectFileContentEditorQueueSegment) =>
+    segment.sourcePath ?? query.sourcePath;
+  const targets = new Map<string, { text: string; origin?: string } | null>();
+  for (let start = 0; start < segments.length; start += EXPORT_PAGE_SIZE) {
+    const batch = segments.slice(start, start + EXPORT_PAGE_SIZE);
+    const answer = await client.cat.targets(
+      org,
+      project.id,
+      {
+        segments: batch.map((segment) => ({
+          externalStringId: segment.externalStringId,
+          sourcePath: pathOf(segment),
+        })),
+        targetLocales: [query.targetLocale],
+      },
+      { signal },
+    );
+    for (const row of answer.targets) {
+      targets.set(row.externalStringId, row.targets[query.targetLocale] ?? null);
+    }
+  }
+
+  return {
+    more,
+    rows: segments.map((segment) => {
+      const target = targets.get(segment.externalStringId);
+      return {
+        key: segment.key,
+        sourceText: segment.sourceText,
+        targetText: target?.text ?? "",
+        sourceLocale: project.sourceLocale ?? "",
+        targetLocale: query.targetLocale,
+        sourcePath: pathOf(segment),
+        ...(target?.origin ? { origin: target.origin } : {}),
+        ...(segment.inlineTags ? { inlineTags: segment.inlineTags } : {}),
+      };
+    }),
+  };
+}
+
+export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
+  registerWorkspaceTool(
+    registry,
+    "import_translations",
+    {
+      title: "Import a translated file",
+      description:
+        "Import a translated file into one locale of a source file. It replaces the translations of the strings the file holds, and runs in the background. Confirm the file and locale with the user first.",
+      annotations: CHANGE_TOOL,
+      input: z.object({
+        project: projectField,
+        sourcePath: sourcePathField.describe("The source file the translations belong to."),
+        locale: localeField.describe("The locale the file is in."),
+        ...uploadedFileFields,
+      }),
+    },
+    async ({ project, sourcePath, locale, filename, content, contentBase64 }, context) => {
+      const { client, org, signal } = context;
+      const bytes = uploadedBytes({ content, contentBase64 });
+      const { id } = await resolveProject(context, project);
+      const { import: queued } = await client.project.importTranslations(
+        org,
+        id,
+        { sourcePath, locale, filename, contentBase64: bytes.toString("base64") },
+        { signal },
+      );
+      return { importId: queued.id, status: "queued", sourcePath, locale };
+    },
+  );
+
+  registerWorkspaceTool(
+    registry,
+    "translate_file",
+    {
+      title: "Translate a file with AI",
+      description:
+        "Queue AI translation of one source file into the given locales. It uses the workspace's AI credits, so confirm the file and locales with the user first. Follow the job with get_job.",
+      annotations: CHANGE_ONCE_TOOL,
+      input: z.object({
+        project: projectField,
+        sourcePath: sourcePathField.describe("The source file to translate."),
+        locales: z.array(localeField).min(1).max(50).describe("Target locales."),
+        forceEmpty: z
+          .boolean()
+          .optional()
+          .describe("Also fill strings that have no translation yet."),
+      }),
+    },
+    async ({ project, ...body }, context) => {
+      const { client, org, signal } = context;
+      const { id } = await resolveProject(context, project);
+      const result = await client.project.translateFile(org, id, body, { signal });
+      return {
+        jobId: typeof result.jobId === "string" ? result.jobId : null,
+        sourcePath: body.sourcePath,
+      };
+    },
+  );
+
+  registerWorkspaceTool(
+    registry,
+    "file_settings",
+    {
+      title: "Read or change file settings",
+      description:
+        "Read or change how a native file is split into segments, its placeholder syntax, or its import filters. Leave out `settings` to read them. Read them first and confirm a change with the user.",
+      annotations: CHANGE_TOOL,
+      input: z.object({
+        project: projectField,
+        sourcePath: sourcePathField.describe("The file."),
+        kind: z
+          .enum(["segmentation", "placeholder", "import"])
+          .describe("Segmentation, placeholder syntax, or import filters."),
+        settings: z
+          .string()
+          .max(100_000)
+          .optional()
+          .describe("The settings to save, as a JSON object. Leave out to read."),
+      }),
+    },
+    async ({ project, sourcePath, kind, settings }, context) => {
+      const { client, org, signal } = context;
+      const parsed = settings === undefined ? null : safeJsonParse(settings);
+      if (parsed && isErr(parsed)) throw invalidInput("settings is not valid JSON.");
+      const { id } = await resolveProject(context, project);
+      if (!parsed) {
+        const current = await client.project.fileSettings(
+          org,
+          id,
+          { sourcePath, kind },
+          { signal },
+        );
+        return { kind, sourcePath, settings: current.settings ?? null };
+      }
+      const saved = await client.project.updateFileSettings(
+        org,
+        id,
+        { sourcePath, kind, settings: parsed.value },
+        { signal },
+      );
+      return { kind, sourcePath, settings: saved.settings ?? parsed.value };
+    },
+  );
+
+  registerWorkspaceTool(
+    registry,
+    "use_translation_as_source",
+    {
+      title: "Send a translation to another project",
+      description:
+        "Use one locale of a Word or Excel file as a source file of another project, on that project's default branch. Confirm both projects with the user first.",
+      annotations: CHANGE_TOOL,
+      input: z.object({
+        project: projectField.describe("The project whose translation is sent."),
+        sourcePath: sourcePathField.describe("The file."),
+        locale: localeField.describe("The locale to send."),
+        destination: projectField.describe("The project that receives the file."),
+        replaceVersionId: z
+          .string()
+          .max(128)
+          .optional()
+          .describe("The destination version the user chose to replace."),
+      }),
+    },
+    async ({ project, destination, ...body }, context) => {
+      const { client, org, signal } = context;
+      const [source, target] = [
+        await resolveProject(context, project),
+        await resolveProject(context, destination),
+      ];
+      await client.project.useTranslationAsSource(
+        org,
+        source.id,
+        { ...body, destinationProjectId: target.id },
+        { signal },
+      );
+      return { sent: true, sourcePath: body.sourcePath, destinationProjectId: target.id };
+    },
+  );
+
+  registerWorkspaceTool(
+    registry,
+    "export_editor_strings",
+    {
+      title: "Export strings as a bilingual file",
+      description:
+        "Export the strings that match a filter as a CSV, TMX or XLIFF file with source and translation, returned as text. At most 500 strings a call; when `truncated` is true, call again with `offset` set to `nextOffset`.",
+      annotations: READ_TOOL,
+      input: z.object({
+        project: projectField,
+        sourcePath: sourcePathField.describe("The file, or * for every file."),
+        targetLocale: localeField.describe("The locale to export."),
+        format: z.enum(["csv", "tmx", "xlf", "xliff"]),
+        queueFilter: projectFileCatQueueFilterSchema
+          .optional()
+          .describe("Only strings in this state (default all)."),
+        queueSort: projectFileCatQueueSortSchema.optional(),
+        search: z.string().max(256).optional().describe("Only strings matching this text."),
+        grouped: z.boolean().optional().describe("One row per group of identical source strings."),
+        offset: z.int().min(0).optional().describe("Strings to skip."),
+        limit: z
+          .int()
+          .min(1)
+          .max(EXPORT_MAX_STRINGS)
+          .optional()
+          .describe("Strings to export (default 500)."),
+      }),
+    },
+    async ({ project, format, grouped, offset = 0, limit, ...query }, context) => {
+      const record = await resolveProject(context, project);
+      const { rows, more } = await collectExportRows(context, record, {
+        ...query,
+        offset,
+        limit: limit ?? EXPORT_MAX_STRINGS,
+        ...(grouped ? { grouped: "true" as const } : {}),
+      });
+      if (rows.length === 0) {
+        throw new WorkspaceToolError("no_strings_found", "No strings match this export.");
+      }
+      // The rows were read as the signed-in person; this only turns them into a file.
+      const file = await createGoSvcServerClient().editorExport.serializeFiltered(
+        { format, rows },
+        { signal: context.signal },
+      );
+      return {
+        format,
+        contentType: file.contentType,
+        content: await file.blob.text(),
+        rowCount: rows.length,
+        truncated: more,
+        nextOffset: more ? offset + rows.length : null,
+      };
+    },
+  );
+}
