@@ -445,10 +445,12 @@ describe("Hyperlab evaluation: experiments", () => {
       const removed = page.getByRole("group", { name: "blue", exact: true });
       const remove = uiText(hyperlabMessages.deleteVariant);
       await removed.getByRole("button", { name: remove, exact: true }).click();
-      await page
-        .getByRole("alertdialog", { name: uiText(hyperlabMessages.deleteVariantConfirmTitle) })
-        .getByRole("button", { name: remove, exact: true })
-        .click();
+      const confirm = page.getByRole("alertdialog", {
+        name: uiText(hyperlabMessages.deleteVariantConfirmTitle),
+      });
+      await confirm.getByRole("button", { name: remove, exact: true }).click();
+      // An open dialog hides the card behind it, so the card would look gone too early.
+      await confirm.waitFor({ state: "hidden", timeout: 30_000 });
       await removed.waitFor({ state: "hidden", timeout: 30_000 });
 
       const after = await evaluateVisitors(secret);
