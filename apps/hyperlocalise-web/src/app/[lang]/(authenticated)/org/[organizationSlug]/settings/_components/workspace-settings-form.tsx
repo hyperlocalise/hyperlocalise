@@ -65,17 +65,7 @@ export function WorkspaceSettingsForm({
     mutationFn: async () => {
       const trimmedName = name.trim();
       const trimmedSlug = slug.trim().toLowerCase();
-      const result = await client.workspace.update(organizationSlug, {
-        name: trimmedName,
-        slug: trimmedSlug,
-      });
-      const nextSlug = result.workspace.slug ?? organizationSlug;
-      try {
-        await storeActiveOrganizationSlugAction(nextSlug);
-      } catch {
-        // The redirect still lands on the new slug; app-auth repairs a stale cookie.
-      }
-      return result;
+      return client.workspace.update(organizationSlug, { name: trimmedName, slug: trimmedSlug });
     },
     onSuccess: (data) => {
       toast.success(intl.formatMessage(workspaceSettingsFormMessages.updatedToast));
@@ -83,6 +73,11 @@ export function WorkspaceSettingsForm({
       // Not the answer's `redirectTo`, which is the Account page: this form is on General.
       router.replace(`/org/${nextSlug}/settings`);
       router.refresh();
+      // After the navigation: a server action that sets a cookie can render the open page again,
+      // and the page at the old slug would send the person to the workspace picker.
+      storeActiveOrganizationSlugAction(nextSlug).catch(() => {
+        // The new address still opens; app-auth copes with an old slug in the cookie.
+      });
       setEditing(null);
       setName(data.workspace.name);
       setSlug(nextSlug);
