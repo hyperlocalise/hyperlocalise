@@ -161,7 +161,7 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 	args = append(args, limit+1)
 	rows, err := api.pool.Query(r.Context(), `
         select r.id, r.text, r.status::text, r.provenance::text, r.origin::text, r.source_job_id, r.actor_kind, r.actor_user_id,
-            u.first_name, u.last_name, r.operation_id, r.restored_from_revision_id, r.created_at,
+            u.first_name, u.last_name, u.email, r.operation_id, r.restored_from_revision_id, r.created_at,
             r.id = (
                 select latest.id from project_translation_revisions latest
                 where latest.translation_id = r.translation_id
@@ -182,13 +182,13 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 	for rows.Next() {
 		var view editorCatRevisionView
 		var actorKind string
-		var actorUserID, firstName, lastName *string
+		var actorUserID, firstName, lastName, email *string
 		var createdAt time.Time
 		if err := rows.Scan(&view.ID, &view.Text, &view.Status, &view.Provenance, &view.Origin, &view.SourceJobID, &actorKind, &actorUserID,
-			&firstName, &lastName, &view.OperationID, &view.RestoredFromRevisionID, &createdAt, &view.IsCurrent); err != nil {
+			&firstName, &lastName, &email, &view.OperationID, &view.RestoredFromRevisionID, &createdAt, &view.IsCurrent); err != nil {
 			return nil, 0, err
 		}
-		view.Actor = activityLogActorViewFromRow(actorKind, actorUserID, nil, firstName, lastName, nil)
+		view.Actor = activityLogActorViewFromRow(actorKind, actorUserID, nil, firstName, lastName, email, nil)
 		view.CreatedAt = formatActivityLogTime(createdAt)
 		revisions = append(revisions, view)
 		createdAts = append(createdAts, createdAt)
