@@ -144,7 +144,12 @@ describe("requests to the public jobs API", () => {
 
       // One output file for each language, which the API lists as well.
       const job = await readJob(reader, created.id);
-      expect(job).toMatchObject({ status: "succeeded", targetLocales: LOCALES_25 });
+      expect(job).toMatchObject({
+        status: "succeeded",
+        targetLocales: LOCALES_25,
+        failedLocales: [],
+        followUpJobId: null,
+      });
       expect(job.outputFiles?.map(({ locale }) => locale).sort()).toEqual(LOCALES_25.toSorted());
       expect(new Set(job.outputFiles?.map(({ fileId }) => fileId)).size).toBe(LOCALES_25.length);
 
@@ -177,7 +182,13 @@ describe("requests to the public jobs API", () => {
       expect(finished.status).toBe("succeeded");
       expect(finished.outcome.failedLocales).toEqual([failing]);
 
+      // The API says so too: the job succeeded, without this language.
       const job = await readJob(reader, created.id);
+      expect(job).toMatchObject({
+        status: "succeeded",
+        failedLocales: [failing],
+        followUpJobId: finished.outcome.followUpJobId,
+      });
       expect(job.outputFiles?.map(({ locale }) => locale).sort()).toEqual(delivered.toSorted());
       const translated = mockTranslations(source, delivered);
       for (const locale of delivered) {
@@ -193,7 +204,12 @@ describe("requests to the public jobs API", () => {
       expect(followUpId).toBeTruthy();
       const followUp = await waitForFileJob(followUpId!, MANY_LANGUAGES_WORK);
       expect(followUp).toMatchObject({ status: "failed", outcome: { failedLocales: [failing] } });
-      expect((await readJob(reader, followUpId!)).targetLocales).toEqual([failing]);
+      expect(await readJob(reader, followUpId!)).toMatchObject({
+        status: "failed",
+        targetLocales: [failing],
+        failedLocales: [failing],
+        followUpJobId: null,
+      });
       expect(await projectJobCount(projectId)).toBe(2);
 
       // The job's page names the language and links to the retry.

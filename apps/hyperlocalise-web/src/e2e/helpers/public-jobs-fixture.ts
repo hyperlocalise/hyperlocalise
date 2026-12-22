@@ -38,6 +38,8 @@ export type ApiJob = CreatedJob & {
   ownerEmail: string | null;
   targetLocales: string[] | null;
   outputFiles: Array<{ fileId: string; locale: string; filename: string }> | null;
+  failedLocales: string[];
+  followUpJobId: string | null;
 };
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
