@@ -13,10 +13,13 @@
 import type { TypedResponse } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
+import { createLogger } from "@/lib/log";
 import {
   TmsProviderLiveError,
   TmsProviderLivePartialCreateError,
 } from "@/lib/providers/jobs/tms-provider-live-error";
+
+const logger = createLogger("tms-provider-live");
 
 type JsonContext = {
   json<T extends object, U extends ContentfulStatusCode>(
@@ -25,7 +28,30 @@ type JsonContext = {
   ): Response & TypedResponse<T, U, "json">;
 };
 
-export type TmsProviderLiveErrorStatus = 207 | 400 | 401 | 404 | 500 | 501;
+export const TMS_PROVIDER_UNAVAILABLE_CODE = "tms_provider_unavailable";
+
+const PROVIDER_API_ERROR_NAMES = new Set([
+  "CrowdinApiError",
+  "LokaliseApiError",
+  "PhraseApiError",
+  "PhraseTmsApiError",
+  "SmartlingApiError",
+]);
+
+/** The TMS itself is down, overloaded or unreachable, rather than refusing this request. */
+function isTmsProviderOutage(error: unknown): error is Error {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  if (PROVIDER_API_ERROR_NAMES.has(error.name)) {
+    const { status } = error as { status?: unknown };
+    return typeof status === "number" && (status >= 500 || status === 429);
+  }
+  // What Node's fetch throws when it gets no response at all.
+  return error instanceof TypeError && error.message === "fetch failed";
+}
+
+export type TmsProviderLiveErrorStatus = 207 | 400 | 401 | 404 | 500 | 501 | 503;
 export type TmsProviderLiveErrorBody = {
   error: string;
   message: string;
@@ -71,6 +97,8 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
       return 501;
     case "provider_task_create_partial":
       return 207;
+    case TMS_PROVIDER_UNAVAILABLE_CODE:
+      return 503;
     default:
       return 500;
   }
@@ -96,6 +124,21 @@ export function tmsProviderLiveErrorResponse(
     return c.json(
       { error: error.code, message: error.message },
       getTmsProviderLiveErrorStatus(error.code),
+    );
+  }
+
+  if (isTmsProviderOutage(error)) {
+    // The message can hold a search the person typed, so only its kind is logged.
+    logger.warn(
+      { errorName: error.name, status: (error as { status?: number }).status ?? null },
+      "TMS provider unavailable",
+    );
+    return c.json(
+      {
+        error: TMS_PROVIDER_UNAVAILABLE_CODE,
+        message: "The connected TMS isn't responding. Try again in a few minutes.",
+      },
+      getTmsProviderLiveErrorStatus(TMS_PROVIDER_UNAVAILABLE_CODE),
     );
   }
 

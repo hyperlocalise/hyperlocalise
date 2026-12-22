@@ -72,6 +72,11 @@ export const jobDetailAssigneeFieldMessages = defineMessages({
     id: "TW8F48aPTu",
     description: "Hidden assignee count shown after the first name in the job detail picker",
   },
+  unmatchedAssignee: {
+    defaultMessage: "{name} (unmatched)",
+    id: "tQAYgu50ur",
+    description: "Name of a Crowdin task assignee who is not among the Crowdin project's members",
+  },
   searchPlaceholder: {
     defaultMessage: "Search members…",
     id: "fM2wynVWWB",

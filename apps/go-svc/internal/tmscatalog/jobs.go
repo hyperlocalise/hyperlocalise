@@ -160,7 +160,7 @@ func MapCrowdinStatus(status string) string {
 		return "queued"
 	case "failed", "rejected", "error":
 		return "failed"
-	case "waiting_for_review", "waiting-for-review", "waiting for review", "in_review", "in-review", "in review":
+	case "review", "waiting_for_review", "waiting-for-review", "waiting for review", "in_review", "in-review", "in review":
 		return "waiting_for_review"
 	case "cancelled", "canceled", "aborted":
 		return "cancelled"

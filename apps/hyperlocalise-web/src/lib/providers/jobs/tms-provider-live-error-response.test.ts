@@ -12,6 +12,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { CrowdinApiError } from "@/lib/providers/adapters/crowdin/crowdin-api";
+
 import { TmsProviderLivePartialCreateError } from "./tms-provider-live-error";
 import {
   getTmsProviderLiveErrorStatus,
@@ -38,6 +40,7 @@ describe("getTmsProviderLiveErrorStatus", () => {
     ["provider_fetcher_unavailable", 501],
     ["provider_description_edit_unsupported", 501],
     ["provider_task_create_partial", 207],
+    ["tms_provider_unavailable", 503],
     ["unknown_code", 500],
   ] as const)("maps %s to %i", (code, status) => {
     expect(getTmsProviderLiveErrorStatus(code)).toBe(status);
@@ -45,6 +48,28 @@ describe("getTmsProviderLiveErrorStatus", () => {
 });
 
 describe("tmsProviderLiveErrorResponse", () => {
+  const jsonContext = {
+    json: (body: object, status: number) => new Response(JSON.stringify(body), { status }) as never,
+  };
+
+  it.each([
+    ["a server error", new CrowdinApiError("Crowdin API returned HTTP 503", 503, null)],
+    ["a rate limit", new CrowdinApiError("Crowdin API returned HTTP 429", 429, null)],
+    ["no response", new TypeError("fetch failed")],
+  ])("says the TMS is not responding after %s", async (_name, error) => {
+    const response = tmsProviderLiveErrorResponse(jsonContext, error);
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ error: "tms_provider_unavailable" });
+  });
+
+  it.each([
+    ["a refused request", new CrowdinApiError("Crowdin API returned HTTP 400", 400, null)],
+    ["a bug of ours", new TypeError("x is not a function")],
+  ])("rethrows %s", (_name, error) => {
+    expect(() => tmsProviderLiveErrorResponse(jsonContext, error)).toThrow(error);
+  });
+
   it("includes created jobs for partial provider create failures", async () => {
     const jobs = [{ id: "job-1" }, { id: "job-2" }];
     let captured: { body: unknown; status: number } | null = null;

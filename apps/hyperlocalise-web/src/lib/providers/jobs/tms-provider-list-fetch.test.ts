@@ -40,6 +40,20 @@ describe("readTmsProviderListResponse", () => {
     ).rejects.toBeInstanceOf(ApiResponseError);
   });
 
+  it.each([
+    ["tms_provider_unavailable", 503],
+    ["internal_error", 500],
+  ])("names the list that failed on %s", async (code, status) => {
+    const response = new Response(JSON.stringify({ error: code, message: "Generic" }), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+
+    await expect(
+      readTmsProviderListResponse(response, "jobs", "Failed to load TMS jobs"),
+    ).rejects.toMatchObject({ message: "Failed to load TMS jobs", code, status });
+  });
+
   it("returns list items from a successful response", async () => {
     const response = new Response(JSON.stringify({ projects: [{ id: "1" }] }), {
       status: 200,

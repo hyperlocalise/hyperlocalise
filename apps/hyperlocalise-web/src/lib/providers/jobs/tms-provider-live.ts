@@ -4032,6 +4032,8 @@ export type UpdateTmsProviderLiveJobFields = {
   title?: string;
   description?: string | null;
   assigneeExternalUserIds?: string[];
+  /** ISO 8601 date and time. */
+  dueDate?: string;
 };
 
 export async function updateTmsProviderLiveJobFields(
@@ -4048,10 +4050,11 @@ export async function updateTmsProviderLiveJobFields(
   const hasTitle = fields.title !== undefined;
   const hasDescription = fields.description !== undefined;
   const hasAssignees = fields.assigneeExternalUserIds !== undefined;
-  if (!hasTitle && !hasDescription && !hasAssignees) {
+  const hasDueDate = fields.dueDate !== undefined;
+  if (!hasTitle && !hasDescription && !hasAssignees && !hasDueDate) {
     throw new TmsProviderLiveError(
       "invalid_job_update",
-      "At least one of title, description, or assigneeExternalUserIds is required.",
+      "At least one of title, description, assigneeExternalUserIds, or dueDate is required.",
     );
   }
 
@@ -4072,6 +4075,12 @@ export async function updateTmsProviderLiveJobFields(
       throw new TmsProviderLiveError(
         "unsupported_job_field_update",
         "Assignee updates are not supported for Smartling jobs.",
+      );
+    }
+    if (hasDueDate) {
+      throw new TmsProviderLiveError(
+        "unsupported_job_field_update",
+        "Due date updates are not supported for Smartling jobs.",
       );
     }
 
@@ -4186,6 +4195,7 @@ export async function updateTmsProviderLiveJobFields(
       ...(hasTitle ? { title: fields.title } : {}),
       ...(hasDescription ? { description: fields.description } : {}),
       ...(hasAssignees ? { assigneeExternalUserIds: fields.assigneeExternalUserIds } : {}),
+      ...(hasDueDate ? { deadline: fields.dueDate } : {}),
     });
   } catch (error) {
     if (error instanceof Error && error.message === "invalid_crowdin_assignee_id") {

@@ -1,0 +1,80 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { apiClient } from "@/lib/api-client-instance";
+import { readApiError } from "@/lib/api-error";
+
+import { JobDueDateInput } from "./job-due-date-input";
+import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
+
+/**
+ * A Crowdin task's deadline, saved in Crowdin. It can be moved but not removed: Crowdin does not
+ * document a way to clear one.
+ */
+export function CrowdinJobDueDateField({
+  organizationSlug,
+  encodedJobId,
+  dueDate,
+  queryKey,
+  disabled = false,
+}: {
+  organizationSlug: string;
+  encodedJobId: string;
+  dueDate: string | null;
+  queryKey: readonly unknown[];
+  disabled?: boolean;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+
+  const saveDueDate = useMutation({
+    mutationFn: async (nextDueDate: string) => {
+      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
+        ":encodedJobId"
+      ].$patch({
+        param: { organizationSlug, encodedJobId },
+        json: { dueDate: nextDueDate },
+      });
+      if (response.status !== 200) {
+        throw new Error(await readApiError(response, intl.formatMessage(messages.saveFailed)));
+      }
+      const body = await response.json();
+      return body.job;
+    },
+    onSuccess: async (job) => {
+      queryClient.setQueryData(queryKey, (current: unknown) =>
+        current && typeof current === "object"
+          ? { ...current, externalDueDate: job.externalDueDate }
+          : job,
+      );
+      toast.success(intl.formatMessage(messages.saveSuccess));
+      await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+    },
+  });
+
+  return (
+    <JobDueDateInput
+      dueAt={dueDate}
+      disabled={disabled || saveDueDate.isPending}
+      onSave={(nextDueDate) => saveDueDate.mutate(nextDueDate)}
+    />
+  );
+}

@@ -366,14 +366,23 @@ export function CrowdinJobAssigneesField({
   const members = membersQuery.data ?? [];
   const selectedSet = useMemo(() => new Set(draftSelectedIds), [draftSelectedIds]);
   const selectedLabels = useMemo(() => {
-    const fromMembers = members
-      .filter((member) => selectedSet.has(member.externalUserId))
-      .map((member) => member.displayName || member.username);
-    if (fromMembers.length > 0) {
-      return fromMembers;
+    // Without the member list nobody can be called unmatched yet: show Crowdin's own names.
+    if (!membersQuery.data) {
+      return fallbackLabels;
     }
-    return fallbackLabels;
-  }, [fallbackLabels, members, selectedSet]);
+    const membersById = new Map(
+      membersQuery.data.map((member) => [member.externalUserId, member] as const),
+    );
+    return draftSelectedIds.map((externalUserId) => {
+      const member = membersById.get(externalUserId);
+      if (member) {
+        return member.displayName || member.username;
+      }
+      // Crowdin lists a task's names and ids in the same order.
+      const name = fallbackLabels[selectedExternalUserIds.indexOf(externalUserId)];
+      return intl.formatMessage(messages.unmatchedAssignee, { name: name ?? externalUserId });
+    });
+  }, [draftSelectedIds, fallbackLabels, intl, membersQuery.data, selectedExternalUserIds]);
 
   const emptyLabel = intl.formatMessage(messages.selectedCount, { count: 0 });
   const { fullLabel } = getAssigneeOverflowParts(selectedLabels);

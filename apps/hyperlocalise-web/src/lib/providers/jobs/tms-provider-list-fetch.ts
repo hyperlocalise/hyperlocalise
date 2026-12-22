@@ -12,6 +12,9 @@
  */
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 
+/** Failures whose message says nothing about the list, so the caller's own is shown instead. */
+const GENERIC_FAILURE_CODES = new Set(["internal_error", "tms_provider_unavailable"]);
+
 function readErrorBody(body: unknown, fallback: string) {
   if (!body || typeof body !== "object") {
     return { code: null, message: fallback };
@@ -51,7 +54,10 @@ export async function readTmsProviderListResponse<TItem>(
       throw new ApiResponseError(message, { code, status: response.status });
     }
 
-    throw await readApiResponseError(response, fallbackMessage);
+    const error = await readApiResponseError(response, fallbackMessage);
+    throw error.code && GENERIC_FAILURE_CODES.has(error.code)
+      ? new ApiResponseError(fallbackMessage, { code: error.code, status: error.status })
+      : error;
   }
 
   const body = (await response.json()) as Record<string, unknown>;

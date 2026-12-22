@@ -25,11 +25,13 @@ import {
   buildJobContentEditorHref,
   canOpenJobContentEditor,
 } from "@/lib/projects/job-content-editor-routing";
+import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
 import { parseProviderJobId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
+import { CrowdinJobDueDateField } from "./crowdin-job-due-date-field";
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
 import {
@@ -119,7 +121,7 @@ export function ProviderLiveJobDetailView({
     job.id.startsWith("ext:") &&
     (job.externalProviderKind === "crowdin" || job.externalProviderKind === "smartling"),
   );
-  const canEditAssignees = Boolean(
+  const canEditCrowdinFields = Boolean(
     canEditProviderFields && job?.externalProviderKind === "crowdin" && parsedJobId,
   );
   const contentEditorHref = job
@@ -161,7 +163,24 @@ export function ProviderLiveJobDetailView({
   });
 
   const properties = (layout?.properties ?? []).map((property) => {
-    if (property.id !== "assignees" || !canEditAssignees || !job || !parsedJobId) {
+    if (!canEditCrowdinFields || !job || !parsedJobId) {
+      return property;
+    }
+    if (property.id === "due-date") {
+      return {
+        ...property,
+        value: (
+          <CrowdinJobDueDateField
+            organizationSlug={organizationSlug}
+            encodedJobId={jobId}
+            dueDate={job.externalDueDate}
+            queryKey={jobQueryKey}
+            disabled={isRefreshing || isDeleting}
+          />
+        ),
+      };
+    }
+    if (property.id !== "assignees") {
       return property;
     }
     return {
@@ -187,7 +206,7 @@ export function ProviderLiveJobDetailView({
           renderExternalLink({
             href: job.externalUrl,
             label: intl.formatMessage(messages.openInProvider, {
-              providerKind: job.externalProviderKind,
+              providerKind: getTmsProviderBranding(job.externalProviderKind).name,
             }),
           })
         ) : (
@@ -198,7 +217,7 @@ export function ProviderLiveJobDetailView({
                 <ArrowSquareOutIcon />
                 <FormattedMessage
                   {...messages.openInProvider}
-                  values={{ providerKind: job.externalProviderKind }}
+                  values={{ providerKind: getTmsProviderBranding(job.externalProviderKind).name }}
                 />
               </a>
             }

@@ -401,6 +401,7 @@ function mapCrowdinStatus(status: string): NormalizedJobStatus {
   if (["failed", "rejected", "error"].includes(status)) return "failed";
   if (
     [
+      "review",
       "waiting_for_review",
       "waiting-for-review",
       "waiting for review",
