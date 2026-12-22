@@ -27,11 +27,11 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { WorkspaceSetupHeadline } from "@/components/workspace-setup/workspace-setup-layout";
+import { MEMORY_IMPORT_EXTENSIONS } from "@/lib/memory/interchange-formats";
 import { cn } from "@/lib/primitives/cn";
 
 import {
   GLOSSARY_IMPORT_EXTENSIONS,
-  MEMORY_IMPORT_EXTENSIONS,
   type KnowledgeFileError,
   type KnowledgeImportStatus,
   type KnowledgeKind,

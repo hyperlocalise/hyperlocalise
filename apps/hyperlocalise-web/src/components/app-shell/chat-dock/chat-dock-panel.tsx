@@ -208,16 +208,19 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         return;
       }
 
+      // Read now: the person may move to another row before the message is saved.
+      const pageContext = store.pageContext;
+
       // The agent is still answering: hold the message and send it when the turn ends.
       if (!tab.isPending && streamManager.isStreaming(tab.id)) {
-        store.enqueueMessage(tab.id, { text, files, options });
+        store.enqueueMessage(tab.id, { text, files, options, pageContext });
         store.setDraft(tab.id, "");
         return;
       }
 
       const projectId = resolveChatDockMessageProjectId({
         explicitProjectId: options?.projectId,
-        pageContext: store.pageContext,
+        pageContext,
         isPending: tab.isPending,
         conversationProjectId: persistedConversation?.projectId,
       });
@@ -232,6 +235,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             projectId,
             repositoryFullName: options?.repositoryFullName,
           });
+          streamManager.rememberPageContext(result.message?.id, pageContext);
           store.setDraft(pendingId, "");
           const title = text.trim().slice(0, 48) || result.conversation.title || "Chat";
           store.promotePendingTab(pendingId, result.conversation.id, title);
@@ -252,12 +256,13 @@ export const ChatDockPanel = observer(function ChatDockPanel({
 
       try {
         store.setLastError(tab.id, null);
-        await sendMessageMutation.mutateAsync({
+        const sent = await sendMessageMutation.mutateAsync({
           text,
           files,
           projectId,
           repositoryFullName: options?.repositoryFullName,
         });
+        streamManager.rememberPageContext(sent?.id, pageContext);
         store.setDraft(tab.id, "");
         await queryClient.invalidateQueries({ queryKey: messagesQueryKey(tab.id) });
         await queryClient.invalidateQueries({

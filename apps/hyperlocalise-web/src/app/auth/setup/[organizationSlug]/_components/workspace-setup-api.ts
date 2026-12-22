@@ -136,7 +136,10 @@ export function createWorkspaceSetupApi({
     if (!format) {
       throw new Error(intl.formatMessage(messages.memoryFileUnsupported));
     }
-    const bytes = normalizeMemoryImportUploadBytes(new Uint8Array(await file.arrayBuffer()));
+    const bytes = normalizeMemoryImportUploadBytes(
+      new Uint8Array(await file.arrayBuffer()),
+      format,
+    );
 
     const key = resourceKey("memory", project.id);
     await withGoSvcMessage(async () => {

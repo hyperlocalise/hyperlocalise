@@ -187,5 +187,7 @@ describe("knowledge file helpers", () => {
     Object.defineProperty(big, "size", { value: 200 * 1024 * 1024 });
     expect(validateKnowledgeFile("glossary", big)).toBe("file_too_large");
     expect(validateKnowledgeFile("memory", file("tm.csv"))).toBeNull();
+    expect(validateKnowledgeFile("memory", file("tm.xlsx"))).toBeNull();
+    expect(validateKnowledgeFile("memory", file("tm.xlf"))).toBeNull();
   });
 });

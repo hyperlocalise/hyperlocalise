@@ -10,7 +10,7 @@ How the Figma plugin exports frames as portable translation previews (HL-1370), 
 
 ## Decision
 
-**The plugin converts each top-level frame with linked layers into one `.hlpreview.zip` (version 1, `source.type` `figma`) in the project's source language and saves it. People upload it in the Screenshots library. The bundle says how closely it follows the design.**
+**The plugin converts each top-level frame with linked layers into one `.hlpreview.zip` (version 1, `source.type` `figma`) in the project's source language and sends it to go-svc. The bundle says how closely it follows the design.**
 
 ### Conversion
 
@@ -20,7 +20,7 @@ How the Figma plugin exports frames as portable translation previews (HL-1370), 
 - Solid fills, strokes, corner radius, shadows, layer and background blurs, opacity and CSS blend modes are converted. A layer CSS cannot draw (vectors, boolean shapes, images, gradients, masks, rotated or flipped shapes, other effects) is exported as a picture when it holds no linked text. When it holds linked text it stays live and the problem is reported.
 - Each linked layer is its own node with `data-hl-node`, even when two layers show the same key, and its element holds one run of text so the editor can replace it. Linked text with several styles uses the style most of it has. Unlinked text keeps its styled runs.
 - The frame's image is always in the bundle as `screenshot`. A picture carries the layer's opacity, so the page does not apply it again.
-- The plugin refuses, before saving, a bundle go-svc would refuse: over 25 MB, over 2,000 files or 5,000 nodes. The title is cut to 512 UTF-8 bytes.
+- The plugin refuses a bundle go-svc would refuse for having over 2,000 files or 5,000 nodes. It saves one over 25 MB to disk instead of sending it. The title is cut to 512 UTF-8 bytes.
 
 ### Fidelity
 
@@ -32,7 +32,13 @@ The plugin lists each frame's fidelity and what it could not convert. The page a
 
 ### Delivery
 
-The plugin saves the files instead of uploading them. A bundle with its images can pass Vercel's 4.5 MB body limit, the plugin may only reach Hyperlocalise's own domains, not object storage, and the capture routes need a signed-in member. The manual upload already matches a re-exported frame to its capture by screen (`figma:<file key>:<node id>`), locale, viewport and variant.
+The plugin sends each bundle to go-svc in one request (HL-1496), `POST /v1/figma/projects/{projectId}/visual-context/previews`. A bundle with its images can pass Vercel's 4.5 MB body limit, and the plugin may only reach Hyperlocalise's own domains, not object storage, so go-svc writes the bytes and then runs the same register and finalize steps as every other capture. The first version saved the files for a manual upload.
+
+- **Credentials.** The route takes the plugin's own headers. go-svc looks up a connection token itself. It asks the web app about an OAuth access token, because the stored digests are keyed by `PROVIDER_CREDENTIALS_MASTER_KEY`, which stays out of go-svc.
+- **Who it acts for.** An access token acts for the person who signed in, so their edit access counts and the capture carries their name. A workspace shares one connection, whose API key can belong to someone else. A connection token names no person, so it acts for the key's creator.
+- **Which capture.** The frame is matched by screen (`figma:<file key>:<node id>`), locale, viewport and variant. When one capture on the branch matches, it is updated, also when it was uploaded by hand. Otherwise the source instance is `figma`.
+- **Same content.** The same bytes return the existing revision. The plugin puts the time in the manifest, so each export is a new revision, and going back to an earlier design makes that design the current preview.
+- **Fallback.** A bundle over 25 MB, or for a project of another TMS, is saved to disk.
 
 ### Checks
 
@@ -40,6 +46,6 @@ The plugin saves the files instead of uploading them. A bundle with its images c
 
 ## Not in this change
 
-- Uploading from the plugin. It needs a go-svc route that registers, stores and finalizes a capture for the Figma connection's member.
+- Choosing a version branch in the plugin. The route takes `?branch=`; the plugin has no branch picker yet, so it sends to the default branch.
 - Fonts in the bundle. Reviewers see the design's fonts only when they have them installed.
 - Measured comparison of the rendered page against the reference image in a browser. Clipping checks in the editor (HL-1371) apply to these pages as to any capture.

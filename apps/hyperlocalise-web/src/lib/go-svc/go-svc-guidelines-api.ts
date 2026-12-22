@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
-import { orgPath, type GoSvcRequest } from "./go-svc-request";
+import { catPath, orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export type GuidelineDocumentStatus = "processing" | "ready" | "failed";
 
@@ -134,6 +134,16 @@ export type GuidelineRetrieveResult = {
   searchAvailable: boolean;
 };
 
+/** What a person reads while they translate one project. */
+export type EditorGuidance = {
+  styleGuide: string;
+  projectSource: "native" | "external_tms";
+  /** Documents in scope for the project, without their text. Empty when the plan has none. */
+  guidelineDocuments: GuidelineDocument[];
+  /** The person reaches the project only through a task, so its own pages are closed to them. */
+  taskScoped: boolean;
+};
+
 type GuidelineDocumentListPage = {
   guidelineDocuments: GuidelineDocument[];
   nextCursor: string | null;
@@ -189,6 +199,35 @@ function uploadForm(upload: GuidelineDocumentUpload) {
 
 export class GoSvcGuidelinesApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  /** Open to everyone who can work in the project's editor, including through a task. */
+  async getEditorGuidance(
+    organizationSlug: string,
+    projectId: string,
+    options: GoSvcRequestOptions = {},
+  ): Promise<EditorGuidance> {
+    const { guidance } = await this.request.json<{ guidance: EditorGuidance }>(
+      catPath(organizationSlug, projectId, "guidance"),
+      options,
+    );
+    return {
+      ...guidance,
+      guidelineDocuments: guidance.guidelineDocuments.map(normalizeGuidelineDocument),
+    };
+  }
+
+  async getEditorGuidanceDocument(
+    organizationSlug: string,
+    projectId: string,
+    documentId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    const body = await this.request.json<{ guidelineDocument: GuidelineDocument }>(
+      catPath(organizationSlug, projectId, "guidance", "documents", documentId),
+      options,
+    );
+    return normalizeGuidelineDocument(body.guidelineDocument);
+  }
 
   async listDocuments(
     organizationSlug: string,

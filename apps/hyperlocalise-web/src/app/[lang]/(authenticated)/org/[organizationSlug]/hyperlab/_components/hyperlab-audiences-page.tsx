@@ -23,7 +23,10 @@ export function HyperlabAudiencesPage(props: { organizationSlug: string; canWrit
   const intl = useIntl();
   return (
     <HyperlabWorkspaceProvider>
-      <HyperlabPageShell title={intl.formatMessage(messages.audiencesTitle)}>
+      <HyperlabPageShell
+        testId="page-hyperlab-audiences"
+        title={intl.formatMessage(messages.audiencesTitle)}
+      >
         <HyperlabAudienceLibrary {...props} />
       </HyperlabPageShell>
     </HyperlabWorkspaceProvider>

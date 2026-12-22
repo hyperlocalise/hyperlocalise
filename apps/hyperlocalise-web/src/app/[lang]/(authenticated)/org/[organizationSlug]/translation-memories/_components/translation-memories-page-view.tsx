@@ -42,6 +42,10 @@ import {
   memoryImportFormatFromFilename,
   suggestedMemoryNameFromFilename,
 } from "@/lib/memory/decode-import-file";
+import {
+  MEMORY_IMPORT_ACCEPT,
+  MEMORY_IMPORT_MAX_MEGABYTES,
+} from "@/lib/memory/interchange-formats";
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
@@ -584,7 +588,7 @@ export function TranslationMemoriesPageView({
               <input
                 id="create-translation-memory-file-import"
                 type="file"
-                accept=".csv,.tmx,text/csv,application/xml,text/xml"
+                accept={MEMORY_IMPORT_ACCEPT}
                 className="sr-only"
                 disabled={isCreating}
                 aria-label={intl.formatMessage(translationMemoriesPageViewMessages.importFileLabel)}
@@ -630,7 +634,10 @@ export function TranslationMemoriesPageView({
                     <FormattedMessage {...translationMemoriesPageViewMessages.selectImportFile} />
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    <FormattedMessage {...translationMemoriesPageViewMessages.importFileHint} />
+                    <FormattedMessage
+                      {...translationMemoriesPageViewMessages.importFileHint}
+                      values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
+                    />
                   </span>
                 </label>
               )}

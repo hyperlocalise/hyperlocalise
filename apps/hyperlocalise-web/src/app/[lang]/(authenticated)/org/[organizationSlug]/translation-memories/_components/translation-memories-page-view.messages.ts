@@ -31,9 +31,10 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Button to open the create translation memory dialog",
   },
   importMemory: {
-    defaultMessage: "Import TMX or CSV",
-    id: "88klhgXFog",
-    description: "Button to create a translation memory by uploading a TMX or CSV file",
+    defaultMessage: "Import file",
+    id: "dTSzf7gu5D",
+    description:
+      "Button to create a translation memory by uploading a TMX, XLIFF, XLSX, or CSV file",
   },
   searchLabel: {
     defaultMessage: "Search",
@@ -175,8 +176,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
   },
   emptyDescriptionCreate: {
     defaultMessage:
-      "Create a workspace memory, upload a TMX or CSV file, then assign it to the projects that should use it.",
-    id: "a1Rp/rylyq",
+      "Create a workspace memory, upload a TMX, XLIFF, XLSX, or CSV file, then assign it to the projects that should use it.",
+    id: "mqyHWf8x9m",
     description: "Empty state description when the user can create translation memories",
   },
   emptyStepCreate: {
@@ -185,8 +186,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "First translation memory onboarding step",
   },
   emptyStepCreateHint: {
-    defaultMessage: "Start with an empty memory or bring in a TMX or CSV export.",
-    id: "PeZUqLozPK",
+    defaultMessage: "Start with an empty memory or bring in a TMX, XLIFF, XLSX, or CSV export.",
+    id: "X8QPn33JB7",
     description: "How to create the first translation memory",
   },
   emptyStepAssign: {
@@ -248,23 +249,23 @@ export const translationMemoriesPageViewMessages = defineMessages({
   },
   createDialogDescription: {
     defaultMessage:
-      "Add a workspace memory. Upload a TMX or CSV file now, or add entries after creation.",
-    id: "CIhbMSiEM0",
+      "Add a workspace memory. Upload a TMX, XLIFF, XLSX, or CSV file now, or add entries after creation.",
+    id: "Cop2b/lcrK",
     description: "Description of the create translation memory dialog",
   },
   importFileLabel: {
-    defaultMessage: "TMX or CSV file",
-    id: "kgYTYlFKnV",
+    defaultMessage: "TMX, XLIFF, XLSX, or CSV file",
+    id: "+QydTZDNeF",
     description: "Label for the optional translation memory upload field",
   },
   importFileHint: {
-    defaultMessage: "Optional. TMX is the interchange format for translation memories.",
-    id: "nxfY9E7T+0",
+    defaultMessage: "Optional. TMX, XLIFF, XLSX, or CSV · up to {maxMegabytes, number} MB",
+    id: "DL536OmYIt",
     description: "Hint under the optional translation memory upload field",
   },
   selectImportFile: {
-    defaultMessage: "Choose a TMX or CSV file",
-    id: "xJG0B6qHm8",
+    defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file",
+    id: "VQ3BIAM4/c",
     description: "Prompt inside the create translation memory file upload area",
   },
   selectedImportFile: {
@@ -278,9 +279,9 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Button to clear the selected translation memory import file",
   },
   importFileInvalid: {
-    defaultMessage: "Choose a TMX or CSV file.",
-    id: "MHv6MtNx22",
-    description: "Validation error when the create-memory upload is not TMX or CSV",
+    defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file.",
+    id: "LVOntDwtdE",
+    description: "Validation error when the create-memory upload is not a supported format",
   },
   nameLabel: {
     defaultMessage: "Name",

@@ -57,23 +57,30 @@ function storyDocument(overrides: Partial<GuidelineDocument> = {}): GuidelineDoc
   return base as GuidelineDocument;
 }
 
-function storyClient(documents: {
-  workspace: GuidelineDocument[];
-  assignments?: { documentId: string; projectIds: string[] }[];
+function storyClient(input: {
+  styleGuide: string;
+  documents: GuidelineDocument[];
+  assignments: { documentId: string; projectIds: string[] }[];
 }): GoSvcClient {
   return {
     guidelines: {
-      listDocuments: async () => documents.workspace,
-      getDocument: async (_org: string, id: string) => {
-        const document = documents.workspace.find((item) => item.id === id);
-        return storyDocument({
-          ...document,
-          content: document?.content ?? "",
-        });
-      },
-      listAllDocumentAssignments: async () => ({
-        assignments: documents.assignments ?? [],
+      getEditorGuidance: async () => ({
+        styleGuide: input.styleGuide,
+        projectSource: "native",
+        guidelineDocuments: input.documents.filter(
+          (document) =>
+            document.isGlobal ||
+            input.assignments.some(
+              (assignment) =>
+                assignment.documentId === document.id && assignment.projectIds.includes(projectId),
+            ),
+        ),
+        taskScoped: false,
       }),
+      getEditorGuidanceDocument: async (_org: string, _project: string, id: string) => {
+        const document = input.documents.find((item) => item.id === id);
+        return storyDocument({ ...document, content: document?.content ?? "" });
+      },
     },
   } as unknown as GoSvcClient;
 }
@@ -93,10 +100,6 @@ function GuidelineSheetStory({
         queries: { retry: false, staleTime: Infinity, refetchOnMount: false },
       },
     });
-    client.setQueryData(["translation-project", organizationSlug, projectId], {
-      translationContextValue: styleGuide,
-      source: "native",
-    });
     return client;
   });
 
@@ -110,7 +113,7 @@ function GuidelineSheetStory({
           open
           canWriteProjects
           onOpenChange={() => {}}
-          client={storyClient({ workspace: workspaceDocuments, assignments })}
+          client={storyClient({ styleGuide, documents: workspaceDocuments, assignments })}
         />
       </div>
     </QueryClientProvider>
@@ -280,7 +283,7 @@ export const WithStyleGuide: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await waitFor(() => guidelineDialog(canvasElement));
     await userEvent.click(dialog.getByRole("tab", { name: "Style guide" }));
-    await expect(dialog.getByText(/Address the reader as bạn/)).toBeInTheDocument();
+    await expect(await dialog.findByText(/Address the reader as bạn/)).toBeInTheDocument();
     await expect(dialog.getByText(/Keep the product name Hyperlocalise/)).toBeInTheDocument();
     await expect(within(canvasElement).getByText(READER_SOURCE)).toBeInTheDocument();
   },
@@ -328,7 +331,7 @@ export const WithDocuments: Story = {
   },
   play: async ({ canvasElement }) => {
     const dialog = await waitFor(() => guidelineDialog(canvasElement));
-    await expect(dialog.getByText("Always apply")).toBeInTheDocument();
+    await expect(await dialog.findByText("Always apply")).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Show Vietnamese voice" }));
     await expect(dialog.getByText(/Do not use/)).toBeInTheDocument();
     await expect(dialog.getByText("khách hàng", { exact: true })).toBeInTheDocument();

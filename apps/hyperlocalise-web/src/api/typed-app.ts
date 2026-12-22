@@ -37,6 +37,7 @@ import {
 } from "@/workflows/adapters";
 import { createAuthRoutes, createOrgScopedAppRoutes, createPublicApiRoutes } from "./route-groups";
 import { createPublicOtaRoutes } from "./routes/ota-distribution/public-ota.route";
+import { createInternalFigmaRoutes } from "./routes/internal-figma/internal-figma.route";
 import { createInternalTmsRoutes } from "./routes/internal-tms/internal-tms.route";
 import { createIrisProjectActionRoutes } from "./routes/internal-iris/iris-project-action.route";
 import { createInternalWebhookRoutes } from "./routes/internal-webhooks/internal-webhooks.route";
@@ -51,6 +52,7 @@ import { createGithubRepositoryAutomationDispatchRoutes } from "./routes/cron/gi
 import { createSandboxCleanupRoutes } from "./routes/cron/sandbox-cleanup.route";
 import { createSnapshotCleanupRoutes } from "./routes/cron/snapshot-cleanup.route";
 import { createSyncChangesRetentionRoutes } from "./routes/cron/sync-changes-retention.route";
+import { createWorkLedgerPartitionsRoutes } from "./routes/cron/work-ledger-partitions.route";
 import { createIssueNotificationDigestRoutes } from "./routes/cron/issue-notification-digest.route";
 import { createReportingCaptureRoutes } from "./routes/cron/reporting-capture.route";
 import { createTranslationQaScanRoutes } from "./routes/cron/translation-qa-scan.route";
@@ -122,6 +124,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
   return new Hono()
     .route("/health", healthRoutes)
     .route("/internal/tms", createInternalTmsRoutes())
+    .route("/internal/figma", createInternalFigmaRoutes())
     .route(
       "/internal/iris",
       createIrisProjectActionRoutes({
@@ -145,6 +148,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
     .route("/cron/sandbox-cleanup", createSandboxCleanupRoutes())
     .route("/cron/snapshot-cleanup", createSnapshotCleanupRoutes())
     .route("/cron/sync-changes-retention", createSyncChangesRetentionRoutes())
+    .route("/cron/work-ledger-partitions", createWorkLedgerPartitionsRoutes())
     .route("/cron/issue-notification-digest", createIssueNotificationDigestRoutes())
     .route("/cron/reporting-capture", createReportingCaptureRoutes())
     .route("/cron/guideline-ingest-sweep", createGuidelineIngestSweepRoutes())

@@ -245,6 +245,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
       )}
       {leaveGuardDialog}
       <HyperlabPageShell
+        testId="page-hyperlab-audience-detail"
         title={
           isNew
             ? intl.formatMessage(messages.newAudienceTitle)

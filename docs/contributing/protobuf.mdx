@@ -18,6 +18,24 @@ The Harmonia sync protocol is defined once, in protobuf, and generated for Go an
 
 `envelope.proto` holds `ClientMessage` and `ServerMessage`, the only messages sent as frames. Everything else is a field inside them.
 
+## Billing meter API
+
+`proto/billing/v1/meter.proto` uses the same setup. It defines `MeterService`, which product code calls to report usage and to ask whether expensive work may start. The service itself is private, and lives outside this repository.
+
+| Path | What it holds |
+| --- | --- |
+| `proto/billing/v1/meter.proto` | The schema. Package `billing.v1`. |
+| `proto/billing/v1/line-items.json` | The line item IDs the billing service accepts, and the unit of each. |
+| `proto/billing/v1/*.pb.go` | Generated Go messages, committed. Import as `billingv1`. |
+| `proto/billing/v1/billingv1connect/` | Generated [Connect](https://connectrpc.com) client and handler for Go, committed. |
+| `apps/hyperlocalise-web/src/lib/billing/gen/` | Generated TypeScript, committed. Call it with `createClient` from `@connectrpc/connect`. |
+
+The schema carries quantities, units and references only. Never add a price, cost, markup or margin, because this repository is public. Line items are strings, so a new one needs no schema change.
+
+The billing service refuses a line item it does not know. CI runs `node scripts/check-line-items.mjs`, which fails when Go or TypeScript code outside tests gives a name containing `lineItem` an ID that is not in `line-items.json`. Keep `lineItem` in the name of any constant that holds an ID, so the check finds it. The list is exported from the billing service: add a line item there first, then replace this file with its output. Never add anything but IDs and units.
+
+The usage outbox stores `RecordRequest` as protobuf JSON, so its field names are stored data. The same breaking-change rules apply.
+
 ## Add or change a message
 
 1. Edit the `.proto` files under `proto/harmonia/v1`.

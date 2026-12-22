@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { makeAutoObservable } from "mobx";
+import { MEMORY_IMPORT_EXTENSIONS } from "@/lib/memory/interchange-formats";
 
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -81,7 +82,6 @@ export const SETUP_INVITE_ROLES: readonly OrganizationMembershipRole[] = [
 ];
 
 export const GLOSSARY_IMPORT_EXTENSIONS = ["csv", "tbx", "xlsx"] as const;
-export const MEMORY_IMPORT_EXTENSIONS = ["csv", "tmx"] as const;
 export const KNOWLEDGE_IMPORT_MAX_BYTES = 100 * 1024 * 1024;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

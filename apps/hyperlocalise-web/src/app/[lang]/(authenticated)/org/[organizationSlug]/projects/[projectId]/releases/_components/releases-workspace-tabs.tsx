@@ -19,6 +19,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -29,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { TypographyP } from "@/components/ui/typography";
 
 import {
   hyperlabQueryKeys,
@@ -36,6 +38,7 @@ import {
   type HyperlabExperiment,
   type HyperlabExperimentListItem,
 } from "../../../../hyperlab/_components/hyperlab-api";
+import { experimentUsesProject } from "../../../../hyperlab/_components/hyperlab-experiment-state";
 import {
   HyperlabAudienceLibrary,
   HyperlabFlagLibrary,
@@ -130,7 +133,7 @@ function WorkspaceResourceList<T extends { id: string }>({
   matches,
   headers,
   renderRow,
-  filter,
+  scope,
   controls,
 }: {
   organizationSlug: string;
@@ -144,8 +147,8 @@ function WorkspaceResourceList<T extends { id: string }>({
   matches: (item: T, query: string) => boolean;
   headers: ReactNode[];
   renderRow: (item: T) => ReactNode;
-  /** Narrows the list before the search, such as to one project. */
-  filter?: { matches: (item: T) => boolean; onClear: () => void };
+  /** Narrows the list before the search, such as to one project. `empty` shows when none match. */
+  scope?: { matches: (item: T) => boolean; empty: ReactNode };
   /** Shown beside the search box. */
   controls?: ReactNode;
 }) {
@@ -191,9 +194,8 @@ function WorkspaceResourceList<T extends { id: string }>({
   }
 
   const normalized = query.trim().toLocaleLowerCase();
-  const filtered = items.filter(
-    (item) => (!filter || filter.matches(item)) && (normalized === "" || matches(item, normalized)),
-  );
+  const scoped = scope ? items.filter(scope.matches) : items;
+  const filtered = normalized === "" ? scoped : scoped.filter((item) => matches(item, normalized));
   const current = paginate(filtered, page);
 
   return (
@@ -220,12 +222,13 @@ function WorkspaceResourceList<T extends { id: string }>({
           <FormattedMessage {...messages.openInHyperlab} />
         </Button>
       </div>
-      {filtered.length === 0 ? (
+      {scope && scoped.length === 0 ? (
+        scope.empty
+      ) : filtered.length === 0 ? (
         <ReleasesNoMatches
           onClear={() => {
             setQuery("");
             setPage(1);
-            filter?.onClear();
           }}
         />
       ) : (
@@ -270,10 +273,10 @@ export function ReleasesExperimentsTab({
   canCreate,
 }: WorkspaceTabProps & { projectId: string }) {
   const intl = useIntl();
-  const [scope, setScope] = useState<ExperimentScope>("workspace");
+  const [scope, setScope] = useState<ExperimentScope>("project");
   const scopes = [
-    { value: "workspace", label: intl.formatMessage(messages.experimentScopeWorkspace) },
     { value: "project", label: intl.formatMessage(messages.experimentScopeProject) },
+    { value: "workspace", label: intl.formatMessage(messages.experimentScopeWorkspace) },
   ];
   return (
     <WorkspaceResourceList<HyperlabExperimentListItem>
@@ -285,9 +288,26 @@ export function ReleasesExperimentsTab({
       searchLabel={messages.searchExperiments}
       emptyTitle={messages.experimentsEmptyTitle}
       emptyDescription={messages.experimentsEmptyDescription}
-      filter={{
-        matches: (experiment) => scope === "workspace" || experiment.projectIds.includes(projectId),
-        onClear: () => setScope("workspace"),
+      scope={{
+        matches: (experiment) =>
+          scope === "workspace" || experimentUsesProject(experiment, projectId),
+        empty: (
+          <ReleasesEmpty
+            icon={FlaskIcon}
+            title={<FormattedMessage {...messages.projectExperimentsEmptyTitle} />}
+            description={<FormattedMessage {...messages.projectExperimentsEmptyDescription} />}
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setScope("workspace")}
+              >
+                <FormattedMessage {...messages.showWorkspaceExperiments} />
+              </Button>
+            }
+          />
+        ),
       }}
       controls={
         <Select
@@ -331,6 +351,19 @@ export function ReleasesExperimentsTab({
             >
               {experiment.name}
             </NameLink>
+            {experimentUsesProject(experiment, projectId) ? (
+              <Badge variant="outline" className="ms-2">
+                <FormattedMessage {...messages.usesThisProject} />
+              </Badge>
+            ) : null}
+            {experiment.projectIds.length > 1 ? (
+              <TypographyP size="xsmall" tone="subtle">
+                <FormattedMessage
+                  {...messages.experimentSpansProjects}
+                  values={{ count: experiment.projectIds.length }}
+                />
+              </TypographyP>
+            ) : null}
           </HyperlabTableCell>
           <HyperlabTableCell>
             <FormattedMessage {...EXPERIMENT_KIND_MESSAGES[experiment.kind]} />

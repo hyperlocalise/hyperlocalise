@@ -193,7 +193,14 @@ const (
 	editorScopeBodyFile
 	// The body is a list of segments, each with a sourcePath, and a list of targetLocales.
 	editorScopeTargets
+	// The route reads only what applies to the whole project, so any open task there opens it for
+	// a member of the workspace. It stays closed to a vendor.
+	editorScopeProject
 )
+
+func (rule editorScopeRule) allowsVendor() bool {
+	return rule != editorScopeClosed && rule != editorScopeProject
+}
 
 func editorScopeDenied() error {
 	// Also what a person with another open task in the project gets once this one has ended.
@@ -216,6 +223,8 @@ func checkEditorTaskScope(r *http.Request, rule editorScopeRule, rawBody []byte,
 		return editorScopeDenied()
 	}
 	switch rule {
+	case editorScopeProject:
+		return nil
 	case editorScopeQuery:
 		if !scope.allows(trimEditorCat(query.Get("sourcePath")), branch, trimEditorCat(query.Get("targetLocale"))) {
 			return editorScopeDenied()

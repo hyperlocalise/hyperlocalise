@@ -140,6 +140,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
       <HyperlabFlagQueryBridge flag={flag} config={detailQuery.data?.config} />
       {leaveGuardDialog}
       <HyperlabPageShell
+        testId="page-hyperlab-flag-detail"
         title={flag?.key ?? intl.formatMessage(hyperlabMessages.flagsTitle)}
         backHref={paths.list}
         actions={

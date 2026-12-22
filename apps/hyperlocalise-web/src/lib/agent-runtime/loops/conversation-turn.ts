@@ -27,6 +27,10 @@ import type { RepositoryAgentBitbucketContext } from "@/lib/agent-contracts/bitb
 import type { RepositoryAgentGitLabContext } from "@/lib/agent-contracts/gitlab-repository-task";
 import type { RepositoryAgentGitHubContext } from "@/lib/agent-contracts/repository-task";
 import type { RepositoryAgentTaskSource } from "@/lib/agent-contracts/repository-task";
+import {
+  appendChatPageContext,
+  type ChatPageContext,
+} from "@/lib/agent-contracts/chat-page-context";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import * as schema from "@/lib/database/schema";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -866,6 +870,8 @@ export type PrepareConversationAgentTurnInput = {
   membershipRole: OrganizationMembershipRole;
   projectId: string | null;
   messageText: string;
+  /** The string focused in the content editor when the message was sent. */
+  pageContext?: ChatPageContext;
   hasTranslationAttachments: boolean;
   knowledgeMemoryEnabled?: boolean;
   glossarySearchEnabled?: boolean;
@@ -1069,7 +1075,12 @@ export async function prepareConversationAgentTurn(
     }),
   ]);
 
-  const preparedMessages = replaceLastUserMessage(chatMessages, input.messageText);
+  // Only the agent reads the focused string. Classification and repository matching read the
+  // person's own words: a file path in the context could pass for a repository name.
+  const preparedMessages = replaceLastUserMessage(
+    chatMessages,
+    appendChatPageContext(input.messageText, input.pageContext),
+  );
 
   const agent = await createConversationToolLoopAgent({
     surface: input.surface,

@@ -84,8 +84,15 @@ jobs:
         id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # Web CI runs this too, for the pull requests this workflow skips.
+      - name: Check billing line items
+        run: |
+          node --test scripts/check-line-items.test.mjs
+          node scripts/check-line-items.mjs
+
       # Action self test
       - name: Run Hyperlocalise action
+        if: "!cancelled() && steps.checkout.outcome == 'success'"
         id: hyperlocalise
         uses: ./
         with:
