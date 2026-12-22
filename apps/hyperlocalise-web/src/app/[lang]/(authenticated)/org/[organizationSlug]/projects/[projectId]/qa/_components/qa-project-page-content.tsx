@@ -66,22 +66,29 @@ export function QaProjectPageContent({
   organizationSlug,
   projectId,
   canPromoteFindings,
+  canSendToLinear,
 }: {
   organizationSlug: string;
   projectId: string;
   canPromoteFindings: boolean;
+  canSendToLinear: boolean;
 }) {
   return (
     <QaProjectUiStoreProvider organizationSlug={organizationSlug} projectId={projectId}>
-      <QaProjectPageContentView canPromoteFindings={canPromoteFindings} />
+      <QaProjectPageContentView
+        canPromoteFindings={canPromoteFindings}
+        canSendToLinear={canSendToLinear}
+      />
     </QaProjectUiStoreProvider>
   );
 }
 
 const QaProjectPageContentView = observer(function QaProjectPageContentView({
   canPromoteFindings,
+  canSendToLinear,
 }: {
   canPromoteFindings: boolean;
+  canSendToLinear: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -407,6 +414,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                   total={detail.data?.pages[0]?.total ?? 0}
                   shownCount={findings.length}
                   canPromote={canReview}
+                  canSendToLinear={canSendToLinear}
                   promoteScope="project"
                   hasMore={detail.hasNextPage}
                   isLoadingMore={detail.isFetchingNextPage}
