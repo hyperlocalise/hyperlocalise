@@ -62,6 +62,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/visual-workflow-events.e2e.ts",
   // Runs the global reporting-capture job, which records every workspace's work for Reports.
   "src/e2e/flows/report-numbers.e2e.ts",
+  // Runs the same job.
+  "src/e2e/flows/report-raw-data.e2e.ts",
 ];
 
 const e2eWorkers = parsePositiveInt(process.env.E2E_WORKERS, 4);
