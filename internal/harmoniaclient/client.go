@@ -54,6 +54,8 @@ type Stats struct {
 	// Restarting counts connections the server closed with "going away".
 	Restarting int
 	LastError  string
+	// LastRejection is why the server refused the last edit it refused.
+	LastRejection string
 }
 
 // Client follows one scope and saves translations to it.
@@ -252,6 +254,7 @@ func (c *Client) receive(ctx context.Context, socket *websocket.Conn, message *h
 				c.stats.Applied++
 			} else {
 				c.stats.Rejected++
+				c.stats.LastRejection = result.GetRejected().GetReason().String()
 			}
 		}
 		c.flushLocked(ctx)

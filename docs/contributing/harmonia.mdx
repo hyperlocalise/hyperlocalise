@@ -54,6 +54,8 @@ go run ./tools/harmonia-load \
 
 `tokens.txt` has one session access token on each line. A person can hold 32 connections on one task, so 200 clients on one task need seven people. Tokens live only a few minutes: start the deploy soon after the tool, and keep `-duration` inside that time. Use a file with at least as many strings as clients, or some edits conflict and are counted as rejected.
 
+The tool fails when no edit was saved, for example because the people may only read the file.
+
 The deploy passed when the tool ends with `ok`, `duplicates=0` and `pending=0`. `moved_by_deploy` is how many connections were closed by a stopping task.
 
 CI runs a small version of this on every pull request (`TestHarmoniaDeployUnderLoad`).
@@ -87,6 +89,7 @@ Lines hold IDs, codes, counts and times. They never hold the text of a translati
 | `harmonia_mutation_failed` | An edit could not be tried. The client keeps it and sends it again. |
 | `harmonia_token_rejected` | Why a session token was not accepted |
 | `harmonia_feed_poll_failed`, `harmonia_feed_recovered` | The change log could not be read, and for how long |
+| `harmonia_feed_join_failed` | What someone missed could not be read. It is tried again, and after two timeouts the client loads the file again. |
 | `harmonia_drain_started`, `harmonia_drain_progress`, `harmonia_drain_finished` | A task is stopping. `forced` is how many clients were cut off. |
 | `valkey_connect_failed`, `valkey_connected` | Valkey is missing. Sync still works, up to a second slower. |
 

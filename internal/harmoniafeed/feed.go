@@ -47,6 +47,13 @@ const (
 	// WakeChannel is the Valkey channel writers publish a project id on after they commit.
 	WakeChannel = "harmonia:feed"
 
+	// joinBudget is how long a poll keeps admitting new subscribers before it goes back to the ones
+	// that already follow the log. A burst of reconnects is spread over several polls.
+	joinBudget = 500 * time.Millisecond
+	// maxJoinTimeouts is how often reading one subscriber's backlog may time out before its client
+	// is told to take a new snapshot, which is cheaper.
+	maxJoinTimeouts = 2
+
 	valkeyRetryDelay = time.Second
 	// notifyTimeout bounds how long a save waits to wake the other nodes.
 	notifyTimeout = 500 * time.Millisecond
@@ -149,6 +156,8 @@ type Feed struct {
 	lastPoll atomic.Int64 // when a poll last worked, in Unix nanoseconds
 	lastLoop atomic.Int64 // when a poll last ended, whether it worked or not
 	failures pollFailures
+	// readBacklog reads what a joining subscriber missed, up to snapshot. Tests replace it.
+	readBacklog func(ctx context.Context, s *Subscription, snapshot string) ([]Change, error)
 
 	mu      sync.Mutex
 	closed  bool
@@ -189,6 +198,7 @@ func New(cfg Config) *Feed {
 	if f.log == nil {
 		f.log = slog.Default()
 	}
+	f.readBacklog = f.queryBacklog
 	now := time.Now().UnixNano()
 	f.lastPoll.Store(now)
 	f.lastLoop.Store(now)
@@ -211,6 +221,7 @@ type Subscription struct {
 	cursor         string // the joining cursor, until the first batch
 	batches        chan Batch
 	lastSent       time.Time
+	joinTimeouts   int // only the feed loop uses it
 
 	once sync.Once
 	err  error
@@ -340,6 +351,10 @@ func (f *Feed) pollOnce(ctx context.Context) {
 	pollCtx, cancel := context.WithTimeout(ctx, f.pollTimeout)
 	defer cancel()
 	stats, err := f.poll(pollCtx)
+	if err == nil {
+		// After the delivery above, so that a slow join never holds back the others.
+		stats.joined = f.admit(ctx, stats.waiting)
+	}
 	if ctx.Err() != nil {
 		return
 	}
@@ -371,7 +386,7 @@ func (f *Feed) pollOnce(ctx context.Context) {
 	}
 	if took >= slowPoll {
 		f.log.WarnContext(ctx, "harmonia_feed_poll_slow", "duration_ms", took.Milliseconds(),
-			"changes", stats.changes, "subscriptions", stats.subscriptions, "joining", stats.joining)
+			"changes", stats.changes, "subscriptions", stats.subscriptions, "joined", stats.joined)
 	}
 }
 
@@ -432,31 +447,24 @@ type querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// poll reads, in one snapshot, what active subscribers have not seen since the node's cursor
-// and what each joining subscriber has not seen since its own cursor. Afterwards every
-// subscriber is at that snapshot.
+// poll reads what active subscribers have not seen since the node's cursor, and moves them and the
+// cursor to the snapshot it read.
 func (f *Feed) poll(ctx context.Context) (pollStats, error) {
 	f.mu.Lock()
-	joining := f.joining
-	f.joining = nil
+	waiting := len(f.joining)
 	active := make([]*Subscription, 0, len(f.active))
 	for s := range f.active {
 		active = append(active, s)
 	}
 	cursor := f.cursor
 	f.mu.Unlock()
-	stats := pollStats{subscriptions: len(active), joining: len(joining)}
-	if len(joining) == 0 && len(active) == 0 {
+	stats := pollStats{subscriptions: len(active), waiting: waiting}
+	if waiting == 0 && len(active) == 0 {
 		return stats, nil
 	}
 
-	snapshot, changes, joined, err := f.read(ctx, cursor, active, joining)
+	snapshot, changes, err := f.read(ctx, cursor, active)
 	if err != nil {
-		f.mu.Lock()
-		if !f.closed {
-			f.joining = append(joining, f.joining...)
-		}
-		f.mu.Unlock()
 		return stats, err
 	}
 	stats.changes = len(changes)
@@ -468,25 +476,10 @@ func (f *Feed) poll(ctx context.Context) (pollStats, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.cursor = snapshot
-	if cursor != "" {
-		for _, s := range active {
-			if _, ok := f.active[s]; ok {
-				f.deliverLocked(s, Batch{Changes: route(changes, s), Cursor: snapshot}, now)
-			}
+	for _, s := range active {
+		if _, ok := f.active[s]; ok {
+			f.deliverLocked(s, Batch{Changes: route(changes, s), Cursor: snapshot}, now)
 		}
-	}
-	for _, s := range joining {
-		if s.err != nil {
-			continue // closed while joining
-		}
-		result := joined[s]
-		if result.err != nil {
-			f.endLocked(s, result.err)
-			continue
-		}
-		f.active[s] = struct{}{}
-		s.cursor = ""
-		f.deliverLocked(s, Batch{Changes: result.changes, Cursor: snapshot}, time.Time{})
 	}
 	return stats, nil
 }
@@ -494,51 +487,113 @@ func (f *Feed) poll(ctx context.Context) (pollStats, error) {
 // pollStats describes one poll, for logs and metrics.
 type pollStats struct {
 	subscriptions int // that were already following
-	joining       int
+	waiting       int // to join, when the poll started
+	joined        int
 	changes       int           // new since the last poll; a joining subscriber's backlog is not counted
 	oldest        time.Duration // the age of the oldest new change
 }
 
-type joinResult struct {
-	changes []Change
-	err     error
-}
-
-func (f *Feed) read(ctx context.Context, cursor string, active, joining []*Subscription) (string, []Change, map[*Subscription]joinResult, error) {
+func (f *Feed) read(ctx context.Context, cursor string, active []*Subscription) (string, []Change, error) {
 	tx, err := f.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
-		return "", nil, nil, err
+		return "", nil, err
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 
 	var snapshot string
 	if err := tx.QueryRow(ctx, `SELECT pg_current_snapshot()::text`).Scan(&snapshot); err != nil {
-		return "", nil, nil, err
+		return "", nil, err
 	}
 	var changes []Change
 	if cursor != "" && len(active) > 0 {
 		projects, organizations := scopes(active)
 		if changes, err = readChanges(ctx, tx, projects, organizations, cursor, snapshot); err != nil {
-			return "", nil, nil, err
+			return "", nil, err
 		}
 	}
-	joined := make(map[*Subscription]joinResult, len(joining))
-	for _, s := range joining {
-		var expired bool
-		if err := tx.QueryRow(ctx, expiredSQL, s.cursor).Scan(&expired); err != nil {
-			return "", nil, nil, err
+	return snapshot, changes, tx.Commit(ctx)
+}
+
+// admit brings waiting subscribers to the node's cursor, one at a time, until joinBudget is spent.
+// Each one it finishes is active at once, whatever happens to the next. It returns how many joined.
+//
+// Only the first waiting subscribers may join: a later one can have a cursor past the node's, and
+// would get the changes in between twice.
+func (f *Feed) admit(ctx context.Context, waiting int) int {
+	started, joined := time.Now(), 0
+	for ; waiting > 0; waiting-- {
+		if ctx.Err() != nil {
+			return joined
 		}
-		if expired {
-			joined[s] = joinResult{err: ErrCursorExpired}
-			continue
+		if time.Since(started) >= joinBudget {
+			f.signal() // the rest join in the next poll, which starts right away
+			return joined
 		}
-		rows, err := readChanges(ctx, tx, []string{s.projectID}, []string{s.organizationID}, s.cursor, snapshot)
+		f.mu.Lock()
+		s := f.joining[0]
+		f.joining = f.joining[1:]
+		snapshot, ended := f.cursor, s.err != nil
+		f.mu.Unlock()
+		if ended {
+			continue // closed while joining
+		}
+		ok, err := f.admitOne(ctx, s, snapshot)
 		if err != nil {
-			return "", nil, nil, err
+			f.log.WarnContext(ctx, "harmonia_feed_join_failed", append([]any{
+				"organization_id", s.organizationID, "project_id", s.projectID, "error", err, "timeouts", s.joinTimeouts,
+			}, servicelog.ErrorAttrs(err)...)...)
+			return joined // the database is in trouble, or this one is slow: serve the others first
 		}
-		joined[s] = joinResult{changes: rows}
+		if ok {
+			joined++
+		}
 	}
-	return snapshot, changes, joined, tx.Commit(ctx)
+	return joined
+}
+
+// admitOne reports whether the subscriber joined. Without an error it is not waiting any more.
+func (f *Feed) admitOne(ctx context.Context, s *Subscription, snapshot string) (bool, error) {
+	readCtx, cancel := context.WithTimeout(ctx, f.pollTimeout)
+	defer cancel()
+	changes, err := f.readBacklog(readCtx, s, snapshot)
+	if err != nil && ctx.Err() == nil && errors.Is(readCtx.Err(), context.DeadlineExceeded) {
+		if s.joinTimeouts++; s.joinTimeouts >= maxJoinTimeouts {
+			err = fmt.Errorf("%w: its backlog takes too long to read", ErrCursorExpired)
+		}
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if s.err != nil {
+		return false, nil // closed while joining
+	}
+	switch {
+	case errors.Is(err, ErrCursorExpired):
+		f.endLocked(s, err)
+		return false, nil
+	case err != nil:
+		f.joining = append(f.joining, s) // last, so that it cannot keep the others waiting
+		return false, err
+	}
+	f.active[s] = struct{}{}
+	s.cursor = ""
+	f.deliverLocked(s, Batch{Changes: changes, Cursor: snapshot}, time.Time{})
+	return true, nil
+}
+
+// queryBacklog checks retention after it reads: a cursor that is still good then has lost nothing.
+func (f *Feed) queryBacklog(ctx context.Context, s *Subscription, snapshot string) ([]Change, error) {
+	changes, err := readChanges(ctx, f.pool, []string{s.projectID}, []string{s.organizationID}, s.cursor, snapshot)
+	if err != nil {
+		return nil, err
+	}
+	var expired bool
+	if err := f.pool.QueryRow(ctx, expiredSQL, s.cursor).Scan(&expired); err != nil {
+		return nil, err
+	}
+	if expired {
+		return nil, ErrCursorExpired
+	}
+	return changes, nil
 }
 
 func scopes(subscriptions []*Subscription) (projects, organizations []string) {

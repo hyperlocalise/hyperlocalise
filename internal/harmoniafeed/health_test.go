@@ -47,3 +47,60 @@ func TestIdleFeedCountsAsHealthy(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 	require.Eventually(t, func() bool { return feed.PollAge() < 50*time.Millisecond }, time.Second, time.Millisecond)
 }
+
+func joiningFeed(projects ...string) (*Feed, []*Subscription) {
+	feed := New(Config{PollTimeout: 30 * time.Millisecond})
+	feed.cursor = "10:10:"
+	for _, project := range projects {
+		feed.joining = append(feed.joining, &Subscription{feed: feed, projectID: project, batches: make(chan Batch, 1)})
+	}
+	return feed, feed.joining
+}
+
+// A subscriber whose backlog cannot be read must not keep the others out, and ends with a reset.
+func TestSlowJoinDoesNotHoldBackTheOthers(t *testing.T) {
+	feed, waiting := joiningFeed("slow", "quick")
+	slow, quick := waiting[0], waiting[1]
+	feed.readBacklog = func(ctx context.Context, s *Subscription, _ string) ([]Change, error) {
+		if s == slow {
+			<-ctx.Done()
+			return nil, ctx.Err()
+		}
+		return []Change{{ProjectID: s.projectID}}, nil
+	}
+	require.Equal(t, 0, feed.admit(t.Context(), 2))
+	require.Equal(t, 1, feed.admit(t.Context(), 2), "the quick one goes first now")
+	batch := <-quick.C()
+	require.Len(t, batch.Changes, 1)
+	require.Equal(t, "10:10:", batch.Cursor)
+
+	_, open := <-slow.C()
+	require.False(t, open)
+	require.ErrorIs(t, slow.Err(), ErrCursorExpired)
+	require.NoError(t, quick.Err())
+	require.Empty(t, feed.joining)
+}
+
+func TestReconnectBurstIsSpreadOverPolls(t *testing.T) {
+	projects := make([]string, 20)
+	feed, _ := joiningFeed(projects...)
+	feed.pollTimeout = time.Second
+	feed.readBacklog = func(context.Context, *Subscription, string) ([]Change, error) {
+		time.Sleep(joinBudget / 5)
+		return nil, nil
+	}
+	joined := feed.admit(t.Context(), len(projects))
+	require.Positive(t, joined)
+	require.Less(t, joined, len(projects))
+	require.Len(t, feed.joining, len(projects)-joined)
+	require.Len(t, feed.active, joined, "those that joined follow the log already")
+	require.Len(t, feed.wake, 1, "the next poll starts right away")
+}
+
+// Someone who arrives after the poll took its snapshot can be ahead of it.
+func TestLateSubscriberWaitsForTheNextPoll(t *testing.T) {
+	feed, waiting := joiningFeed("early", "late")
+	feed.readBacklog = func(context.Context, *Subscription, string) ([]Change, error) { return nil, nil }
+	require.Equal(t, 1, feed.admit(t.Context(), 1))
+	require.Equal(t, waiting[1:], feed.joining)
+}

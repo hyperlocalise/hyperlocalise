@@ -92,8 +92,11 @@ func run(ctx context.Context) error {
 	// A client without history is what the server has.
 	reference := newClient(0)
 	group.Go(func() { reference.Run(running) })
-	err = settle(ctx, fleet, reference)
+	err = errors.Join(settle(ctx, fleet, reference), saved(fleet))
 	fmt.Println(summary(fleet))
+	if err == nil {
+		fmt.Println("ok: every client has what the server has")
+	}
 	return err
 }
 
@@ -131,7 +134,6 @@ func settle(ctx context.Context, fleet []*harmoniaclient.Client, reference *harm
 			return fmt.Errorf("%d changes arrived twice", duplicates)
 		}
 		if reference.Ready() && pending == 0 && behind == 0 {
-			fmt.Println("ok: every client has what the server has")
 			return nil
 		}
 		if time.Now().After(deadline) {
@@ -143,6 +145,26 @@ func settle(ctx context.Context, fleet []*harmoniaclient.Client, reference *harm
 		case <-time.After(time.Second):
 		}
 	}
+}
+
+// saved fails a run in which no edit was applied: it says nothing about saving during a deploy.
+func saved(fleet []*harmoniaclient.Client) error {
+	rejected, reason := 0, ""
+	for _, client := range fleet {
+		stats := client.Stats()
+		if stats.Applied > 0 {
+			return nil
+		}
+		rejected += stats.Rejected
+		if stats.LastRejection != "" {
+			reason = stats.LastRejection
+		}
+	}
+	if rejected == 0 {
+		return errors.New("no edit was sent: check that the file has strings and that clients connect")
+	}
+	return fmt.Errorf("the server refused all %d edits, the last one with %s: use people who may translate this file, and at least as many strings as clients",
+		rejected, reason)
 }
 
 func summary(fleet []*harmoniaclient.Client) string {
