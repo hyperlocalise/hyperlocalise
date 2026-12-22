@@ -2,7 +2,7 @@
 
 Outcome to prove: a translator reads the project's guideline and style guide, sees a string's QA history, and asks the AI about the focused string, without leaving the editor.
 
-Nothing in this plan is written yet. The app changes it depends on are listed first.
+The flow is `apps/hyperlocalise-web/src/e2e/flows/editor-side-panels.e2e.ts`. The app changes it depends on are listed first.
 
 ## App behaviour this relies on
 
@@ -10,6 +10,7 @@ Nothing in this plan is written yet. The app changes it depends on are listed fi
 | --- | --- | --- |
 | The chat request holds the focused string and its languages | Only the typed text was sent. The string fed the suggestion pill and the project ID. | The string focused at the moment of sending goes with the message, also when the message is queued. The model reads it in the user turn. |
 | A translator in a task sees the guideline of the task's project only | A member outside the project's team missed guidelines assigned to the project, and got an error for the style guide. | `GET …/files/detail/cat/guidance` returns the style guide and the guidelines in scope for that one project. |
+| A translator can open the AI chat | Only people who can read billing could. Everyone else saw **Upgrade plan**, on any plan, because `/api/autumn` refuses them. | The app shell gets whether the plan includes AI from the server, so every member with access to the chat can use it. |
 | Guideline sheet, style guide sheet, empty state, QA history | As described | No change |
 
 Vendors keep no access to guidelines, as [Roles](../platform/workspace/roles.mdx) says. "A translator in a task" in this plan means a workspace member with a task.
@@ -17,8 +18,7 @@ Vendors keep no access to guidelines, as [Roles](../platform/workspace/roles.mdx
 ## Files
 
 - New flow: `apps/hyperlocalise-web/src/e2e/flows/editor-side-panels.e2e.ts`.
-- New helper: `apps/hyperlocalise-web/src/e2e/helpers/guideline-fixture.ts`. Move `seedGuideline`, `seedAssignment`, `waitUntilIndexed` and the knowledge-page token capture out of `guideline-assignment.e2e.ts`, and let that flow import them. Take title, content and project as arguments, not its `World` type.
-- `docs/contributing/e2e-testing.mdx`: add the helper to the table under **Find elements**.
+- No new helper: the flow adds guidelines to the database as `ready`, because the sheet reads their text and not the search index. `guideline-assignment.e2e.ts` keeps its own upload and indexing helpers.
 - No mock changes. The AI mock already answers `Mock reply to: {last user message}`, so the stored reply is what the mock received.
 
 ## Tests
@@ -49,7 +49,7 @@ Seeding B's guideline matters: an empty workspace would pass even if the filter 
 ### 4. A member with a task sees the task's project only
 
 1. Seed guidelines and style guides for A and B as in tests 1 and 2.
-2. Add a translator with `provisionWorkspaceMember` and do **not** add them to the default team. Give them a task on A's file with `seedTaskForFile`.
+2. Add a translator with `provisionWorkspaceMember` and do **not** add them to the default team. Give them a post-edit task on A's file with `seedPostEditTask`: a task on strings names no file.
 3. Sign in as them and use `openTaskContentEditor`. Expect A's guideline text and A's style guide, nothing of B, and no links in the dialog.
 4. With their token, request `…/cat/guidance` for B and `…/cat/guidance/documents/{B's guideline}` for A. Expect 404 for both.
 
@@ -69,7 +69,7 @@ This is the regression test for the second fix.
 ### 6. The chat sends the focused string, and follows the row
 
 1. `provisionEditorFixture` with two strings that have unique source text.
-2. Open row 1. Open a chat from the footer, type a unique question, and send it.
+2. Sign in as a translator and open row 1. Open a chat from the footer, type a unique question, and send it.
 3. Wait for the assistant row in `interaction_messages`. Expect its text to hold the question, row 1's source text and key, `en-US` and `fr-FR`, and not row 2's source text.
 4. Open row 2 and send another question in the same chat. Expect the new reply to hold row 2's source text and not row 1's.
 5. Expect the person's own message in the chat to show only what they typed.
@@ -80,10 +80,8 @@ Leave the queued-message case to unit tests. The mock replies at once, so a queu
 
 ## Order of work
 
-1. Move the guideline helpers, and run `guideline-assignment.e2e.ts` to show that nothing changed.
-2. Tests 1 to 4, which share the seeding.
-3. Test 5, then test 6.
-4. Update the e2e guide.
+1. Tests 1 to 4, which share the seeding.
+2. Test 5, then test 6.
 
 ## Run
 
@@ -93,13 +91,12 @@ The fixes change `web` and `go-svc`, so rebuild those two images with `--base=pu
 vp run test:e2e src/e2e/flows/editor-side-panels.e2e.ts src/e2e/flows/guideline-assignment.e2e.ts
 ```
 
-Before the PR, undo each fix once and confirm that tests 4 and 6 fail.
+Before the PR, run the flow once against images built without the fixes and confirm that tests 4 and 6 fail.
 
 ## Risks
 
 | Risk | Answer |
 | --- | --- |
-| Guideline indexing starts a Lambda container and is slow | Seed all documents first, then wait once with the existing `INDEXED` timeout. The sheet needs a document's text, not its search index. |
 | The editor's first-visit layout question and tour cover the footer | The open helpers already close them. |
 | The chat classifier also calls the AI mock | Check the stored assistant message, never "the last request". |
 | The chat panel covers the row to click in test 6 | Collapse the panel (`chatDockMessages.collapsePanel`) before opening row 2. |
