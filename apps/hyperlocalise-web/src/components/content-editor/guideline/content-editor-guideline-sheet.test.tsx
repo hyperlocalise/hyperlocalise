@@ -327,10 +327,11 @@ describe("ContentEditorGuidelineSheet", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
-  it("shows an error when the guidance fails to load", async () => {
+  it("shows an error without links to pages that may be closed when the guidance fails", async () => {
     renderSheet(undefined, { isError: true });
 
     expect(await screen.findByText("Unable to load this guideline.")).toBeTruthy();
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
   it("keeps the workspace reads for a project read live from another TMS", async () => {

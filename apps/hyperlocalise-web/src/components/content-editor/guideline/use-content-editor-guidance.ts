@@ -109,7 +109,8 @@ export function useContentEditorGuidance({
   return {
     enabled,
     loadDocument,
-    taskScoped: guidanceQuery.data?.taskScoped ?? false,
+    // Until the server says otherwise, offer no links to project pages: they may be closed to them.
+    taskScoped: guidanceQuery.data?.taskScoped ?? true,
     isFetching: guidanceQuery.isFetching,
     styleGuide: {
       content: guidanceQuery.data?.styleGuide ?? "",
