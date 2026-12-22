@@ -33,6 +33,7 @@ import {
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
 import type {
   ContentEditorFileContext,
   ContentEditorFormatCheck,
@@ -185,6 +186,8 @@ export class ContentEditorWorkspaceOrchestrator {
   private readonly hydrator: ContentEditorQueueHydrator;
   private readonly fileScopedStores: readonly FileScopedStore[];
 
+  /** Who else is in the open file, or null when the editor does not follow it live. */
+  presence: ContentEditorPresenceStore | null = null;
   jobTitle?: string;
   breadcrumbs?: string[];
   primaryActionLabel?: string;
@@ -252,6 +255,15 @@ export class ContentEditorWorkspaceOrchestrator {
       },
       { autoBind: true },
     );
+  }
+
+  attachPresence(presence: ContentEditorPresenceStore) {
+    this.presence = presence;
+    return () => this.detachPresence(presence);
+  }
+
+  private detachPresence(presence: ContentEditorPresenceStore) {
+    if (this.presence === presence) this.presence = null;
   }
 
   attachControllers(...controllers: WorkspaceControllerLifecycle[]) {

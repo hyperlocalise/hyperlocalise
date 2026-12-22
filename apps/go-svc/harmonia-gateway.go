@@ -59,6 +59,7 @@ func harmoniaGatewayFromEnv(ctx context.Context, pool *pgxpool.Pool, valkey *gos
 	}
 	if valkey != nil {
 		cfg.Presence = harmoniafeed.NewPresence(valkey, 0, nil)
+		cfg.People = harmoniaPeople{db: traced}
 	}
 	if limit := envInt("HARMONIA_MAX_CONNECTIONS"); limit > 0 {
 		cfg.MaxConnections = limit
@@ -128,6 +129,25 @@ func (a harmoniaAuthenticator) Authenticate(ctx context.Context, token string) (
 		ExpiresAt:  claims.ExpiresAt,
 		Credential: claims,
 	}, nil
+}
+
+// harmoniaPeople names a person in presence, and says which vendor team they are in. A vendor is
+// in no other team (applyVendorTeamJoinRules).
+type harmoniaPeople struct{ db dictionaryDB }
+
+func (p harmoniaPeople) Person(ctx context.Context, userID, organizationID string) (harmoniagateway.Person, error) {
+	var first, last *string
+	var person harmoniagateway.Person
+	err := p.db.QueryRow(ctx, `
+        select u.first_name, u.last_name, coalesce((
+            select min(t.id::text) from team_memberships tm join teams t on t.id = tm.team_id
+            where tm.user_id = u.id and t.organization_id = $2::uuid and t.is_vendor), '')
+        from users u where u.id = $1::uuid`, userID, organizationID).Scan(&first, &last, &person.VendorTeamID)
+	if err != nil {
+		return harmoniagateway.Person{}, err
+	}
+	person.Name = harmoniaPersonName(first, last)
+	return person, nil
 }
 
 // harmoniaAuthorizer holds a subscription to the editor's read rules for one file in one

@@ -8,6 +8,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/harmoniafeed"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/harmoniagateway"
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/stretchr/testify/require"
 )
@@ -259,4 +260,29 @@ func TestHarmoniaStoreSendsEditorFields(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "Ada Lovelace", comment().GetAuthorName())
 	require.Equal(t, "unresolved", comment().GetStatus())
+}
+
+func TestHarmoniaPeople(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "reviewer", WithProject: true})
+	_, err := scope.Pool.Exec(t.Context(), `
+        update users set first_name = 'Ada', last_name = 'Lovelace' where id = $1`, scope.UserID)
+	require.NoError(t, err)
+	people := harmoniaPeople{db: scope.Pool}
+
+	person, err := people.Person(t.Context(), scope.UserID, scope.OrganizationID)
+	require.NoError(t, err)
+	require.Equal(t, harmoniagateway.Person{Name: "Ada Lovelace"}, person)
+
+	team := mustVendorTeam(t, scope, scope.UserID)
+	person, err = people.Person(t.Context(), scope.UserID, scope.OrganizationID)
+	require.NoError(t, err)
+	require.Equal(t, team, person.VendorTeamID)
+
+	// Someone with no name is not shown by their email address.
+	_, err = scope.Pool.Exec(t.Context(), `
+        update users set first_name = null, last_name = null where id = $1`, scope.UserID)
+	require.NoError(t, err)
+	person, err = people.Person(t.Context(), scope.UserID, scope.OrganizationID)
+	require.NoError(t, err)
+	require.Empty(t, person.Name)
 }

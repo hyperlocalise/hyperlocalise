@@ -26,6 +26,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorLockedStringMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
 import {
@@ -126,29 +127,31 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           onFormChange={onPluralFormChange}
         />
       ) : (
-        <ContentEditorPluralFormsGate
-          key={`${segment.id}:${segment.targetLocale}`}
-          layout="stacked"
-          sourceText={segment.sourceText}
-          messageFormat={segment.messageFormat}
-          value={segment.targetText}
-          locale={segment.targetLocale}
-          disabled={!canEditTarget}
-          onChange={onTargetChange}
-          renderRaw={() => (
-            <ContentEditorTargetEditor
-              key={segment.id}
-              sourceText={segment.sourceText}
-              sourcePath={segment.sourcePath}
-              value={segment.targetText}
-              maxLength={segment.maxLength}
-              messageFormat={segment.messageFormat}
-              placeholderPatterns={segment.placeholderPatterns}
-              onChange={onTargetChange}
-              disabled={!canEditTarget}
-            />
-          )}
-        />
+        <ContentEditorPresenceField segmentIds={[segment.id]} targetLocale={segment.targetLocale}>
+          <ContentEditorPluralFormsGate
+            key={`${segment.id}:${segment.targetLocale}`}
+            layout="stacked"
+            sourceText={segment.sourceText}
+            messageFormat={segment.messageFormat}
+            value={segment.targetText}
+            locale={segment.targetLocale}
+            disabled={!canEditTarget}
+            onChange={onTargetChange}
+            renderRaw={() => (
+              <ContentEditorTargetEditor
+                key={segment.id}
+                sourceText={segment.sourceText}
+                sourcePath={segment.sourcePath}
+                value={segment.targetText}
+                maxLength={segment.maxLength}
+                messageFormat={segment.messageFormat}
+                placeholderPatterns={segment.placeholderPatterns}
+                onChange={onTargetChange}
+                disabled={!canEditTarget}
+              />
+            )}
+          />
+        </ContentEditorPresenceField>
       )}
       {isPluralSource || pluralForms ? null : (
         <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />

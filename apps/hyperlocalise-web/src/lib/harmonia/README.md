@@ -51,6 +51,27 @@ rejection)`. For a conflict, use the original intent and `rejection.current` to
 offer a choice. Keeping the local text requires a new save based on the current
 server version. Connection failures go to `onError`.
 
+## Who else is here
+
+Pass a third argument to `subscribe` to get the other people in the scope, each with the string
+they are on and whether they have typed in it. The list is empty whenever the scope is not live.
+The person's own tabs are left out. `userName` can be empty and is never an email address.
+
+```ts
+client.subscribe(scope, onView, (peers) => editor.showPeople(peers));
+client.setFocus({ scope, keyId, editing: false }); // null when they leave the string
+```
+
+The client repeats the focus every 3 seconds while the page is in view. The gateway takes someone
+off the list after 8 seconds without it, so a lost connection, a sleeping laptop or a hidden tab
+clears within about 10 seconds. Closing the page clears at once. Presence needs the socket: over
+the HTTP fallback nobody is shown.
+
+Vendors see only the people in their own vendor team. Everyone else sees all the file's readers.
+
+In the editor, put `ContentEditorPresenceField` around every input that saves a translation, and
+`ContentEditorPresenceMarker` on a cell that shows one without an input.
+
 A replacement `Replica` must persist rows and their opaque cursor together.
 Keep the queue, client ID and consecutive counter separate from evictable rows.
 Allocate the next counter atomically with enqueue. Settle only the matching

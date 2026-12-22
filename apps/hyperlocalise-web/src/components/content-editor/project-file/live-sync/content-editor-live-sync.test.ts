@@ -22,7 +22,7 @@ import {
   TranslationSchema,
   TranslationStatus,
 } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
-import type { ScopeStatus, ScopeView } from "@/lib/harmonia/harmonia-client";
+import type { ScopePeer, ScopeStatus, ScopeView } from "@/lib/harmonia/harmonia-client";
 
 import { projectFileCatSegmentCommentsQueryKey } from "../content-editor-segment-comments-key";
 import { projectFileCatSegmentTargetQueryKey } from "../content-editor-segment-target-key";
@@ -117,7 +117,9 @@ describe("ContentEditorLiveSync", () => {
   let queueSync: ContentEditorQueueSync;
   let sync: ContentEditorLiveSync;
   let listeners: Map<string, (view: ScopeView) => void>;
+  let peerListeners: Map<string, (peers: readonly ScopePeer[]) => void>;
   const fetchPage = vi.fn();
+  const setFocus = vi.fn();
   const stop = vi.fn();
   const text = (id: string) => queryClient.getQueryData<{ text: string } | null>(targetKey(id));
   const isStale = (queryKey: readonly unknown[]) =>
@@ -160,14 +162,17 @@ describe("ContentEditorLiveSync", () => {
     queryClient = new QueryClient();
     queueSync = new ContentEditorQueueSync(queryClient);
     listeners = new Map();
+    peerListeners = new Map();
     fetchPage.mockResolvedValue({ segments: [row("a"), row("b")] });
     sync = new ContentEditorLiveSync(
       queryClient,
       {
         owner: { userId: "me", organizationId: "org" },
-        subscribe: (input, listener) => {
+        setFocus,
+        subscribe: (input, listener, onPeers) => {
           const id = input.locale === "fr" ? input.fileId : `${input.fileId}:${input.locale}`;
           listeners.set(id, listener);
+          if (onPeers) peerListeners.set(id, onPeers);
           return () => stop(id);
         },
       },
@@ -422,5 +427,42 @@ describe("ContentEditorLiveSync", () => {
     configure({ targetLocale: "de" });
     expect(stop).toHaveBeenCalledTimes(1);
     expect(sync.isLive("en.json", "fr")).toBe(false);
+  });
+
+  describe("who else is here", () => {
+    const grace = { userId: "grace", userName: "Grace Hopper", keyId: "a", editing: true };
+
+    it("shows people by string and language, and forgets them with the file", () => {
+      configure();
+      peerListeners.get("file-1")!([grace]);
+      expect(sync.presence.peopleOn(["a"], "fr")).toEqual([
+        { userId: "grace", name: "Grace Hopper", editing: true },
+      ]);
+      expect(sync.presence.peopleOn(["b"], "fr")).toEqual([]);
+      expect(sync.presence.peopleOn(["a"], "de")).toEqual([]);
+      configure({ targetLocale: "de" });
+      expect(sync.presence.peopleIn("fr")).toEqual([]);
+    });
+
+    it("says which string this person is on once its file is live", () => {
+      const field = {};
+      configure();
+      sync.focusString(field, { segmentIds: ["x", "a"], targetLocale: "fr", editing: false });
+      expect(setFocus).not.toHaveBeenCalled();
+      receive(view({}));
+      expect(setFocus).toHaveBeenLastCalledWith({
+        scope: { projectId: "proj_1", branch: "main", fileId: "file-1", locale: "fr" },
+        keyId: "a",
+        editing: false,
+      });
+      // The next input takes the focus before the last one lets go of it.
+      sync.focusString({}, { segmentIds: ["b"], targetLocale: "fr", editing: true });
+      sync.leaveString(field);
+      expect(setFocus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ keyId: "b", editing: true }),
+      );
+      configure({ targetLocale: "de" });
+      expect(setFocus).toHaveBeenLastCalledWith(null);
+    });
   });
 });

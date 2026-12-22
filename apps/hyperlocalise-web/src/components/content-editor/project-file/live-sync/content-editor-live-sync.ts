@@ -21,6 +21,7 @@ import type { Comment } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
 import type { ScopeView } from "@/lib/harmonia/harmonia-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 
+import { ContentEditorPresenceStore } from "../../presence/content-editor-presence-store";
 import type { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
 import {
@@ -92,6 +93,9 @@ export type ContentEditorLiveDrafts = {
 
 type LiveScope = { organizationSlug: string; projectId: string };
 
+/** Where this person's caret is. */
+type StringFocus = { segmentIds: readonly string[]; targetLocale: string; editing: boolean };
+
 /**
  * Keeps the open editor's cached translations, comments and rows in step with Harmonia.
  *
@@ -102,6 +106,10 @@ type LiveScope = { organizationSlug: string; projectId: string };
  * {@link MAX_LIVE_FILES}, connected TMS projects, and every file while the feed cannot be reached.
  */
 export class ContentEditorLiveSync {
+  /** Who else is in the files this follows. */
+  readonly presence = new ContentEditorPresenceStore();
+  private focus: (StringFocus & { field: object }) | null = null;
+  private isFocusSent = false;
   private input: ContentEditorLiveSyncInput | null = null;
   private scopeKey = "";
   private rowsById = new Map<string, ContentEditorQueueRow>();
@@ -146,6 +154,7 @@ export class ContentEditorLiveSync {
   dispose() {
     this.unsubscribeCache?.();
     this.unsubscribeCache = undefined;
+    this.focus = null;
     this.clearFiles();
   }
 
@@ -197,6 +206,45 @@ export class ContentEditorLiveSync {
     clearTimeout(this.openTimer);
     this.openTimer = setTimeout(() => this.finishOpen(), LIVE_OPEN_TIMEOUT_MS);
     this.settleOpen();
+  }
+
+  /** The person is in the input for this string: any one of them, when it saves to several. */
+  focusString(field: object, focus: StringFocus) {
+    this.focus = { ...focus, field };
+    this.sendFocus();
+  }
+
+  /** The person left that input. Does nothing once another input has the focus. */
+  leaveString(field: object) {
+    if (this.focus?.field !== field) return;
+    this.focus = null;
+    this.sendFocus();
+  }
+
+  private sendFocus() {
+    const { focus, input } = this;
+    if (focus && input) {
+      for (const file of this.files.values()) {
+        if (file.targetLocale !== focus.targetLocale) continue;
+        const keyId = focus.segmentIds.find((segmentId) => file.view?.keys.has(segmentId));
+        if (keyId === undefined) continue;
+        this.isFocusSent = true;
+        this.reads.setFocus({
+          scope: {
+            projectId: input.projectId,
+            branch: input.branch,
+            fileId: file.fileId,
+            locale: file.targetLocale,
+          },
+          keyId,
+          editing: focus.editing,
+        });
+        return;
+      }
+    }
+    if (!this.isFocusSent) return;
+    this.isFocusSent = false;
+    this.reads.setFocus(null);
   }
 
   attachDrafts(drafts: ContentEditorLiveDrafts) {
@@ -311,6 +359,7 @@ export class ContentEditorLiveSync {
     for (const [key, file] of this.files) {
       if (this.isOpenLocale(file) || wanted.has(key)) continue;
       this.files.delete(key);
+      this.presence.setPeers(key, file.targetLocale, []);
       file.stop();
     }
     for (const targetLocale of [input.targetLocale, ...others]) {
@@ -336,12 +385,17 @@ export class ContentEditorLiveSync {
       (view) => {
         if (this.files.get(key) === file) this.receive(file, view);
       },
+      (peers) => {
+        if (this.files.get(key) === file) this.presence.setPeers(key, targetLocale, peers);
+      },
     );
   }
 
   private clearFiles() {
     for (const file of this.files.values()) file.stop();
     this.files.clear();
+    this.presence.clear();
+    this.sendFocus();
     this.held.clear();
     clearTimeout(this.openTimer);
     this.openTimer = undefined;
@@ -353,6 +407,8 @@ export class ContentEditorLiveSync {
   private receive(file: LiveFile, view: ScopeView) {
     const previous = file.view;
     file.view = view;
+    // The person can be in a string before its file has arrived.
+    if (this.focus && view.status === "live" && previous?.status !== "live") this.sendFocus();
     if (view.status === "unavailable" || view.status === "denied") {
       if (previous?.status !== view.status) this.readOverRest(file);
     } else if (view.status === "live" && previous?.status !== "live") {

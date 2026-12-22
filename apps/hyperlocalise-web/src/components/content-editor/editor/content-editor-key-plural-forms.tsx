@@ -21,6 +21,7 @@ import { useIntl, type IntlShape } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { pluralExamplesFor } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
@@ -190,29 +191,35 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   {category}
                 </span>
                 {editable ? (
-                  <textarea
-                    {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
-                    dir="auto"
-                    rows={1}
-                    value={form.targetText}
-                    disabled={disabled || isContentEditorSegmentReadOnly(form)}
-                    aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
-                    aria-invalid={hasError}
-                    aria-describedby={findingLines.size > 0 ? findingsId : undefined}
-                    placeholder={
-                      example && !example.includes(".")
-                        ? intl.formatMessage(messages.usedFor, { numbers: example })
-                        : example
-                    }
-                    onFocus={() => {
-                      if (form.id !== focusedFormId) onFocusForm(form.id);
-                    }}
-                    onChange={(event) => onFormChange(form.id, event.target.value)}
-                    className={cn(
-                      "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-[2px] bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
-                      hasError && "outline-destructive",
-                    )}
-                  />
+                  <ContentEditorPresenceField
+                    segmentIds={[form.id]}
+                    targetLocale={locale}
+                    className="min-w-0 flex-1"
+                  >
+                    <textarea
+                      {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
+                      dir="auto"
+                      rows={1}
+                      value={form.targetText}
+                      disabled={disabled || isContentEditorSegmentReadOnly(form)}
+                      aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
+                      aria-invalid={hasError}
+                      aria-describedby={findingLines.size > 0 ? findingsId : undefined}
+                      placeholder={
+                        example && !example.includes(".")
+                          ? intl.formatMessage(messages.usedFor, { numbers: example })
+                          : example
+                      }
+                      onFocus={() => {
+                        if (form.id !== focusedFormId) onFocusForm(form.id);
+                      }}
+                      onChange={(event) => onFormChange(form.id, event.target.value)}
+                      className={cn(
+                        "block field-sizing-content min-h-(--editor-line-height) w-full resize-none rounded-[2px] bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                        hasError && "outline-destructive",
+                      )}
+                    />
+                  </ContentEditorPresenceField>
                 ) : (
                   <span
                     dir="auto"
@@ -378,24 +385,26 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
       <p className="text-sm text-pretty text-muted-foreground [overflow-wrap:anywhere]">
         {form.sourceText}
       </p>
-      <textarea
-        id={fieldId}
-        ref={fieldRef}
-        dir="auto"
-        rows={1}
-        value={form.targetText}
-        disabled={disabled}
-        aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
-        placeholder={intl.formatMessage(messages.fieldPlaceholder, { form: category })}
-        aria-invalid={hasError}
-        aria-describedby={hasError ? findingsId : undefined}
-        onFocus={onFocus}
-        onChange={(event) => onChange(event.target.value)}
-        className={cn(
-          "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted/50 px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
-          hasError && form.targetText.trim().length === 0 && "bg-destructive-muted/40",
-        )}
-      />
+      <ContentEditorPresenceField segmentIds={[form.id]} targetLocale={form.targetLocale}>
+        <textarea
+          id={fieldId}
+          ref={fieldRef}
+          dir="auto"
+          rows={1}
+          value={form.targetText}
+          disabled={disabled}
+          aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
+          placeholder={intl.formatMessage(messages.fieldPlaceholder, { form: category })}
+          aria-invalid={hasError}
+          aria-describedby={hasError ? findingsId : undefined}
+          onFocus={onFocus}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(
+            "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted/50 px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+            hasError && form.targetText.trim().length === 0 && "bg-destructive-muted/40",
+          )}
+        />
+      </ContentEditorPresenceField>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {hasError ? (
           <ul id={findingsId} className="flex flex-wrap gap-x-3 gap-y-1">

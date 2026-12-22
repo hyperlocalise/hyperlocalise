@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useRef } from "react";
@@ -203,6 +204,10 @@ export function ContentEditorQueueVirtualList({
                       />
                     </div>
                     <div className="mt-1 flex shrink-0 flex-col items-center gap-1">
+                      <ContentEditorPresenceRowAvatars
+                        segmentId={segment.id}
+                        targetLocale={segment.targetLocale}
+                      />
                       {isDirty ? (
                         <span
                           className="size-2 rounded-full bg-category-3-solid"

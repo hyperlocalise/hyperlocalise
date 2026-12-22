@@ -70,6 +70,9 @@ type connection struct {
 	presenceDirty   map[*subscription]struct{}
 	presenceTimer   *time.Timer
 	presenceFlushMu sync.Mutex
+	// When the client last reported its focus, in Unix nanoseconds. Zero for a client that never
+	// did, which stays listed while it is connected.
+	presenceHeard atomic.Int64
 }
 
 // ServeWebSocket upgrades a request to a Harmonia connection.
@@ -374,7 +377,11 @@ func (c *connection) recheckLoop() {
 			ctx, cancel := context.WithTimeout(c.ctx, authTimeout)
 			err := c.g.cfg.Authorizer.Authorize(ctx, identity, sub.scope)
 			cancel()
-			if err == nil || c.ctx.Err() != nil {
+			if err == nil {
+				sub.refreshPerson()
+				continue
+			}
+			if c.ctx.Err() != nil {
 				continue
 			}
 			if !errors.Is(err, ErrPermissionDenied) && !errors.Is(err, ErrNotFound) {

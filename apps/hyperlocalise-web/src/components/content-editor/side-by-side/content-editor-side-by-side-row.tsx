@@ -136,6 +136,8 @@ import {
   sideBySideGridClassName,
   sideBySideMatchAreaClassName,
 } from "./content-editor-side-by-side-grid";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
 import {
   ContentEditorSideBySideInlineQa,
   ContentEditorSideBySideQaChecking,
@@ -1144,6 +1146,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           isCompact && "border-s border-border/70 ps-(--editor-cell-px)",
         )}
       >
+        {isFocused && canEdit && !isAssetSegment ? null : (
+          <ContentEditorPresenceMarker
+            segmentIds={pluralForms?.map((form) => form.id) ?? [segment.id]}
+            targetLocale={segment.targetLocale}
+            tag="corner"
+          />
+        )}
         {/* In a narrow cell the editor keeps a readable width and its controls drop below it. */}
         <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
           <div className="min-w-24 flex-1">
@@ -1261,58 +1270,68 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   {isCompact ? (
                     // Edits in the cell. QA opens from the row's status mark and the AI
                     // suggestion from the ⋯ menu, so the row stays one string tall.
-                    <ContentEditorPluralFormsGate
-                      key={`${segment.id}:${segment.targetLocale}`}
-                      layout="condensed"
-                      sourceText={segment.sourceText}
-                      messageFormat={segment.messageFormat}
-                      value={segment.targetText}
-                      locale={segment.targetLocale}
-                      onChange={onTargetChange}
-                      footerActions={pluralFooterActions}
-                      renderRaw={() => (
-                        <ContentEditorTargetEditor
-                          sourceText={segment.sourceText}
-                          value={segment.targetText}
-                          maxLength={segment.maxLength}
-                          messageFormat={segment.messageFormat}
-                          placeholderPatterns={segment.placeholderPatterns}
-                          bare
-                          highlightTokens={highlightTokens}
-                          highlightStatus={highlightStatus}
-                          highlightWholeTerm={highlightWholeTerm}
-                          onChange={onTargetChange}
-                        />
-                      )}
-                    />
+                    <ContentEditorPresenceField
+                      segmentIds={[segment.id]}
+                      targetLocale={segment.targetLocale}
+                    >
+                      <ContentEditorPluralFormsGate
+                        key={`${segment.id}:${segment.targetLocale}`}
+                        layout="condensed"
+                        sourceText={segment.sourceText}
+                        messageFormat={segment.messageFormat}
+                        value={segment.targetText}
+                        locale={segment.targetLocale}
+                        onChange={onTargetChange}
+                        footerActions={pluralFooterActions}
+                        renderRaw={() => (
+                          <ContentEditorTargetEditor
+                            sourceText={segment.sourceText}
+                            value={segment.targetText}
+                            maxLength={segment.maxLength}
+                            messageFormat={segment.messageFormat}
+                            placeholderPatterns={segment.placeholderPatterns}
+                            bare
+                            highlightTokens={highlightTokens}
+                            highlightStatus={highlightStatus}
+                            highlightWholeTerm={highlightWholeTerm}
+                            onChange={onTargetChange}
+                          />
+                        )}
+                      />
+                    </ContentEditorPresenceField>
                   ) : (
                     <Rows spacing="1.5u">
                       <div className="relative">
-                        <ContentEditorPluralFormsGate
-                          key={`${segment.id}:${segment.targetLocale}`}
-                          layout="condensed"
-                          sourceText={segment.sourceText}
-                          messageFormat={segment.messageFormat}
-                          value={segment.targetText}
-                          locale={segment.targetLocale}
-                          onChange={onTargetChange}
-                          // The box matches the source card, so form lines sit level with it.
-                          framed
-                          renderRaw={() => (
-                            <ContentEditorTargetEditor
-                              sourceText={segment.sourceText}
-                              value={segment.targetText}
-                              maxLength={segment.maxLength}
-                              messageFormat={segment.messageFormat}
-                              placeholderPatterns={segment.placeholderPatterns}
-                              compact
-                              highlightTokens={highlightTokens}
-                              highlightStatus={highlightStatus}
-                              highlightWholeTerm={highlightWholeTerm}
-                              onChange={onTargetChange}
-                            />
-                          )}
-                        />
+                        <ContentEditorPresenceField
+                          segmentIds={[segment.id]}
+                          targetLocale={segment.targetLocale}
+                        >
+                          <ContentEditorPluralFormsGate
+                            key={`${segment.id}:${segment.targetLocale}`}
+                            layout="condensed"
+                            sourceText={segment.sourceText}
+                            messageFormat={segment.messageFormat}
+                            value={segment.targetText}
+                            locale={segment.targetLocale}
+                            onChange={onTargetChange}
+                            // The box matches the source card, so form lines sit level with it.
+                            framed
+                            renderRaw={() => (
+                              <ContentEditorTargetEditor
+                                sourceText={segment.sourceText}
+                                value={segment.targetText}
+                                maxLength={segment.maxLength}
+                                messageFormat={segment.messageFormat}
+                                placeholderPatterns={segment.placeholderPatterns}
+                                compact
+                                highlightTokens={highlightTokens}
+                                highlightStatus={highlightStatus}
+                                highlightWholeTerm={highlightWholeTerm}
+                                onChange={onTargetChange}
+                              />
+                            )}
+                          />
+                        </ContentEditorPresenceField>
                         {showFloatingQaChecking ? (
                           <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
                         ) : null}

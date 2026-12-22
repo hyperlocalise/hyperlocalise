@@ -211,6 +211,10 @@ export function ContentEditorWorkspaceLazySegmentSync({
         ),
     });
   }, [liveSync, store, targetLocale]);
+  useLayoutEffect(
+    () => (liveSync ? store.attachPresence(liveSync.presence) : undefined),
+    [liveSync, store],
+  );
 
   const segmentQueries = store.segmentQueries;
   useLayoutEffect(() => {

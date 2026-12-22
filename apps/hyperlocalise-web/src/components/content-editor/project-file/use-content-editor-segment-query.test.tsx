@@ -619,7 +619,11 @@ describe("useContentEditorSegmentQuery when the list cannot be read again", () =
 
   function renderLoaded(live: boolean) {
     harmoniaReads.current = live
-      ? { owner: { userId: "user", organizationId: "org" }, subscribe: () => () => {} }
+      ? {
+          owner: { userId: "user", organizationId: "org" },
+          subscribe: () => () => {},
+          setFocus: () => {},
+        }
       : null;
     const queue = vi.fn().mockResolvedValueOnce({ contentEditorQueue: page });
     const goSvcClient = { cat: { queue } } as unknown as GoSvcClient;

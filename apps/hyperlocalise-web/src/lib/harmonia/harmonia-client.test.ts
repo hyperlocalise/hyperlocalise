@@ -13,7 +13,7 @@
 import { create, fromBinary, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { HarmoniaClient, type ScopeView } from "./harmonia-client";
+import { FOCUS_INTERVAL_MS, HarmoniaClient, type ScopeView } from "./harmonia-client";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import {
   ClientMessageSchema,
@@ -594,4 +594,52 @@ it("keeps unsent edits when the stored rows move to a new format", async () => {
   });
   const queue = await new IndexedDbReplica().queue(owner);
   expect([queue.clientId, queue.edits.length]).toEqual(["device", 1]);
+});
+
+it("shows the other people in a scope until the connection is lost", async () => {
+  const instance = client();
+  const peers = vi.fn();
+  instance.subscribe(scope, vi.fn(), peers);
+  const socket = await connect(instance);
+  socket.snapshot([]);
+  const { subscriptionId } = socket.messages("subscribe")[0];
+  socket.reply({
+    case: "presence",
+    value: {
+      subscriptionId,
+      peers: [
+        { connectionId: "1", userId: owner.userId, userName: "Alice" },
+        { connectionId: "2", userId: "bob", userName: "Bob", keyId: "a", editing: true },
+      ],
+    },
+  });
+  await vi.waitFor(() => expect(peers).toHaveBeenCalled());
+  expect(peers.mock.lastCall![0]).toMatchObject([{ userId: "bob", keyId: "a", editing: true }]);
+  expect(peers.mock.lastCall![0]).toHaveLength(1);
+  socket.close();
+  expect(peers).toHaveBeenLastCalledWith([]);
+});
+
+it("reports the focus once live, repeats it while the page is in view, and clears it", async () => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "setInterval", "clearInterval", "clearTimeout", "Date"],
+  });
+  const page = { visibilityState: "visible" };
+  vi.stubGlobal("document", page);
+  const instance = client();
+  instance.subscribe(scope, vi.fn());
+  instance.setFocus({ scope, keyId: "a", editing: false });
+  const socket = await connect(instance);
+  const reports = () => socket.messages("presenceUpdate");
+  expect(reports()).toHaveLength(0);
+  socket.snapshot([]);
+  await vi.waitFor(() => expect(reports()).toHaveLength(1));
+  expect(reports()[0]).toMatchObject({ keyId: "a", editing: false });
+  await vi.advanceTimersByTimeAsync(FOCUS_INTERVAL_MS);
+  expect(reports()).toHaveLength(2);
+  page.visibilityState = "hidden";
+  await vi.advanceTimersByTimeAsync(FOCUS_INTERVAL_MS * 2);
+  expect(reports()).toHaveLength(2);
+  instance.setFocus(null);
+  expect(reports().at(-1)).toMatchObject({ keyId: "", editing: false });
 });

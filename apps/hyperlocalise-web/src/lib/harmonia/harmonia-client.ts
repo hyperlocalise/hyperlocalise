@@ -16,6 +16,7 @@ import type { ServerMessage } from "./gen/harmonia/v1/envelope_pb";
 import type { Comment, Key, SegmentLock, Translation } from "./gen/harmonia/v1/entities_pb";
 import { ErrorCode, type Error as ProtocolError } from "./gen/harmonia/v1/error_pb";
 import type { Rejected } from "./gen/harmonia/v1/mutation_pb";
+import type { Peer } from "./gen/harmonia/v1/presence_pb";
 import type { Scope } from "./gen/harmonia/v1/subscribe_pb";
 import {
   applyDelta,
@@ -53,6 +54,13 @@ export type ScopeView = {
   pending: readonly Pending[];
 };
 type Listener = (view: ScopeView) => void;
+
+/** Someone else in a scope, once for each page they have open. */
+export type ScopePeer = Pick<Peer, "userId" | "userName" | "keyId" | "editing">;
+type PeersListener = (peers: readonly ScopePeer[]) => void;
+
+/** The string this person is on. `editing` once they have typed in it. */
+export type ScopeFocus = { scope: Scope; keyId: string; editing: boolean };
 type Subscription = {
   id: string;
   scope: Scope;
@@ -65,6 +73,8 @@ type Subscription = {
   retries: number;
   retry?: ReturnType<typeof setTimeout>;
   listeners: Set<Listener>;
+  peers: readonly ScopePeer[];
+  peerListeners: Set<PeersListener>;
 };
 type Options = SessionOptions & {
   replica: Replica;
@@ -74,6 +84,11 @@ type Options = SessionOptions & {
 
 const MAX_BACKOFF = 30000;
 const HTTP_AFTER_FAILURES = 2;
+/**
+ * How often the focus is repeated while the page is in view. The server takes someone it has not
+ * heard from for 8 seconds off the list, which is how a lost connection or a hidden page clears.
+ */
+export const FOCUS_INTERVAL_MS = 3000;
 
 export class HarmoniaClient {
   private subscriptions = new Map<string, Subscription>();
@@ -83,6 +98,8 @@ export class HarmoniaClient {
   private retry?: ReturnType<typeof setTimeout>;
   private failures = 0;
   private closed = false;
+  private focus?: ScopeFocus;
+  private focusTimer?: ReturnType<typeof setInterval>;
   private tail = Promise.resolve();
 
   constructor(private options: Options) {
@@ -136,10 +153,11 @@ export class HarmoniaClient {
     }
     this.connection = undefined;
     connection.close();
+    clearInterval(this.focusTimer);
     this.sending = undefined;
     for (const sub of this.subscriptions.values()) {
       clearTimeout(sub.retry);
-      sub.live = false;
+      this.lost(sub);
     }
     const delay = Math.min(MAX_BACKOFF, 500 * 2 ** this.failures++);
     this.retry = setTimeout(() => void this.start().catch(this.options.onError), delay);
@@ -152,9 +170,10 @@ export class HarmoniaClient {
     clearTimeout(this.retry);
     this.connection?.close();
     this.connection = undefined;
+    clearInterval(this.focusTimer);
     for (const sub of this.subscriptions.values()) {
       clearTimeout(sub.retry);
-      sub.live = false;
+      this.lost(sub);
       sub.refused ??= "unavailable";
       this.publish(sub);
     }
@@ -176,6 +195,8 @@ export class HarmoniaClient {
       cache,
       id: crypto.randomUUID(),
       listeners: new Set(),
+      peers: [],
+      peerListeners: new Set(),
       snapshot: emptyCache(),
       live: false,
       retries: 0,
@@ -196,7 +217,63 @@ export class HarmoniaClient {
 
   private connected(connection: Connection) {
     for (const sub of this.subscriptions.values()) this.request(sub);
+    clearInterval(this.focusTimer);
+    this.focusTimer = setInterval(() => this.repeatFocus(), FOCUS_INTERVAL_MS);
     if (this.connection === connection) this.flush();
+  }
+
+  /**
+   * Tells the others in a scope which string this person is on, or that they left it. Kept, and
+   * sent again, across reconnects.
+   */
+  setFocus(focus: ScopeFocus | null) {
+    const previous = this.focus;
+    this.focus = focus ?? undefined;
+    if (previous && (!focus || scopeKey(previous.scope) !== scopeKey(focus.scope)))
+      this.announce(this.subscriptions.get(scopeKey(previous.scope)));
+    if (focus) this.announce(this.subscriptions.get(scopeKey(focus.scope)));
+  }
+
+  private isFocused(sub: Subscription) {
+    return this.focus !== undefined && scopeKey(this.focus.scope) === scopeKey(sub.scope);
+  }
+
+  private announce(sub: Subscription | undefined) {
+    if (!sub?.live || !this.connection?.ready) return;
+    const focus = this.isFocused(sub) ? this.focus : undefined;
+    this.connection.send({
+      case: "presenceUpdate",
+      value: {
+        subscriptionId: sub.id,
+        keyId: focus?.keyId ?? "",
+        editing: focus?.editing ?? false,
+      },
+    });
+  }
+
+  /** One update speaks for the whole connection, so it goes to the scope with the focus. */
+  private repeatFocus() {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    const live = [...this.subscriptions.values()].filter((sub) => sub.live);
+    this.announce(live.find((sub) => this.isFocused(sub)) ?? live[0]);
+  }
+
+  private setPeers(sub: Subscription, peers: readonly ScopePeer[]) {
+    if (!peers.length && !sub.peers.length) return;
+    sub.peers = peers;
+    for (const listener of sub.peerListeners) {
+      try {
+        listener(peers);
+      } catch (error) {
+        this.options.onError(error);
+      }
+    }
+  }
+
+  /** The scope no longer follows the server, so nobody is known to be in it. */
+  private lost(sub: Subscription) {
+    sub.live = false;
+    this.setPeers(sub, []);
   }
 
   /** Asks for a scope again under a new id, since the server ended the old subscription. */
@@ -239,10 +316,13 @@ export class HarmoniaClient {
     }
   }
 
-  subscribe(scope: Scope, listener: Listener) {
+  subscribe(scope: Scope, listener: Listener, onPeers?: PeersListener) {
     let active = true;
     const notify: Listener = (view) => {
       if (active) listener(view);
+    };
+    const notifyPeers: PeersListener = (peers) => {
+      if (active) onPeers?.(peers);
     };
     void this.serial(async () => {
       if (!active) return;
@@ -254,13 +334,17 @@ export class HarmoniaClient {
       this.queue ??= await this.options.replica.queue(this.options.owner);
       const sub = await this.ensure(scope);
       sub.listeners.add(notify);
+      sub.peerListeners.add(notifyPeers);
       this.publish(sub);
+      if (sub.peers.length) notifyPeers(sub.peers);
     }).catch(this.options.onError);
     return () => {
       active = false;
 
       void this.serial(async () => {
-        this.subscriptions.get(scopeKey(scope))?.listeners.delete(notify);
+        const sub = this.subscriptions.get(scopeKey(scope));
+        sub?.listeners.delete(notify);
+        sub?.peerListeners.delete(notifyPeers);
         this.prune();
       }).catch(this.options.onError);
     };
@@ -333,13 +417,15 @@ export class HarmoniaClient {
   }
 
   private synced(sub: Subscription) {
+    const wasLive = sub.live;
     sub.live = true;
     sub.retries = 0;
+    if (!wasLive && this.isFocused(sub)) this.announce(sub);
   }
 
   /** An error about one scope leaves the others, and the connection, as they are. */
   private async refuse(sub: Subscription, error: ProtocolError) {
-    sub.live = false;
+    this.lost(sub);
     this.options.onError(error);
     if (error.retryable) {
       const delay = Math.min(MAX_BACKOFF, 1000 * 2 ** sub.retries++);
@@ -396,6 +482,17 @@ export class HarmoniaClient {
         }
         return;
       }
+      case "presence": {
+        const { subscriptionId, peers } = body.value;
+        const sub = this.find(subscriptionId);
+        // The person's own other tabs are not someone else.
+        if (sub)
+          this.setPeers(
+            sub,
+            peers.filter((peer) => peer.userId !== this.options.owner.userId),
+          );
+        return;
+      }
       case "snapshot":
       case "reset":
       case "delta":
@@ -415,7 +512,7 @@ export class HarmoniaClient {
       // Keep showing the old rows until the new snapshot replaces them. The stored copy keeps its
       // own cursor, which the server refuses again if this page closes first.
       sub.cache = { ...sub.cache, cursor: "" };
-      sub.live = false;
+      this.lost(sub);
       this.resubscribe(sub);
       this.publish(sub);
       return;

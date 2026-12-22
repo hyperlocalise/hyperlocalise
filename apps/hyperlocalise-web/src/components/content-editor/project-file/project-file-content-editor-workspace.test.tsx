@@ -243,6 +243,7 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
     server.harmonia = {
       owner: { userId: `user-${status}`, organizationId: "org" },
       subscribe: () => () => {},
+      setFocus: () => {},
     };
     const first = renderWithContentEditorProviders(page("a.json"));
     await expectFileShown("a.json");

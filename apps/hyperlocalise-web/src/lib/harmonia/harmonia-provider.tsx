@@ -20,7 +20,7 @@ import { env } from "@/lib/env";
 import { DEFAULT_GO_SVC_BASE_URL } from "@/lib/go-svc/go-svc-request";
 
 import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
-import { HarmoniaClient, type ScopeView } from "./harmonia-client";
+import { HarmoniaClient, type ScopePeer, type ScopeView } from "./harmonia-client";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import type { Owner } from "./replica";
 import { tokenSubject } from "./token-subject";
@@ -35,10 +35,19 @@ export type HarmoniaScopeInput = {
   locale: string;
 };
 
+export type HarmoniaFocusInput = { scope: HarmoniaScopeInput; keyId: string; editing: boolean };
+
 export type HarmoniaReads = {
   owner: Owner;
   /** Follows one file in one locale. The connection opens with the first one. */
-  subscribe: (scope: HarmoniaScopeInput, listener: (view: ScopeView) => void) => () => void;
+  subscribe: (
+    scope: HarmoniaScopeInput,
+    listener: (view: ScopeView) => void,
+    /** Called with the other people in the scope whenever they move. */
+    onPeers?: (peers: readonly ScopePeer[]) => void,
+  ) => () => void;
+  /** Tells the others which string this person is on, or that they left it. */
+  setFocus: (focus: HarmoniaFocusInput | null) => void;
 };
 
 const HarmoniaContext = createContext<HarmoniaReads | null>(null);
@@ -96,10 +105,13 @@ export function HarmoniaProvider({
       void client.start().catch(() => {});
       return client;
     };
+    const toScope = (scope: HarmoniaScopeInput) =>
+      create(ScopeSchema, { organizationId, ...scope });
     setReads({
       owner,
-      subscribe: (scope, listener) =>
-        connected().subscribe(create(ScopeSchema, { organizationId, ...scope }), listener),
+      subscribe: (scope, listener, onPeers) =>
+        connected().subscribe(toScope(scope), listener, onPeers),
+      setFocus: (focus) => client?.setFocus(focus && { ...focus, scope: toScope(focus.scope) }),
     });
     return () => {
       client?.close();

@@ -206,7 +206,7 @@ Here the pipeline differs from production in two ways:
 
 ### Live updates in the editor
 
-go-svc runs the Harmonia gateway here (`HARMONIA_GATEWAY_ENABLED`). The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live-updates.e2e.ts` covers it and saves a picture of each step in `test-results/e2e/content-editor-live/`. `content-editor-live-views.e2e.ts` checks the same changes in every view and layout of the editor: add a view there when you add one to the editor.
+go-svc runs the Harmonia gateway here (`HARMONIA_GATEWAY_ENABLED`). The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live-updates.e2e.ts` covers it and saves a picture of each step in `test-results/e2e/content-editor-live/`. `content-editor-live-views.e2e.ts` checks the same changes in every view and layout of the editor: add a view there when you add one to the editor. `content-editor-presence.e2e.ts` opens one file as two people and checks that each sees where the other is.
 
 ### Releases
 
