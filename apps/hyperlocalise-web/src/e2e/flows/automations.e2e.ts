@@ -46,6 +46,7 @@ import {
   readAutomationRuns,
   seedUploadAutomation,
   waitForAutomationRuns,
+  waitForUploadTriggers,
 } from "../helpers/automation-fixture";
 import { SAVED } from "../helpers/content-editor-fixture";
 import { waitForFileJob } from "../helpers/file-job-fixture";
@@ -56,7 +57,7 @@ import {
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
 import { uploadFileInBrowser } from "../helpers/project-files";
-import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
+import { createApiKey, uploadSourceFile } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -223,7 +224,7 @@ describe("automations", () => {
       const upload = async (projectId: string, name: string) => {
         const path = newPath(name);
         await uploadSourceFile(secret, projectId, path, source(name));
-        await waitForStrings(secret, projectId, path, 1);
+        await waitForUploadTriggers(projectId, path);
         return path;
       };
 
@@ -244,8 +245,7 @@ describe("automations", () => {
         },
       });
 
-      // A file of another project starts nothing. The next upload's run, which comes after it,
-      // shows that there was time for one.
+      // A file of another project starts nothing: the next upload's run is the first one.
       await upload(otherProject.projectId, "elsewhere");
       const first = newPath("first");
       await uploadFileInBrowser(page, project, {

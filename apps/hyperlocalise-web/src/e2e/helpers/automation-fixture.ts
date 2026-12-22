@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
@@ -55,6 +55,23 @@ export async function readAutomation(automationId: string) {
     .from(schema.workspaceAutomations)
     .where(eq(schema.workspaceAutomations.id, automationId));
   return automation!;
+}
+
+/**
+ * Waits until the newest upload of a file has started everything it starts. The app does that after
+ * the file's strings are stored, and marks the upload last.
+ */
+export async function waitForUploadTriggers(projectId: string, sourcePath: string) {
+  const versions = schema.repositorySourceFileVersions;
+  await vi.waitFor(async () => {
+    const [newest] = await db
+      .select({ dispatchedAt: versions.automationBatchDispatchedAt })
+      .from(versions)
+      .where(and(eq(versions.projectId, projectId), eq(versions.sourcePath, sourcePath)))
+      .orderBy(desc(versions.createdAt))
+      .limit(1);
+    expect(newest?.dispatchedAt).toBeInstanceOf(Date);
+  }, BACKGROUND_WORK);
 }
 
 /** Every run of an automation, oldest first. */
