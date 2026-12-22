@@ -113,8 +113,8 @@ export function GlossaryInterchangeReport({
   if (loading || reportQuery.isPending)
     return (
       <main className="mx-auto grid w-full max-w-5xl gap-4 py-8">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full" />
+        <Skeleton height={10} width={64} />
+        <Skeleton height={64} width="full" />
       </main>
     );
   if (reportQuery.isError || !run)

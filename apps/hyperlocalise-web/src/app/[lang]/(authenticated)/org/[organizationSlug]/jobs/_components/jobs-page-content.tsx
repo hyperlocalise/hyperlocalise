@@ -83,7 +83,8 @@ function renderProductionJobLink({
         nativeButton={false}
         render={<Link href={href} />}
         variant="ghost"
-        className="-mx-2 h-auto max-w-full min-w-0 justify-start px-2 py-1 text-left hover:bg-muted"
+        align="start"
+        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-muted"
       >
         {children}
       </Button>
@@ -125,7 +126,7 @@ function renderProductionJobLink({
       render={<Link href={href} />}
       variant="outline"
       size="sm"
-      className="w-fit"
+      width="content"
     >
       {children}
     </Button>

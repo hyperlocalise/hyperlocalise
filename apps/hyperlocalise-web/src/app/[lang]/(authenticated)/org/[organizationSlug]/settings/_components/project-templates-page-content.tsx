@@ -199,7 +199,7 @@ export function ProjectTemplatesPageContent({
           </TypographyP>
         </div>
         {canManage ? (
-          <Button type="button" className="shrink-0" disabled={!resources} onClick={openCreate}>
+          <Button type="button" disabled={!resources} onClick={openCreate}>
             <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...messages.addButton} />
           </Button>

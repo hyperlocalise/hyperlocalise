@@ -525,7 +525,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               type="button"
               size="sm"
               variant="link"
-              className="h-auto p-0"
+
               onClick={() => store.selectAllMatching()}
             >
               <FormattedMessage {...messages.selectAllMatching} values={{ count: total }} />
@@ -535,7 +535,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             type="button"
             size="sm"
             variant="link"
-            className="h-auto p-0 text-muted-foreground"
+            tone="muted"
             onClick={() => store.clearSelection()}
           >
             <FormattedMessage {...messages.clearSelection} />
@@ -568,7 +568,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="border-destructive-border text-destructive hover:bg-destructive-muted hover:text-destructive"
+                tone="critical"
+                className="border-destructive-border hover:bg-destructive-muted"
                 disabled={bulkBusy}
                 onClick={() => store.setConfirmBulkDeleteOpen(true)}
               >
@@ -602,9 +603,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               key={index}
               className="grid gap-2 border-b border-border px-4 py-3 last:border-b-0 md:grid-cols-[1fr_1fr_auto]"
             >
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-5 w-2/3" />
-              <Skeleton className="h-8 w-24" />
+              <Skeleton height={5} width="3/4" />
+              <Skeleton height={5} width="2/3" />
+              <Skeleton height={8} width={24} />
             </div>
           ))}
         </div>
@@ -749,7 +750,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   </div>
                 ) : null}
                 <div className="min-w-0">
-                  <TypographyP size="small" weight="medium" className="break-words">
+                  <TypographyP size="small" weight="medium" breakBehavior="word">
                     {entry.sourceText}
                   </TypographyP>
                   {localePair ? null : (

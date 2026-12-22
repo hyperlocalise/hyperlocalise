@@ -87,7 +87,7 @@ export function IssueDetailPageContent({
   if (isMissing) {
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 py-16">
-        <TypographyP className="text-center" tone="subtle">
+        <TypographyP alignment="center" tone="subtle">
           <FormattedMessage {...messages.notFound} />
         </TypographyP>
       </main>

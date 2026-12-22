@@ -573,7 +573,7 @@ function MatchAnalysis({
           ],
         }}
       />
-      {notes.length ? <p className="text-[13px] text-muted-foreground">{notes.join(" ")}</p> : null}
+      {notes.length ? <p className="text-sm text-muted-foreground">{notes.join(" ")}</p> : null}
     </div>
   );
 }
@@ -655,9 +655,7 @@ function TimeSection({
       )}
       {/* Roles that cannot see what work costs see only their own entries. */}
       {!settings.financial && time.minutes > 0 ? (
-        <p className="text-[13px] text-muted-foreground">
-          {intl.formatMessage(messages.ownTimeOnly)}
-        </p>
+        <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.ownTimeOnly)}</p>
       ) : null}
       {logging ? (
         <LogTimeDialog
@@ -739,7 +737,7 @@ function PricingSection({
               </TableCell>
               <TableCell align="end">
                 {row.locked ? (
-                  <span className="text-[13px] text-muted-foreground">
+                  <span className="text-sm text-muted-foreground">
                     {intl.formatMessage(ended ? messages.ended : messages.locked)}
                   </span>
                 ) : canEdit ? (

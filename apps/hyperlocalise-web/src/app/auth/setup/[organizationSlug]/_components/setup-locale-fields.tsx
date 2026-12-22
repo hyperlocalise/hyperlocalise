@@ -88,7 +88,7 @@ function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
       <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
         {option.label}
       </Text>
-      <Text tagName="span" size="xsmall" tone="subtlest" className="font-mono">
+      <Text tagName="span" size="xsmall" tone="subtlest" font="mono">
         {option.code}
       </Text>
     </span>
@@ -287,7 +287,7 @@ export function SetupTargetLocalesField({
                 type="button"
                 variant="outline"
                 size="xs"
-                className="rounded-full"
+                shape="pill"
                 disabled={disabled}
                 aria-label={intl.formatMessage(messages.addLocale, { language: option.label })}
                 onClick={() => onChange([...value, code])}

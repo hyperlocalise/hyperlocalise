@@ -225,7 +225,7 @@ const STEP_BAND_TONE_CLASS = {
   selected: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_50%,transparent)]",
   // A step that appeared or was changed and has not been selected since; the selection's band
   // takes its place once it is.
-  fresh: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-purple-800)_50%,transparent)]",
+  fresh: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--category-2)_50%,transparent)]",
   // The step a value under the pointer in the settings panel comes from.
   pointed: "shadow-[0_0_0_3px_color-mix(in_srgb,var(--foreground)_25%,transparent)]",
 };
@@ -346,7 +346,7 @@ const DATA_PORT_EDGE_CLASS = { input: "-left-3!", output: "-right-3!" };
 
 // A label beside an execution handle, inside the card at the handle's row.
 const EXECUTION_LABEL_CLASS =
-  "pointer-events-none absolute flex -translate-y-1/2 items-center gap-1 text-[10px] font-medium text-muted-foreground";
+  "pointer-events-none absolute flex -translate-y-1/2 items-center gap-1 text-2xs font-medium text-muted-foreground";
 
 const PORT_VALUE_PREVIEW_LENGTH = 80;
 
@@ -381,7 +381,7 @@ function DataPortLabel({
   return (
     <div
       className={cn(
-        "relative flex min-h-6 items-center gap-1.5 text-[10px]",
+        "relative flex min-h-6 items-center gap-1.5 text-2xs",
         direction === "output" ? "justify-end text-right" : null,
       )}
       title={`${port.label}: ${port.type}${port.optional ? " (optional)" : ""}${
@@ -790,7 +790,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       {showPorts ? (
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-2">
           <div className="min-w-0">
-            <p className="mb-1 text-left text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="mb-1 text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Inputs"
                 id="xOduwNEWmK"
@@ -811,7 +811,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
           </div>
 
           <div className="min-w-0">
-            <p className="mb-1 text-right text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="mb-1 text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Outputs"
                 id="AfVZqT7lYf"
@@ -845,7 +845,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       ) : null}
 
       {summary.rows.length > 0 ? (
-        <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-[11px]">
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-2xs">
           <span className={settingsToSet > 0 ? "text-destructive" : "text-muted-foreground"}>
             {settingsToSet > 0
               ? intl.formatMessage(summaryMessages.thingsToSet, { count: settingsToSet })
@@ -859,7 +859,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       ) : showPorts || data.lastOutput || (data.runStatus && data.runStatus !== "idle") ? null : (
         <span
           aria-hidden
-          className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-[11px] text-primary opacity-0 transition-opacity group-hover/card:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-2xs text-primary opacity-0 transition-opacity group-hover/card:opacity-100 motion-reduce:transition-none"
         >
           <PencilSimpleIcon className="size-3" />
           {intl.formatMessage(summaryMessages.editSettings)}
@@ -867,7 +867,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       )}
 
       {data.lastOutput && Object.keys(data.lastOutput).length > 0 ? (
-        <div className="mt-2 max-h-16 overflow-hidden border-t border-border pt-2 text-left text-[10px] text-muted-foreground">
+        <div className="mt-2 max-h-16 overflow-hidden border-t border-border pt-2 text-left text-2xs text-muted-foreground">
           <p className="line-clamp-3 font-mono break-all">{JSON.stringify(data.lastOutput)}</p>
         </div>
       ) : null}

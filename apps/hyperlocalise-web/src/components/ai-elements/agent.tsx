@@ -47,7 +47,7 @@ export const AgentHeader = memo(({ className, name, model, ...props }: AgentHead
       <RobotIcon className="size-4 text-muted-foreground" />
       <span className="font-medium text-sm">{name}</span>
       {model && (
-        <Badge className="font-mono text-xs" variant="secondary">
+        <Badge font="mono" variant="secondary">
           {model}
         </Badge>
       )}

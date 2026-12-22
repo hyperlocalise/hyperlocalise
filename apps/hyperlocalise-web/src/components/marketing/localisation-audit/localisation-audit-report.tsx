@@ -990,7 +990,7 @@ export function LocalisationAuditReportView({
               </div>
               <div className="rounded-2xl border border-border bg-background p-5">
                 <p className="font-medium">{copy.emailSummaryHeading}</p>
-                <TypographyP className="mt-1 text-sm" tone="subtle">
+                <TypographyP size="small" className="mt-1" tone="subtle">
                   {copy.unlockBody}
                 </TypographyP>
                 <div className="mt-4">{actions.emailForm}</div>

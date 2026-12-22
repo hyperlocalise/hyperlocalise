@@ -67,7 +67,8 @@ function NativeEmptyState({
                   type="button"
                   variant="link"
                   onClick={onCreateProject}
-                  className="text-subtle-foreground underline hover:text-foreground"
+                  underline="always"
+                  className="text-subtle-foreground hover:text-foreground"
                 >
                   {chunks}
                 </Button>
@@ -166,9 +167,7 @@ function ProjectRow({
         <span
           className={cn(
             "inline-flex rounded-full px-2 py-0.5 text-xs",
-            isNativeProject
-              ? "bg-[#F0F4FF] text-[#4F6BED] dark:bg-blue-100 dark:text-blue-900"
-              : "bg-[#E8F4F8] text-muted-foreground dark:bg-muted",
+            isNativeProject ? "bg-primary-muted text-primary" : "bg-muted text-muted-foreground",
           )}
         >
           {isNativeProject ? intl.formatMessage(projectsTableMessages.nativeSource) : providerName}
@@ -206,7 +205,7 @@ function ProjectRow({
                   <Button
                     nativeButton={false}
                     size="icon-xs"
-                    variant="ghost"
+                    variant="quiet"
                     render={
                       <a
                         href={project.externalProjectUrl}
@@ -214,7 +213,6 @@ function ProjectRow({
                         rel="noopener noreferrer"
                       />
                     }
-                    className="text-muted-foreground hover:text-foreground"
                   >
                     <ArrowUpRightIcon />
                     <span className="sr-only">
@@ -239,12 +237,11 @@ function ProjectRow({
                   <Button
                     type="button"
                     size="icon-xs"
-                    variant="ghost"
+                    variant="quiet"
                     aria-label={intl.formatMessage(projectsTableMessages.actionsForProject, {
                       projectName: project.name,
                     })}
                     disabled={isDeletingProject || isSavingProject}
-                    className="shrink-0 text-muted-foreground hover:text-foreground"
                   />
                 }
               >
@@ -376,7 +373,7 @@ export function ProjectsTable({
           <th
             colSpan={6}
             scope="rowgroup"
-            className="px-4 py-2 text-left text-[10px] font-medium text-muted-foreground"
+            className="px-4 py-2 text-left text-2xs font-medium text-muted-foreground"
           >
             <span className="tracking-[0.08em] uppercase">{groupLabel}</span>
             {projectsQuery.isSuccess ? (
@@ -399,9 +396,9 @@ export function ProjectsTable({
             >
               <td colSpan={6} className="px-4 py-3">
                 <div className="flex items-center gap-3">
-                  <Skeleton className="size-8 rounded-md" />
-                  <Skeleton className="h-8 w-1/3" />
-                  <Skeleton className="ml-auto h-4 w-1/4" />
+                  <Skeleton shape="tile" size={8} />
+                  <Skeleton height={8} width="1/3" />
+                  <Skeleton height={4} width="1/4" className="ml-auto" />
                 </div>
               </td>
             </tr>
@@ -418,7 +415,7 @@ export function ProjectsTable({
               />
             ) : (
               <div role="alert">
-                <TypographyP className="text-destructive" size="small" weight="medium">
+                <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...projectsTableMessages.loadFailedTitle} />
                 </TypographyP>
                 <TypographyP className="mt-1" size="xsmall" tone="subtle">

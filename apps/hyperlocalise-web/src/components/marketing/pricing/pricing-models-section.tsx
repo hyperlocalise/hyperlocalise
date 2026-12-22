@@ -25,12 +25,13 @@ export function PricingModelsSection({ heading, subcopy, ...browser }: PricingMo
         <div className="max-w-2xl">
           <Rows spacing="1.5u">
             <TypographyH2
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] text-balance sm:text-4xl md:text-4xl"
+              wrapStyle="balance"
+              className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-4xl"
               id="pricing-models-heading"
             >
               {heading}
             </TypographyH2>
-            <TypographyP className="text-pretty sm:text-lg" tone="subtle">
+            <TypographyP wrapStyle="pretty" className="sm:text-lg" tone="subtle">
               {subcopy}
             </TypographyP>
           </Rows>

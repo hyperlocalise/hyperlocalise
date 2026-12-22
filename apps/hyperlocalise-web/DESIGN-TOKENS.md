@@ -2,8 +2,12 @@
 
 > Status: **color is live** in `src/app/globals.css`: all six intents with their five slots,
 > the eight categories, the four elevation levels, and the palette in oklch. Tailwind's default colors are off, so only
-> the colors declared there become utilities. Typography, radius, elevation, layers and the
-> names marked _new_ are still proposed.
+> the colors declared there become utilities. **Typography, radius, elevation, overlay layers and
+> motion are live** too: product code uses them, and `cn` merges their class names. The
+> `src/styles/` file split and the lint rules under Enforcement are still proposed.
+>
+> The exceptions are marketing pages, emails, charts and illustrations (such as the visual
+> editor's sample web page), which may use other sizes, radii, shadows and palette steps.
 
 The palette (`--ds-gray-*`, `--ds-blue-*`, `--ds-red-*`, `--ds-amber-*`, `--ds-green-*`,
 `--ds-teal-*`, `--ds-purple-*`, `--ds-pink-*`, `--ds-background-*`) stays as it is. This
@@ -194,16 +198,16 @@ marketing surfaces (`bg-white text-ink`).
 
 Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (`font-mono`) for code and keys.
 
-| Role                       | Classes                                                          |
-| -------------------------- | ---------------------------------------------------------------- |
-| Page title                 | `text-2xl font-semibold`                                         |
-| Section title              | `text-lg font-semibold`                                          |
-| Card / dialog title        | `text-base font-semibold`                                        |
-| Body                       | `text-sm`                                                        |
-| Label, control, button     | `text-sm font-medium`                                            |
-| Meta, caption, helper text | `text-xs text-muted-foreground`                                  |
-| Micro: badges, counts, kbd | `text-2xs font-medium` _new_ (11px / 16px)                       |
-| Marketing display          | `text-3xl md:text-6xl font-semibold` for the shared display role |
+| Role                       | Classes                                                               |
+| -------------------------- | --------------------------------------------------------------------- |
+| Page title                 | `text-2xl font-semibold`                                              |
+| Section title              | `text-lg font-semibold`                                               |
+| Card / dialog title        | `text-base font-semibold`                                             |
+| Body                       | `text-sm`                                                             |
+| Label, control, button     | `text-sm font-medium`                                                 |
+| Meta, caption, helper text | `text-xs text-muted-foreground`                                       |
+| Micro: badges, counts, kbd | `text-2xs font-medium` (11px / 16px), or `Text` with `size="xxsmall"` |
+| Marketing display          | `text-3xl md:text-6xl font-semibold` for the shared display role      |
 
 Use `Title` with `tagName` for the document outline and `typographyRole` for the visual scale.
 The product roles `page-title`, `section-title`, and `card-title` use the same size across
@@ -226,17 +230,20 @@ level and replacing size overrides with the appropriate role.
 
 - Use the `normal`, `medium` and `semibold` weights only.
 - Don't use arbitrary sizes (`text-[10px]`, `text-[0.68rem]`, `text-[13px]`). Use `text-2xs`,
-  `text-xs` or `text-sm`. The content editor's density tokens (`--editor-font-size`) are the
-  one exception.
+  `text-xs` or `text-sm`. The exceptions are the content editor's density tokens
+  (`--editor-font-size`) and inline code sized in `em`, which has to follow the text around it.
+- Use `Text` props before classes: `font="mono"` for keys and code, `numeric="tabular"` for
+  numbers that line up or change, and `breakBehavior` for long emails, keys and hashes.
 
 ## Radius
 
 | Token          | Size | Use for                                                    |
 | -------------- | ---- | ---------------------------------------------------------- |
+| `rounded-xs`   | 2px  | Legend swatches, progress segments, tiny thumbnails        |
 | `rounded-sm`   | 4px  | Inline marks: kbd, inline code, highlights                 |
 | `rounded-md`   | 6px  | Small controls inside controls: checkbox, tags in an input |
 | `rounded-lg`   | 8px  | Controls: button, input, select trigger, dialog            |
-| `rounded-xl`   | 12px | Menu items, list items in floating layers                  |
+| `rounded-xl`   | 12px | Menu items, list items in floating layers, table frames    |
 | `rounded-2xl`  | 16px | Containers: card, popover, menu, select content            |
 | `rounded-full` | —    | Pills, badges, avatars, dots                               |
 
@@ -266,6 +273,7 @@ lighter background.
   on every level.
 - Don't use `shadow-sm`, `shadow-lg`, `shadow-2xl` or arbitrary `shadow-[…rgba…]` values for
   elevation. A raised surface uses `shadow-raised`, a floating one `shadow-floating`.
+- A 1px or 3px outline is not elevation: use `ring-*` or `inset-ring-*`.
 
 ## Overlay layers
 
@@ -327,7 +335,8 @@ src/app/globals.css  imports, base layer, keyframes only
 | `zinc-*`, `neutral-*`, `stone-*`, `slate-*` _(done)_                   | `gray-*` palette steps; next, the neutral tokens above         |
 | `violet-*`, `fuchsia-*` _(done)_                                       | `purple-*` palette steps                                       |
 | `bud-*`, `spruce-*`, `clay-*`, categorical hues _(done)_               | `category-*`                                                   |
-| `text-[10px]`, `text-[11px]`, `text-[0.68rem]` …                       | `text-2xs`                                                     |
+| `text-[9px]`–`text-[11px]`, `text-[0.68rem]` … _(done)_                | `text-2xs`                                                     |
+| `text-[13px]`, `text-[15px]` _(done)_                                  | `text-sm`                                                      |
 
 ## Enforcement
 
@@ -338,3 +347,16 @@ src/app/globals.css  imports, base layer, keyframes only
 - Load `eslint-plugin-better-tailwindcss` through `vp lint` `jsPlugins` with
   `no-unregistered-classes` and an arbitrary-value ban for color, font size, radius and
   shadow. Allow palette steps only under chart, illustration and marketing paths.
+
+## Right-to-left languages
+
+`<html dir>` follows the app locale. To see a story in RTL, use the Direction toolbar in Storybook or
+set `globals: { direction: "rtl" }` on the story.
+
+- Use start/end classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`), not left/right.
+- Add `rtl:rotate-180` to arrows and carets that point forward or back.
+- In JavaScript, read the direction with `useDirection` from
+  [`direction.tsx`](src/components/ui/direction.tsx).
+- Wrap key sequences in `KbdGroup`, which keeps them left to right.
+- Put `dir="auto"` on fields and text that hold a translation. Arabic and Hebrew text then gets its
+  font (Google Sans) and no letter spacing, also on an English page.

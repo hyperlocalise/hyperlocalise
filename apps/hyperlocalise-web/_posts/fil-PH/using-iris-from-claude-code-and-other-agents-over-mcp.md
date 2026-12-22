@@ -94,7 +94,7 @@ What screen do I have open in Hyperlocalise? Don't change anything.
 
 Dapat nitong ilarawan kung ano ang nasa screen sa app. Kung wala ang mga tool, tiyaking tumatakbo si Iris. Umiiral lang ang server habang bukas ang app.
 
-> **Iba ang MCP server ni Iris sa [naka-host na MCP server ng Hyperlocalise](/use-cases/localisation-for-ai-coding-agents).** Binibigyan ng naka-host na server sa `www.hyperlocalise.com/mcp` ang mga agent ng access sa mga proyekto, source file, at translation key mo saanman. Nagdaragdag naman ang lokal na server ni Iris ng creative work (mga larawan, video, at boses) sa Mac mo. Maraming team ang kumokonekta sa pareho.
+> **Iba ang MCP server ni Iris sa [naka-host na MCP server ng Hyperlocalise](/use-cases/localisation-for-ai-coding-agents).** Binibigyan ng naka-host na server sa `hyperlocalise.com/mcp` ang mga agent ng access sa mga proyekto, source file, at translation key mo saanman. Nagdaragdag naman ang lokal na server ni Iris ng creative work (mga larawan, video, at boses) sa Mac mo. Maraming team ang kumokonekta sa pareho.
 
 ## Bigyan ang ahente ng gawaing kaya nitong tapusin.
 

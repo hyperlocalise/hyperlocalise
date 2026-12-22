@@ -58,16 +58,12 @@ export function NotFoundRecovery({
         </EmptyHeader>
 
         <EmptyContent className="max-w-md gap-3 sm:flex-row sm:justify-center">
-          <Button
-            className="w-full sm:w-auto"
-            nativeButton={false}
-            render={<Link href={homeHref} />}
-          >
+          <Button width="full-on-mobile" nativeButton={false} render={<Link href={homeHref} />}>
             <HouseIcon data-icon="inline-start" />
             {homeLabel}
           </Button>
           <Button
-            className="w-full sm:w-auto"
+            width="full-on-mobile"
             variant="outline"
             nativeButton={false}
             render={<Link href={dashboardHref} />}
@@ -76,7 +72,7 @@ export function NotFoundRecovery({
             {dashboardLabel}
           </Button>
           <Button
-            className="w-full sm:w-auto"
+            width="full-on-mobile"
             variant="ghost"
             nativeButton={false}
             render={<a href={`mailto:${SUPPORT_EMAIL}`} />}

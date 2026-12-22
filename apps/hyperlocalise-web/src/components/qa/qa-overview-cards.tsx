@@ -136,8 +136,8 @@ export function QaOverviewTray({
                 className="flex min-h-[84px] flex-col gap-3 border-s border-t border-border/60 px-4 py-3"
                 aria-hidden
               >
-                <Skeleton className="h-3 w-20" />
-                <Skeleton className="h-6 w-16" />
+                <Skeleton height={3} width={20} />
+                <Skeleton height={6} width={16} />
               </div>
             ))
           : metrics}
@@ -205,8 +205,8 @@ export function QaMetricCard({
           <p
             className={cn(
               "text-xs leading-4 font-medium tabular-nums",
-              change > 0 && "text-[var(--ds-red-900)]",
-              change < 0 && "text-[var(--ds-green-900)]",
+              change > 0 && "text-destructive",
+              change < 0 && "text-success",
               change === 0 && "text-muted-foreground",
             )}
           >

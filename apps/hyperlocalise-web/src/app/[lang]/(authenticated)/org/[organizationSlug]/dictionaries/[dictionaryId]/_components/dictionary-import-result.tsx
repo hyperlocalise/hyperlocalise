@@ -104,7 +104,7 @@ export function DictionaryImportResult({
   return (
     <section
       role="status"
-      className="fixed end-6 bottom-20 z-40 w-[26rem] max-w-[calc(100vw-3rem)] overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
+      className="fixed end-6 bottom-20 z-40 w-[26rem] max-w-[calc(100vw-3rem)] overflow-hidden rounded-xl border border-border bg-popover shadow-floating"
     >
       <div className="flex gap-3 p-4">
         <CheckCircleIcon
@@ -141,7 +141,7 @@ export function DictionaryImportResult({
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0"
+
                 aria-expanded={expanded}
                 onClick={() => setExpanded((value) => !value)}
               >
@@ -155,7 +155,7 @@ export function DictionaryImportResult({
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto p-0"
+
                 onClick={() => downloadSkipped(summary, fileName, intl)}
               >
                 <FormattedMessage {...messages.downloadSkipped} />

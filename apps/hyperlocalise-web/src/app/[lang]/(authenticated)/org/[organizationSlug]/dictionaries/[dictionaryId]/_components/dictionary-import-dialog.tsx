@@ -63,7 +63,7 @@ export function DictionaryImportDialog({
   const [submitting, setSubmitting] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         {open ? (
           <ImportForm
             locale={locale}

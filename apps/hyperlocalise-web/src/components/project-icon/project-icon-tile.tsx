@@ -264,7 +264,7 @@ export function ProjectIconGlyph({ icon, className }: { icon: ProjectIcon; class
 }
 
 const TILE_SIZES = {
-  xs: { tile: "size-5 rounded-md", glyph: "size-3", emoji: "text-[11px]" },
+  xs: { tile: "size-5 rounded-md", glyph: "size-3", emoji: "text-2xs" },
   sm: { tile: "size-8 rounded-lg", glyph: "size-4.5", emoji: "text-base" },
   md: { tile: "size-10 rounded-xl", glyph: "size-5.5", emoji: "text-xl" },
   lg: { tile: "size-14 rounded-2xl", glyph: "size-7", emoji: "text-3xl" },

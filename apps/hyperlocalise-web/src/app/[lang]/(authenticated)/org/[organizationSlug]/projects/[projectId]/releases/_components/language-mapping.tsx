@@ -456,7 +456,7 @@ function MappingDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <form
           noValidate
           className="grid gap-4"
@@ -628,7 +628,7 @@ function RemoveMappingDialog({
   }
   return (
     <Dialog open onOpenChange={(open) => (open || remove.isPending ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.removeTitle} values={{ alias: mapping.alias }} />

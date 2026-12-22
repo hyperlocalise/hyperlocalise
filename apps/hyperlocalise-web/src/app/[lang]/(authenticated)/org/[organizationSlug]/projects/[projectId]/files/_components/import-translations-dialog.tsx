@@ -363,7 +363,7 @@ export function ImportTranslationsDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : closeDialog())}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         {showResults ? (
           <>
             <DialogHeader>

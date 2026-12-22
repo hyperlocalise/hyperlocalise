@@ -206,7 +206,7 @@ function FinishedWordsChart({
               <span key={key} className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden
-                  className="size-2.5 rounded-[3px]"
+                  className="size-2.5 rounded-xs"
                   style={{ background: config[key].color }}
                 />
                 {config[key].label}
@@ -289,15 +289,13 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
       })}
     >
       {data.byLanguage.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">
-          {intl.formatMessage(pageMessages.noData)}
-        </p>
+        <p className="text-sm text-muted-foreground">{intl.formatMessage(pageMessages.noData)}</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {data.byLanguage.map((row) => (
             <li
               key={row.targetLocale}
-              className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 text-[13px]"
+              className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm"
             >
               <span className="text-muted-foreground">{row.targetLocale}</span>
               <span aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">

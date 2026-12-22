@@ -175,13 +175,13 @@ export function GlossaryConceptHistoryPage({
       <section className="flex flex-col gap-3">
         <OrgNavLink
           href={conceptHref}
-          className="inline-flex w-fit items-center gap-1.5 rounded text-[13px] font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="inline-flex w-fit items-center gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
           <FormattedMessage {...messages.back} />
         </OrgNavLink>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <TypographyH1 size="small" className="min-w-0 wrap-anywhere">
+          <TypographyH1 size="small" breakBehavior="anywhere" className="min-w-0">
             {conceptName ? (
               <FormattedMessage {...messages.title} values={{ term: conceptName }} />
             ) : (
@@ -252,7 +252,7 @@ export function GlossaryConceptHistoryPage({
       {historyQuery.isPending ? (
         <div className="grid gap-3" aria-busy="true">
           {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-20 w-full" />
+            <Skeleton key={index} height={20} width="full" />
           ))}
         </div>
       ) : historyQuery.isError ? (
@@ -266,7 +266,8 @@ export function GlossaryConceptHistoryPage({
         <TypographyP
           size="small"
           tone="subtle"
-          className="rounded-lg border border-dashed border-border px-5 py-10 text-center"
+          alignment="center"
+          className="rounded-lg border border-dashed border-border px-5 py-10"
         >
           <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
         </TypographyP>
@@ -328,7 +329,8 @@ function HistoryRun({
           type="button"
           variant="quiet"
           size="sm"
-          className="ms-9 w-fit"
+          width="content"
+          className="ms-9"
           onClick={() => setExpanded(true)}
         >
           <FormattedMessage {...messages.showMore} values={{ count: run.hidden.length }} />
@@ -387,7 +389,7 @@ function HistoryEntry({
           </div>
         </div>
         {event.reason ? (
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             <FormattedMessage
               {...glossaryActivityMessages.reason}
               values={{ reason: event.reason }}

@@ -63,11 +63,9 @@ export function QaAttentionCardView({
         <h2 id={titleId} className="text-sm font-medium text-foreground">
           {title}
         </h2>
-        <p className="text-[13px] leading-5 text-pretty text-muted-foreground">{detail}</p>
+        <p className="text-sm text-pretty text-muted-foreground">{detail}</p>
         {errors > 0 && failedScans > 0 ? (
-          <p className="text-[13px] leading-5 font-medium text-pretty text-destructive">
-            {failedTitle}
-          </p>
+          <p className="text-sm font-medium text-pretty text-destructive">{failedTitle}</p>
         ) : null}
       </div>
       <Button
@@ -75,7 +73,7 @@ export function QaAttentionCardView({
         render={<Link href={href} />}
         size="sm"
         variant="outline"
-        className="w-full sm:w-fit"
+        width="full-on-mobile"
       >
         {intl.formatMessage(messages.reviewQa)}
       </Button>

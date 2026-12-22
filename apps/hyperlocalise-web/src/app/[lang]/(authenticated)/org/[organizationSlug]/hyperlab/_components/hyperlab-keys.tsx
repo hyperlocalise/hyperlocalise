@@ -187,7 +187,7 @@ export function HyperlabKeysSection({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="text-destructive hover:text-destructive"
+                  tone="critical"
                   aria-label={intl.formatMessage(messages.revokeLabel, { name: key.name })}
                   onClick={() => setRevoking(key)}
                 >
@@ -322,7 +322,7 @@ export function CreateHyperlabKeyDialog({
   return (
     <>
       <Dialog open onOpenChange={(open) => (open ? undefined : requestClose())}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           {revealed ? (
             <>
               <DialogHeader>
@@ -342,7 +342,7 @@ export function CreateHyperlabKeyDialog({
                     id="hyperlab-key-secret"
                     readOnly
                     value={revealed.secret}
-                    className="font-mono text-sm"
+                    font="mono"
                     autoComplete="off"
                     onFocus={(event) => event.target.select()}
                   />

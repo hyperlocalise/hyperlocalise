@@ -237,7 +237,7 @@ export function ManageRatesSheet({
             <ReportLoadFailed kept retry={cards.refetch} />
           ) : null}
           {cards.isPending ? (
-            <Skeleton className="h-64 w-full rounded-xl" />
+            <Skeleton height={64} width="full" />
           ) : !cards.data || (cards.isError && isRefusedRead(cards.error)) ? (
             <ReportLoadFailed error={cards.error} retry={cards.refetch} />
           ) : list.length === 0 && !canManage ? (

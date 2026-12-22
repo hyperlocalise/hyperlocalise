@@ -208,7 +208,7 @@ OpenFeature.setProvider(
         </Card>
         <Collapsible>
           <CollapsibleTrigger
-            render={<Button type="button" variant="ghost" className="w-fit px-0" />}
+            render={<Button type="button" variant="ghost" width="content" className="px-0" />}
           >
             <FormattedMessage {...messages.developerDetailsTitle} />
           </CollapsibleTrigger>

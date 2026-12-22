@@ -275,15 +275,15 @@ function InboxIssuePanelSkeleton() {
   return (
     <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-none">
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 py-5">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-24 w-full" />
+        <Skeleton height={8} width="2/3" />
+        <Skeleton height={40} width="full" />
+        <Skeleton height={24} width="full" />
       </div>
       <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted/20 px-4 py-5 md:border-t-0 md:border-s">
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="ml-auto h-7 w-24" />
-        <Skeleton className="ml-auto h-7 w-20" />
-        <Skeleton className="ml-auto h-7 w-28" />
+        <Skeleton height={8} width="full" />
+        <Skeleton height={7} width={24} className="ml-auto" />
+        <Skeleton height={7} width={20} className="ml-auto" />
+        <Skeleton height={7} width={28} className="ml-auto" />
       </aside>
     </div>
   );

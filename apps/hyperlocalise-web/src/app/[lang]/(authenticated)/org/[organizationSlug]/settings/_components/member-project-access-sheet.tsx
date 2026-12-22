@@ -90,9 +90,7 @@ export function MemberProjectAccessSheet({
                 </AvatarFallback>
               </Avatar>
               <div className="flex min-w-0 flex-col gap-1">
-                <SheetTitle className="text-[17px] leading-snug font-semibold">
-                  {member.displayName}
-                </SheetTitle>
+                <SheetTitle className="text-lg font-semibold">{member.displayName}</SheetTitle>
                 <SheetDescription>
                   {member.email} · {getRoleLabel(member.role, intl)}
                 </SheetDescription>
@@ -152,17 +150,17 @@ export function MemberProjectAccessBody({
   return (
     <>
       <div className="flex items-center gap-2">
-        <h3 className="flex-1 text-[15px] leading-5 font-semibold">
+        <h3 className="flex-1 text-sm font-semibold">
           <FormattedMessage {...messages.title} />
         </h3>
-        <span className="text-[13px] leading-4 text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           <FormattedMessage
             {...messages.count}
             values={{ count: data.projects.length, total: data.totalProjects }}
           />
         </span>
       </div>
-      <p className="text-[13px] leading-[18px] text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         <FormattedMessage {...messages.explanation} />
       </p>
       {data.projects.length === 0 ? (
@@ -170,7 +168,7 @@ export function MemberProjectAccessBody({
           <FormattedMessage {...messages.empty} values={{ name: member.displayName }} />
         </p>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-[10px] border border-border">
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
           {data.projects.map((project) => (
             <li key={project.projectId} className="flex flex-col gap-1.5 px-3.5 py-3">
               <Link
@@ -179,7 +177,7 @@ export function MemberProjectAccessBody({
               >
                 {project.projectName}
               </Link>
-              <div className="flex items-start gap-3 text-[13px] leading-4">
+              <div className="flex items-start gap-3 text-sm">
                 <ProjectAccessPathList
                   paths={project.access}
                   className="flex-1 text-muted-foreground"
@@ -190,7 +188,7 @@ export function MemberProjectAccessBody({
           ))}
         </ul>
       )}
-      <p className="text-[13px] leading-[18px] text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         <FormattedMessage {...messages.changeHint} />
       </p>
     </>

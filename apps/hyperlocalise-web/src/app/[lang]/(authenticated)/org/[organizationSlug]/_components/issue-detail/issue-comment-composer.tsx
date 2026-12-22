@@ -180,7 +180,7 @@ export function IssueCommentComposer({
       <div className={cn("flex items-start gap-2", disabled && "opacity-60")}>
         <Avatar size="sm" className="mt-0.5 size-6">
           {user?.profilePictureUrl ? <AvatarImage src={user.profilePictureUrl} alt="" /> : null}
-          <AvatarFallback className="text-[10px]">{initials(displayName)}</AvatarFallback>
+          <AvatarFallback className="text-2xs">{initials(displayName)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
           <MarkdownEditor
@@ -202,8 +202,8 @@ export function IssueCommentComposer({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs"
+              size="compact"
+              className="px-2"
               onClick={onCancel}
               disabled={isSubmitting}
             >
@@ -213,8 +213,10 @@ export function IssueCommentComposer({
           <Button
             type="button"
             variant="secondary"
-            size="icon-sm"
-            className="size-7 rounded-full text-muted-foreground disabled:opacity-40"
+            size="icon-compact"
+            shape="pill"
+            tone="muted"
+            className="disabled:opacity-40"
             disabled={!canSubmit}
             aria-label={intl.formatMessage(messages.send)}
             onClick={() => void handleSubmit()}
@@ -252,8 +254,8 @@ export function IssueCommentComposer({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            className="mr-auto h-7 px-2 text-xs"
+            size="compact"
+            className="mr-auto px-2"
             onClick={onCancel}
             disabled={isSubmitting}
           >
@@ -263,8 +265,10 @@ export function IssueCommentComposer({
         <Button
           type="button"
           variant="secondary"
-          size="icon-sm"
-          className="size-7 rounded-full text-muted-foreground disabled:opacity-40"
+          size="icon-compact"
+          shape="pill"
+          tone="muted"
+          className="disabled:opacity-40"
           disabled={!canSubmit}
           aria-label={intl.formatMessage(messages.send)}
           onClick={() => void handleSubmit()}

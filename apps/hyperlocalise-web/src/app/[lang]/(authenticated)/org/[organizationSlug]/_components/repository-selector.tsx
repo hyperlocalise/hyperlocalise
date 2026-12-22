@@ -167,7 +167,7 @@ export function RepositorySelector({
         disabled
       >
         <ProviderIcon provider={triggerProvider} className="size-4" />
-        <Skeleton className="h-3.5 w-24 rounded-full bg-muted" />
+        <Skeleton shape="round" height={3.5} width={24} />
       </RepositorySelectorTrigger>
     );
   }
@@ -251,7 +251,7 @@ export function RepositorySelector({
                 key={repository.selectionKey}
                 checked={checked}
                 disabled={!checked && selectionFull}
-                closeOnClick={false}
+                closeOnSelect={false}
                 onCheckedChange={() =>
                   onSelectedRepositoryKeysChange(
                     toggleChatRepositorySelection(selectedRepositoryKeys, repository.selectionKey),

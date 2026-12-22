@@ -38,7 +38,7 @@ func (api *editorCatAPI) setTags(r *http.Request, actor editorCatActor, project 
 		!keymeta.ValidTags(body.RemoveTags, keymeta.MaxTagsPerChange) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if err := api.RejectProtectedKeys(r.Context(), project.ID, ids); err != nil {
+	if err := rejectProtectedEditorCatKeys(r.Context(), api.Pool, project.ID, ids); err != nil {
 		return nil, 0, err
 	}
 	tags := keymeta.TagsAfterChangeSQL("tags", 4, 5)

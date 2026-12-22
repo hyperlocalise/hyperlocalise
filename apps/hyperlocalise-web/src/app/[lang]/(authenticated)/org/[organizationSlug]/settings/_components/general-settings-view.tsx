@@ -29,14 +29,14 @@ export function GeneralSettingsView({
   return (
     <Rows spacing="4u">
       <header className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-9 font-semibold text-foreground">
+        <h1 className="text-2xl font-semibold text-foreground">
           <FormattedMessage
             id="MtaQi7PiPN"
             defaultMessage="General"
             description="Workspace general settings page heading"
           />
         </h1>
-        <p className="text-[15px] leading-[22px] text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           <FormattedMessage
             id="SRSLW+EVIo"
             defaultMessage="Manage your workspace identity and general settings."

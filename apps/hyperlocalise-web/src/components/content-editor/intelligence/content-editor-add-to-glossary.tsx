@@ -375,7 +375,9 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             <PopoverContent
               align="start"
               side="top"
-              className="w-max min-w-[12rem] max-w-[min(22rem,calc(100vw-2rem))] gap-0 p-0"
+              padding="0"
+              spacing="0"
+              className="w-max min-w-[12rem] max-w-[min(22rem,calc(100vw-2rem))]"
             >
               <Command>
                 <CommandInput

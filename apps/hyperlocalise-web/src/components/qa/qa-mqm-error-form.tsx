@@ -459,7 +459,7 @@ export function QaMqmErrorForm({
           placeholder={intl.formatMessage(m.commentPlaceholder)}
           aria-label={intl.formatMessage(m.comment)}
           maxLength={1000}
-          className="h-8 text-sm"
+          size="sm"
         />
       ) : null}
 

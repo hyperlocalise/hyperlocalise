@@ -236,9 +236,7 @@ describe("ContentEditorFileViewPanel", () => {
     const menu = screen.getByRole("button", { name: "File actions" });
     expect(menu.closest("header")).not.toBeNull();
     await user.click(menu);
-    expect(
-      await screen.findByRole("menuitem", { name: "Upload translated file" }),
-    ).toBeInTheDocument();
+    await user.click(await screen.findByRole("menuitem", { name: "Upload translated file" }));
 
     const file = new File(["docx"], "de-brief.docx");
     await user.upload(screen.getByLabelText("Upload translated file"), file);

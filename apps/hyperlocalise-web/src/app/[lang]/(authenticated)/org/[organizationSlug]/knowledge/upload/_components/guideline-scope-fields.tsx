@@ -98,7 +98,8 @@ function SearchInput({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-8 ps-8"
+        size="sm"
+        className="ps-8"
       />
     </div>
   );
@@ -164,7 +165,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
         value={summary}
         active={selected.length > 0}
       />
-      <PopoverContent align="start" className="w-80 gap-2 p-2">
+      <PopoverContent align="start" width="lg" padding="1u" spacing="1u">
         <SearchInput
           value={localeQuery}
           onChange={(query) => store.setLocaleQuery(query)}
@@ -177,7 +178,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
               type="button"
               variant="link"
               size="xs"
-              className="h-auto px-0"
+
               onClick={() => store.clearLocales()}
             >
               <FormattedMessage {...messages.clear} />
@@ -263,7 +264,7 @@ const ProjectsPill = observer(function ProjectsPill({
         active={scope !== "none"}
         invalid={store.showProjectRequiredError}
       />
-      <PopoverContent align="start" className="w-80 gap-2 p-2">
+      <PopoverContent align="start" width="lg" padding="1u" spacing="1u">
         <div role="radiogroup" aria-labelledby={groupId} className="flex flex-col gap-0.5">
           <span id={groupId} className="sr-only">
             <FormattedMessage {...messages.projectScopeLabel} />
@@ -307,7 +308,7 @@ const ProjectsPill = observer(function ProjectsPill({
         {scope === "selected" ? (
           <div className="flex flex-col gap-2 border-t border-border pt-2">
             {loadingProjects ? (
-              <Skeleton className="h-20 w-full" />
+              <Skeleton height={20} width="full" />
             ) : projects.length === 0 ? (
               <p className="px-2 py-2 text-sm text-muted-foreground">
                 <FormattedMessage {...messages.noProjects} />

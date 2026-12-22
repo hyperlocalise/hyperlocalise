@@ -265,7 +265,7 @@ export function WorkspaceGroupedTable<T>({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="rounded-full"
+                          shape="pill"
                           onClick={group.onLoadMore}
                           disabled={group.isLoadingMore}
                         >

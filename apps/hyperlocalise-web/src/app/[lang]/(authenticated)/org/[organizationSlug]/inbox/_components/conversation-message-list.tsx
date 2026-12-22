@@ -264,10 +264,10 @@ function MessageListSkeleton() {
     <div className="flex flex-col gap-4">
       {Array.from({ length: 3 }).map((_, index) => (
         <div key={index} className="flex gap-3">
-          <Skeleton className="size-8 shrink-0 rounded-full bg-muted" />
+          <Skeleton shape="round" size={8} fixed />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-24 bg-muted" />
-            <Skeleton className="h-3 w-full bg-muted" />
+            <Skeleton height={4} width={24} />
+            <Skeleton height={3} width="full" />
           </div>
         </div>
       ))}
@@ -477,7 +477,7 @@ function MessageFrame({
           {avatarImageUrl ? (
             <AvatarImage src={avatarImageUrl} alt={avatarAlt ?? avatarLabel} />
           ) : null}
-          <AvatarFallback className="bg-muted text-[10px] font-medium text-foreground">
+          <AvatarFallback className="bg-muted text-2xs font-medium text-foreground">
             {avatarLabel}
           </AvatarFallback>
         </Avatar>
@@ -695,7 +695,7 @@ function ClarificationOptions({
           type="button"
           size="sm"
           variant="outline"
-          className="rounded-full"
+          shape="pill"
           onClick={() => onSelect(option)}
         >
           {option}

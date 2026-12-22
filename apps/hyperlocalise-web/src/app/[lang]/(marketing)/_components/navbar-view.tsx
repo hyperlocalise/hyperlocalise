@@ -363,7 +363,8 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
           <Button
             variant="outline"
             size="icon-sm"
-            className="rounded-full border-border bg-background/80 backdrop-blur-sm"
+            shape="pill"
+            className="border-border bg-background/80 backdrop-blur-sm"
           />
         }
       >

@@ -226,7 +226,7 @@ export function ProjectFileImportSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
@@ -264,7 +264,8 @@ export function ProjectFileImportSettingsDialog({
                     })
                   }
                   placeholder={intl.formatMessage(messages.htmlExcludedPlaceholder)}
-                  className="max-h-36 font-mono text-sm"
+                  font="mono"
+                  className="max-h-36"
                   spellCheck={false}
                   rows={3}
                 />
@@ -283,7 +284,8 @@ export function ProjectFileImportSettingsDialog({
                     })
                   }
                   placeholder={intl.formatMessage(messages.htmlExcludedAttributesPlaceholder)}
-                  className="max-h-36 font-mono text-sm"
+                  font="mono"
+                  className="max-h-36"
                   spellCheck={false}
                   rows={2}
                 />
@@ -300,7 +302,8 @@ export function ProjectFileImportSettingsDialog({
                     update({ html: { ...settings.html, metaNames: lines(event.target.value) } })
                   }
                   placeholder={intl.formatMessage(messages.htmlMetaNamesPlaceholder)}
-                  className="max-h-36 font-mono text-sm"
+                  font="mono"
+                  className="max-h-36"
                   spellCheck={false}
                   rows={2}
                 />
@@ -336,7 +339,8 @@ export function ProjectFileImportSettingsDialog({
                     update({ json: { ...settings.json, keyPaths: lines(event.target.value) } })
                   }
                   placeholder={intl.formatMessage(messages.keyPathsPlaceholder)}
-                  className="max-h-36 font-mono text-sm"
+                  font="mono"
+                  className="max-h-36"
                   spellCheck={false}
                   rows={3}
                 />
@@ -354,7 +358,8 @@ export function ProjectFileImportSettingsDialog({
                       json: { ...settings.json, excludeKeyPaths: lines(event.target.value) },
                     })
                   }
-                  className="max-h-28 font-mono text-sm"
+                  font="mono"
+                  className="max-h-28"
                   spellCheck={false}
                   rows={2}
                 />
@@ -368,7 +373,8 @@ export function ProjectFileImportSettingsDialog({
                     update({ json: { ...settings.json, contextFields: lines(event.target.value) } })
                   }
                   placeholder={intl.formatMessage(messages.contextFieldsPlaceholder)}
-                  className="max-h-28 font-mono text-sm"
+                  font="mono"
+                  className="max-h-28"
                   spellCheck={false}
                   rows={2}
                 />
@@ -387,7 +393,8 @@ export function ProjectFileImportSettingsDialog({
                     })
                   }
                   placeholder={intl.formatMessage(messages.limitFieldsPlaceholder)}
-                  className="max-h-28 font-mono text-sm"
+                  font="mono"
+                  className="max-h-28"
                   spellCheck={false}
                   rows={2}
                 />
@@ -494,7 +501,8 @@ export function ProjectFileImportSettingsDialog({
                     });
                   }}
                   placeholder={intl.formatMessage(messages.excelTargetsPlaceholder)}
-                  className="max-h-28 font-mono text-sm"
+                  font="mono"
+                  className="max-h-28"
                   spellCheck={false}
                   rows={3}
                 />

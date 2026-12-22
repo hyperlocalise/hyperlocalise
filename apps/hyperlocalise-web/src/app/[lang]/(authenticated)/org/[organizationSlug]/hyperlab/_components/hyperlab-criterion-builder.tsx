@@ -265,7 +265,7 @@ export function HyperlabCriterionBuilder({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="w-fit"
+                      width="content"
                       onClick={() =>
                         onChange({
                           ...group,

@@ -340,7 +340,7 @@ export function IssueSheetImportDialog({
         onOpenChange(true);
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <DialogContent size="3xl" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />

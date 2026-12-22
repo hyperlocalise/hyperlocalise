@@ -42,8 +42,8 @@ import type { InboxIssueNotification } from "./inbox-notifications-api";
 import { getSourceLabel, type Conversation } from "./inbox-types";
 
 /** Icon colors tuned for `bg-card` badge backgrounds in light and dark themes. */
-const inboxBadgeIconBlue = "text-blue-800 dark:text-blue-900";
-const inboxBadgeIconPurple = "text-purple-800 dark:text-purple-900";
+const inboxBadgeIconBlue = "text-info";
+const inboxBadgeIconPurple = "text-category-2";
 const inboxBadgeIconAmber = "text-warning";
 const inboxBadgeIconGreen = "text-success";
 const inboxBadgeIconNeutral = "text-foreground";
@@ -59,14 +59,14 @@ export const INBOX_TONE_CLASS_NAMES: Record<
   { tile: string; chip: string; text: string }
 > = {
   blue: {
-    tile: "bg-blue-200 text-blue-900",
-    chip: "bg-blue-100 text-blue-900",
-    text: "text-blue-900",
+    tile: "bg-info-muted text-info",
+    chip: "bg-info-muted text-info",
+    text: "text-info",
   },
   purple: {
-    tile: "bg-purple-200 text-purple-900",
-    chip: "bg-purple-100 text-purple-900",
-    text: "text-purple-900",
+    tile: "bg-category-2-muted text-category-2",
+    chip: "bg-category-2-muted text-category-2",
+    text: "text-category-2",
   },
   amber: {
     tile: "bg-warning-muted text-warning",

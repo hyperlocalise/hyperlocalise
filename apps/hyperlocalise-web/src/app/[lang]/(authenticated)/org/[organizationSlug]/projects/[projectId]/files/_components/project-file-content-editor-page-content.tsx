@@ -356,7 +356,7 @@ function ProjectFileContentEditorPageContentInner({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-destructive" size="small">
+          <TypographyP tone="critical" size="small">
             {projectQuery.error instanceof Error
               ? projectQuery.error.message
               : filesQuery.error instanceof Error
@@ -388,7 +388,7 @@ function ProjectFileContentEditorPageContentInner({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="font-mono" size="small" tone="content">
+          <TypographyP font="mono" size="small" tone="content">
             {sourcePath}
           </TypographyP>
           <TypographyP className="mt-2" size="small" tone="subtle">
@@ -483,7 +483,7 @@ function ProjectFileContentEditorPageContentInner({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-destructive" size="small">
+          <TypographyP tone="critical" size="small">
             <FormattedMessage {...messages.missingSourceLocale} />
           </TypographyP>
         </div>

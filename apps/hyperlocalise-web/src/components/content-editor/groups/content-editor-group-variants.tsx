@@ -157,13 +157,15 @@ export function ContentEditorGroupVariantsCell({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-full w-full justify-start rounded-none px-3 font-normal text-xs"
+            width="full"
+            align="start"
+            className="h-full rounded-none font-normal text-xs"
           />
         }
       >
         <ContentEditorDifferentTranslationsBadge />
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-h-[min(32rem,70vh)] w-[28rem] overflow-y-auto">
+      <PopoverContent align="start" width="2xl" className="max-h-[min(32rem,70vh)] overflow-y-auto">
         <GroupVariantsContent segment={segment} locale={locale}>
           {null}
         </GroupVariantsContent>
@@ -174,7 +176,7 @@ export function ContentEditorGroupVariantsCell({
 
 export function ContentEditorDifferentTranslationsBadge({ className }: { className?: string }) {
   return (
-    <Badge variant="warning" className={cn("h-5 px-1.5 font-normal text-[0.625rem]", className)}>
+    <Badge variant="warning" className={cn("h-5 px-1.5 font-normal text-2xs", className)}>
       <FormattedMessage {...m.differentTranslations} />
     </Badge>
   );
@@ -265,8 +267,8 @@ function GroupVariantsSkeleton({
       <div className="divide-y divide-border rounded-lg border border-border">
         {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
           <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
-            <Skeleton className="h-4 w-28" />
-            {compact ? null : <Skeleton className="h-3 w-44" />}
+            <Skeleton height={4} width={28} />
+            {compact ? null : <Skeleton height={3} width={44} />}
             <Skeleton className={cn("w-full rounded-md", compact ? "h-8" : "h-10")} />
             <Skeleton className={cn("w-40", compact ? "h-6" : "h-8")} />
           </div>
@@ -591,7 +593,7 @@ const VariantEditor = observer(function VariantEditor({
       {compact ? (
         // One line of keys; hover lists every occurrence.
         <p
-          className="truncate font-mono text-[0.6875rem] text-muted-foreground"
+          className="truncate font-mono text-2xs text-muted-foreground"
           title={occurrences
             .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
             .join("\n")}

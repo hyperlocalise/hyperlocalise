@@ -946,7 +946,7 @@ export function VisualWorkflowConfigPanel({
             </Label>
 
             {config.outputs.length === 0 ? (
-              <TypographyP className="text-sm text-muted-foreground">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.sequenceOutputsEmpty} />
               </TypographyP>
             ) : null}
@@ -1164,7 +1164,7 @@ export function VisualWorkflowConfigPanel({
               <FormattedMessage {...messages.returnOutputs} />
             </Label>
             {config.outputs.length === 0 ? (
-              <TypographyP className="text-sm text-muted-foreground">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.returnOutputsEmpty} />
               </TypographyP>
             ) : null}
@@ -1287,7 +1287,7 @@ export function VisualWorkflowConfigPanel({
               <FormattedMessage {...messages.createObjectFields} />
             </Label>
             {config.fields.length === 0 ? (
-              <TypographyP className="text-sm text-muted-foreground">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.createObjectFieldsEmpty} />
               </TypographyP>
             ) : null}
@@ -3255,7 +3255,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <div className="grid gap-2">
                   <Label>{intl.formatMessage(messages.runQaSelectedChecks)}</Label>
-                  <TypographyP className="text-xs text-muted-foreground">
+                  <TypographyP size="xsmall" tone="subtle">
                     <FormattedMessage {...messages.runQaSelectedChecksHint} />
                   </TypographyP>
                   <div className="grid grid-cols-2 gap-2">
@@ -3330,7 +3330,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.translation_as_source" ? (
           <>
-            <TypographyP className="text-xs text-muted-foreground">
+            <TypographyP size="xsmall" tone="subtle">
               <FormattedMessage {...messages.translationAsSourceHint} />
             </TypographyP>
             <TextField
@@ -3382,7 +3382,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.find_string_context" ? (
           <>
-            <TypographyP className="text-xs text-muted-foreground">
+            <TypographyP size="xsmall" tone="subtle">
               <FormattedMessage {...messages.findStringContextHint} />
             </TypographyP>
             <TextField
@@ -3496,7 +3496,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.update_job" ? (
           <>
-            <TypographyP className="text-xs text-muted-foreground">
+            <TypographyP size="xsmall" tone="subtle">
               <FormattedMessage {...messages.updateJobHint} />
             </TypographyP>
             <TextField
@@ -3565,7 +3565,7 @@ export function VisualWorkflowConfigPanel({
         !config.scope ? (
           <>
             {config.kind === "action.run_qa" ? (
-              <TypographyP className="text-xs text-muted-foreground">
+              <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.runQaScopeHint} />
               </TypographyP>
             ) : null}
@@ -4080,7 +4080,13 @@ export function VisualWorkflowConfigPanel({
           </>
         ) : null}
         {config.kind === "trigger.manual" || config.kind === "logic.try_catch" ? (
-          <TypographyP size="small" tone="subtle" className="py-6 text-center text-balance">
+          <TypographyP
+            size="small"
+            tone="subtle"
+            wrapStyle="balance"
+            alignment="center"
+            className="py-6"
+          >
             <FormattedMessage
               {...(config.kind === "trigger.manual" ? messages.noConfig : messages.noSettings)}
             />
@@ -4119,7 +4125,9 @@ export function VisualWorkflowConfigPanel({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="w-full justify-between px-1"
+                  width="full"
+                  align="between"
+                  className="px-1"
                 />
               }
             >
@@ -5343,12 +5351,13 @@ function RuleLocalesField({
               className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs"
             >
               <span>{localeName(intl, code)}</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{code}</span>
+              <span className="font-mono text-2xs text-muted-foreground">{code}</span>
               <Button
                 type="button"
                 variant="quiet"
                 size="icon-xs"
-                className="size-4 rounded-full"
+                shape="pill"
+                className="size-4"
                 aria-label={intl.formatMessage(messages.pickAssigneeRemoveLocale, {
                   locale: localeName(intl, code),
                 })}
@@ -5363,7 +5372,7 @@ function RuleLocalesField({
       <Input
         id={id}
         value={draft}
-        className="font-mono text-sm"
+        font="mono"
         spellCheck={false}
         aria-label={intl.formatMessage(messages.pickAssigneeAddLocale)}
         aria-invalid={invalid ? true : undefined}
@@ -6044,7 +6053,7 @@ function WebhookTriggerFields({
               id="vw-webhook-url"
               readOnly
               value={url ?? ""}
-              className="font-mono text-xs"
+              font="mono"
               onFocus={(event) => event.currentTarget.select()}
             />
             <Tooltip>
@@ -6670,7 +6679,7 @@ function JobChangedTriggerFields({
         values={config.toStatuses}
         onChange={(toStatuses) => onChangeConfig({ ...config, toStatuses })}
       />
-      <TypographyP className="text-xs text-muted-foreground">
+      <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...messages.jobChangedFiltersHint} />
       </TypographyP>
     </>

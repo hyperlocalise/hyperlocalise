@@ -184,7 +184,7 @@ export function ContentEditorSegmentSendBackDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-lg" data-testid="content-editor-send-back-dialog">
+      <DialogContent size="lg" data-testid="content-editor-send-back-dialog">
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {

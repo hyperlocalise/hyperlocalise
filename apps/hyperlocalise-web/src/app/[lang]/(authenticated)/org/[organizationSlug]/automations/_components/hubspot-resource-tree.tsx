@@ -176,7 +176,7 @@ export function HubspotResourceTree({
   }
 
   if (libraryQuery.isLoading || (enabled && goSvcLoading)) {
-    return <Skeleton className="h-40 rounded-lg" />;
+    return <Skeleton shape="control" height={40} />;
   }
 
   if (libraryQuery.isError || !libraryQuery.data) {

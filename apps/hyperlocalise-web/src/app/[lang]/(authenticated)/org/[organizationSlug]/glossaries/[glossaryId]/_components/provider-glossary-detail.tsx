@@ -35,9 +35,9 @@ import { useGlossary } from "./use-glossary";
 function ProviderGlossaryDetailSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
-      <Skeleton className="h-12 w-96 max-w-full" />
-      <Skeleton className="h-4 w-full max-w-2xl" />
-      <Skeleton className="h-48 w-full rounded-lg" />
+      <Skeleton height={12} width={96} className="max-w-full" />
+      <Skeleton height={4} width="full" className="max-w-2xl" />
+      <Skeleton shape="control" height={48} width="full" />
     </main>
   );
 }
@@ -110,9 +110,9 @@ export function ProviderGlossaryDetail({
           <Button
             nativeButton={false}
             render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
-            variant="ghost"
+            variant="quiet"
             size="sm"
-            className="-ms-2 text-muted-foreground"
+            className="-ms-2"
           >
             <ArrowLeftIcon data-icon="inline-start" />
             <FormattedMessage {...messages.backToList} />
@@ -125,7 +125,7 @@ export function ProviderGlossaryDetail({
           </Badge>
           {glossary.languages.map((language) => (
             <Badge key={language.locale} variant="outline">
-              {language.name} <span className="ml-1 text-[10px] opacity-70">{language.locale}</span>
+              {language.name} <span className="ml-1 text-2xs opacity-70">{language.locale}</span>
             </Badge>
           ))}
         </div>

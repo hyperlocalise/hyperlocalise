@@ -93,7 +93,7 @@ export function AddTeamMemberDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+      <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>

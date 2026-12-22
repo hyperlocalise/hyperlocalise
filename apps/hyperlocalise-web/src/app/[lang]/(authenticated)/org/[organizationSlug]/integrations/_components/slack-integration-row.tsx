@@ -183,7 +183,7 @@ export function SlackIntegrationRow({
       isLast={isLast}
     >
       {isLoading ? (
-        <Skeleton className="h-16 rounded-lg" />
+        <Skeleton shape="control" height={16} />
       ) : (
         <Rows spacing="2u">
           <Box padding="1.5u" background="canvas" border="standard" borderRadius="standard">

@@ -74,7 +74,7 @@ export function DeliveryLoadState({ query }: { query: ReturnType<typeof useDeliv
   if (query.isPending) {
     return (
       <div aria-busy="true">
-        <Skeleton className="h-48 w-full" />
+        <Skeleton height={48} width="full" />
       </div>
     );
   }
@@ -429,7 +429,7 @@ function TurnOffDialog({
   const live = delivery.locales.find((item) => item.locale === locale);
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent size="lg" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.disableTitle} values={{ language }} />
@@ -519,7 +519,7 @@ function DisplayNameDialog({
   });
   return (
     <Dialog open onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <form
           className="grid gap-4"
           onSubmit={(event) => {

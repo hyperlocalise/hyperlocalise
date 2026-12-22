@@ -75,7 +75,7 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
   const { open, onOpenChange, name, nodes, isLoading, isError, canChange, inherited } = props;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent size="2xl">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.bindingsTitle} values={{ name }} />
@@ -99,8 +99,8 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
             </p>
           ) : isLoading || !nodes ? (
             <div className="flex flex-col gap-2">
-              <Skeleton className="h-16" />
-              <Skeleton className="h-16" />
+              <Skeleton height={16} />
+              <Skeleton height={16} />
             </div>
           ) : nodes.length === 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -264,7 +264,7 @@ export function ProjectCaptureStringSearch({
         />
       </div>
       {results === null ? (
-        <Skeleton className="h-8" />
+        <Skeleton height={8} />
       ) : results.length === 0 ? (
         <p className="px-1 text-xs text-muted-foreground">
           <FormattedMessage {...messages.noStringsFound} />

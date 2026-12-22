@@ -100,7 +100,7 @@ export function TaskPricingDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open || save.isPending ? null : onClose())}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{intl.formatMessage(messages.pricingTitle, { step })}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.pricingDescription)}</DialogDescription>

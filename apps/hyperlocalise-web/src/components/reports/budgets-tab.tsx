@@ -148,13 +148,11 @@ export function BudgetsTab({
                 </TableBody>
               </Table>
               {rows.some((row) => row.incomplete) ? (
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   * {intl.formatMessage(messages.incomplete)}
                 </p>
               ) : null}
-              <p className="text-[13px] text-muted-foreground">
-                {intl.formatMessage(messages.note)}
-              </p>
+              <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.note)}</p>
             </>
           );
         }}

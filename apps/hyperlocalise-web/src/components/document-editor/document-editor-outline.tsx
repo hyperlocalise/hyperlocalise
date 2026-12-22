@@ -202,7 +202,7 @@ export function DocumentEditorOutline({
                     type="button"
                     tabIndex={-1}
                     className={cn(
-                      "flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-[13px] leading-5 transition-colors",
+                      "flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors",
                       active
                         ? "bg-muted font-medium text-foreground"
                         : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",

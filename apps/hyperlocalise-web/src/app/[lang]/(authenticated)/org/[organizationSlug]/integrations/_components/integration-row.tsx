@@ -144,7 +144,7 @@ export function IntegrationRow({
       showPanel={showPanel}
       action={
         isLoading && (action === "connect" || action === "manage") ? (
-          <Skeleton className="h-8 w-[5.75rem]" aria-hidden />
+          <Skeleton height={8} width={23} aria-hidden />
         ) : action === "coming-soon" ? (
           <Button type="button" variant="outline" size="sm" disabled>
             <FormattedMessage {...integrationRowMessages.comingSoon} />
@@ -230,7 +230,7 @@ export function CollapsibleIntegrationRow({
       showPanel={showPanel}
       action={
         isLoading && showPanel ? (
-          <Skeleton className="h-8 w-[5.75rem]" aria-hidden />
+          <Skeleton height={8} width={23} aria-hidden />
         ) : showPanel ? (
           <CollapsibleTrigger
             render={

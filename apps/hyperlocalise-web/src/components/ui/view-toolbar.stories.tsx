@@ -275,7 +275,7 @@ function ContentEditorStoryDemo() {
           >
             <SidebarSimpleIcon weight={railOpen ? "duotone" : "regular"} aria-hidden />
           </Button>
-          <span className="ms-1 hidden items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 font-mono text-[11px] text-muted-foreground sm:inline-flex">
+          <span className="ms-1 hidden items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 font-mono text-2xs text-muted-foreground sm:inline-flex">
             <GlobeHemisphereWestIcon
               className="size-3.5 text-primary"
               weight="duotone"

@@ -155,9 +155,9 @@ export function useContentEditorDetailsSectionVisibility(
 function ConcordanceSkeleton() {
   return (
     <div className="space-y-3 p-3.5">
-      <Skeleton className="h-4 w-32 rounded-full bg-skeleton" />
-      <Skeleton className="h-4 w-full rounded-full bg-skeleton" />
-      <Skeleton className="h-4 w-10/12 rounded-full bg-skeleton" />
+      <Skeleton shape="round" height={4} width={32} />
+      <Skeleton shape="round" height={4} width="full" />
+      <Skeleton shape="round" height={4} width="10/12" />
     </div>
   );
 }
@@ -166,14 +166,14 @@ function AgentContextSkeleton() {
   return (
     <div className="space-y-3">
       <div className="space-y-2">
-        <Skeleton className="h-3 w-28 rounded-full bg-skeleton" />
-        <Skeleton className="h-4 w-full rounded-full bg-skeleton" />
-        <Skeleton className="h-4 w-10/12 rounded-full bg-skeleton" />
+        <Skeleton shape="round" height={3} width={28} />
+        <Skeleton shape="round" height={4} width="full" />
+        <Skeleton shape="round" height={4} width="10/12" />
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <Skeleton className="h-5 w-28 rounded-lg bg-skeleton" />
-        <Skeleton className="h-5 w-20 rounded-lg bg-skeleton" />
-        <Skeleton className="h-5 w-36 rounded-lg bg-skeleton" />
+        <Skeleton shape="control" height={5} width={28} />
+        <Skeleton shape="control" height={5} width={20} />
+        <Skeleton shape="control" height={5} width={36} />
       </div>
     </div>
   );
@@ -226,7 +226,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
               // Just the number, so the section title keeps the room in a narrow panel.
               <Badge
                 variant="success"
-                className="h-5 min-w-5 justify-center px-1.5 text-[10px] font-medium tabular-nums"
+                size="sm"
+                className="min-w-5 justify-center tabular-nums"
                 aria-label={tmMatchCountLabel}
                 title={tmMatchCountLabel}
               >
@@ -370,7 +371,7 @@ function ContentEditorDetailsAgentBody(props: ContentEditorDetailsSectionProps) 
               </Badge>
             ) : null}
             {intelligence.filePath ? (
-              <Badge variant="outline" className="max-w-full font-mono font-normal">
+              <Badge variant="outline" font="mono" className="max-w-full font-normal">
                 <span className="truncate">{intelligence.filePath}</span>
               </Badge>
             ) : null}

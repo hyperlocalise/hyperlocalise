@@ -41,7 +41,7 @@ export function SegmentedSwitch<T extends string>({
         <Toggle
           key={option.value}
           value={option.value}
-          className="h-[30px] rounded-md px-3 text-[13px] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-pressed:bg-background data-pressed:text-foreground data-pressed:shadow-resting"
+          className="h-[30px] rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-pressed:bg-background data-pressed:text-foreground data-pressed:shadow-resting"
         >
           {option.label}
         </Toggle>

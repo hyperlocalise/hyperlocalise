@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Box } from "./layout/box";
 import { Rows } from "./layout/rows";
@@ -40,7 +40,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const textSizes = ["xxlarge", "xlarge", "large", "medium", "small", "xsmall"] as const;
+const textSizes = ["xxlarge", "xlarge", "large", "medium", "small", "xsmall", "xxsmall"] as const;
 const titleSizes = ["xlarge", "large", "medium", "small", "xsmall", "xxsmall"] as const;
 
 export const Overview: Story = {
@@ -203,4 +203,66 @@ export const Wrappers: Story = {
       <TypographyMuted>Muted metadata and timestamps</TypographyMuted>
     </div>
   ),
+};
+
+export const FontNumbersAndBreaks: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Rows spacing="1u">
+        <Text font="mono" size="small">
+          checkout.pay_button
+        </Text>
+        <Text numeric="tabular" size="small">
+          1,111,111 words
+        </Text>
+        <Text numeric="tabular" size="small">
+          8,888,888 words
+        </Text>
+        <Text size="xxsmall" weight="medium">
+          Micro text
+        </Text>
+        <div className="w-40">
+          <Text breakBehavior="all" font="mono" size="xsmall">
+            3f786850e387550fdab836ed7e6dc881de23001b
+          </Text>
+          <Text breakBehavior="word" size="small">
+            minh.nguyen.localization.manager@example-company.com
+          </Text>
+        </div>
+      </Rows>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Micro text")).toHaveStyle({
+      fontSize: "11px",
+      lineHeight: "16px",
+    });
+    const hash = canvas.getByText(/^3f786850/);
+    await expect(hash.scrollWidth).toBeLessThanOrEqual(hash.clientWidth);
+  },
+};
+
+const rightToLeftSamples = [
+  { lang: "ar", title: "مراجعة الترجمات", text: "تنتظر 186 جملة موافقة المراجع قبل الإصدار." },
+  { lang: "he", title: "סקירת תרגומים", text: "186 מחרוזות ממתינות לאישור לפני הגרסה." },
+];
+
+/** Arabic and Hebrew use Google Sans, and Arabic letters stay joined at every Title size. */
+export const ArabicAndHebrew: Story = {
+  globals: { direction: "rtl" },
+  render: () => (
+    <div className="flex max-w-2xl flex-col gap-8 p-6">
+      {rightToLeftSamples.map(({ lang, title, text }) => (
+        <div key={lang} lang={lang} className="flex flex-col gap-3">
+          <Title>{title}</Title>
+          <TypographyBlockquote>{text}</TypographyBlockquote>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const title = canvas.getByText("مراجعة الترجمات");
+    await waitFor(() => expect(getComputedStyle(title).letterSpacing).toBe("normal"));
+    await expect(getComputedStyle(title).fontFamily).toMatch(/^"?Google Sans"?,/);
+  },
 };

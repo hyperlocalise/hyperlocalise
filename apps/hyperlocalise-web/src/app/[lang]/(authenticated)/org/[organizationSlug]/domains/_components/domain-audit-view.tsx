@@ -123,7 +123,7 @@ function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
           <Metric label={messages.pagesLabel} value={format(run.pagesRendered)} />
         </div>
         <div className="grid gap-1">
-          <TypographyP size="small" className="font-medium">
+          <TypographyP size="small" weight="medium">
             <FormattedMessage {...messages.diffTitle} />
           </TypographyP>
           <TypographyP size="small" tone="subtle">
@@ -294,7 +294,7 @@ export function DomainAuditView({
       {latest?.status === "failed" || latest?.status === "cancelled" ? (
         <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
           <CardContent className="grid gap-1 p-4">
-            <TypographyP size="small" className="font-medium">
+            <TypographyP size="small" weight="medium">
               <FormattedMessage {...messages.failedTitle} />
             </TypographyP>
             <TypographyP size="small" tone="subtle">

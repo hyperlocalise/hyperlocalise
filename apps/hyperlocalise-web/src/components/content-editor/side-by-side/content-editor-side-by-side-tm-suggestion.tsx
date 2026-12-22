@@ -62,12 +62,12 @@ export function ContentEditorSideBySideTmSuggestion({
         <Column width="content">
           <ContentEditorTmMatchPercent
             matchPercent={match.matchPercent}
-            className="px-1.5 text-[10px]"
+            className="px-1.5 text-2xs"
           />
         </Column>
         {match.needsReview ? (
           <Column width="content">
-            <ContentEditorTmNeedsReviewBadge className="h-4 px-1.5 text-[10px]" />
+            <ContentEditorTmNeedsReviewBadge className="h-4 px-1.5 text-2xs" />
           </Column>
         ) : null}
         <Column width="fluid">
@@ -81,7 +81,7 @@ export function ContentEditorSideBySideTmSuggestion({
           />
         </Column>
         <Column width="content">
-          <Button type="button" variant="ghost" size="xs" className="relative" onClick={onUse}>
+          <Button type="button" variant="ghost" size="xs" onClick={onUse}>
             <CheckIcon className="size-3" aria-hidden />
             <FormattedMessage {...contentEditorEditorPanelMessages.use} />
             <ContentEditorShortcutHint shortcut="useSuggestion1" />

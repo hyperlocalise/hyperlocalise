@@ -83,7 +83,7 @@ export function ContentEditorFormatChecks({
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-medium text-foreground">{check.label}</p>
-                <Badge variant={formatCheckStatusBadgeVariant(check.status)} className="shrink-0">
+                <Badge variant={formatCheckStatusBadgeVariant(check.status)}>
                   {formatCheckStatusLabel(check.status, intl)}
                 </Badge>
               </div>

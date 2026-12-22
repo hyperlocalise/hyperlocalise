@@ -522,7 +522,8 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           render={<OrgNavLink href={dictionariesHref} />}
           variant="ghost"
           size="sm"
-          className="-ms-2 w-fit text-primary"
+          width="content"
+          className="-ms-2 text-primary"
         >
           <ArrowLeftIcon data-icon="inline-start" />
           <FormattedMessage {...messages.backToDictionaries} />
@@ -541,7 +542,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               />
             </div>
           ) : dictionaryQuery.isLoading ? (
-            <Skeleton className="h-10 w-64" />
+            <Skeleton height={10} width={64} />
           ) : null}
           {dictionary ? (
             <DropdownMenu>
@@ -618,7 +619,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           ) : null}
         </div>
         {dictionaryQuery.isError ? (
-          <TypographyP className="text-destructive" size="small">
+          <TypographyP tone="critical" size="small">
             {dictionaryQuery.error.message}
           </TypographyP>
         ) : null}

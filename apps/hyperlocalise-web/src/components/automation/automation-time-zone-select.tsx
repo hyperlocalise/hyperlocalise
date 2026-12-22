@@ -95,7 +95,7 @@ export function AutomationTimeZoneSelect({
         <span className="min-w-0 truncate">{selectedLabel}</span>
         <CaretUpDownIcon data-icon="inline-end" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="min-w-72 p-0" sideOffset={4}>
+      <PopoverContent align="start" padding="0" className="min-w-72" sideOffset={4}>
         <Command shouldFilter={false}>
           <CommandInput
             value={search}

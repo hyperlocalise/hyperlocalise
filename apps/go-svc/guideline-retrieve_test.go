@@ -122,6 +122,49 @@ func TestGuidelineRetrieveDropsDocumentsChangedAfterRetrieval(t *testing.T) {
 	require.Equal(t, []retrievedGuidelinePassage{{ID: "kept", DocumentID: guidelinepg.UploadedDocumentID(rows["kept"]), Text: "Rule for kept."}}, result.Passages)
 }
 
+func TestDropUnrelatedPassages(t *testing.T) {
+	passages := []guidelines.Chunk{{ID: "related"}, {ID: "limit"}, {ID: "near"}, {ID: "far"}}
+	result := guidelines.Result{
+		Passages:  passages,
+		Relevance: map[string]float64{"related": 0.9, "limit": guidelineMinRelevance, "near": 0.29, "far": 0.1},
+	}
+	dropped, highest := dropUnrelatedPassages(&result)
+	require.Equal(t, 2, dropped)
+	require.InDelta(t, 0.29, highest, 1e-9)
+	require.Equal(t, []guidelines.Chunk{{ID: "related"}, {ID: "limit"}}, result.Passages)
+
+	unscored := guidelines.Result{Passages: passages}
+	dropped, _ = dropUnrelatedPassages(&unscored)
+	require.Zero(t, dropped)
+	require.Equal(t, passages, unscored.Passages)
+}
+
+func TestGuidelineRetrieveLeavesOutGuidelinesThatDoNotMatch(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie-password-at-least-32-characters")
+	env := newGuidelineTestEnv(t, "admin")
+	path := env.scope.OrgPath("/guidelines/documents")
+	passages := []guidelines.Chunk{}
+	ids := map[string]string{}
+	for _, name := range []string{"related", "unrelated"} {
+		row := seedReadyGuideline(t, env, path, "Rule for "+name+".")
+		ids[name] = guidelinepg.UploadedDocumentID(row)
+		passages = append(passages, guidelines.Chunk{ID: name, DocumentID: ids[name], RevisionID: guidelineRevision(t, env, row), Text: "Rule for " + name + "."})
+	}
+	env.handler.guidelineRetrieve = &guidelineRetrieveAPI{pool: env.scope.Pool, retriever: &fakeGuidelineRetriever{byLocale: map[string]guidelines.Result{
+		"fr-FR": {Passages: passages, Relevance: map[string]float64{"related": 0.9, "unrelated": 0.1}, SearchAvailable: true},
+	}}}
+
+	rec := serveGuidelineRetrieve(env, `{"organizationId":"`+env.scope.OrganizationID+`","locales":["fr-FR"],"query":"rule"}`, true)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var result guidelineRetrieveResult
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &result))
+	require.True(t, result.SearchAvailable)
+	require.Len(t, result.Documents, 1)
+	require.Equal(t, ids["related"], result.Documents[0].ID)
+	require.Len(t, result.Passages, 1)
+	require.Equal(t, "related", result.Passages[0].ID)
+}
+
 func TestNormalizeRetrieveLocales(t *testing.T) {
 	locales, err := normalizeRetrieveLocales([]string{"fr_fr", "FR-fr", "de"})
 	require.NoError(t, err)

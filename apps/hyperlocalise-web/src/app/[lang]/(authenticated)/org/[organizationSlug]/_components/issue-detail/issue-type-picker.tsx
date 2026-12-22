@@ -94,7 +94,7 @@ export function IssueTypePicker({
             <span className="truncate">{issueTypeLabel(intl, value)}</span>
           </span>
         ) : (
-          <Badge variant="outline" className="gap-1.5 rounded-full">
+          <Badge variant="outline" className="gap-1.5">
             <IssueTypeDot type={value} className="size-1.5" />
             {issueTypeLabel(intl, value)}
           </Badge>

@@ -101,7 +101,7 @@ export function StorageIntegrationsSection({
             }
             action={
               listQuery.isPending ? (
-                <Skeleton className="h-8 w-[5.75rem]" aria-hidden />
+                <Skeleton height={8} width={23} aria-hidden />
               ) : (
                 <Button
                   nativeButton={false}

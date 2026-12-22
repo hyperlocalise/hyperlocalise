@@ -687,7 +687,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         key={region.id}
                         size="sm"
                         variant={region.id === selected?.id ? "secondary" : "ghost"}
-                        className="justify-start"
+                        align="start"
                         aria-pressed={region.id === selected?.id}
                         onClick={() => canvasProps.onSelect(region.id)}
                       >
@@ -709,7 +709,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           maxLength={4000}
                           disabled={!props.canEdit || busy}
                           onChange={(event) => editRegion({ text: event.target.value })}
-                          className="min-h-20 text-sm"
+                          className="min-h-20"
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
@@ -720,7 +720,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           disabled={!props.canEdit || busy}
                           placeholder={intl.formatMessage(messages.replacementHint)}
                           onChange={(event) => editTranslation("text", event.target.value)}
-                          className="min-h-20 text-sm"
+                          className="min-h-20"
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
@@ -731,7 +731,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           disabled={!props.canEdit || busy}
                           placeholder={intl.formatMessage(messages.instructionsHint)}
                           onChange={(event) => editTranslation("instructions", event.target.value)}
-                          className="min-h-20 text-sm"
+                          className="min-h-20"
                         />
                       </label>
                     </>

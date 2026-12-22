@@ -17,25 +17,24 @@ import {
   CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
-  CheckIcon,
   FunnelSimpleIcon,
   InfoIcon,
   LightningIcon,
   MagnifyingGlassIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import {
-  Menu,
-  MenuContent,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -68,15 +67,13 @@ import {
 import { projectOverviewLanguagesMessages as messages } from "./project-overview-languages.messages";
 import { APPROVED_TONE_CLASS, AWAITING_TONE_CLASS } from "./project-overview-word-progress";
 
+// Popovers that look like a menu. HL-1799 moves this look into the shared popover.
 export const MENU_CONTENT_CLASS_NAME = cn(
   "z-popover max-h-(--available-height) min-w-52 overflow-y-auto rounded-2xl bg-popover/95 p-1 text-popover-foreground shadow-floating ring-1 ring-border outline-none backdrop-blur-xl",
   "transition-opacity duration-100 ease-out-quint data-starting-style:opacity-0 data-ending-style:opacity-0",
   // A sheet on small touch screens.
-  "data-[presentation=sheet]:inset-x-0 data-[presentation=sheet]:bottom-0 data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:p-3",
+  "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:p-3",
 );
-
-export const MENU_ITEM_CLASS_NAME =
-  "relative flex cursor-default items-center gap-2.5 rounded-xl px-3 py-2 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 data-[presentation=sheet]:py-3 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 export type LanguageRowAction =
   | { kind: "inspect-job"; job: ApiJob }
@@ -209,7 +206,7 @@ export function LocaleFlag({ locale }: { locale: string }) {
   return (
     <span
       aria-hidden
-      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded bg-muted px-1 font-mono text-[10px] font-medium text-muted-foreground uppercase"
+      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded bg-muted px-1 font-mono text-2xs font-medium text-muted-foreground uppercase"
     >
       {localeBadgeCode(locale)}
     </span>
@@ -310,12 +307,12 @@ function SkeletonRows({ count, selecting }: { count: number; selecting: boolean 
           )}
         >
           {selecting ? <span /> : null}
-          <Skeleton className="h-2.5 w-28" />
-          <Skeleton className="h-2.5 w-full" />
-          <Skeleton className="ms-auto h-2.5 w-10" />
-          <Skeleton className="ms-auto h-2.5 w-10" />
-          <Skeleton className="h-2.5 w-24" />
-          <Skeleton className="ms-auto h-2.5 w-16" />
+          <Skeleton height={2.5} width={28} />
+          <Skeleton height={2.5} width="full" />
+          <Skeleton height={2.5} width={10} className="ms-auto" />
+          <Skeleton height={2.5} width={10} className="ms-auto" />
+          <Skeleton height={2.5} width={24} />
+          <Skeleton height={2.5} width={16} className="ms-auto" />
         </div>
       ))}
     </>
@@ -406,13 +403,13 @@ function LanguageRow({
             label={intl.formatMessage(messages.progressLabel, { language: model.label })}
           />
         </span>
-        <span role="cell" className="text-end font-mono text-[13px] tabular-nums">
+        <span role="cell" className="text-end font-mono text-sm tabular-nums">
           <FormattedMessage {...messages.percent} values={{ percent: row.translationProgress }} />
         </span>
-        <span role="cell" className="text-end font-mono text-[13px] tabular-nums">
+        <span role="cell" className="text-end font-mono text-sm tabular-nums">
           <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
         </span>
-        <span role="cell" className={cn("flex min-w-0 items-center gap-2 text-[13px]", tone.text)}>
+        <span role="cell" className={cn("flex min-w-0 items-center gap-2 text-sm", tone.text)}>
           <span className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} aria-hidden />
           <span className="truncate">{languageStatusLabel(status, mode, intl)}</span>
         </span>
@@ -420,7 +417,7 @@ function LanguageRow({
           <button
             type="button"
             onClick={() => onAction(action)}
-            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] font-medium whitespace-nowrap text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
           >
             {actionLabel(action, mode, intl)}
             <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -462,7 +459,7 @@ function MobileLanguageRow({
             {languageStatusLabel(model.status, mode, intl)}
           </Text>
         </span>
-        <Text tagName="span" size="xsmall" tone="subtle" className="tabular-nums">
+        <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
             {...messages.mobileProgress}
             values={{
@@ -521,8 +518,8 @@ function StatusFilterMenu({
 }) {
   const intl = useIntl();
   return (
-    <Menu presentation="auto">
-      <MenuTrigger
+    <DropdownMenu presentation="auto">
+      <DropdownMenuTrigger
         render={
           <Button
             type="button"
@@ -534,35 +531,34 @@ function StatusFilterMenu({
       >
         <FunnelSimpleIcon />
         {filter === "all" ? <FormattedMessage {...messages.filter} /> : filterLabel(filter, intl)}
-      </MenuTrigger>
-      <MenuContent align="end" sideOffset={6} className={MENU_CONTENT_CLASS_NAME}>
-        <MenuGroup>
-          <MenuGroupLabel className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground data-[presentation=sheet]:text-base data-[presentation=sheet]:text-foreground">
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6}>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
             <FormattedMessage {...messages.filterHeading} />
-          </MenuGroupLabel>
-          <MenuRadioGroup
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
             value={filter}
             onValueChange={(value) => onChange(value as LanguageStatusFilter)}
           >
             {LANGUAGE_STATUS_FILTERS.map((option) => (
-              <MenuRadioItem
+              <DropdownMenuRadioItem
                 key={option}
                 value={option}
                 closeOnSelect
                 label={filterLabel(option, intl)}
-                className={cn(MENU_ITEM_CLASS_NAME, "group/radio")}
+                indicator="start"
               >
-                <CheckIcon className="invisible text-primary group-data-checked/radio:visible" />
                 <span className="flex-1">{filterLabel(option, intl)}</span>
-                <Text tagName="span" size="xsmall" tone="subtle" className="tabular-nums">
+                <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                   {intl.formatNumber(counts[option])}
                 </Text>
-              </MenuRadioItem>
+              </DropdownMenuRadioItem>
             ))}
-          </MenuRadioGroup>
-        </MenuGroup>
-      </MenuContent>
-    </Menu>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -583,27 +579,24 @@ function SortMenu({
   const intl = useIntl();
   const label = (value: LanguageSort) => intl.formatMessage(SORT_MESSAGES[value]);
   return (
-    <Menu presentation="auto">
-      <MenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
+    <DropdownMenu presentation="auto">
+      <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
         {label(sort)}
         <CaretDownIcon data-icon="inline-end" />
-      </MenuTrigger>
-      <MenuContent align="end" sideOffset={6} className={cn(MENU_CONTENT_CLASS_NAME, "min-w-36")}>
-        <MenuRadioGroup value={sort} onValueChange={(value) => onChange(value as LanguageSort)}>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6} className="min-w-36">
+        <DropdownMenuRadioGroup
+          value={sort}
+          onValueChange={(value) => onChange(value as LanguageSort)}
+        >
           {LANGUAGE_SORTS.map((option) => (
-            <MenuRadioItem
-              key={option}
-              value={option}
-              closeOnSelect
-              className={cn(MENU_ITEM_CLASS_NAME, "group/radio")}
-            >
-              <CheckIcon className="invisible text-primary group-data-checked/radio:visible" />
+            <DropdownMenuRadioItem key={option} value={option} closeOnSelect indicator="start">
               {label(option)}
-            </MenuRadioItem>
+            </DropdownMenuRadioItem>
           ))}
-        </MenuRadioGroup>
-      </MenuContent>
-    </Menu>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -733,7 +726,7 @@ export function ProjectOverviewLanguages({
             size="small"
             weight="medium"
             tone="info"
-            className="tabular-nums"
+            numeric="tabular"
             aria-live="polite"
           >
             <FormattedMessage
@@ -747,7 +740,7 @@ export function ProjectOverviewLanguages({
             />
           </Text>
         ) : showTools && rows.length > PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD ? (
-          <Text tagName="span" size="small" tone="subtle" className="tabular-nums">
+          <Text tagName="span" size="small" tone="subtle" numeric="tabular">
             {isFiltered ? (
               <FormattedMessage
                 {...messages.filteredCount}
@@ -791,7 +784,8 @@ export function ProjectOverviewLanguages({
                     }}
                     placeholder={intl.formatMessage(messages.searchPlaceholder)}
                     aria-label={intl.formatMessage(messages.searchPlaceholder)}
-                    className="h-8 w-48 ps-8 pe-8 text-sm"
+                    size="sm"
+                    className="w-48 ps-8 pe-8"
                   />
                   {query ? (
                     <button
@@ -958,7 +952,7 @@ export function ProjectOverviewLanguages({
             {busy ? (
               <Rows spacing="1.5u">
                 {Array.from({ length: Math.min(Math.max(expectedLocaleCount, 1), 4) }, (_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
+                  <Skeleton key={i} height={10} width="full" />
                 ))}
               </Rows>
             ) : (

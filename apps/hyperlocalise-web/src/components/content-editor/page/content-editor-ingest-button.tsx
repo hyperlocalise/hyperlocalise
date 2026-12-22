@@ -130,7 +130,7 @@ export function ContentEditorIngestButton({
         type="button"
         size="sm"
         variant="outline"
-        className="h-8 shrink-0"
+
         disabled={isPending || idleCandidates.length === 0}
         onClick={queueOrPick}
       >
@@ -151,7 +151,7 @@ export function ContentEditorIngestButton({
                 key={candidate.automationId}
                 type="button"
                 variant="outline"
-                className="justify-start"
+                align="start"
                 disabled={isPending}
                 onClick={() => ingestMutation.mutate(candidate.automationId)}
               >

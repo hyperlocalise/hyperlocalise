@@ -131,7 +131,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
             onTargetLocaleChange={actions.onLocaleChange}
           />
         ) : page.showFileSidebar && !showFilePicker ? (
-          <Skeleton className="hidden h-8 w-32 rounded-lg lg:block" />
+          <Skeleton shape="control" height={8} width={32} className="hidden lg:block" />
         ) : null}
 
         {showChromeShortcuts &&
@@ -194,9 +194,7 @@ function ContentEditorPanelToggle({
       </TooltipTrigger>
       <TooltipContent side="bottom" className="flex items-center gap-2">
         <span>{label}</span>
-        <kbd className="font-sans text-[11px] opacity-70">
-          {getCatShortcutLabel(isMac, shortcut)}
-        </kbd>
+        <kbd className="font-sans text-2xs opacity-70">{getCatShortcutLabel(isMac, shortcut)}</kbd>
       </TooltipContent>
     </Tooltip>
   );

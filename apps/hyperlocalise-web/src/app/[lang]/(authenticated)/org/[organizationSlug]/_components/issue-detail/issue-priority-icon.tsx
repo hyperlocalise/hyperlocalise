@@ -37,7 +37,7 @@ export function IssuePriorityIcon({
     <span
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full font-semibold leading-none",
-        size === "sm" ? "size-5 text-[9px]" : "size-6 text-[10px]",
+        size === "sm" ? "size-5 text-2xs" : "size-6 text-2xs",
         known ??
           "border border-dashed border-muted-foreground/50 bg-transparent text-muted-foreground",
         className,

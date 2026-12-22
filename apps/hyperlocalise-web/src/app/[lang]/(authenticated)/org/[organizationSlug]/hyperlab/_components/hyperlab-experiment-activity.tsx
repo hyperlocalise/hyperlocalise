@@ -108,7 +108,7 @@ export function HyperlabExperimentActivity({
               key={item.id}
               className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3"
             >
-              <TypographyP size="small" className="min-w-0 break-words">
+              <TypographyP size="small" breakBehavior="word" className="min-w-0">
                 <FormattedMessage
                   {...entryMessage(item)}
                   values={{
@@ -132,7 +132,7 @@ export function HyperlabExperimentActivity({
           type="button"
           variant="outline"
           size="sm"
-          className="w-fit"
+          width="content"
           onClick={() => void activityQuery.fetchNextPage()}
           disabled={activityQuery.isFetchingNextPage}
         >

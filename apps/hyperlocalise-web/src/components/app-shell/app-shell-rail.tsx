@@ -52,7 +52,7 @@ export function AppShellRail({
     <Sidebar
       variant="sidebar"
       collapsible="icon"
-      className="group-data-[side=left]:border-e-0"
+      className="group-data-[side=start]:border-e-0"
       style={
         isMobile
           ? undefined

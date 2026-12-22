@@ -67,7 +67,7 @@ export function AutomationTemplateCard({
         <div className="flex items-start gap-2">
           <CardTitle className="text-sm font-semibold">{template.name}</CardTitle>
           {template.activatable ? null : (
-            <Badge variant="outline" className="shrink-0">
+            <Badge variant="outline">
               <FormattedMessage {...automationsPageViewMessages.comingSoon} />
             </Badge>
           )}

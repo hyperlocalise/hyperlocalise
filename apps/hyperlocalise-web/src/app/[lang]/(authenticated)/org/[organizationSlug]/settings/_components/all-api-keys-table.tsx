@@ -116,7 +116,7 @@ export function AllApiKeysTable({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="text-destructive hover:text-destructive"
+                    tone="critical"
                     aria-label={intl.formatMessage(hyperlabKeysMessages.revokeLabel, {
                       name: row.item.name,
                     })}

@@ -78,9 +78,9 @@ export function ProviderJobDescriptionFieldView({
         <Button
           type="button"
           size="icon-sm"
-          variant="ghost"
+          variant="quiet"
           aria-label={intl.formatMessage(providerJobDescriptionFieldMessages.editAriaLabel)}
-          className="absolute top-0 end-0 text-muted-foreground hover:text-foreground"
+          className="absolute top-0 end-0"
           onClick={() => {
             setDraftState({ baseDescription: description, draft: description });
             setIsEditing(true);

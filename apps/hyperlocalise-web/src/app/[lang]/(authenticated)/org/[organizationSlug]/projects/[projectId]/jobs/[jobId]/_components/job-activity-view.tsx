@@ -492,7 +492,7 @@ export function JobActivityView({
 
         {items === null && !loadFailed ? (
           <li className="ms-8">
-            <Skeleton className="h-28 w-full rounded-lg" />
+            <Skeleton shape="control" height={28} width="full" />
           </li>
         ) : null}
 

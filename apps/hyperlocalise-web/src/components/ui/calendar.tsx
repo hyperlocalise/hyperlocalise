@@ -18,6 +18,7 @@ import { DayPicker } from "react-day-picker";
 import { useIntl } from "react-intl";
 
 import { buttonVariants } from "@/components/ui/button";
+import { useDirection } from "@/components/ui/direction";
 import { cn } from "@/lib/primitives/cn";
 
 import { calendarMessages as messages } from "./calendar.messages";
@@ -35,6 +36,7 @@ function Calendar({
   ...props
 }: React.ComponentProps<typeof DayPicker>) {
   const intl = useIntl();
+  const direction = useDirection();
   const longDate = (date: Date) =>
     intl.formatDate(date, {
       weekday: "long",
@@ -46,6 +48,7 @@ function Calendar({
   return (
     <DayPicker
       lang={intl.locale}
+      dir={direction}
       showOutsideDays={showOutsideDays}
       timeZone={timeZone}
       className={cn("w-fit text-sm", className)}

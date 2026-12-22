@@ -473,6 +473,7 @@ go_integration_test(
         "conversation_benchmark_test.go",
         "conversation_test.go",
         "cors_test.go",
+        "database-connection-use_test.go",
         "database_pool_test.go",
         "delegated-user-access_test.go",
         "delegated-user-token_test.go",

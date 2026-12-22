@@ -127,7 +127,7 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
         title={data?.team.name ?? intl.formatMessage(messages.pageLabel)}
         actions={
           data ? (
-            <Button type="button" className="w-full sm:w-fit" onClick={() => setIsInviteOpen(true)}>
+            <Button type="button" width="full-on-mobile" onClick={() => setIsInviteOpen(true)}>
               <PlusIcon />
               <FormattedMessage {...messages.invite} />
             </Button>
@@ -144,7 +144,7 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
           <Spinner />
         </div>
       ) : teamQuery.isError ? (
-        <TypographyP size="small" className="text-destructive">
+        <TypographyP size="small" tone="critical">
           {teamQuery.error.message}
         </TypographyP>
       ) : data ? (
@@ -268,7 +268,7 @@ function VendorTeamInviteDialog({
         onOpenChange(open);
       }}
     >
-      <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+      <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>

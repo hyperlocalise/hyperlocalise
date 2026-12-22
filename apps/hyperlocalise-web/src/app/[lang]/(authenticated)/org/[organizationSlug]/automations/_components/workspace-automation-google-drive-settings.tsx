@@ -139,7 +139,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
         </TypographyP>
       ) : null}
       {foldersQuery.isPending ? (
-        <Skeleton className="h-40 rounded-lg" />
+        <Skeleton shape="control" height={40} />
       ) : foldersQuery.isError ? (
         <TypographyP size="small" tone="critical">
           <FormattedMessage {...googleDriveFolderManagementMessages.browseFailed} />

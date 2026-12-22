@@ -476,7 +476,7 @@ function TranslationReadiness({
   if (reviewQuery.isPending) {
     body = (
       <div aria-busy="true">
-        <Skeleton className="h-24 w-full" />
+        <Skeleton height={24} width="full" />
       </div>
     );
   } else if (reviewQuery.isError) {

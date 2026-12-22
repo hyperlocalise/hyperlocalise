@@ -139,7 +139,7 @@ export function TmImportHistory({
           <FormattedMessage {...messages.action} />
         </DialogTrigger>
       ) : null}
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent size="2xl">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
@@ -152,7 +152,7 @@ export function TmImportHistory({
         {loading || attemptsQuery.isPending ? (
           <div className="grid gap-3" aria-label={intl.formatMessage(messages.loading)}>
             {Array.from({ length: 3 }, (_, index) => (
-              <Skeleton key={index} className="h-24 w-full" />
+              <Skeleton key={index} height={24} width="full" />
             ))}
           </div>
         ) : attemptsQuery.isError ? (

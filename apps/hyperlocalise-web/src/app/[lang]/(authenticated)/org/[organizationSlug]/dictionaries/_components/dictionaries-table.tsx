@@ -132,7 +132,7 @@ export function DictionariesTable({
           values={dictionary.locales ?? []}
           shown={LIST_CHIPS}
           render={(locale) => (
-            <Badge key={locale} variant="outline" className="font-mono">
+            <Badge key={locale} variant="outline" font="mono">
               {locale}
             </Badge>
           )}

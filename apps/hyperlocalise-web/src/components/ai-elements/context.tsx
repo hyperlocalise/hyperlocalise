@@ -176,7 +176,7 @@ export const ContextContentHeader = ({
         <>
           <div className="flex items-center justify-between gap-3 text-xs">
             <TypographyP>{displayPct}</TypographyP>
-            <TypographyP className="font-mono" tone="subtle">
+            <TypographyP font="mono" tone="subtle">
               {usedOfTotal}
             </TypographyP>
           </div>

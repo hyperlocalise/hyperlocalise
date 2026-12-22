@@ -214,7 +214,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
             </TypographyP>
           </div>
           {!isEmpty ? (
-            <Button type="button" className="shrink-0" onClick={() => setIsCreateOpen(true)}>
+            <Button type="button" onClick={() => setIsCreateOpen(true)}>
               <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.addButton} />
             </Button>
@@ -370,7 +370,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
       <SecretDialog revealed={revealedSecret} onClose={() => setRevealedSecret(null)} />
 
       <Dialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...messages.deleteDialogTitle} />
@@ -434,7 +434,7 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
         <div
           role="img"
           aria-label={intl.formatMessage(messages.emptyFlowAriaLabel)}
-          className="rounded-lg border bg-background p-4 shadow-sm sm:p-5"
+          className="rounded-lg border bg-background p-4 sm:p-5"
         >
           <div className="mb-4 flex items-center justify-between gap-3">
             <span className="text-sm font-medium text-foreground">
@@ -683,7 +683,7 @@ function CreateEndpointDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.createDialogTitle} />
@@ -845,7 +845,7 @@ function SecretDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.secretDialogTitle} />
@@ -869,7 +869,7 @@ function SecretDialog({
         ) : null}
         {secret ? (
           <div className="relative">
-            <Input readOnly value={secret} className="pr-24 font-mono text-sm" />
+            <Input readOnly value={secret} font="mono" className="pr-24" />
             <Button
               type="button"
               size="sm"

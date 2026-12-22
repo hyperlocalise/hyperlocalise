@@ -19,6 +19,7 @@ import {
   brandLogomarkLightModeSvgSrc,
 } from "@/lib/brand/brand-assets";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
+import { localeDirection } from "@/lib/i18n/locales";
 import { PRIVATE_ROBOTS } from "@/lib/seo/robots-metadata";
 import { appLocaleToBcp47Tag } from "@/lib/seo/bcp47-locale";
 import { SITE_URL } from "@/lib/seo/site-url";
@@ -51,5 +52,9 @@ export default async function RootLayout({
 }>) {
   const locale = await getAppLocale();
 
-  return <RootHtml htmlLang={appLocaleToBcp47Tag(locale)}>{children}</RootHtml>;
+  return (
+    <RootHtml htmlLang={appLocaleToBcp47Tag(locale)} htmlDir={localeDirection(locale)}>
+      {children}
+    </RootHtml>
+  );
 }

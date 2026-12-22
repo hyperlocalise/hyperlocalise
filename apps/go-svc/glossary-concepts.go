@@ -347,15 +347,17 @@ func (api *glossaryAPI) listConcepts(ctx context.Context, g glossaryRecord) (any
 		if scanErr != nil {
 			return nil, 0, scanErr
 		}
-		terms, termErr := api.listConceptTerms(ctx, api.pool, g, c.ID)
-		if termErr != nil {
-			return nil, 0, termErr
-		}
-		c.Terms = terms
 		concepts = append(concepts, c)
 	}
+	// Give the connection back before the next query asks the pool for one.
+	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	for i := range concepts {
+		if concepts[i].Terms, err = api.listConceptTerms(ctx, api.pool, g, concepts[i].ID); err != nil {
+			return nil, 0, err
+		}
 	}
 	var total int
 	err = api.pool.QueryRow(ctx, `select count(*) from glossary_concepts where glossary_id=$1 and archived_at is null`, g.ID).Scan(&total)

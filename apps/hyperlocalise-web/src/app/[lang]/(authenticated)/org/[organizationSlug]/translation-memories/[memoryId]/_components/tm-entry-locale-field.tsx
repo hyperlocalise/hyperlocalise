@@ -94,7 +94,7 @@ export function TmEntryLocaleField({
               type="button"
               variant="outline"
               size="sm"
-              className="shrink-0"
+
               onClick={applyCustomLocale}
             >
               <FormattedMessage {...messages.applyCustomLocale} />
@@ -105,9 +105,10 @@ export function TmEntryLocaleField({
       ) : (
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 justify-start px-0 text-xs text-muted-foreground"
+          variant="quiet"
+          size="compact"
+          align="start"
+          className="px-0"
           onClick={() => setShowCustomInput(true)}
         >
           <FormattedMessage {...messages.useCustomLocale} />
