@@ -398,8 +398,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         }),
     });
     // Findings that could not be ignored stay selected, with the form open to try again.
-    if (result.failed.length + result.skipped.length === 0) store.finishBulkIgnore();
-    else store.setManySelected(result.succeeded, false);
+    store.finishBulkIgnore(result.succeeded);
     toastBulkResult(intl, result, {
       success: (count) => intl.formatMessage(m.bulkIgnored, { count }),
       partial: (counts) => intl.formatMessage(m.bulkIgnoredPartial, counts),
@@ -472,8 +471,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           });
       },
     });
-    if (result.failed.length + result.skipped.length === 0) store.clearSelection();
-    else store.setManySelected(result.succeeded, false);
+    store.setManySelected(result.succeeded, false);
     toastBulkResult(intl, result, {
       success: (count) => intl.formatMessage(m.bulkPromoted, { count }),
       partial: (counts) => intl.formatMessage(m.bulkPromotedPartial, counts),

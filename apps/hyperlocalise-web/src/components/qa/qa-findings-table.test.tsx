@@ -13,10 +13,11 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { QaFindingRow } from "./qa-findings-table";
@@ -339,6 +340,32 @@ describe("QaFindingsTable bulk actions", () => {
 
     expect(await screen.findByText("20 selected")).toBeInTheDocument();
     expect(reviewMany.mock.calls.map(([, body]) => body.findingIds.length)).toEqual([100, 20]);
+  });
+
+  it("leaves other selected findings alone when a retry succeeds", async () => {
+    const user = userEvent.setup();
+    const showError = vi.spyOn(toast, "error");
+    reviewMany.mockReset().mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce({});
+    renderTable(
+      ["a", "b"].map((key) => finding({ id: key, key, checkType: "spelling" })),
+      true,
+    );
+    const [, first, second] = screen.getAllByRole("checkbox");
+    await user.click(first!);
+    await user.click(screen.getByRole("button", { name: "Ignore (1)" }));
+    await user.click((await screen.findAllByRole("menuitem"))[0]!);
+    await waitFor(() => expect(showError).toHaveBeenCalledTimes(1));
+
+    await user.click(second!);
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+    const retry = showError.mock.calls[0]![1]?.action as {
+      label: string;
+      onClick: (event: never) => void;
+    };
+    act(() => retry.onClick(undefined as never));
+
+    expect(await screen.findByText("1 selected")).toBeInTheDocument();
+    expect(second).toBeChecked();
   });
 });
 
