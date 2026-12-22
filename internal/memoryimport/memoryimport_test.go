@@ -104,7 +104,59 @@ func TestApplyMatchesSavingOneAtATime(t *testing.T) {
 				*stored[i].ExternalKey = fmt.Sprintf("key-%d", i)
 			}
 		}
-		require.Equal(t, runImport(t, scope, im, stored, units, 1), runImport(t, scope, im, stored, units, maxBatchSize), "seed %d", seed)
+		oneAtATime := runImport(t, scope, im, stored, units, 1)
+		require.Empty(t, oneAtATime.Failure, "seed %d", seed)
+		require.Equal(t, oneAtATime, runImport(t, scope, im, stored, units, maxBatchSize), "seed %d", seed)
+	}
+}
+
+// A corrected source can already belong to another entry. The unit is then imported as if it had no
+// key, and the entry with the key stays as it is.
+func TestApplyKeepsSourcesUniqueWhenAKeyMovesToATakenSource(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	candidate := func(source, target, unitContext, key string) memoryinterchange.Candidate {
+		c := memoryinterchange.Candidate{SourceLocale: "en", TargetLocale: "fr", SourceText: source, TargetText: target, MatchScore: 100, Context: unitContext}
+		if key != "" {
+			c.ExternalKey = &key
+		}
+		return c
+	}
+	for _, test := range []struct {
+		name, conflictMode, storedContext string
+		want                              Counts
+		wantEntries                       []string
+	}{
+		{"keep", memoryinterchange.IMPORT_CONFLICT_MODE_ADD, "", Counts{Created: 1, Skipped: 1}, []string{"Checkout|Caisse", "Chekout|Paiement", "Home|Accueil"}},
+		{"overwrite", memoryinterchange.IMPORT_CONFLICT_MODE_OVERWRITE, "", Counts{Created: 1, Updated: 1}, []string{"Checkout|Règlement", "Chekout|Paiement", "Home|Accueil"}},
+		// The entry with the key would keep its context, so its new source is the taken one. The unit
+		// itself has no context, and nothing has its source.
+		{"context the unit leaves out", memoryinterchange.IMPORT_CONFLICT_MODE_ADD, "cart", Counts{Created: 2}, []string{"Checkout|Caisse", "Checkout|Règlement", "Chekout|Paiement", "Home|Accueil"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			tx, err := scope.Pool.Begin(t.Context())
+			require.NoError(t, err)
+			defer func() { _ = tx.Rollback(context.Background()) }()
+			im := Import{
+				MemoryID: scope.MustMemory(t, "", "Product TM"), UserID: scope.UserID, BatchID: uuid.NewString(),
+				Options: memoryinterchange.ImportOptions{ConflictMode: test.conflictMode},
+			}
+			_, err = im.Apply(t.Context(), tx, []memoryinterchange.Candidate{
+				candidate("Chekout", "Paiement", test.storedContext, "checkout"), candidate("Checkout", "Caisse", test.storedContext, ""),
+			})
+			require.NoError(t, err)
+
+			got, err := im.Apply(t.Context(), tx, []memoryinterchange.Candidate{
+				candidate("Checkout", "Règlement", "", "checkout"), candidate("Home", "Accueil", "", "home"),
+			})
+			require.NoError(t, err)
+			require.Equal(t, test.want, got)
+			rows, err := tx.Query(t.Context(), `select source_text || '|' || target_text from memory_entries where memory_id=$1 order by 1`, im.MemoryID)
+			require.NoError(t, err)
+			entries, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			require.NoError(t, err)
+			require.ElementsMatch(t, test.wantEntries, entries)
+		})
 	}
 }
 

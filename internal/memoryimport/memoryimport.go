@@ -3,7 +3,7 @@
 //
 // A unit with an external key (TMX tuid) replaces the entry that has the key, whatever that entry's
 // source is, so a corrected source updates the entry. Other units match the entry with their source
-// and context.
+// and context, and so does a unit whose corrected source another entry already has.
 package memoryimport
 
 import (
@@ -92,9 +92,20 @@ type unit struct {
 	normalized, contextKey string
 	action                 unitAction
 	entry                  *entry
-	// externalKey is the key to store. It is nil when the candidate's key belongs to an entry in
-	// another language.
+	// externalKey is the key to store. It is nil when the candidate's key belongs to an entry that
+	// the unit cannot replace.
 	externalKey *string
+	// keyContextKey is the context key that the entry with the candidate's external key gets when the
+	// unit replaces it. It is the unit's own contextKey when there is no such entry.
+	keyContextKey string
+}
+
+// contextKeyAfterUpdate returns the context key e has once the unit replaces it. An update adds to
+// the entry's metadata, so a context the unit leaves out stays.
+func (u unit) contextKeyAfterUpdate(e *entry) string {
+	return memoryinterchange.ContextKey(
+		cmp.Or(strings.TrimSpace(u.candidate.SegmentKey), e.segmentKey),
+		cmp.Or(strings.TrimSpace(u.candidate.Context), e.context))
 }
 
 func newUnit(candidate memoryinterchange.Candidate) unit {
@@ -148,16 +159,22 @@ func (im Import) match(ctx context.Context, tx pgx.Tx, window []unit) error {
 	if err != nil {
 		return err
 	}
+	sourceOwners, err := im.sourceOwners(ctx, tx, window, bySource, byExternalKey)
+	if err != nil {
+		return err
+	}
 	for i := range window {
 		u := &window[i]
 		u.externalKey = u.candidate.ExternalKey
 		if byKey := byExternalKey[i]; byKey != nil {
-			if byKey.targetLocale == u.candidate.TargetLocale {
+			owner := sourceOwners[i]
+			if byKey.targetLocale == u.candidate.TargetLocale && (owner == nil || owner.id == byKey.id) {
 				u.action, u.entry = updateEntry, byKey
 				continue
 			}
-			// The file uses one key for several languages. Import the unit without the key rather
-			// than replacing another language's entry.
+			// The file uses one key for several languages, or another entry already has the unit's
+			// source. Import the unit without the key rather than replacing another language's entry
+			// or giving two entries the same source.
 			u.externalKey = nil
 		}
 		u.entry = bySource[i]
@@ -171,6 +188,40 @@ func (im Import) match(ctx context.Context, tx pgx.Tx, window []unit) error {
 		}
 	}
 	return nil
+}
+
+// sourceOwners returns, for each unit whose external key has an entry, the entry that already has the
+// source and context the update would store. It sets each unit's keyContextKey.
+func (im Import) sourceOwners(ctx context.Context, tx pgx.Tx, window []unit, bySource, byExternalKey map[int]*entry) (map[int]*entry, error) {
+	owners := map[int]*entry{}
+	var positions []int
+	var sourceLocales, targetLocales, normalized, contextKeys []string
+	for i := range window {
+		u := &window[i]
+		u.keyContextKey = u.contextKey
+		byKey := byExternalKey[i]
+		if byKey == nil {
+			continue
+		}
+		u.keyContextKey = u.contextKeyAfterUpdate(byKey)
+		if u.keyContextKey == u.contextKey {
+			owners[i] = bySource[i]
+			continue
+		}
+		positions = append(positions, i)
+		sourceLocales = append(sourceLocales, u.candidate.SourceLocale)
+		targetLocales = append(targetLocales, u.candidate.TargetLocale)
+		normalized = append(normalized, u.normalized)
+		contextKeys = append(contextKeys, u.keyContextKey)
+	}
+	if len(positions) == 0 {
+		return owners, nil
+	}
+	found, err := loadEntries(ctx, tx, matchSourcesSQL, im.MemoryID, sourceLocales, targetLocales, normalized, contextKeys)
+	for i, position := range positions {
+		owners[position] = found[i]
+	}
+	return owners, err
 }
 
 // loadEntries returns the matched entries by the position of the unit in the window.
@@ -203,18 +254,18 @@ func independentUnits(window []unit) int {
 		return claim{"source", memoryinterchange.EntryLookupKey(sourceLocale, targetLocale, normalized, contextKey)}
 	}
 	for i, u := range window {
-		claims := []claim{source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, u.contextKey)}
+		claims := []claim{
+			source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, u.contextKey),
+			source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, u.keyContextKey),
+		}
 		if u.candidate.ExternalKey != nil {
 			claims = append(claims, claim{"external", *u.candidate.ExternalKey})
 		}
 		if u.action == updateEntry {
-			// An update adds to the entry's metadata, so a context the unit leaves out stays.
-			segmentKey := cmp.Or(strings.TrimSpace(u.candidate.SegmentKey), u.entry.segmentKey)
-			unitContext := cmp.Or(strings.TrimSpace(u.candidate.Context), u.entry.context)
 			claims = append(claims,
 				claim{"entry", u.entry.id},
 				source(u.entry.sourceLocale, u.entry.targetLocale, u.entry.normalized, u.entry.contextKey),
-				source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, memoryinterchange.ContextKey(segmentKey, unitContext)))
+				source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, u.contextKeyAfterUpdate(u.entry)))
 			if u.entry.externalKey != nil {
 				claims = append(claims, claim{"external", *u.entry.externalKey})
 			}
