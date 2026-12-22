@@ -460,8 +460,8 @@ services:
       PORT: "8080"
       VALKEY_URL: redis://valkey:6379
       AI_GATEWAY_BASE_URL: http://ai-mock:4010/v1
-      # Decisions use the gateway's own protocol, which the mock refuses. Without this they would go
-      # to the real service.
+      # Decisions use the gateway's own protocol. The mock answers guideline checks and refuses other
+      # decisions. Without this they would go to the real service.
       AI_GATEWAY_EVALUATE_BASE_URL: http://ai-mock:4010/v1
       WORKOS_API_HOSTNAME: workos-emulator
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
