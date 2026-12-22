@@ -16,6 +16,7 @@ import { BroadcastIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -97,206 +98,213 @@ export function VisualWorkflowExecutionsPanel({
             <FormattedMessage {...messages.executionsTab} />
           </Title>
         </Box>
-        <Box minHeight="0" flexSize="grow" overflow="scrollY">
-          {runsQuery.isLoading ? (
-            <p className="px-4 py-3 text-sm text-muted-foreground">
+        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <Box>
+            {runsQuery.isLoading ? (
+              <p className="px-4 py-3 text-sm text-muted-foreground">
+                <FormattedMessage {...messages.executionsLoading} />
+              </p>
+            ) : runs.length === 0 ? (
+              <p className="px-4 py-3 text-sm text-muted-foreground">
+                <FormattedMessage {...messages.executionsEmpty} />
+              </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {runs.map((run) => (
+                  <li key={run.id}>
+                    <Button
+                      type="button"
+                      variant={selectedRunId === run.id ? "secondary" : "ghost"}
+                      width="full"
+                      align="start"
+                      className="h-auto rounded-none px-4 py-3"
+                      onClick={() => onSelectRun(run.id)}
+                    >
+                      <Box display="flex" width="full" flexDirection="column" spacing="0.5u">
+                        <Row spacing="1u" alignX="spaceBetween" alignY="center">
+                          <Text tagName="span" size="xsmall" tone="subtle">
+                            {intl.formatDate(new Date(run.createdAt), {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </Text>
+                          <Badge variant={runStatusVariant(run.status)}>{run.status}</Badge>
+                        </Row>
+                        <Text tagName="span" size="small">
+                          {run.triggerSource}
+                        </Text>
+                      </Box>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Box>
+        </ScrollArea>
+      </div>
+      <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <Box padding="2u">
+          {!selectedRunId ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.executionsSelectRun} />
+            </Text>
+          ) : selectedRunQuery.isLoading ? (
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.executionsLoading} />
-            </p>
-          ) : runs.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-muted-foreground">
-              <FormattedMessage {...messages.executionsEmpty} />
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {runs.map((run) => (
-                <li key={run.id}>
+            </Text>
+          ) : selectedRunQuery.data ? (
+            <Rows spacing="2u">
+              <WorkflowRunDetails
+                run={selectedRunQuery.data}
+                organizationSlug={organizationSlug}
+                onRefresh={() => {
+                  void selectedRunQuery.refetch();
+                  void runsQuery.refetch();
+                }}
+              />
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                <Badge variant={runStatusVariant(selectedRunQuery.data.status)}>
+                  {selectedRunQuery.data.status}
+                </Badge>
+                <Text tagName="span" size="small" tone="subtle">
+                  {selectedRunQuery.data.triggerSource} · {selectedRunQuery.data.mode ?? "live"} · v
+                  {selectedRunQuery.data.definitionVersion}
+                  {selectedRunQuery.data.realNodeIds?.length ? (
+                    <>
+                      {" · "}
+                      <FormattedMessage
+                        {...messages.executionRealStepCount}
+                        values={{ count: selectedRunQuery.data.realNodeIds.length }}
+                      />
+                    </>
+                  ) : null}
+                </Text>
+                {onUseRunAsTestData && (selectedRunQuery.data.nodeRuns ?? []).length > 0 ? (
                   <Button
                     type="button"
-                    variant={selectedRunId === run.id ? "secondary" : "ghost"}
-                    width="full"
-                    align="start"
-                    className="h-auto rounded-none px-4 py-3"
-                    onClick={() => onSelectRun(run.id)}
+                    variant="outline"
+                    size="sm"
+                    className="ms-auto"
+                    onClick={() => onUseRunAsTestData(selectedRunQuery.data.nodeRuns ?? [])}
                   >
-                    <Box display="flex" width="full" flexDirection="column" spacing="0.5u">
-                      <Row spacing="1u" alignX="spaceBetween" alignY="center">
-                        <Text tagName="span" size="xsmall" tone="subtle">
-                          {intl.formatDate(new Date(run.createdAt), {
-                            month: "short",
-                            day: "numeric",
-                            hour: "numeric",
-                            minute: "2-digit",
-                          })}
-                        </Text>
-                        <Badge variant={runStatusVariant(run.status)}>{run.status}</Badge>
-                      </Row>
-                      <Text tagName="span" size="small">
-                        {run.triggerSource}
-                      </Text>
-                    </Box>
+                    <FormattedMessage {...messages.useRunAsTestData} />
                   </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Box>
-      </div>
-      <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="2u">
-        {!selectedRunId ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.executionsSelectRun} />
-          </Text>
-        ) : selectedRunQuery.isLoading ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.executionsLoading} />
-          </Text>
-        ) : selectedRunQuery.data ? (
-          <Rows spacing="2u">
-            <WorkflowRunDetails
-              run={selectedRunQuery.data}
-              organizationSlug={organizationSlug}
-              onRefresh={() => {
-                void selectedRunQuery.refetch();
-                void runsQuery.refetch();
-              }}
-            />
-            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              <Badge variant={runStatusVariant(selectedRunQuery.data.status)}>
-                {selectedRunQuery.data.status}
-              </Badge>
-              <Text tagName="span" size="small" tone="subtle">
-                {selectedRunQuery.data.triggerSource} · {selectedRunQuery.data.mode ?? "live"} · v
-                {selectedRunQuery.data.definitionVersion}
-                {selectedRunQuery.data.realNodeIds?.length ? (
-                  <>
-                    {" · "}
-                    <FormattedMessage
-                      {...messages.executionRealStepCount}
-                      values={{ count: selectedRunQuery.data.realNodeIds.length }}
-                    />
-                  </>
                 ) : null}
-              </Text>
-              {onUseRunAsTestData && (selectedRunQuery.data.nodeRuns ?? []).length > 0 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="ms-auto"
-                  onClick={() => onUseRunAsTestData(selectedRunQuery.data.nodeRuns ?? [])}
-                >
-                  <FormattedMessage {...messages.useRunAsTestData} />
-                </Button>
-              ) : null}
-            </Row>
-            {(selectedRunQuery.data.nodeRuns ?? []).length > 0 ? (
-              <Box overflow="hidden" borderRadius="medium" border="standard">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-start text-xs text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">
-                        <FormattedMessage {...messages.executionNodeColumn} />
-                      </th>
-                      <th className="px-3 py-2 font-medium">
-                        <FormattedMessage {...messages.executionStatusColumn} />
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(selectedRunQuery.data.nodeRuns ?? []).map((nodeRun) => (
-                      <tr key={nodeRun.id} className="border-t border-border">
-                        <td className="px-3 py-2 font-mono text-xs">
-                          {nodeRun.nodeId}
-                          {selectedRunQuery.data.realNodeIds?.includes(nodeRun.nodeId) ? (
-                            <span
-                              className="ms-1.5 inline-flex text-warning"
-                              title={intl.formatMessage(messages.executionRanForReal)}
-                            >
-                              <BroadcastIcon weight="bold" className="size-3" />
-                              <VisuallyHidden>
-                                {intl.formatMessage(messages.executionRanForReal)}
-                              </VisuallyHidden>
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2">
-                          <Badge variant={runStatusVariant(nodeRun.status)}>{nodeRun.status}</Badge>
-                          <details className="mt-2">
-                            <summary>
-                              {nodeRun.nodeId} · {nodeRun.iteration ?? -1} · {nodeRun.attempt ?? 1}
-                            </summary>
-                            <pre className="max-h-80 overflow-auto p-2 text-xs">
-                              {JSON.stringify(
-                                {
-                                  inputs: nodeRun.inputSnapshot,
-                                  outputs: nodeRun.outputSnapshot,
-                                  error: nodeRun.error,
-                                  startedAt: nodeRun.startedAt,
-                                  finishedAt: nodeRun.finishedAt,
-                                  durationMs:
-                                    nodeRun.startedAt && nodeRun.finishedAt
-                                      ? Date.parse(nodeRun.finishedAt) -
-                                        Date.parse(nodeRun.startedAt)
-                                      : null,
-                                },
-                                null,
-                                2,
-                              )}
-                            </pre>
-                          </details>
-                        </td>
+              </Row>
+              {(selectedRunQuery.data.nodeRuns ?? []).length > 0 ? (
+                <Box overflow="hidden" borderRadius="medium" border="standard">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/50 text-start text-xs text-muted-foreground">
+                      <tr>
+                        <th className="px-3 py-2 font-medium">
+                          <FormattedMessage {...messages.executionNodeColumn} />
+                        </th>
+                        <th className="px-3 py-2 font-medium">
+                          <FormattedMessage {...messages.executionStatusColumn} />
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Box>
-            ) : (
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...messages.executionsNoNodeRuns} />
-              </Text>
-            )}
-            {(selectedRunQuery.data.childRuns ?? []).length > 0 ? (
-              <div className="space-y-2 rounded-lg border border-border p-3">
-                <Title tagName="h3" size="xxsmall" weight="medium">
-                  <FormattedMessage {...messages.executionChildRuns} />
-                </Title>
-                {(selectedRunQuery.data.childRuns ?? []).map((childRun) => (
-                  <details key={childRun.id} className="rounded-md border border-border p-3">
-                    <summary className="flex cursor-pointer items-center gap-2 text-sm">
-                      <Badge variant={runStatusVariant(childRun.status)}>{childRun.status}</Badge>
-                      <Text tagName="span" font="mono" size="xsmall">
-                        {childRun.parentNodeId}
-                      </Text>
-                      <Text tagName="span" tone="subtle" size="inherit">
-                        v{childRun.definitionVersion} · {childRun.id}
-                      </Text>
-                    </summary>
-                    <pre className="mt-2 max-h-80 overflow-auto text-xs">
-                      {JSON.stringify(
-                        {
-                          traceId: childRun.traceId,
-                          workflowId: childRun.visualWorkflowId,
-                          nodeRuns: childRun.nodeRuns,
-                          outputSummary: childRun.outputSummary,
-                          error: childRun.error,
-                          childRuns: childRun.childRuns,
-                        },
-                        null,
-                        2,
-                      )}
-                    </pre>
-                  </details>
-                ))}
-              </div>
-            ) : null}
-            {selectedRunQuery.data.error ? (
-              <pre className="overflow-x-auto rounded-lg border border-destructive-border bg-destructive-muted p-3 text-xs text-destructive">
-                {JSON.stringify(selectedRunQuery.data.error, null, 2)}
-              </pre>
-            ) : null}
-          </Rows>
-        ) : null}
-      </Box>
+                    </thead>
+                    <tbody>
+                      {(selectedRunQuery.data.nodeRuns ?? []).map((nodeRun) => (
+                        <tr key={nodeRun.id} className="border-t border-border">
+                          <td className="px-3 py-2 font-mono text-xs">
+                            {nodeRun.nodeId}
+                            {selectedRunQuery.data.realNodeIds?.includes(nodeRun.nodeId) ? (
+                              <span
+                                className="ms-1.5 inline-flex text-warning"
+                                title={intl.formatMessage(messages.executionRanForReal)}
+                              >
+                                <BroadcastIcon weight="bold" className="size-3" />
+                                <VisuallyHidden>
+                                  {intl.formatMessage(messages.executionRanForReal)}
+                                </VisuallyHidden>
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="px-3 py-2">
+                            <Badge variant={runStatusVariant(nodeRun.status)}>
+                              {nodeRun.status}
+                            </Badge>
+                            <details className="mt-2">
+                              <summary>
+                                {nodeRun.nodeId} · {nodeRun.iteration ?? -1} ·{" "}
+                                {nodeRun.attempt ?? 1}
+                              </summary>
+                              <pre className="max-h-80 overflow-auto p-2 text-xs">
+                                {JSON.stringify(
+                                  {
+                                    inputs: nodeRun.inputSnapshot,
+                                    outputs: nodeRun.outputSnapshot,
+                                    error: nodeRun.error,
+                                    startedAt: nodeRun.startedAt,
+                                    finishedAt: nodeRun.finishedAt,
+                                    durationMs:
+                                      nodeRun.startedAt && nodeRun.finishedAt
+                                        ? Date.parse(nodeRun.finishedAt) -
+                                          Date.parse(nodeRun.startedAt)
+                                        : null,
+                                  },
+                                  null,
+                                  2,
+                                )}
+                              </pre>
+                            </details>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Box>
+              ) : (
+                <Text size="small" tone="subtle">
+                  <FormattedMessage {...messages.executionsNoNodeRuns} />
+                </Text>
+              )}
+              {(selectedRunQuery.data.childRuns ?? []).length > 0 ? (
+                <div className="space-y-2 rounded-lg border border-border p-3">
+                  <Title tagName="h3" size="xxsmall" weight="medium">
+                    <FormattedMessage {...messages.executionChildRuns} />
+                  </Title>
+                  {(selectedRunQuery.data.childRuns ?? []).map((childRun) => (
+                    <details key={childRun.id} className="rounded-md border border-border p-3">
+                      <summary className="flex cursor-pointer items-center gap-2 text-sm">
+                        <Badge variant={runStatusVariant(childRun.status)}>{childRun.status}</Badge>
+                        <Text tagName="span" font="mono" size="xsmall">
+                          {childRun.parentNodeId}
+                        </Text>
+                        <Text tagName="span" tone="subtle" size="inherit">
+                          v{childRun.definitionVersion} · {childRun.id}
+                        </Text>
+                      </summary>
+                      <pre className="mt-2 max-h-80 overflow-auto text-xs">
+                        {JSON.stringify(
+                          {
+                            traceId: childRun.traceId,
+                            workflowId: childRun.visualWorkflowId,
+                            nodeRuns: childRun.nodeRuns,
+                            outputSummary: childRun.outputSummary,
+                            error: childRun.error,
+                            childRuns: childRun.childRuns,
+                          },
+                          null,
+                          2,
+                        )}
+                      </pre>
+                    </details>
+                  ))}
+                </div>
+              ) : null}
+              {selectedRunQuery.data.error ? (
+                <pre className="overflow-x-auto rounded-lg border border-destructive-border bg-destructive-muted p-3 text-xs text-destructive">
+                  {JSON.stringify(selectedRunQuery.data.error, null, 2)}
+                </pre>
+              ) : null}
+            </Rows>
+          ) : null}
+        </Box>
+      </ScrollArea>
     </Box>
   );
 }

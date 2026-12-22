@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -342,32 +343,34 @@ export function WebflowConnectionPanel({
             <FieldLabel>
               <FormattedMessage {...webflowConnectionPanelMessages.collectionsLabel} />
             </FieldLabel>
-            <div className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-md border p-3">
-              {collections.map((collection) => {
-                const checked = collectionIds.includes(collection.id);
-                return (
-                  <label key={collection.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={checked}
-                      disabled={disabled}
-                      onCheckedChange={(next) => {
-                        setCollectionIds((current) =>
-                          next === true
-                            ? [...current, collection.id]
-                            : current.filter((id) => id !== collection.id),
-                        );
-                      }}
-                    />
-                    <span>
-                      {collection.displayName}{" "}
-                      <Text tagName="span" tone="subtle" size="inherit">
-                        ({collection.slug})
-                      </Text>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+            <ScrollArea overscroll="contain" className="max-h-48 rounded-md border">
+              <div className="flex flex-col gap-2 p-3">
+                {collections.map((collection) => {
+                  const checked = collectionIds.includes(collection.id);
+                  return (
+                    <label key={collection.id} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={checked}
+                        disabled={disabled}
+                        onCheckedChange={(next) => {
+                          setCollectionIds((current) =>
+                            next === true
+                              ? [...current, collection.id]
+                              : current.filter((id) => id !== collection.id),
+                          );
+                        }}
+                      />
+                      <span>
+                        {collection.displayName}{" "}
+                        <Text tagName="span" tone="subtle" size="inherit">
+                          ({collection.slug})
+                        </Text>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </ScrollArea>
           </Field>
         ) : null}
 

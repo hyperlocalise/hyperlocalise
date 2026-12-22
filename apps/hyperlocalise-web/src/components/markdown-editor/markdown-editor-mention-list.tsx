@@ -16,6 +16,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "r
 import { createRoot, type Root } from "react-dom/client";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -169,44 +170,46 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
     let runningIndex = 0;
 
     return (
-      <div
-        className="max-h-80 w-80 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-floating"
-        role="listbox"
-        data-markdown-mention-menu=""
+      <ScrollArea
+        overscroll="contain"
+        tabStop={false}
+        className="max-h-80 w-80 rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
       >
-        {loading ? (
-          <MentionListSkeleton />
-        ) : items.length === 0 ? (
-          <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
-        ) : (
-          <>
-            {users.length > 0 ? (
-              <div className="mb-1">
-                <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {usersSectionLabel}
-                </p>
-                {users.map((item) => {
-                  const index = runningIndex;
-                  runningIndex += 1;
-                  return renderItem(item, index);
-                })}
-              </div>
-            ) : null}
-            {issues.length > 0 ? (
-              <div>
-                <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {issuesSectionLabel}
-                </p>
-                {issues.map((item) => {
-                  const index = runningIndex;
-                  runningIndex += 1;
-                  return renderItem(item, index);
-                })}
-              </div>
-            ) : null}
-          </>
-        )}
-      </div>
+        <div className="p-1.5" role="listbox" data-markdown-mention-menu="">
+          {loading ? (
+            <MentionListSkeleton />
+          ) : items.length === 0 ? (
+            <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
+          ) : (
+            <>
+              {users.length > 0 ? (
+                <div className="mb-1">
+                  <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
+                    {usersSectionLabel}
+                  </p>
+                  {users.map((item) => {
+                    const index = runningIndex;
+                    runningIndex += 1;
+                    return renderItem(item, index);
+                  })}
+                </div>
+              ) : null}
+              {issues.length > 0 ? (
+                <div>
+                  <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
+                    {issuesSectionLabel}
+                  </p>
+                  {issues.map((item) => {
+                    const index = runningIndex;
+                    runningIndex += 1;
+                    return renderItem(item, index);
+                  })}
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      </ScrollArea>
     );
   },
 );
