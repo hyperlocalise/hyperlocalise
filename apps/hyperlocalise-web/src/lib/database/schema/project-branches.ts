@@ -16,6 +16,7 @@ import {
   boolean,
   check,
   index,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -55,11 +56,6 @@ export const projectBranches = pgTable(
       .notNull()
       .default("active"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
-    /**
-     * Whether `project_branch_synced_keys` lists every parent key this branch received. False on
-     * branches made before that table, until their next sync.
-     */
-    tracksSyncedKeys: boolean("tracks_synced_keys").notNull().default(false),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -96,6 +92,10 @@ export const projectBranches = pgTable(
  * removed there, so a sync leaves it out; one not listed is new to the branch. Creation times
  * cannot tell: an import's keys carry the time it started, which can be before a sync that ran
  * while it was not committed yet.
+ *
+ * Only go-svc reads and writes these two tables, and it works without them, so this migration and
+ * the deploys can go in any order. Keep it that way: a column on `project_branches` or
+ * `project_translation_keys` would be selected by this app before the migration ran.
  */
 export const projectBranchSyncedKeys = pgTable(
   "project_branch_synced_keys",
@@ -106,9 +106,30 @@ export const projectBranchSyncedKeys = pgTable(
     parentKeyId: uuid("parent_key_id")
       .notNull()
       .references(() => projectTranslationKeys.id, { onDelete: "cascade" }),
+    /**
+     * The string's settings the branch and its parent last agreed on. A sync or merge that carries
+     * over new source text compares both sides with them, so one side's do not replace the
+     * other's. Null when not known.
+     */
+    settings: jsonb("settings").$type<{
+      context: string | null;
+      maxLength: number | null;
+      tags: string[];
+    }>(),
   },
   (table) => [
     primaryKey({ columns: [table.branchId, table.parentKeyId] }),
     index("idx_project_branch_synced_keys_parent_key").on(table.parentKeyId),
   ],
 );
+
+/**
+ * Branches whose received keys are recorded, and when that was. A branch last synced after
+ * `recordedAt` was synced by a go-svc that did not record them, so its record is not used.
+ */
+export const projectBranchSyncRecords = pgTable("project_branch_sync_records", {
+  branchId: uuid("branch_id")
+    .primaryKey()
+    .references(() => projectBranches.id, { onDelete: "cascade" }),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
+});

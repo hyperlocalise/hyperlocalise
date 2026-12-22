@@ -1,5 +1,5 @@
 {
-  "id": "150d3309-461e-4073-a171-680004e233cc",
+  "id": "78bf859f-c13f-4c9f-93ca-344d6011c964",
   "prevId": "9ab19249-ab91-4a5b-a131-b855ca1afeaa",
   "version": "7",
   "dialect": "postgresql",
@@ -4552,6 +4552,45 @@
       },
       "isRLSEnabled": false
     },
+    "public.project_branch_sync_records": {
+      "name": "project_branch_sync_records",
+      "schema": "",
+      "columns": {
+        "branch_id": {
+          "name": "branch_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "project_branch_sync_records_branch_id_project_branches_id_fk": {
+          "name": "project_branch_sync_records_branch_id_project_branches_id_fk",
+          "tableFrom": "project_branch_sync_records",
+          "tableTo": "project_branches",
+          "columnsFrom": [
+            "branch_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.project_branch_synced_keys": {
       "name": "project_branch_synced_keys",
       "schema": "",
@@ -4567,6 +4606,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "settings": {
+          "name": "settings",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4695,13 +4740,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "tracks_synced_keys": {
-          "name": "tracks_synced_keys",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_by_user_id": {
           "name": "created_by_user_id",
