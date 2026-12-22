@@ -13,21 +13,32 @@ import (
 
 func TestResolvePretranslationLocksOnlyConfirmedMatches(t *testing.T) {
 	project := nativeproject.Pretranslation{MemoryThreshold: 90, ConfirmExactMatches: true, LockExactMatches: true, AIFill: true}
-	require.Equal(t, project, ResolvePretranslation(project, nil))
+	require.Equal(t, project, ResolvePretranslation(project, nil, false))
 
 	off := false
-	resolved := ResolvePretranslation(project, &nativeproject.PretranslationPatch{ConfirmExactMatches: &off})
+	resolved := ResolvePretranslation(project, &nativeproject.PretranslationPatch{ConfirmExactMatches: &off}, false)
 	require.False(t, resolved.ConfirmExactMatches)
 	require.False(t, resolved.LockExactMatches)
 
 	on := true
-	resolved = ResolvePretranslation(nativeproject.DefaultPretranslation(), &nativeproject.PretranslationPatch{LockExactMatches: &on})
+	resolved = ResolvePretranslation(nativeproject.DefaultPretranslation(), &nativeproject.PretranslationPatch{LockExactMatches: &on}, false)
 	require.False(t, resolved.LockExactMatches, "locking needs confirmation")
 
 	threshold := 75
-	resolved = ResolvePretranslation(project, &nativeproject.PretranslationPatch{MemoryThreshold: &threshold})
+	resolved = ResolvePretranslation(project, &nativeproject.PretranslationPatch{MemoryThreshold: &threshold}, false)
 	require.Equal(t, 75, resolved.MemoryThreshold)
 	require.True(t, resolved.LockExactMatches)
+}
+
+func TestResolvePretranslationHasTheModelTranslateWithoutMemory(t *testing.T) {
+	project := nativeproject.Pretranslation{MemoryThreshold: 90, StrictTerminology: true}
+	resolved := ResolvePretranslation(project, nil, true)
+	require.True(t, resolved.AIFill)
+	require.True(t, resolved.StrictTerminology)
+
+	off := false
+	resolved = ResolvePretranslation(project, &nativeproject.PretranslationPatch{AIFill: &off}, true)
+	require.False(t, resolved.AIFill, "the job's own override wins")
 }
 
 func TestIsSameAsSource(t *testing.T) {

@@ -1613,6 +1613,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       organizationId,
       projectId: claim.job.projectId,
       override: parsedInput.pretranslation,
+      ignoreTranslationMemory: parsedInput.ignoreTranslationMemory,
     });
     await recordEvents([
       {

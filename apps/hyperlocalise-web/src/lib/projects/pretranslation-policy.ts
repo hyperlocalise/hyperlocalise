@@ -67,12 +67,20 @@ export type PretranslationOverride = z.infer<typeof pretranslationOverrideSchema
 /**
  * The project's settings with a job's overrides on top. Locking needs confirmation, so a job that
  * turns confirmation off does not lock either, and nothing is locked without being confirmed.
+ *
+ * A job that ignores translation memory asks for the model to translate, so the project's AI fill
+ * setting does not hold its strings for people; only the job's own override does.
  */
 export function resolvePretranslationPolicy(
   project: PretranslationPolicy,
   override?: PretranslationOverride | null,
+  { ignoreTranslationMemory = false }: { ignoreTranslationMemory?: boolean } = {},
 ): PretranslationPolicy {
-  const merged = { ...project, ...stripUndefined(override ?? {}) };
+  const merged = {
+    ...project,
+    ...(ignoreTranslationMemory ? { aiFill: true } : {}),
+    ...stripUndefined(override ?? {}),
+  };
   return { ...merged, lockExactMatches: merged.confirmExactMatches && merged.lockExactMatches };
 }
 

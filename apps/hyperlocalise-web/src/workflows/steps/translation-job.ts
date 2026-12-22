@@ -550,12 +550,15 @@ export async function resolveFilePretranslationPolicyStep(input: {
   organizationId: string;
   projectId: string;
   override?: PretranslationOverride;
+  ignoreTranslationMemory?: boolean;
 }): Promise<PretranslationPolicy> {
   "use step";
   const { loadProjectPretranslationPolicy } =
     await import("@/lib/projects/load-project-pretranslation-policy");
   const { resolvePretranslationPolicy } = await import("@/lib/projects/pretranslation-policy");
-  return resolvePretranslationPolicy(await loadProjectPretranslationPolicy(input), input.override);
+  return resolvePretranslationPolicy(await loadProjectPretranslationPolicy(input), input.override, {
+    ignoreTranslationMemory: input.ignoreTranslationMemory,
+  });
 }
 
 export async function loadProjectTranslationsAsPrefilledEntriesStep(input: {
