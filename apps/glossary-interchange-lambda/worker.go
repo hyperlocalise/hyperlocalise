@@ -290,11 +290,16 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	if err := json.Unmarshal(options, &importOptions); err != nil {
 		return permanentGlossaryInterchangeFailure("invalid_options", fmt.Errorf("decode import options: %w", err))
 	}
+	var sourceLocale string
+	var localeCoverage []string
+	if err := pool.QueryRow(ctx, `select source_locale, locale_coverage from glossaries where id=(select glossary_id from glossary_import_runs where id=$1)`, runID).Scan(&sourceLocale, &localeCoverage); err != nil {
+		return err
+	}
 	var concepts []interchangeConcept
 	var importDiagnostics []interchangeImportDiagnostic
 	wide := len(importOptions.ColumnMapping) > 0
 	if wide {
-		if concepts, importDiagnostics, err = decodeWide(format, data, importOptions.ColumnMapping); err != nil {
+		if concepts, importDiagnostics, err = decodeWide(format, data, importOptions.ColumnMapping, sourceLocale); err != nil {
 			return permanentGlossaryInterchangeFailure("unreadable_file", err)
 		}
 	} else {
@@ -308,11 +313,6 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	}
 	if importOptions.Actor != nil {
 		servicelog.Identify(ctx, "credential_id", importOptions.Actor.CredentialID)
-	}
-	var sourceLocale string
-	var localeCoverage []string
-	if err := pool.QueryRow(ctx, `select source_locale, locale_coverage from glossaries where id=(select glossary_id from glossary_import_runs where id=$1)`, runID).Scan(&sourceLocale, &localeCoverage); err != nil {
-		return err
 	}
 	configuredLocales := append([]string{sourceLocale}, localeCoverage...)
 	filteredConcepts := make([]interchangeConcept, 0, len(concepts))

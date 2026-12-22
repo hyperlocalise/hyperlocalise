@@ -88,6 +88,7 @@ func (p *preparer) assembleContext(ctx context.Context, job jobRef, project proj
 			SourceTerm: term.SourceTerm, TargetTerm: term.TargetTerm, TargetLocale: term.TargetLocale,
 			Description: &description, Forbidden: term.Forbidden != nil && *term.Forbidden,
 			CaseSensitive: term.CaseSensitive, ExactFormOnly: term.ExactFormOnly, AcceptedTargetTerms: term.AcceptedTargetTerms,
+			OverriddenBy: term.OverriddenBy,
 		}
 	}
 	if err := p.lifecycle.WriteContextSnapshot(ctx, job.JobID, job.ProjectID, joblifecycle.ContextSnapshot{
@@ -112,7 +113,7 @@ func matchedGlossaryPairs(pairs []promptctx.GlossaryTermPair, sourceText string)
 		if len(matched) == promptctx.FileJobGlossaryTermLimit {
 			break
 		}
-		if promptctx.SourceContainsTerm(sourceText, pair.SourceTerm, pair.CaseSensitive, pair.ExactFormOnly) {
+		if pair.AppliesTo(sourceText) {
 			matched = append(matched, pair)
 		}
 	}

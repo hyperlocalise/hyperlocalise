@@ -28,6 +28,7 @@ const CONCEPT_FIELDS = [
 
 const TERM_FIELDS = [
   "term",
+  "locale",
   "status",
   "forbidden",
   "reviewStatus",
@@ -46,14 +47,14 @@ const TERM_FIELDS = [
 export type GlossaryVersionRow = {
   key: string;
   label: string;
-  /** Null when the term did not exist in that version. */
+  /** Null when the concept or term did not exist in that version. */
   before: string | null;
   after: string | null;
   changed: boolean;
 };
 
 /**
- * Two versions of a concept side by side. Every concept field and every term has a row; the
+ * Two versions of a concept side by side. A deleted concept has no values. Every concept field and every term has a row; the
  * other fields of a term only have one when they differ.
  */
 export function compareGlossaryVersions(
@@ -65,8 +66,8 @@ export function compareGlossaryVersions(
     row(
       field,
       glossaryFieldLabel(field, intl),
-      glossaryFieldValue(field, before.concept[field], intl),
-      glossaryFieldValue(field, after.concept[field], intl),
+      before.concept ? glossaryFieldValue(field, before.concept[field], intl) : null,
+      after.concept ? glossaryFieldValue(field, after.concept[field], intl) : null,
     ),
   );
   const beforeTerms = new Map(before.terms.map((term) => [term.id, term]));
@@ -74,7 +75,11 @@ export function compareGlossaryVersions(
   for (const id of new Set([...beforeTerms.keys(), ...afterTerms.keys()])) {
     const old = beforeTerms.get(id);
     const current = afterTerms.get(id);
-    const language = formatLocaleDisplayName(intl, (current ?? old)!.locale);
+    const languages = [old, current].flatMap((term) =>
+      term ? [formatLocaleDisplayName(intl, term.locale)] : [],
+    );
+    // A term moved to another language is labelled with both.
+    const language = [...new Set(languages)].join(" → ");
     for (const field of TERM_FIELDS) {
       const next = row(
         `${id}-${field}`,

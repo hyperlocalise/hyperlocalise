@@ -54,4 +54,41 @@ describe("compareGlossaryVersions", () => {
     expect(row("es-term")).toMatchObject({ before: null, after: "Paquete" });
     expect(row("fr-status")).toBeUndefined();
   });
+
+  it("shows a deleted concept as missing on one side", () => {
+    const deleted = { concept: null, terms: [] } as unknown as GlossaryConceptSnapshot;
+    const term = { id: "de", locale: "de-DE", term: "Paket", status: "draft" };
+    const rows = compareGlossaryVersions(snapshot("A box", [term]), deleted, intl);
+    expect(rows.find((row) => row.key === "definition")).toMatchObject({
+      before: "A box",
+      after: null,
+      changed: true,
+    });
+    expect(rows.find((row) => row.key === "de-term")).toMatchObject({
+      before: "Paket",
+      after: null,
+    });
+    expect(
+      compareGlossaryVersions(deleted, deleted, intl).every((candidate) => !candidate.changed),
+    ).toBe(true);
+  });
+
+  it("shows a term that moved to another language", () => {
+    const term = { id: "t", locale: "fr-FR", term: "Menu", status: "preferred" };
+    const rows = compareGlossaryVersions(
+      snapshot("A list", [term]),
+      snapshot("A list", [{ ...term, locale: "de-DE" }]),
+      intl,
+    );
+    expect(rows.filter((row) => row.changed)).toEqual([
+      expect.objectContaining({
+        key: "t-locale",
+        before: "French (France)",
+        after: "German (Germany)",
+      }),
+    ]);
+    expect(rows.find((row) => row.key === "t-term")?.label).toBe(
+      "French (France) → German (Germany)",
+    );
+  });
 });

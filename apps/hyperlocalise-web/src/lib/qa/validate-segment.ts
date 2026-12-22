@@ -378,6 +378,7 @@ export function validateTranslationSegment(input: TranslationQaSegmentInput): Tr
         caseSensitive: term.caseSensitive,
         exactFormOnly: term.exactFormOnly,
         acceptedTargetTerms: term.acceptedTargetTerms,
+        overriddenBy: term.overriddenBy,
       })),
     });
     for (const failure of failures) {

@@ -82,7 +82,7 @@ func (p *glossaryProjectsPayload) projectIDs() ([]string, error) {
 			moves[id], list[i] = true, id
 		}
 	}
-	ids := make([]string, 0, len(moves)+len(p.Orders))
+	ids := make([]string, 0, len(moves))
 	for id := range moves {
 		ids = append(ids, id)
 	}

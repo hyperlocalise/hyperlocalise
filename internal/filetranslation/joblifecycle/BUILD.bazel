@@ -22,6 +22,7 @@ go_library(
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/autumn",
+        "//internal/glossarymatch",
         "//internal/i18n/translationfileparser",
         "//internal/jobwrite",
         "//internal/nativejob",

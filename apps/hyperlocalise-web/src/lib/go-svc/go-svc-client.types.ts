@@ -54,7 +54,7 @@ export type GlossaryInterchangeRun = {
   processingStartedAt?: string | null;
   completedAt?: string | null;
   backupReady?: boolean;
-  /** The import a preview was committed as. Only a single report has it. */
+  /** The import a preview was committed as, unless it failed. Only a single report has it. */
   committedRunId?: string | null;
   /** What the import would change, once a preview run has completed. */
   preview?: GlossaryImportPreview;
@@ -384,7 +384,8 @@ export type GlossaryHistoryActor = {
 export type GlossaryConceptSnapshot = {
   eventId: string;
   occurredAt: string;
-  concept: Omit<GlossaryConcept, "terms">;
+  /** Null when the concept did not exist, as right after it was deleted. */
+  concept: Omit<GlossaryConcept, "terms"> | null;
   terms: GlossaryTerm[];
 };
 

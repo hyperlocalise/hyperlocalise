@@ -33,7 +33,10 @@ import type {
 import { canonicalizeLocale, getLocaleLabel } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
 
-import { glossaryImportColumnFields, glossaryImportFieldMessage } from "./glossary-import-labels";
+import {
+  GLOSSARY_IMPORT_COLUMN_FIELDS,
+  glossaryImportFieldMessage,
+} from "./glossary-import-labels";
 import { glossaryImportMessages as messages } from "./glossary-import.messages";
 
 function targetLabel(target: GlossaryImportColumnTarget, intl: IntlShape): string {
@@ -134,9 +137,10 @@ function ColumnTargetPicker({
   const locales = inspection.availableLocales.filter((locale) =>
     matches(locale, getLocaleLabel(locale)),
   );
-  const fields = glossaryImportColumnFields
-    .map((field) => ({ field, label: targetLabel({ kind: "field", value: field }, intl) }))
-    .filter((entry) => matches(entry.field, entry.label));
+  const fields = GLOSSARY_IMPORT_COLUMN_FIELDS.map((field) => ({
+    field,
+    label: targetLabel({ kind: "field", value: field }, intl),
+  })).filter((entry) => matches(entry.field, entry.label));
   const typed = canonicalizeLocale(query.trim());
   const typedLocale =
     typed &&

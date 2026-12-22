@@ -41,9 +41,10 @@ export type AgentRunProposalItem = {
   glossaryMatchesUsed?: AgentRunGlossaryMatchUsage[];
 };
 
-type AgentRunProposalGlossaryTermInput = {
-  sourceTerm: string;
-  targetTerm: string;
+type AgentRunProposalGlossaryTermInput = Pick<
+  GlossaryTermConstraint,
+  "sourceTerm" | "targetTerm" | "exactFormOnly" | "overriddenBy"
+> & {
   targetLocale?: string;
   forbidden?: boolean | null;
   caseSensitive?: boolean | null;
@@ -83,6 +84,8 @@ function normalizeGlossaryTerms(
     targetLocale: term.targetLocale ?? locale,
     forbidden: term.forbidden ?? null,
     caseSensitive: term.caseSensitive ?? null,
+    exactFormOnly: term.exactFormOnly,
+    overriddenBy: term.overriddenBy,
   }));
 }
 
@@ -136,6 +139,8 @@ function toGlossaryTermConstraints(
       targetLocale: term.targetLocale,
       forbidden: term.forbidden ?? null,
       caseSensitive: term.caseSensitive ?? null,
+      exactFormOnly: term.exactFormOnly,
+      overriddenBy: term.overriddenBy,
     }));
 }
 

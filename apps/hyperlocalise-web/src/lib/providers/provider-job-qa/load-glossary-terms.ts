@@ -43,5 +43,6 @@ export async function loadProjectGlossaryTerms(input: {
     caseSensitive: row.caseSensitive,
     ...(row.exactFormOnly ? { exactFormOnly: true } : {}),
     ...(row.acceptedTargetTerms ? { acceptedTargetTerms: row.acceptedTargetTerms } : {}),
+    ...(row.overriddenBy ? { overriddenBy: row.overriddenBy } : {}),
   }));
 }

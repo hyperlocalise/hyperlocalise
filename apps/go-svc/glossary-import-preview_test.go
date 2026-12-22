@@ -163,6 +163,8 @@ func TestCommitGlossaryImportPreviewOnce(t *testing.T) {
 	status, _, _ := commit(previewID)
 	require.Equal(t, http.StatusInternalServerError, status)
 	publisher.err = nil
+	report := glossaryRequest(api, scope, "GET", scope.OrgPath("/glossaries/"+id+"/import-reports/"+previewID), "")
+	require.Contains(t, report.Body.String(), `"committedRunId":null`)
 
 	var wait sync.WaitGroup
 	results := make([]string, 4)
@@ -202,5 +204,26 @@ func TestCommitGlossaryImportRefusals(t *testing.T) {
 	expect(insertGlossaryPreview(t, scope, id, "running", "x", `{}`, `{}`), 409, "glossary_import_preview_not_ready")
 	expect(insertGlossaryPreview(t, scope, id, "completed", "gone.csv", `{}`, `{}`), 410, "glossary_import_source_expired")
 	expect(insertGlossaryPreview(t, scope, id, "completed", "gone.csv", `{"previewForMode":"replace"}`, `{"replaceBlocked":true}`), 409, "replace_requires_valid_input")
+	require.Empty(t, publisher.messages)
+}
+
+func TestGlossaryImportsNeedProposalsForContributors(t *testing.T) {
+	api, scope, publisher := glossaryImportTestAPI(t, "translator")
+	id := scope.MustGlossary(t, "", "Team terms", "en-US")
+	teamID := scope.MustTeam(t, "team-"+uuid.NewString()[:8], "Team", "member")
+	_, err := scope.Pool.Exec(t.Context(), `update glossaries set control_level='team', team_id=$2, allow_proposals=false where id=$1`, id, teamID)
+	require.NoError(t, err)
+	base := scope.OrgPath("/glossaries/" + id)
+	reportID := uploadGlossaryImport(t, api, scope, id, "csv", "en\ncart\n")
+	previewID := insertGlossaryPreview(t, scope, id, "completed", "terms.csv", `{}`, `{}`)
+	for path, body := range map[string]string{
+		"/concepts/import":                         `{"reportId":"` + reportID + `","columnMapping":{"en":{"kind":"locale","value":"en-US"}}}`,
+		"/import-reports/" + previewID + "/commit": "",
+		"/concepts/import/from-tms":                `{"credentialId":"` + uuid.NewString() + `","externalId":"7"}`,
+	} {
+		rec := glossaryRequest(api, scope, "POST", base+path, body)
+		require.Equal(t, http.StatusForbidden, rec.Code, path+rec.Body.String())
+		require.Contains(t, rec.Body.String(), "glossary_proposals_disabled", path)
+	}
 	require.Empty(t, publisher.messages)
 }

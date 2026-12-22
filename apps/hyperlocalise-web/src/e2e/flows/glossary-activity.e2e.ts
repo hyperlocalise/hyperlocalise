@@ -22,6 +22,7 @@ import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryActivityMessages as activityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity.messages";
 import { glossaryHistoryPageMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -230,8 +231,13 @@ function historyHeading(page: Page) {
 
 /** Picks an event type in the Activity filter. */
 async function filterByEventType(page: Page, type: MessageDescriptor) {
-  await page.getByLabel(uiText(activityMessages.filterType)).click();
-  await page.getByRole("option", { name: uiText(type), exact: true }).click();
+  await page
+    .getByTestId("glossary-activity")
+    .getByRole("button", { name: uiText(viewToolbarMessages.filterAriaLabel) })
+    .click();
+  await page.getByRole("menuitem", { name: uiText(activityMessages.filterType) }).click();
+  await page.getByRole("menuitemcheckbox", { name: uiText(type), exact: true }).click();
+  await page.keyboard.press("Escape");
 }
 
 function searchBox(page: Page) {
@@ -475,7 +481,9 @@ describe("glossary activity", () => {
           expect((await card.innerText()).toLowerCase()).toContain("deleted");
         }
         expect(await loadMore.isVisible()).toBe(false);
-        await filterByEventType(page, activityMessages.filterAllActions);
+        await page
+          .getByRole("button", { name: uiText(viewToolbarMessages.clearFilters), exact: true })
+          .click();
         await waitForEventCount(page, HISTORY_PAGE_SIZE);
 
         // By a distinctive detail.

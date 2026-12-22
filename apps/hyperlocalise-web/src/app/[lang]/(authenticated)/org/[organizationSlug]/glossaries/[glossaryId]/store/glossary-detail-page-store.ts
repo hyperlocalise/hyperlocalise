@@ -30,12 +30,12 @@ export type ConceptTermType = "" | GlossaryTermType;
 export type ConceptGender = "" | GlossaryGender;
 export type ConceptUsageStatus = "" | GlossaryTermUsageStatus;
 
-export const glossaryDetailTabs = ["concepts", "proposals", "activity", "settings"] as const;
-export type GlossaryDetailTab = (typeof glossaryDetailTabs)[number];
+export const GLOSSARY_DETAIL_TABS = ["concepts", "proposals", "activity", "settings"] as const;
+export type GlossaryDetailTab = (typeof GLOSSARY_DETAIL_TABS)[number];
 
 /** The tab a page address asks for, such as `?tab=proposals`. */
 export function parseGlossaryDetailTab(value: string | null): GlossaryDetailTab {
-  return glossaryDetailTabs.find((tab) => tab === value) ?? "concepts";
+  return GLOSSARY_DETAIL_TABS.find((tab) => tab === value) ?? "concepts";
 }
 
 /** Target languages shown as table columns before someone picks their own. */

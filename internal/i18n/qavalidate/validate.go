@@ -48,6 +48,9 @@ type GlossaryTerm struct {
 	// AcceptedTargetTerms are other target terms that satisfy a preferred term, such as the
 	// concept's admitted terms.
 	AcceptedTargetTerms []string `json:"acceptedTargetTerms,omitempty"`
+	// OverriddenBy are the same source term in glossaries with a higher priority, where it matches
+	// less text than this one. The rule does not apply to text that holds one of them.
+	OverriddenBy []glossarymatch.SourceTerm `json:"overriddenBy,omitempty"`
 }
 
 type Policy struct {
@@ -345,7 +348,8 @@ func (m glossaryMatcher) findings(segment Segment) []Finding {
 	}
 	findings := []Finding{}
 	for _, term := range m.termsFor(segment.TargetLocale) {
-		if !glossarymatch.ContainsSourceTerm(segment.SourceText, term.SourceTerm, term.CaseSensitive, term.ExactFormOnly) {
+		source := glossarymatch.SourceTerm{SourceTerm: term.SourceTerm, CaseSensitive: term.CaseSensitive, ExactFormOnly: term.ExactFormOnly}
+		if !source.AppliesTo(segment.SourceText, term.OverriddenBy) {
 			continue
 		}
 		contains := glossarymatch.ContainsTermExact(segment.TargetText, term.TargetTerm, term.CaseSensitive)

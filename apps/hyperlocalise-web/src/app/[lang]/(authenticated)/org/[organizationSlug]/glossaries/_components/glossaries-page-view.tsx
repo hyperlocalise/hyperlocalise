@@ -53,7 +53,7 @@ import type {
   GlossaryFilterValues,
 } from "../store/glossaries-page-store";
 import { GlossariesListFilters } from "./glossaries-list-filters";
-import { sortGlossaryRows, type GlossaryListRow } from "./glossary-list";
+import { mergeGlossaryPages, type GlossaryListRow } from "./glossary-list";
 import { GlossariesEmptyState } from "./glossaries-empty-state";
 import {
   GlossariesEmptyAction,
@@ -218,8 +218,14 @@ export function GlossariesPageView({
       if (includeExternal) externalQuery.refetch?.();
     },
   };
-  const unifiedItems = sortGlossaryRows(
-    [...(includeNative ? nativeGlossaries : []), ...(includeExternal ? externalGlossaries : [])],
+  const unified = mergeGlossaryPages(
+    [
+      { rows: includeNative ? nativeGlossaries : [], hasMore: includeNative && nativeHasMore },
+      {
+        rows: includeExternal ? externalGlossaries : [],
+        hasMore: includeExternal && externalHasMore,
+      },
+    ],
     sort,
   );
   const unifiedGroup = {
@@ -228,7 +234,7 @@ export function GlossariesPageView({
     count:
       (filters.source === "external_tms" ? 0 : nativeTotal) +
       (filters.source === "native" || liveProjectSelectionRequired ? 0 : externalTotal),
-    items: unifiedItems,
+    items: unified.rows,
     query: unifiedQuery,
     emptyTitle: liveProjectSelectionRequired
       ? intl.formatMessage(glossariesPageViewMessages.chooseTmsProjectTitle)
@@ -244,15 +250,9 @@ export function GlossariesPageView({
     isFiltered: hasActiveFilters,
     noResults: groupNoResults,
     headerActions: liveProviderControls,
-    hasMore:
-      (filters.source !== "external_tms" && nativeHasMore) ||
-      (filters.source !== "native" && !liveProjectSelectionRequired && externalHasMore),
+    hasMore: unified.nextList !== null,
     isLoadingMore: nativeIsLoadingMore || externalIsLoadingMore,
-    // Both lists load further together, so the merged order stays right.
-    onLoadMore: () => {
-      if (includeNative && nativeHasMore) onNativeLoadMore();
-      if (includeExternal && externalHasMore) onExternalLoadMore();
-    },
+    onLoadMore: unified.nextList === 0 ? onNativeLoadMore : onExternalLoadMore,
   };
   return (
     <WorkspacePageShell className="gap-6" data-testid="page-glossaries">
@@ -283,7 +283,6 @@ export function GlossariesPageView({
           filters={filters}
           projects={filterProjects}
           sort={sort}
-          hasActiveFilters={hasActiveFilters}
           shownCount={unifiedGroup.count}
           totalCount={nativeQuery.isSuccess && externalQuery.isSuccess ? unfilteredTotal : null}
           onFilterChange={onFilterChange}

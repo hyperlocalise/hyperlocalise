@@ -839,12 +839,12 @@ export const Activity: Story = {
       "href",
       `/org/acme/glossaries/${glossaryId}/imports/run-1`,
     );
-    await userEvent.click(canvas.getByRole("combobox", { name: "Type" }));
-    await userEvent.click(
-      await within(document.body).findByRole("option", { name: "Status changes" }),
-    );
+    await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
+    const page = within(document.body);
+    await userEvent.click(await page.findByRole("menuitem", { name: "Type" }));
+    await userEvent.click(await page.findByRole("menuitemcheckbox", { name: "Status changes" }));
     await waitFor(() => expect(canvas.getAllByRole("article")).toHaveLength(1));
-    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
     await waitFor(() => expect(canvas.getAllByRole("article")).toHaveLength(8));
   },
 };

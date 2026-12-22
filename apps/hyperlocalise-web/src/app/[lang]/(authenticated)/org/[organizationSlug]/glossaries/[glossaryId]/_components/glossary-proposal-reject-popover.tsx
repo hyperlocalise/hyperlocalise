@@ -34,7 +34,7 @@ export type GlossaryRejection = { reasonCode?: GlossaryRejectReason; note?: stri
 
 const NOTE_MAX_LENGTH = 500;
 
-const reasons: { code: GlossaryRejectReason; message: MessageDescriptor }[] = [
+const REASONS: { code: GlossaryRejectReason; message: MessageDescriptor }[] = [
   { code: "already_in_glossary", message: messages.reasonAlready },
   { code: "wrong_meaning", message: messages.reasonMeaning },
   { code: "style_guide_conflict", message: messages.reasonStyle },
@@ -86,7 +86,7 @@ export function GlossaryProposalRejectPopover({
           aria-label={intl.formatMessage(messages.rejectReasons)}
           className="flex flex-wrap gap-1.5"
         >
-          {reasons.map(({ code, message }) => (
+          {REASONS.map(({ code, message }) => (
             <Button
               key={code}
               type="button"

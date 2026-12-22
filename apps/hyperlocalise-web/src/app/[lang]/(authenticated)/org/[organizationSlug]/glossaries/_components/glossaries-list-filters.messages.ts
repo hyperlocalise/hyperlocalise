@@ -15,21 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const glossariesListFiltersMessages = defineMessages({
-  addFilter: {
-    defaultMessage: "Add filter",
-    id: "On4zOQi5vh",
-    description: "Button that opens the list of filters for the glossary library",
-  },
-  searchFilters: {
-    defaultMessage: "Search filters",
-    id: "+EWWyXlE5F",
-    description: "Placeholder of the search box in the add filter menu",
-  },
-  noFilters: {
-    defaultMessage: "No matching filters",
-    id: "T8djSMK638",
-    description: "Shown when the add filter search has no results",
-  },
   project: {
     defaultMessage: "Project",
     id: "CNoxoXK4c0",
@@ -55,21 +40,6 @@ export const glossariesListFiltersMessages = defineMessages({
     id: "x8xoOJrWsH",
     description: "Source filter value for glossaries synced from another translation tool",
   },
-  chip: {
-    defaultMessage: "{field}: {value}",
-    id: "93G9nC/qxc",
-    description: "Text of an active filter chip, such as Language: French",
-  },
-  removeFilter: {
-    defaultMessage: "Remove {field} filter",
-    id: "VeZ9VXf8Se",
-    description: "Accessible name of the button that removes an active filter",
-  },
-  clearAll: {
-    defaultMessage: "Clear all",
-    id: "w3CgDbdsCH",
-    description: "Button that removes every filter and the search",
-  },
   count: {
     defaultMessage: "{shown, number} of {total, plural, one {# glossary} other {# glossaries}}",
     id: "xkBZHSNYbk",
@@ -79,11 +49,6 @@ export const glossariesListFiltersMessages = defineMessages({
     defaultMessage: "Unknown project",
     id: "/cbEookwAP",
     description: "Filter chip value when the chosen project has not loaded",
-  },
-  sort: {
-    defaultMessage: "Sort",
-    id: "xUxv9EnVfu",
-    description: "Label of the glossary library sort menu",
   },
   sortUpdatedDesc: {
     defaultMessage: "Updated, newest",

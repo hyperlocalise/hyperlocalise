@@ -25,6 +25,37 @@ func TestFlattenConceptPairsKeepsTheHigherPriorityGlossary(t *testing.T) {
 	require.ElementsMatch(t, []string{"Panier", "Chariot", "Taxe"}, targets(map[string]int{"legal": 0, "brand": 0}))
 }
 
+func TestPriorityOnlyAppliesToTextTheHigherTermMatches(t *testing.T) {
+	concept := func(glossaryID, source, target string, caseSensitive, exactFormOnly bool) Concept {
+		return Concept{ConceptID: glossaryID, GlossaryID: glossaryID, GlossaryName: glossaryID, Translatable: true, Terms: []ConceptTerm{
+			{ID: glossaryID + "-en", Locale: "en", Term: source, Status: "preferred", CaseSensitive: caseSensitive, ExactFormOnly: exactFormOnly},
+			{ID: glossaryID + "-fr", Locale: "fr", Term: target, Status: "preferred"},
+		}}
+	}
+	priority := map[string]int{"brand": 0, "food": 1}
+	targets := func(brand, food Concept, text string) []string {
+		out := []string{}
+		for _, pair := range FlattenConceptPairs([]Concept{food, brand}, "en", []string{"fr"}, priority) {
+			if pair.AppliesTo(text) {
+				out = append(out, pair.TargetTerm)
+			}
+		}
+		return out
+	}
+	brand, food := concept("brand", "Apple", "Apple", true, false), concept("food", "apple", "pomme", false, false)
+	require.Equal(t, []string{"pomme"}, targets(brand, food, "Eat an apple"))
+	require.Equal(t, []string{"Apple"}, targets(brand, food, "Buy an Apple"))
+	exact := concept("brand", "apple", "Pomme", false, true)
+	require.Equal(t, []string{"pomme"}, targets(exact, food, "Eat two apples"))
+	require.Equal(t, []string{"Pomme"}, targets(exact, food, "Eat an apple"))
+	// A higher-priority term that matches everything replaces the lower one.
+	broad := concept("brand", "Apple", "Apple", false, false)
+	require.Len(t, FlattenConceptPairs([]Concept{broad, food}, "en", []string{"fr"}, priority), 1)
+	// Applying priority again, as capped loading does, changes nothing.
+	once := FlattenConceptPairs([]Concept{brand, food}, "en", []string{"fr"}, priority)
+	require.Equal(t, once, dropOverriddenPairs(once, priority))
+}
+
 func TestExactFormOnlyTermsIgnoreWordForms(t *testing.T) {
 	require.True(t, SourceContainsTerm("All refunds", "refund", false, false))
 	require.False(t, SourceContainsTerm("All refunds", "refund", false, true))

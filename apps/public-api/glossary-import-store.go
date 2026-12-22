@@ -26,6 +26,7 @@ const glossaryInterchangeQueueURLEnv = "GLOSSARY_INTERCHANGE_QUEUE_URL"
 var (
 	errGlossaryImportUnavailable = errors.New("glossary import processing is not configured")
 	errGlossaryWriteForbidden    = errors.New("the token owner cannot edit this glossary")
+	errGlossaryProposalsDisabled = errors.New("this glossary does not accept proposals")
 	errGlossaryImportNotFound    = fmt.Errorf("%w: glossary import", errResourceNotFound)
 )
 
@@ -139,6 +140,17 @@ func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal
 	if err := requireGlossaryWrite(ctx, s.pool, actor, item); err != nil {
 		return glossaryImportReport{}, err
 	}
+	// Contributors propose terms: the import stores the new ones for review.
+	contributor := actor.Role == "translator"
+	if contributor {
+		var allowed bool
+		if err := s.pool.QueryRow(ctx, `SELECT allow_proposals FROM glossaries WHERE id = $1`, item.ID).Scan(&allowed); err != nil {
+			return glossaryImportReport{}, fmt.Errorf("check glossary proposals: %w", err)
+		}
+		if !allowed {
+			return glossaryImportReport{}, errGlossaryProposalsDisabled
+		}
+	}
 	runID := uuid.NewString()
 	location := objects.DefaultLocationID()
 	key := fmt.Sprintf("glossary-interchange/%s/%s/import/%s.%s", actor.OrganizationID, item.ID, runID, input.Format)
@@ -150,8 +162,7 @@ func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal
 	}
 	options, err := json.Marshal(map[string]any{
 		"mode": input.Mode, "strictLocale": input.StrictLocale, "deduplicate": input.Deduplicate,
-		// Contributors propose terms: the import stores the new ones for review.
-		"contributor": actor.Role == "translator",
+		"contributor": contributor,
 		"actor":       map[string]string{"kind": "api_key", "credentialId": actor.TokenID},
 	})
 	if err != nil {

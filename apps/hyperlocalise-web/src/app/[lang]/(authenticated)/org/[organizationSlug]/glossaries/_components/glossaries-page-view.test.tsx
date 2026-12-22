@@ -14,7 +14,7 @@
 
 import type { ReactElement, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -107,7 +107,8 @@ describe("GlossariesPageView", () => {
       sort,
     });
 
-    expect(screen.getByRole("combobox", { name: "Sort" })).toHaveTextContent(valueLabel);
+    fireEvent.click(screen.getByRole("button", { name: "Display options" }));
+    expect(screen.getByRole("combobox", { name: "Ordering" })).toHaveDisplayValue(valueLabel);
   });
 
   it("removes one filter, clears all, and counts the matches", () => {
@@ -124,12 +125,43 @@ describe("GlossariesPageView", () => {
     });
 
     expect(screen.getByRole("status")).toHaveTextContent("3 of 9 glossaries");
-    expect(screen.getByText("Project: Mobile app")).toBeInTheDocument();
-    expect(screen.getByText("Source: Workspace")).toBeInTheDocument();
+    expect(screen.getByTitle("Project: Mobile app")).toBeInTheDocument();
+    expect(screen.getByTitle("Source: Workspace")).toBeInTheDocument();
     screen.getByRole("button", { name: "Remove Language filter" }).click();
     expect(onFilterChange).toHaveBeenCalledWith("locale", null);
-    screen.getByRole("button", { name: "Clear all" }).click();
+    screen.getByRole("button", { name: "Clear" }).click();
     expect(onClearFilters).toHaveBeenCalledOnce();
+  });
+
+  it("holds back rows that an unloaded page could still come before", () => {
+    const onNativeLoadMore = vi.fn();
+    const onExternalLoadMore = vi.fn();
+    renderPage({
+      hasConnectedProvider: true,
+      connectedProviderKinds: ["phrase"],
+      sort: "name_asc",
+      nativeGlossaries: [
+        createGlossaryListRow({ id: "a", name: "Apps" }),
+        createGlossaryListRow({ id: "b", name: "Brand" }),
+      ],
+      nativeTotal: 3,
+      nativeHasMore: true,
+      onNativeLoadMore,
+      externalGlossaries: [
+        createGlossaryListRow({ id: "c", name: "Ads", source: "external_tms" }),
+        createGlossaryListRow({ id: "d", name: "Zones", source: "external_tms" }),
+      ],
+      externalTotal: 3,
+      externalHasMore: true,
+      onExternalLoadMore,
+    });
+
+    expect(screen.getByText("Ads")).toBeInTheDocument();
+    expect(screen.getByText("Brand")).toBeInTheDocument();
+    expect(screen.queryByText("Zones")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /load more/i }));
+    expect(onNativeLoadMore).toHaveBeenCalledOnce();
+    expect(onExternalLoadMore).not.toHaveBeenCalled();
   });
 
   it("leaves out TMS glossaries when the source is Workspace", () => {

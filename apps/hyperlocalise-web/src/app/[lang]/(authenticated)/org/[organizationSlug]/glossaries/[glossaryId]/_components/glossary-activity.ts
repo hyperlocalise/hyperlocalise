@@ -21,7 +21,7 @@ import { glossaryActivityMessages as messages } from "./glossary-activity.messag
 
 export type GlossaryHistoryChange = GlossaryHistoryEventRecord["changes"][number];
 
-export const categoryBadges: Record<
+export const CATEGORY_BADGES: Record<
   GlossaryHistoryCategory,
   { message: MessageDescriptor; className: string }
 > = {
@@ -39,7 +39,7 @@ export const categoryBadges: Record<
   term: { message: messages.categoryTerm, className: "bg-muted text-foreground" },
 };
 
-const fieldMessages: Record<string, MessageDescriptor> = {
+const FIELD_MESSAGES: Record<string, MessageDescriptor> = {
   primaryTerm: messages.fieldPrimaryTerm,
   subject: messages.fieldSubject,
   definition: messages.fieldDefinition,
@@ -69,7 +69,7 @@ const fieldMessages: Record<string, MessageDescriptor> = {
   allowProposals: messages.fieldAllowProposals,
 };
 
-const enumFields = new Set([
+const ENUM_FIELDS = new Set([
   "status",
   "reviewStatus",
   "partOfSpeech",
@@ -77,10 +77,10 @@ const enumFields = new Set([
   "termType",
   "provenance",
 ]);
-const localeFields = new Set(["locale", "sourceLocale"]);
+const LOCALE_FIELDS = new Set(["locale", "sourceLocale"]);
 
 export function glossaryFieldLabel(field: string, intl: IntlShape) {
-  const message = fieldMessages[field];
+  const message = FIELD_MESSAGES[field];
   return message ? intl.formatMessage(message) : field;
 }
 
@@ -102,8 +102,8 @@ export function glossaryFieldValue(field: string, value: unknown, intl: IntlShap
     );
   }
   if (typeof value === "string") {
-    if (localeFields.has(field)) return formatLocaleDisplayName(intl, value);
-    return enumFields.has(field) ? readableEnumLabel(value) : value;
+    if (LOCALE_FIELDS.has(field)) return formatLocaleDisplayName(intl, value);
+    return ENUM_FIELDS.has(field) ? readableEnumLabel(value) : value;
   }
   return typeof value === "number" ? intl.formatNumber(value) : JSON.stringify(value);
 }

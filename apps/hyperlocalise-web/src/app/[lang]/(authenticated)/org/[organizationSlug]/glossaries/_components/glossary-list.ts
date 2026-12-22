@@ -369,8 +369,7 @@ export function mapLiveTmsProviderGlossaryToListRow(
   };
 }
 
-/** Puts Workspace and TMS glossaries, which load separately, in one order. */
-export function sortGlossaryRows(rows: readonly GlossaryListRow[], sort: GlossarySort) {
+function compareGlossaryRows(left: GlossaryListRow, right: GlossaryListRow, sort: GlossarySort) {
   const byName = (left: GlossaryListRow, right: GlossaryListRow) =>
     left.name.localeCompare(right.name, undefined, { sensitivity: "base" });
   // An unknown time sorts last either way.
@@ -380,20 +379,58 @@ export function sortGlossaryRows(rows: readonly GlossaryListRow[], sort: Glossar
     if (right === null) return -1;
     return direction * (Date.parse(left) - Date.parse(right));
   };
-  return [...rows].sort((left, right) => {
-    switch (sort) {
-      case "name_asc":
-        return byName(left, right);
-      case "name_desc":
-        return byName(right, left);
-      case "created_desc":
-        return byTime(left.createdAtIso, right.createdAtIso, -1) || byName(left, right);
-      case "updated_asc":
-        return byTime(left.updatedAtIso, right.updatedAtIso, 1) || byName(left, right);
-      case "updated_desc":
-        return byTime(left.updatedAtIso, right.updatedAtIso, -1) || byName(left, right);
-    }
-  });
+  switch (sort) {
+    case "name_asc":
+      return byName(left, right);
+    case "name_desc":
+      return byName(right, left);
+    // Rows without a time, or with the same one, keep the order they loaded in.
+    case "created_desc":
+      return byTime(left.createdAtIso, right.createdAtIso, -1);
+    case "updated_asc":
+      return byTime(left.updatedAtIso, right.updatedAtIso, 1);
+    case "updated_desc":
+      return byTime(left.updatedAtIso, right.updatedAtIso, -1);
+  }
+}
+
+export function sortGlossaryRows(rows: readonly GlossaryListRow[], sort: GlossarySort) {
+  return [...rows].sort((left, right) => compareGlossaryRows(left, right, sort));
+}
+
+/**
+ * Puts Workspace and TMS glossaries, which load in separate pages, in one order. A list with more
+ * pages can still add rows after its last one, so rows past that point wait: loading more then
+ * only adds to the end. `nextList` is the index of the list to load from next.
+ */
+export function mergeGlossaryPages(
+  lists: readonly { rows: readonly GlossaryListRow[]; hasMore: boolean }[],
+  sort: GlossarySort,
+): { rows: GlossaryListRow[]; nextList: number | null } {
+  const merged = sortGlossaryRows(
+    lists.flatMap((list) => list.rows),
+    sort,
+  );
+  let next: { index: number; end: GlossaryListRow } | null = null;
+  for (const [index, list] of lists.entries()) {
+    if (!list.hasMore) continue;
+    const end = sortGlossaryRows(list.rows, sort).at(-1);
+    // Filters can leave nothing of a page read live from a TMS. Hiding every other row until a
+    // match loads would look like an empty library, so show what there is.
+    if (!end) return { rows: merged, nextList: index };
+    if (!next || compareGlossaryRows(end, next.end, sort) < 0) next = { index, end };
+  }
+  if (!next) return { rows: merged, nextList: null };
+  const { index, end } = next;
+  // Equal rows keep the order of their lists, so those of a later list wait too.
+  const laterRows = new Set(lists.slice(index + 1).flatMap((list) => list.rows));
+  return {
+    rows: merged.filter((row) => {
+      const order = compareGlossaryRows(row, end, sort);
+      return order < 0 || (order === 0 && !laterRows.has(row));
+    }),
+    nextList: index,
+  };
 }
 
 /** Applies the library filters to glossaries read live from a TMS, which cannot filter them. */

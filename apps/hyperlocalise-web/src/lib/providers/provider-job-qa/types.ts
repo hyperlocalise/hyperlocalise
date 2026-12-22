@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { GlossarySourceTerm } from "@/lib/glossary/glossary-term-match";
+
 export const providerQaCheckTypes = [
   "placeholder_mismatch",
   "icu_shape_mismatch",
@@ -67,6 +69,8 @@ export type ProviderQaGlossaryTerm = {
   exactFormOnly?: boolean;
   /** Admitted terms that also satisfy a preferred term. */
   acceptedTargetTerms?: string[];
+  /** Higher-priority terms: the rule does not apply to source text that holds one of them. */
+  overriddenBy?: GlossarySourceTerm[];
 };
 
 export type ProviderQaRunOptions = {

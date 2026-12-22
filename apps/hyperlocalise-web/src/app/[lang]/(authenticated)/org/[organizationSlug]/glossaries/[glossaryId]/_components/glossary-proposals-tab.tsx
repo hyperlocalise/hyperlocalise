@@ -44,7 +44,7 @@ import { invalidateGlossaryContents } from "./invalidate-glossary";
 
 const PAGE_SIZE = 50;
 
-const sourceMessages: Record<GlossaryProposalSource, MessageDescriptor> = {
+const SOURCE_MESSAGES: Record<GlossaryProposalSource, MessageDescriptor> = {
   contributor: messages.sourceContributor,
   content_editor: messages.sourceContentEditor,
   qa_check: messages.sourceQaCheck,
@@ -271,7 +271,7 @@ export function GlossaryProposalsTab({
                   </td>
                   <td className="px-3 py-3 text-muted-foreground">
                     <FormattedMessage
-                      {...(sourceMessages[proposal.source] ?? messages.sourceContributor)}
+                      {...(SOURCE_MESSAGES[proposal.source] ?? messages.sourceContributor)}
                     />
                   </td>
                   <td className="px-3 py-3">

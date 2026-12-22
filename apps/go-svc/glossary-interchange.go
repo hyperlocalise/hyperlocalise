@@ -130,11 +130,15 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 	if err != nil {
 		return nil, 0, err
 	}
+	proposal, err := contributorProposal(actor, g)
+	if err != nil {
+		return nil, 0, err
+	}
 	optionValues := map[string]any{
 		"mode": mode, "previewForMode": payload.PreviewForMode,
 		"strictLocale": payload.StrictLocale, "localeMapping": payload.LocaleMapping,
 		"deduplicate": glossaryImportDeduplicateEnabled(payload.Deduplicate),
-		"contributor": !actor.canManageGlossaries(),
+		"contributor": proposal != nil,
 	}
 	if len(payload.ColumnMapping) > 0 {
 		mapping, err := glossaryImportColumnMapping(format, payload.ColumnMapping, g.SourceLocale)

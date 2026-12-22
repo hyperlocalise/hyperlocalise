@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { GlossarySourceTerm } from "@/lib/glossary/glossary-term-match";
 import type { StringTranslationJobInput } from "@/api/routes/project/job.schema";
 import type * as schema from "@/lib/database/schema";
 import type { ContextGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
@@ -87,6 +88,8 @@ export type SandboxTranslationContext = {
     description?: string | null;
     /** Admitted terms that also satisfy a preferred term; checked, not prompted. */
     acceptedTargetTerms?: string[];
+    /** Higher-priority terms: the rule does not apply to source text that holds one of them. */
+    overriddenBy?: GlossarySourceTerm[];
   }>;
 };
 

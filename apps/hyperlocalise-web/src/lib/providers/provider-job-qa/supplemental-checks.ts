@@ -10,7 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { glossaryTermsForTargetLocale } from "@/lib/glossary/validate-glossary-terms-in-translation";
+import {
+  glossaryTermsForTargetLocale,
+  sourceContainsOverridingTerm,
+} from "@/lib/glossary/validate-glossary-terms-in-translation";
 import type { ExternalTmsTranslationUnit } from "@/lib/providers/jobs/tms-provider-types";
 
 import {
@@ -142,6 +145,9 @@ function checkGlossaryViolations(
   const reportedForbidden = new Set<string>();
 
   for (const term of glossaryTerms) {
+    if (sourceContainsOverridingTerm(sourceText, term.overriddenBy)) {
+      continue;
+    }
     if (term.forbidden) {
       const forbiddenText = term.targetTerm.trim();
       if (!forbiddenText) {

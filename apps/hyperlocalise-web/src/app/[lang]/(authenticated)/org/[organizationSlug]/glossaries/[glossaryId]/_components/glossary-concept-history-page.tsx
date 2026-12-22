@@ -21,15 +21,15 @@ import { toast } from "sonner";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import {
+  ViewToolbar,
+  ViewToolbarActiveFilters,
+  ViewToolbarControls,
+  ViewToolbarFilterMenu,
+  ViewToolbarViews,
+} from "@/components/ui/view-toolbar";
 import type {
   GlossaryHistoryEventRecord,
   GlossaryHistoryPageResponse,
@@ -57,15 +57,14 @@ import { invalidateGlossaryContents } from "./invalidate-glossary";
 import { useGlossary } from "./use-glossary";
 
 const PAGE_SIZE = 50;
-const ALL_LANGUAGES = "all";
 
-const kindFilters = [
+const KIND_FILTERS = [
   { value: "all", message: messages.filterAll, category: undefined },
   { value: "terms", message: messages.filterTerms, category: "term,proposal,delete" },
   { value: "status", message: messages.filterStatus, category: "status,review" },
   { value: "fields", message: messages.filterFields, category: "concept" },
 ] as const;
-type KindFilter = (typeof kindFilters)[number]["value"];
+type KindFilter = (typeof KIND_FILTERS)[number]["value"];
 
 /** Every change to one concept and its terms, with a way to undo each one. */
 export function GlossaryConceptHistoryPage({
@@ -88,11 +87,11 @@ export function GlossaryConceptHistoryPage({
     canManageGlossaries,
   });
   const [kind, setKind] = useState<KindFilter>("all");
-  const [locale, setLocale] = useState(ALL_LANGUAGES);
+  const [locale, setLocale] = useState<string | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const conceptHref = `/org/${organizationSlug}/glossaries/${glossaryId}/concepts/${conceptId}`;
-  const category = kindFilters.find((filter) => filter.value === kind)?.category;
-  const hasFilters = kind !== "all" || locale !== ALL_LANGUAGES;
+  const category = KIND_FILTERS.find((filter) => filter.value === kind)?.category;
+  const hasFilters = kind !== "all" || locale !== null;
 
   const conceptQuery = useQuery({
     queryKey: ["glossary-concept", organizationSlug, glossaryId, conceptId],
@@ -129,7 +128,7 @@ export function GlossaryConceptHistoryPage({
           conceptId,
           limit: PAGE_SIZE,
           ...(category ? { category } : {}),
-          ...(locale === ALL_LANGUAGES ? {} : { locale }),
+          ...(locale ? { locale } : {}),
           ...(pageParam ? { cursor: pageParam } : {}),
         },
         { signal },
@@ -164,10 +163,7 @@ export function GlossaryConceptHistoryPage({
   });
 
   const languages = glossary?.languages.map((language) => language.locale) ?? [];
-  const languageLabel = (value: string) =>
-    value === ALL_LANGUAGES
-      ? intl.formatMessage(messages.allLanguages)
-      : formatLocaleDisplayName(intl, value);
+  const languageField = intl.formatMessage(messages.languageLabel);
 
   return (
     <main
@@ -200,40 +196,54 @@ export function GlossaryConceptHistoryPage({
             <FormattedMessage {...messages.compare} />
           </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div
-            role="group"
-            aria-label={intl.formatMessage(messages.filterLabel)}
-            className="flex flex-wrap gap-1.5"
-          >
-            {kindFilters.map((filter) => (
-              <Button
-                key={filter.value}
-                type="button"
-                variant="pill"
-                size="sm"
-                aria-pressed={kind === filter.value}
-                onClick={() => setKind(filter.value)}
-              >
-                <FormattedMessage {...filter.message} />
-              </Button>
-            ))}
-          </div>
-          <Select value={locale} onValueChange={(value) => setLocale(value ?? ALL_LANGUAGES)}>
-            <SelectTrigger
-              aria-label={intl.formatMessage(messages.languageLabel)}
-              className="ms-auto w-auto"
-            >
-              <SelectValue>{languageLabel(locale)}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {[ALL_LANGUAGES, ...languages].map((value) => (
-                <SelectItem key={value} value={value} label={languageLabel(value)}>
-                  {languageLabel(value)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div>
+          <ViewToolbar className="bg-transparent px-0">
+            <ViewToolbarViews
+              views={KIND_FILTERS.map((filter) => ({
+                id: filter.value,
+                label: intl.formatMessage(filter.message),
+                kind: "system",
+              }))}
+              selectedViewId={kind}
+              onSelectView={(value) => setKind(value as KindFilter)}
+            />
+            <ViewToolbarControls>
+              <ViewToolbarFilterMenu
+                categories={[
+                  {
+                    id: "locale",
+                    label: languageField,
+                    options: languages.map((value) => ({
+                      value,
+                      label: formatLocaleDisplayName(intl, value),
+                    })),
+                  },
+                ]}
+                selectedValues={locale ? { locale: [locale] } : {}}
+                onToggleValue={(_, value) =>
+                  setLocale((current) => (current === value ? null : value))
+                }
+                activeCount={locale ? 1 : 0}
+              />
+            </ViewToolbarControls>
+          </ViewToolbar>
+          <ViewToolbarActiveFilters
+            filters={
+              locale
+                ? [
+                    {
+                      id: "locale",
+                      field: "locale",
+                      fieldLabel: languageField,
+                      valueLabel: formatLocaleDisplayName(intl, locale),
+                    },
+                  ]
+                : []
+            }
+            onRemove={() => setLocale(null)}
+            onClearAll={() => setLocale(null)}
+            className="px-0"
+          />
         </div>
       </section>
 

@@ -18,7 +18,7 @@ import type {
   GlossaryImportMode,
 } from "@/lib/go-svc/go-svc-client.types";
 
-export const glossaryImportModes = [
+export const GLOSSARY_IMPORT_MODES = [
   "create",
   "update",
   "merge",

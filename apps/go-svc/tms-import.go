@@ -296,9 +296,13 @@ func (api *glossaryAPI) importGlossaryFromTMSHandler(r *http.Request, actor glos
 	if err != nil {
 		return nil, 0, err
 	}
+	proposal, err := contributorProposal(actor, g)
+	if err != nil {
+		return nil, 0, err
+	}
 	options, err := json.Marshal(map[string]any{
 		"mode": mode, "previewForMode": payload.PreviewForMode, "strictLocale": nil, "localeMapping": nil,
-		"deduplicate": glossaryImportDeduplicateEnabled(payload.Deduplicate), "contributor": !actor.canManageGlossaries(),
+		"deduplicate": glossaryImportDeduplicateEnabled(payload.Deduplicate), "contributor": proposal != nil,
 	})
 	if err != nil {
 		return nil, 0, err

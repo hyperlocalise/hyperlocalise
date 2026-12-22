@@ -19,7 +19,7 @@ import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import {
-  categoryBadges,
+  CATEGORY_BADGES,
   glossaryFieldLabel,
   glossaryFieldValue,
   type GlossaryHistoryChange,
@@ -46,7 +46,7 @@ export function GlossaryPersonAvatar({
 }
 
 export function GlossaryCategoryBadge({ category }: { category: string | undefined }) {
-  const badge = category ? categoryBadges[category as GlossaryHistoryCategory] : undefined;
+  const badge = category ? CATEGORY_BADGES[category as GlossaryHistoryCategory] : undefined;
   if (!badge) return null;
   return (
     <span

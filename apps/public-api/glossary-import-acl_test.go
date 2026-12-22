@@ -72,3 +72,27 @@ func (f dbFixture) member(t *testing.T, role string) principal {
 	})
 	return actor
 }
+
+type recordingGlossaryImportQueue struct{ runIDs []string }
+
+func (q *recordingGlossaryImportQueue) enqueue(_ context.Context, runID string) error {
+	q.runIDs = append(q.runIDs, runID)
+	return nil
+}
+
+func TestQueueGlossaryImportNeedsProposalsForTranslators(t *testing.T) {
+	f := newDBFixture(t)
+	glossaryID, teamID := uuid.NewString(), uuid.NewString()
+	t.Cleanup(func() { _, _ = f.pool.Exec(context.Background(), `DELETE FROM glossaries WHERE id = $1`, glossaryID) })
+	translator := f.member(t, "translator")
+	f.exec(t, `INSERT INTO teams (id, organization_id, slug, name) VALUES ($1, $2, 'loc', 'Localization')`, teamID, f.actor.OrganizationID)
+	f.exec(t, `INSERT INTO team_memberships (team_id, user_id, role) VALUES ($1, $2, 'member')`, teamID, translator.UserID)
+	f.exec(t, `INSERT INTO glossaries (id, organization_id, name, source_locale, source, control_level, team_id, allow_proposals)
+		VALUES ($1, $2, 'Team terms', 'en', 'native', 'team', $3, false)`, glossaryID, f.actor.OrganizationID, teamID)
+	queue := &recordingGlossaryImportQueue{}
+	store := &postgresStore{pool: f.pool, objects: screenshotObjects(t), glossaryImports: queue}
+
+	_, err := store.queueGlossaryImport(t.Context(), translator, glossaryID, glossaryImportInput{Format: "csv", Mode: "merge", Body: []byte("en\ncart\n")})
+	require.ErrorIs(t, err, errGlossaryProposalsDisabled)
+	require.Empty(t, queue.runIDs)
+}

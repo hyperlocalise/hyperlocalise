@@ -33,7 +33,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
 
-import { glossaryImportModes } from "../store/glossary-import-page-store";
+import { GLOSSARY_IMPORT_MODES } from "../store/glossary-import-page-store";
 import {
   GlossaryImportPageStoreProvider,
   useGlossaryImportPageStore,
@@ -47,7 +47,7 @@ import { useGlossary } from "./use-glossary";
 /** go-svc refuses larger files. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
-const modeMessages = {
+const MODE_MESSAGES = {
   create: {
     label: detailMessages.importModeCreate,
     description: detailMessages.importModeCreateDescription,
@@ -286,12 +286,12 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
             disabled={busy}
             value={store.mode}
             onChange={(mode) => store.setMode(mode)}
-            options={glossaryImportModes.map((mode) => ({
+            options={GLOSSARY_IMPORT_MODES.map((mode) => ({
               value: mode,
               destructive: mode === "replace",
               label: (
                 <>
-                  <FormattedMessage {...modeMessages[mode].label} />
+                  <FormattedMessage {...MODE_MESSAGES[mode].label} />
                   {mode === "merge" ? (
                     <span className="font-normal text-muted-foreground">
                       {" · "}
@@ -300,7 +300,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
                   ) : null}
                 </>
               ),
-              description: intl.formatMessage(modeMessages[mode].description, {
+              description: intl.formatMessage(MODE_MESSAGES[mode].description, {
                 count: conceptCountQuery.data?.total ?? 0,
               }),
             }))}

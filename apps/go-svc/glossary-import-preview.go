@@ -198,9 +198,14 @@ func (api *glossaryAPI) commitGlossaryImportHandler(r *http.Request, actor gloss
 	if mode == "replace" && preview.replaceBlocked {
 		return nil, 0, glossaryFailure(409, "replace_requires_valid_input", "Replace was not applied because the source contains validation errors.")
 	}
+	// Proposals may have been turned off since the preview.
+	proposal, err := contributorProposal(actor, g)
+	if err != nil {
+		return nil, 0, err
+	}
 	delete(options, "previewForMode")
 	options["mode"] = mode
-	options["contributor"] = !actor.canManageGlossaries()
+	options["contributor"] = proposal != nil
 	optionsJSON, err := json.Marshal(options)
 	if err != nil {
 		return nil, 0, err

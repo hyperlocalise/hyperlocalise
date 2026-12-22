@@ -19,8 +19,9 @@ var (
 )
 
 // decodeWide reads a file with one row per concept and one column per language, using the
-// mapping the importer chose. Rows it cannot use are reported and left out.
-func decodeWide(format string, data []byte, mapping map[string]glossaryimport.Target) ([]interchangeConcept, []interchangeImportDiagnostic, error) {
+// mapping the importer chose. Rows it cannot use are reported and left out. A concept is named by
+// its term in sourceLocale, wherever that column is.
+func decodeWide(format string, data []byte, mapping map[string]glossaryimport.Target, sourceLocale string) ([]interchangeConcept, []interchangeImportDiagnostic, error) {
 	if format != "csv" && format != "xlsx" {
 		return nil, nil, errors.New("only CSV and XLSX files take a column mapping")
 	}
@@ -109,7 +110,6 @@ func decodeWide(format string, data []byte, mapping map[string]glossaryimport.Ta
 		for i := range concept.Terms {
 			concept.Terms[i].PartOfSpeech, concept.Terms[i].Status = partOfSpeech, status
 		}
-		concept.PrimaryTerm = concept.Terms[0].Term
 		if concept.ID != "" {
 			if i, ok := byID[concept.ID]; ok {
 				// A concept with synonyms may span rows. Its fields come from the first row.
@@ -119,6 +119,12 @@ func decodeWide(format string, data []byte, mapping map[string]glossaryimport.Ta
 			byID[concept.ID] = len(concepts)
 		}
 		concepts = append(concepts, concept)
+	}
+	for i := range concepts {
+		concepts[i].PrimaryTerm = conceptSourceTerm(concepts[i], sourceLocale)
+		if concepts[i].PrimaryTerm == "" {
+			concepts[i].PrimaryTerm = concepts[i].Terms[0].Term
+		}
 	}
 	return concepts, diagnostics, nil
 }

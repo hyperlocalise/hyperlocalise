@@ -57,7 +57,7 @@ func TestDecodeWide(t *testing.T) {
 		"1,basket\n" +
 		",'__HYPERLOCALISE_CSV_FORMULA__,,gerund,Great,\n" +
 		",,,Verb,,only fields\n"
-	concepts, diagnostics, err := decodeWide("csv", []byte(body), mapping)
+	concepts, diagnostics, err := decodeWide("csv", []byte(body), mapping, "en-US")
 	require.NoError(t, err)
 	require.Len(t, concepts, 2)
 	require.Equal(t, 2, concepts[0].SourceRow)
@@ -74,10 +74,23 @@ func TestDecodeWide(t *testing.T) {
 	}
 	require.Equal(t, []string{"4 warning invalid_partOfSpeech", "4 warning invalid_status", "5 error row_has_no_terms"}, codes)
 
-	_, _, err = decodeWide("csv", []byte("en,fr\ncart,panier\n"), mapping)
+	_, _, err = decodeWide("csv", []byte("en,fr\ncart,panier\n"), mapping, "en-US")
 	require.ErrorContains(t, err, "a mapped column is not in the file")
-	_, _, err = decodeWide("tbx", []byte("<tbx/>"), mapping)
+	_, _, err = decodeWide("tbx", []byte("<tbx/>"), mapping, "en-US")
 	require.Error(t, err)
+}
+
+func TestDecodeWideNamesConceptsByTheirSourceTerm(t *testing.T) {
+	mapping := map[string]glossaryimport.Target{
+		"ID": {Kind: "field", Value: "conceptId"}, "fr": {Kind: "locale", Value: "fr-FR"}, "en": {Kind: "locale", Value: "en-US"},
+	}
+	concepts, _, err := decodeWide("csv", []byte("ID,fr,en\n,Panier,Cart\n7,Colis,\n7,,Parcel\n,Facture,\n"), mapping, "en_US")
+	require.NoError(t, err)
+	names := []string{}
+	for _, concept := range concepts {
+		names = append(names, concept.PrimaryTerm)
+	}
+	require.Equal(t, []string{"Cart", "Parcel", "Facture"}, names)
 }
 
 func TestPreviewCountsChangesAndWritesNothing(t *testing.T) {

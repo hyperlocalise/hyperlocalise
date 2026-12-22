@@ -261,7 +261,7 @@ function PreviewTable({ headers, children }: { headers: ReactNode[]; children: R
   );
 }
 
-const kindBadges = {
+const KIND_BADGES = {
   new: { message: messages.kindNew, variant: "success" },
   updated: { message: messages.kindUpdated, variant: "secondary" },
   removed: { message: messages.kindRemoved, variant: "destructive" },
@@ -297,8 +297,8 @@ function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
                 {row.primaryTerm}
               </th>
               <td className="px-3 py-2.5">
-                <Badge variant={kindBadges[row.kind].variant}>
-                  <FormattedMessage {...kindBadges[row.kind].message} />
+                <Badge variant={KIND_BADGES[row.kind].variant}>
+                  <FormattedMessage {...KIND_BADGES[row.kind].message} />
                 </Badge>
               </td>
               <td className="w-3/5 px-3 py-2.5">

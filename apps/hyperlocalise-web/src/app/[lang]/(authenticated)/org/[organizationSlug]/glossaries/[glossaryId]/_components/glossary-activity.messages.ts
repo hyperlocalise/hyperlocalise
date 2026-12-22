@@ -356,20 +356,10 @@ export const glossaryActivityMessages = defineMessages({
     id: "SWv7fIoUkH",
     description: "Accessible label of the activity filter by person",
   },
-  filterAnyone: {
-    defaultMessage: "Anyone",
-    id: "1ZKz25qUhx",
-    description: "Activity filter option: changes by every person",
-  },
   filterType: {
     defaultMessage: "Type",
     id: "v34xtFELhh",
     description: "Accessible label of the activity filter by kind of change",
-  },
-  filterAllActions: {
-    defaultMessage: "All actions",
-    id: "TWhcbM+ShU",
-    description: "Activity filter option: every kind of change",
   },
   filterReviews: {
     defaultMessage: "Reviews",
@@ -421,11 +411,6 @@ export const glossaryActivityMessages = defineMessages({
     id: "G+O0vfe65l",
     description: "Accessible label of the activity filter by date",
   },
-  dateAny: {
-    defaultMessage: "Any time",
-    id: "McBLMz4lZX",
-    description: "Activity date filter option",
-  },
   date24h: {
     defaultMessage: "Last 24 hours",
     id: "6lsb0PIY6/",
@@ -455,11 +440,6 @@ export const glossaryActivityMessages = defineMessages({
     defaultMessage: "Unable to export the activity log",
     id: "DjDnOfNWYS",
     description: "Toast when the activity log could not be downloaded",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "gY062dQdeV",
-    description: "Button that removes every activity filter",
   },
   noMatches: {
     defaultMessage: "No activity matches these filters",

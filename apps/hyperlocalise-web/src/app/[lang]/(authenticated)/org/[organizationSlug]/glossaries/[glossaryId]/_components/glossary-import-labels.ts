@@ -15,7 +15,7 @@ import type { MessageDescriptor } from "react-intl";
 import { glossaryImportMessages as messages } from "./glossary-import.messages";
 
 /** The concept fields a column of a file with one column per language can hold. */
-export const glossaryImportColumnFields = [
+export const GLOSSARY_IMPORT_COLUMN_FIELDS = [
   "conceptId",
   "subject",
   "definition",
@@ -28,7 +28,7 @@ export const glossaryImportColumnFields = [
 ] as const;
 
 /** Labels of the fields go-svc names in a column mapping or a preview. */
-const fieldMessages: Record<string, MessageDescriptor> = {
+const FIELD_MESSAGES: Record<string, MessageDescriptor> = {
   conceptId: messages.fieldConceptId,
   primaryTerm: messages.fieldPrimaryTerm,
   subject: messages.fieldSubject,
@@ -50,10 +50,10 @@ const fieldMessages: Record<string, MessageDescriptor> = {
 };
 
 export function glossaryImportFieldMessage(field: string): MessageDescriptor | undefined {
-  return fieldMessages[field];
+  return FIELD_MESSAGES[field];
 }
 
-const skipReasonMessages: Record<string, MessageDescriptor> = {
+const SKIP_REASON_MESSAGES: Record<string, MessageDescriptor> = {
   concept_exists: messages.skipConceptExists,
   concept_not_found: messages.skipConceptNotFound,
   row_has_no_terms: messages.skipNoTerms,
@@ -63,5 +63,5 @@ const skipReasonMessages: Record<string, MessageDescriptor> = {
 
 /** The reason for a skip code, or undefined for one this app has no words for yet. */
 export function glossaryImportSkipMessage(code: string): MessageDescriptor | undefined {
-  return skipReasonMessages[code];
+  return SKIP_REASON_MESSAGES[code];
 }

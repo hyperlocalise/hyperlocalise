@@ -35,11 +35,6 @@ export const glossaryConceptHistoryMessages = defineMessages({
     id: "Pq1MWYktkD",
     description: "Button that opens a side-by-side comparison of two versions of a concept",
   },
-  filterLabel: {
-    defaultMessage: "Kind of change",
-    id: "rh3UU1i+Ac",
-    description: "Accessible label of the concept history filter by kind of change",
-  },
   filterAll: {
     defaultMessage: "All changes",
     id: "Si/zjmIbDi",
@@ -64,11 +59,6 @@ export const glossaryConceptHistoryMessages = defineMessages({
     defaultMessage: "Language",
     id: "6dE1eyHL1d",
     description: "Accessible label of the concept history filter by language",
-  },
-  allLanguages: {
-    defaultMessage: "All languages",
-    id: "EYgnKR+tk4",
-    description: "Concept history filter option: changes in every language",
   },
   restore: {
     defaultMessage: "Restore",

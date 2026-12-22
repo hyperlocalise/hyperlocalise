@@ -3,6 +3,7 @@ package promptctx
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -50,6 +51,18 @@ type GlossaryTermPair struct {
 	// AcceptedTargetTerms, on a preferred pair, are the concept's other usable target terms in
 	// the locale, such as admitted terms.
 	AcceptedTargetTerms []string `json:"acceptedTargetTerms,omitempty"`
+	// OverriddenBy are the same source term in glossaries with a higher priority, where it matches
+	// less text than this one. The rule does not apply to text that holds one of them.
+	OverriddenBy []glossarymatch.SourceTerm `json:"overriddenBy,omitempty"`
+}
+
+func (pair GlossaryTermPair) source() glossarymatch.SourceTerm {
+	return glossarymatch.SourceTerm{SourceTerm: pair.SourceTerm, CaseSensitive: pair.CaseSensitive, ExactFormOnly: pair.ExactFormOnly}
+}
+
+// AppliesTo reports whether the rule applies to source text.
+func (pair GlossaryTermPair) AppliesTo(sourceText string) bool {
+	return pair.source().AppliesTo(sourceText, pair.OverriddenBy)
 }
 
 // ConceptTerm is one term of a native glossary concept (NativeConceptTermRow).
@@ -344,22 +357,40 @@ func listCappedPairs(ctx context.Context, db DB, query ProjectGlossaryQuery, glo
 	return pairs, nil
 }
 
-// dropOverriddenPairs keeps, for a source term several glossaries hold in a target locale, only
-// the pairs of the highest-priority glossary. Glossaries with the same priority all count. pairs
-// are sorted by priority (dropOverriddenGlossaryPairs).
+// dropOverriddenPairs lets the highest-priority glossary win for a source term several glossaries
+// hold in a target locale. A pair goes when a higher one matches everything it does. When the
+// higher one matches less, such as only "Apple" and not "apple", the pair stays and names it in
+// OverriddenBy. Glossaries with the same priority all count. pairs are sorted by priority
+// (dropOverriddenGlossaryPairs).
 func dropOverriddenPairs(pairs []GlossaryTermPair, priority map[string]int) []GlossaryTermPair {
 	if len(priority) < 2 {
 		return pairs
 	}
-	best := map[string]int{}
+	type ranked struct {
+		term glossarymatch.SourceTerm
+		rank int
+	}
+	seen := map[string][]ranked{}
 	kept := make([]GlossaryTermPair, 0, len(pairs))
 	for _, pair := range pairs {
 		key := strings.ToLower(pair.SourceTerm) + "\x00" + pair.TargetLocale
-		rank, seen := best[key]
-		if !seen {
-			best[key] = priority[pair.GlossaryID]
-		} else if rank < priority[pair.GlossaryID] {
+		current := ranked{term: pair.source(), rank: priority[pair.GlossaryID]}
+		covered := false
+		pair.OverriddenBy = nil
+		for _, earlier := range seen[key] {
+			if earlier.rank >= current.rank {
+				continue
+			}
+			covered = covered || earlier.term.Covers(current.term)
+			if !slices.Contains(pair.OverriddenBy, earlier.term) {
+				pair.OverriddenBy = append(pair.OverriddenBy, earlier.term)
+			}
+		}
+		if covered {
 			continue
+		}
+		if !slices.Contains(seen[key], current) {
+			seen[key] = append(seen[key], current)
 		}
 		kept = append(kept, pair)
 	}
@@ -503,7 +534,7 @@ func FileJobGlossaryTerms(pairs []GlossaryTermPair, sourceText string) []Glossar
 		if len(terms) == FileJobGlossaryTermLimit {
 			break
 		}
-		if !SourceContainsTerm(sourceText, pair.SourceTerm, pair.CaseSensitive, pair.ExactFormOnly) {
+		if !pair.AppliesTo(sourceText) {
 			continue
 		}
 		forbidden := pair.Forbidden
@@ -516,6 +547,7 @@ func FileJobGlossaryTerms(pairs []GlossaryTermPair, sourceText string) []Glossar
 			CaseSensitive:       pair.CaseSensitive,
 			ExactFormOnly:       pair.ExactFormOnly,
 			AcceptedTargetTerms: pair.AcceptedTargetTerms,
+			OverriddenBy:        pair.OverriddenBy,
 		})
 	}
 	return terms

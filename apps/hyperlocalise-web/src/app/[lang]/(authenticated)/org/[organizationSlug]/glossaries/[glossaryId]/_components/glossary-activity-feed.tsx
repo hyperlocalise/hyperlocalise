@@ -21,15 +21,15 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
+import {
+  ViewToolbar,
+  ViewToolbarActiveFilters,
+  ViewToolbarControls,
+  ViewToolbarFilterMenu,
+  type ViewToolbarFilterCategory,
+} from "@/components/ui/view-toolbar";
 import type {
   GlossaryHistoryEventRecord,
   GlossaryHistoryPageResponse,
@@ -59,10 +59,9 @@ import {
 } from "./glossary-history-visuals";
 
 const PAGE_SIZE = 50;
-const ALL = "all";
+const HOUR_MS = 3_600_000;
 
-const typeFilters: { value: string; message: MessageDescriptor }[] = [
-  { value: ALL, message: messages.filterAllActions },
+const TYPE_FILTERS: { value: string; message: MessageDescriptor }[] = [
   { value: "review", message: messages.filterReviews },
   { value: "proposal", message: messages.filterProposals },
   { value: "status", message: messages.filterStatuses },
@@ -74,13 +73,17 @@ const typeFilters: { value: string; message: MessageDescriptor }[] = [
   { value: "settings", message: messages.filterSettings },
 ];
 
-const dateFilters: { value: string; hours: number; message: MessageDescriptor }[] = [
-  { value: ALL, hours: 0, message: messages.dateAny },
+const DATE_FILTERS: { value: string; hours: number; message: MessageDescriptor }[] = [
   { value: "24h", hours: 24, message: messages.date24h },
   { value: "7d", hours: 7 * 24, message: messages.date7d },
   { value: "30d", hours: 30 * 24, message: messages.date30d },
   { value: "90d", hours: 90 * 24, message: messages.date90d },
 ];
+
+type ActivityFilterField = "actor" | "type" | "date";
+type ActivityFilterValues = Record<ActivityFilterField, string | null>;
+
+const NO_FILTERS: ActivityFilterValues = { actor: null, type: null, date: null };
 
 /** Every change to a glossary, newest first, by day, with filters and a CSV export. */
 export function GlossaryActivityFeed({
@@ -93,19 +96,18 @@ export function GlossaryActivityFeed({
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const [search, setSearch] = useState("");
-  const [actorUserId, setActorUserId] = useState(ALL);
-  const [category, setCategory] = useState(ALL);
+  const [selected, setSelected] = useState(NO_FILTERS);
   // The start of the range is fixed when it is picked, so paging keeps one window.
-  const [range, setRange] = useState<{ value: string; from?: string }>({ value: ALL });
+  const [from, setFrom] = useState<string | null>(null);
   const [paginationEpoch, setPaginationEpoch] = useState(0);
   const [cursorNotice, setCursorNotice] = useState<string | null>(null);
 
   const filters: GlossaryHistoryFilters = {
     topLevel: true,
     ...(search.trim() ? { search: search.trim() } : {}),
-    ...(actorUserId === ALL ? {} : { actorUserId }),
-    ...(category === ALL ? {} : { category }),
-    ...(range.from ? { from: range.from } : {}),
+    ...(selected.actor ? { actorUserId: selected.actor } : {}),
+    ...(selected.type ? { category: selected.type } : {}),
+    ...(from ? { from } : {}),
   };
   const hasFilters = Object.keys(filters).length > 1;
   const filterKey = JSON.stringify(filters);
@@ -161,72 +163,96 @@ export function GlossaryActivityFeed({
   );
   const unavailable = isUnavailableGlossaryHistoryError(historyQuery.error);
 
-  const clearFilters = () => {
-    setSearch("");
-    setActorUserId(ALL);
-    setCategory(ALL);
-    setRange({ value: ALL });
+  const setFilter = (field: ActivityFilterField, value: string | null) => {
+    setSelected((current) => ({ ...current, [field]: value }));
+    if (field === "date") {
+      const hours = DATE_FILTERS.find((option) => option.value === value)?.hours;
+      setFrom(hours ? new Date(Date.now() - hours * HOUR_MS).toISOString() : null);
+    }
   };
+  const categories: ViewToolbarFilterCategory<ActivityFilterField>[] = [
+    {
+      id: "actor",
+      label: intl.formatMessage(messages.filterPerson),
+      loading: actorsQuery.isPending,
+      options: actors.map((actor) => ({ value: actor.userId, label: actor.displayName })),
+    },
+    {
+      id: "type",
+      label: intl.formatMessage(messages.filterType),
+      options: TYPE_FILTERS.map(({ value, message }) => ({
+        value,
+        label: intl.formatMessage(message),
+      })),
+    },
+    {
+      id: "date",
+      label: intl.formatMessage(messages.filterDate),
+      options: DATE_FILTERS.map(({ value, message }) => ({
+        value,
+        label: intl.formatMessage(message),
+      })),
+    },
+  ];
+  const activeFilters = categories.flatMap(({ id, label, options }) => {
+    const value = selected[id];
+    return value
+      ? [
+          {
+            id,
+            field: id,
+            fieldLabel: label,
+            valueLabel: options.find((option) => option.value === value)?.label ?? value,
+          },
+        ]
+      : [];
+  });
 
   return (
     <div className="grid gap-5" data-testid="glossary-activity">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-          placeholder={intl.formatMessage(historyMessages.searchPlaceholder)}
-          aria-label={intl.formatMessage(historyMessages.searchLabel)}
-          className="w-full sm:w-56"
-        />
-        <FilterSelect
-          label={intl.formatMessage(messages.filterPerson)}
-          value={actorUserId}
-          onChange={setActorUserId}
-          options={[
-            { value: ALL, label: intl.formatMessage(messages.filterAnyone) },
-            ...actors.map((actor) => ({ value: actor.userId, label: actor.displayName })),
-          ]}
-        />
-        <FilterSelect
-          label={intl.formatMessage(messages.filterType)}
-          value={category}
-          onChange={setCategory}
-          options={typeFilters.map(({ value, message }) => ({
-            value,
-            label: intl.formatMessage(message),
-          }))}
-        />
-        <FilterSelect
-          label={intl.formatMessage(messages.filterDate)}
-          value={range.value}
-          onChange={(value) => {
-            const hours = dateFilters.find((option) => option.value === value)?.hours ?? 0;
-            setRange({
-              value,
-              ...(hours ? { from: new Date(Date.now() - hours * 3_600_000).toISOString() } : {}),
-            });
+      <div>
+        <ViewToolbar className="bg-transparent px-0">
+          <Input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+            placeholder={intl.formatMessage(historyMessages.searchPlaceholder)}
+            aria-label={intl.formatMessage(historyMessages.searchLabel)}
+            className="h-7 w-56 rounded-full text-xs md:w-64"
+          />
+          <ViewToolbarControls>
+            <ViewToolbarFilterMenu<ActivityFilterField>
+              categories={categories}
+              selectedValues={Object.fromEntries(
+                activeFilters.map(({ field }) => [field, [selected[field]]]),
+              )}
+              onToggleValue={(field, value) =>
+                setFilter(field, selected[field] === value ? null : value)
+              }
+              activeCount={activeFilters.length}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={exportLog.isPending || days.length === 0}
+              onClick={() => exportLog.mutate()}
+            >
+              <DownloadSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.exportLog} />
+            </Button>
+          </ViewToolbarControls>
+        </ViewToolbar>
+        <ViewToolbarActiveFilters
+          filters={activeFilters}
+          onRemove={(field) => setFilter(field, null)}
+          onClearAll={() => {
+            setSearch("");
+            setSelected(NO_FILTERS);
+            setFrom(null);
           }}
-          options={dateFilters.map(({ value, message }) => ({
-            value,
-            label: intl.formatMessage(message),
-          }))}
+          className="px-0"
         />
-        {hasFilters ? (
-          <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
-            <FormattedMessage {...messages.clearFilters} />
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          className="ms-auto"
-          disabled={exportLog.isPending || days.length === 0}
-          onClick={() => exportLog.mutate()}
-        >
-          <DownloadSimpleIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.exportLog} />
-        </Button>
       </div>
 
       {(historyQuery.isPending || invalidCursor) && days.length === 0 ? (
@@ -310,35 +336,6 @@ export function GlossaryActivityFeed({
         </div>
       )}
     </div>
-  );
-}
-
-function FilterSelect({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Select value={value} onValueChange={(next) => onChange(next ?? ALL)}>
-      <SelectTrigger aria-label={label} className="w-auto">
-        <SelectValue>
-          {options.find((option) => option.value === value)?.label ?? value}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value} label={option.label}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
 

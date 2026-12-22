@@ -142,7 +142,7 @@ export const LiveProviderGlossary: Story = {
     await expect(canvas.queryByRole("link", { name: "Open in provider" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Create glossary" })).toBeInTheDocument();
     await expect(canvas.getByText("TMS project")).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Sort" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Display options" })).toBeInTheDocument();
   },
 };
 
@@ -334,7 +334,7 @@ export const Filtered: Story = {
     await expect(canvas.getByText("1 of 4 glossaries")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Remove Language filter" }));
     await expect(args.onFilterChange).toHaveBeenCalledWith("locale", null);
-    await userEvent.click(canvas.getByRole("button", { name: "Clear all" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
     await expect(args.onClearFilters).toHaveBeenCalledOnce();
   },
 };
@@ -345,8 +345,10 @@ export const LoadMore: Story = {
     externalHasMore: true,
   },
   play: async ({ canvas, args, userEvent }) => {
+    // The TMS rows wait: Workspace glossaries that have not loaded could come before them.
+    await expect(canvas.queryByText("Phrase Term Base")).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
     await expect(args.onNativeLoadMore).toHaveBeenCalledTimes(1);
-    await expect(args.onExternalLoadMore).toHaveBeenCalledTimes(1);
+    await expect(args.onExternalLoadMore).not.toHaveBeenCalled();
   },
 };

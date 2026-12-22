@@ -97,6 +97,7 @@ export async function loadProjectImageTranslationContextLines(input: {
         forbidden: term.forbidden,
         caseSensitive: term.caseSensitive,
         ...(term.exactFormOnly ? { exactFormOnly: true } : {}),
+        ...(term.overriddenBy ? { overriddenBy: term.overriddenBy } : {}),
       })),
     },
     targetLocale: input.targetLocale,

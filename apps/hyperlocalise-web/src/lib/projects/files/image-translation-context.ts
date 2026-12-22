@@ -52,6 +52,7 @@ export function checkableImageGlossaryTerms(input: {
         sourceTerm: term.sourceTerm,
         caseSensitive: term.caseSensitive === true,
         exactFormOnly: term.exactFormOnly,
+        overriddenBy: term.overriddenBy,
       }),
   );
 }

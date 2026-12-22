@@ -16,7 +16,11 @@ import {
 } from "@/lib/providers/contracts/glossary-term-status";
 import type { NormalizedGlossaryConceptTerm } from "@/lib/providers/contracts/glossary-match";
 
-import { filterByGlossaryLocale } from "./glossary-term-match";
+import {
+  filterByGlossaryLocale,
+  glossarySourceTermCovers,
+  type GlossarySourceTerm,
+} from "./glossary-term-match";
 import { pickPreferredTermForLocale } from "./native-glossary";
 
 export type GlossaryTermQueryRow = {
@@ -42,6 +46,11 @@ export type GlossaryTermQueryRow = {
    * terms. A translation that uses one of them satisfies the preferred term.
    */
   acceptedTargetTerms?: string[];
+  /**
+   * The same source term in glossaries with a higher priority, where it matches less text than
+   * this one. The pair does not apply to text that holds one of them.
+   */
+  overriddenBy?: GlossarySourceTerm[];
 };
 
 export type NativeConceptTermRow = {
@@ -238,9 +247,11 @@ export function flattenNativeConceptTermsToPairs(input: {
 }
 
 /**
- * Keeps, for a source term several glossaries hold in a target locale, only the pairs of the
- * highest-priority glossary. Glossaries with the same priority all count. `pairs` are sorted by
- * priority. Keep in step with dropOverriddenPairs in internal/filetranslation/promptctx.
+ * Lets the highest-priority glossary win for a source term several glossaries hold in a target
+ * locale. A pair goes when a higher one matches everything it does. When the higher one matches
+ * less, such as only "Apple" and not "apple", the pair stays and names it in `overriddenBy`.
+ * Glossaries with the same priority all count. `pairs` are sorted by priority. Keep in step with
+ * dropOverriddenPairs in internal/filetranslation/promptctx.
  */
 export function dropOverriddenGlossaryPairs(
   pairs: GlossaryTermQueryRow[],
@@ -249,16 +260,31 @@ export function dropOverriddenGlossaryPairs(
   if (!glossaryPriority || glossaryPriority.size < 2) {
     return pairs;
   }
-  const best = new Map<string, number>();
-  return pairs.filter((pair) => {
+  const seen = new Map<string, { term: GlossarySourceTerm; priority: number }[]>();
+  return pairs.flatMap((row) => {
+    // Set again below: this also runs on pairs merged from several batches.
+    const pair = { ...row };
+    delete pair.overriddenBy;
     const key = `${pair.sourceTerm.toLowerCase()}\u0000${pair.targetLocale}`;
     const priority = glossaryPriority.get(pair.glossaryId) ?? 0;
-    const winner = best.get(key);
-    if (winner === undefined) {
-      best.set(key, priority);
-      return true;
+    const term: GlossarySourceTerm = {
+      sourceTerm: pair.sourceTerm,
+      caseSensitive: pair.caseSensitive,
+      ...(pair.exactFormOnly ? { exactFormOnly: true } : {}),
+    };
+    const earlier = seen.get(key) ?? [];
+    const higher = earlier.filter((entry) => entry.priority < priority);
+    if (higher.some((entry) => glossarySourceTermCovers(entry.term, term))) {
+      return [];
     }
-    return winner >= priority;
+    const isSameTerm = (entry: { term: GlossarySourceTerm }) =>
+      glossarySourceTermCovers(entry.term, term) && glossarySourceTermCovers(term, entry.term);
+    if (!earlier.some((entry) => entry.priority === priority && isSameTerm(entry))) {
+      seen.set(key, [...earlier, { term, priority }]);
+    }
+    return [
+      higher.length > 0 ? { ...pair, overriddenBy: higher.map((entry) => entry.term) } : pair,
+    ];
   });
 }
 
