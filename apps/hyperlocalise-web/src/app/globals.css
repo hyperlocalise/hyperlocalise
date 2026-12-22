@@ -205,7 +205,30 @@
 
 /* `font-heading` uses the same Google Sans Flex family as body text. */
 html {
+  --font-sans: var(--font-google-sans-flex);
   --font-heading: var(--font-sans);
+}
+
+/*
+ * Right-to-left text, on an RTL page or in a `dir="auto"` element of an LTR page. Google Sans
+ * has the Arabic and Hebrew letters that Google Sans Flex lacks. It goes first, because the
+ * Google Sans Flex variable ends in a device font that has its own Arabic and Hebrew letters.
+ */
+[dir]:dir(rtl) {
+  --font-sans: var(--font-google-sans), var(--font-google-sans-flex);
+  --font-heading: var(--font-sans);
+}
+
+@layer base {
+  /* Set again here: a `dir="auto"` element inherits its parent's resolved family. */
+  [dir]:dir(rtl) {
+    font-family: var(--font-sans);
+  }
+}
+
+/* Arabic letters join, and any letter spacing pulls them apart. */
+:dir(rtl) {
+  letter-spacing: normal !important;
 }
 
 /*
@@ -1028,7 +1051,8 @@ html {
 
 .toaster [data-sonner-toast][data-styled="true"] {
   gap: 12px;
-  padding: 12px 44px 12px 16px;
+  padding-block: 12px;
+  padding-inline: 16px 44px;
   background: var(--popover);
   color: var(--foreground);
   border: 0;
@@ -1114,11 +1138,11 @@ html {
 }
 
 .toaster [data-sonner-toast][data-styled="true"]:has([data-cancel]) [data-cancel] {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .toaster [data-sonner-toast][data-styled="true"]:has([data-cancel]) [data-action] {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 .toaster [data-sonner-toast][data-styled="true"] [data-close-button] {

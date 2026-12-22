@@ -250,7 +250,7 @@ function HeadingContent({ children, floatingBlob }: Pick<TitleProps, "children" 
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-[-0.01em] right-[-0.1em] z-0 h-4 w-4 rounded-full",
+          "pointer-events-none absolute top-[-0.01em] end-[-0.1em] z-0 h-4 w-4 rounded-full",
           blobOptions?.className,
         )}
         style={{
@@ -383,7 +383,7 @@ function TypographyBlockquote({
     <Text
       tagName={tagName}
       wrapStyle={wrapStyle}
-      className={cn("mt-6 border-l-2 pl-6 italic", className)}
+      className={cn("mt-6 border-s-2 ps-6 italic", className)}
       {...props}
     />
   );
