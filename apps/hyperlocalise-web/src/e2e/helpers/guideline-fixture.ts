@@ -80,17 +80,25 @@ function sameDocument(indexedId: string, documentId: string) {
 }
 
 /**
- * Uploads the world's guideline as the upload page does, not global and with no project, or a new
- * file for the guideline `documentId`. Returns before the worker reads the file.
+ * Uploads the world's guideline as the upload page does, with no project and not for all projects
+ * unless `isGlobal`, or a new file for the guideline `documentId`. Returns before the worker reads
+ * the file.
  */
 export async function uploadGuideline(
   auth: GoSvcAuth,
   world: GuidelineWorld,
-  { content = world.content, documentId }: { content?: string; documentId?: string } = {},
+  {
+    content = world.content,
+    documentId,
+    isGlobal,
+  }: { content?: string; documentId?: string; isGlobal?: boolean } = {},
 ) {
   const form = new FormData();
   form.set("title", world.title);
   form.set("file", new Blob([content], { type: "text/plain" }), world.title);
+  if (isGlobal !== undefined) {
+    form.set("is_global", String(isGlobal));
+  }
   const path = ["guidelines", "documents", ...(documentId ? [documentId] : [])];
   const response = await fetch(goSvcOrgUrl(auth, world.slug, ...path), {
     method: documentId ? "PUT" : "POST",
@@ -127,7 +135,13 @@ export async function seedAssignment(
 export async function findGuideline(world: GuidelineWorld) {
   const documents = schema.guidelineDocuments;
   const [document] = await db
-    .select({ id: documents.id, status: documents.status, isGlobal: documents.isGlobal })
+    .select({
+      id: documents.id,
+      status: documents.status,
+      isGlobal: documents.isGlobal,
+      locales: documents.locales,
+      mandatory: documents.mandatory,
+    })
     .from(documents)
     .where(
       and(eq(documents.organizationId, world.organizationId), eq(documents.title, world.title)),
@@ -165,19 +179,30 @@ export async function waitUntilIndexed(documentId: string, content: string) {
       .where(eq(documents.id, documentId));
     expect(document?.status).toBe("ready");
     // The worker marks the row ready before it writes the index, so wait for both.
-    expect((await indexedRows(documentId)).map((row) => row.text)).toEqual([content]);
+    expect((await indexedRows(documentId)).map((row) => row.text)).toEqual(
+      // Each paragraph is a passage with its own row.
+      content.split("\n\n"),
+    );
   }, INDEXED);
 }
 
 /** Translates the world's string in a project through the public API; returns the job id. */
-async function translateString(world: GuidelineWorld, project: NativeProjectFixture) {
+async function translateString(
+  world: GuidelineWorld,
+  project: NativeProjectFixture,
+  targetLocale: string,
+) {
   const { job } = await publicApiJson<{ job: { id: string } }>(world.secret, "/v1/jobs", 201, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       type: "string",
       projectId: project.projectId,
-      stringInput: { sourceText: world.sourceText, ...LOCALES },
+      stringInput: {
+        sourceText: world.sourceText,
+        sourceLocale: LOCALES.sourceLocale,
+        targetLocales: [targetLocale],
+      },
     }),
   });
   const finished = await vi.waitFor(async () => {
@@ -196,8 +221,9 @@ export async function guidelineUse(
   world: GuidelineWorld,
   project: NativeProjectFixture,
   documentId: string,
+  targetLocale = "fr-FR",
 ) {
-  const jobId = await translateString(world, project);
+  const jobId = await translateString(world, project, targetLocale);
   const [job] = await db
     .select({ provenance: schema.jobs.generationProvenance })
     .from(schema.jobs)
