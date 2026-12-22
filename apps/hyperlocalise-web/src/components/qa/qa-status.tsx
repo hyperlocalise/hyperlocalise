@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
 import { qaMessages as m } from "./qa.messages";
 import { StopCircleIcon } from "@phosphor-icons/react";
@@ -112,7 +113,6 @@ function QaFailureStatus({
   compact?: boolean;
 }) {
   const intl = useIntl();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const reason = intl.formatMessage(failureMessage(report.errorCode));
   const stopped = report.errorCode === CANCELLED_CODE;
   if (compact) {
@@ -194,21 +194,7 @@ function QaFailureStatus({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="text-muted-foreground">{intl.formatMessage(m.runId)}</span>
             <code className="select-all break-all">{report.id}</code>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                void navigator.clipboard.writeText(report.id).then(
-                  () => setCopyState("copied"),
-                  () => setCopyState("failed"),
-                );
-              }}
-            >
-              {intl.formatMessage(copyState === "copied" ? m.copiedRunId : m.copyRunId)}
-            </Button>
-            {copyState === "failed" ? (
-              <span role="status">{intl.formatMessage(m.copyRunIdFailed)}</span>
-            ) : null}
+            <CopyButton value={report.id}>{intl.formatMessage(m.copyRunId)}</CopyButton>
           </div>
         </div>
       </details>

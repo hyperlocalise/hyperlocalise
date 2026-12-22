@@ -12,13 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
@@ -31,7 +28,6 @@ import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server
 export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
-  const [copied, setCopied] = useState<string | null>(null);
   const egressQuery = useQuery({
     queryKey: ["gitlab", organizationSlug, "egress"],
     staleTime: 5 * 60 * 1000,
@@ -42,17 +38,6 @@ export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: 
     },
   });
   const allowlist = egressQuery.data?.egress.allowlist ?? [];
-
-  const copyAddress = async (address: string) => {
-    try {
-      await navigator.clipboard.writeText(address);
-    } catch {
-      toast.error(intl.formatMessage(messages.egressUnavailable));
-      return;
-    }
-    setCopied(address);
-    toast.success(intl.formatMessage(messages.egressCopied));
-  };
 
   return (
     <div
@@ -78,15 +63,10 @@ export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: 
           {allowlist.map((address) => (
             <li key={address} className="flex items-center justify-between gap-2">
               <code className="text-sm">{address}</code>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => void copyAddress(address)}
-                aria-label={intl.formatMessage(messages.egressCopyAddress, { address })}
-              >
-                {copied === address ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
-              </Button>
+              <CopyButton
+                value={address}
+                label={intl.formatMessage(messages.egressCopyAddress, { address })}
+              />
             </li>
           ))}
         </ul>

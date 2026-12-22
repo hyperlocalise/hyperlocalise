@@ -14,25 +14,20 @@
  */
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import {
-  ArrowSquareOutIcon,
-  BroadcastIcon,
-  CopyIcon,
-  GearSixIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { BroadcastIcon, GearSixIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Title, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -47,7 +42,6 @@ import {
   HyperlabTableCell,
   HyperlabTableRow,
 } from "../../../../hyperlab/_components/hyperlab-ui";
-import { copyToClipboard } from "./copyable-value";
 import { CreateDistributionDialog } from "./create-distribution-dialog";
 import { DistributionDetail } from "./distribution-detail";
 import {
@@ -378,20 +372,16 @@ export function ReleaseDistributionsTab({
                       </button>
                     </HyperlabTableCell>
                     <HyperlabTableCell>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="font-mono text-xs"
+                      <CopyButton
+                        value={distribution.publicHash}
+                        label={intl.formatMessage(messages.copyHash, { name: distribution.name })}
                         title={distribution.publicHash}
-                        aria-label={intl.formatMessage(messages.copyHash, {
-                          name: distribution.name,
-                        })}
-                        onClick={() => void copyToClipboard(intl, distribution.publicHash)}
+                        variant="ghost"
                       >
-                        {truncateHash(distribution.publicHash)}
-                        <CopyIcon data-icon="inline-end" />
-                      </Button>
+                        <Text font="mono" size="xsmall">
+                          {truncateHash(distribution.publicHash)}
+                        </Text>
+                      </CopyButton>
                     </HyperlabTableCell>
                     <HyperlabTableCell>
                       <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
@@ -434,15 +424,9 @@ export function ReleaseDistributionsTab({
                         width="auto"
                       >
                         {distribution.manifestUrl ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => void copyToClipboard(intl, distribution.manifestUrl!)}
-                          >
-                            <ArrowSquareOutIcon data-icon="inline-start" />
+                          <CopyButton value={distribution.manifestUrl}>
                             <FormattedMessage {...messages.copyUrl} />
-                          </Button>
+                          </CopyButton>
                         ) : null}
                         <Button
                           type="button"
@@ -533,7 +517,6 @@ export function ReleaseDistributionsTab({
               setSettingsId(null);
             }
           }}
-          onCopy={(value) => void copyToClipboard(intl, value)}
           onSave={async (patch) => {
             await requireOk(
               await api[":distributionId"].$patch({

@@ -12,13 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useState } from "react";
-import { CaretDownIcon, CaretUpIcon, CopyIcon, CheckIcon } from "@phosphor-icons/react";
+import { createElement } from "react";
+import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
 
@@ -129,22 +129,7 @@ function ConceptTermRow({
   showUntranslatableBadge?: boolean;
 }) {
   const intl = useIntl();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const status = termStatus(term, intl);
-
-  async function copyTerm() {
-    if (!term.text.trim() || typeof navigator === "undefined" || !navigator.clipboard) {
-      setCopyState("error");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(term.text);
-      setCopyState("copied");
-      window.setTimeout(() => setCopyState("idle"), 1600);
-    } catch {
-      setCopyState("error");
-    }
-  }
 
   const metadata = [term.termType, term.partOfSpeech, term.gender]
     .map(readableLabel)
@@ -187,26 +172,12 @@ function ConceptTermRow({
           ))}
         </div>
       </div>
-      <Button
-        type="button"
-        variant="ghost"
+      <CopyButton
+        value={term.text}
+        label={intl.formatMessage(contentEditorIntelligencePanelMessages.copyGlossaryTerm)}
         size="icon-xs"
-
-        onClick={() => void copyTerm()}
-      >
-        {copyState === "copied" ? (
-          <CheckIcon className="size-3" aria-hidden />
-        ) : (
-          <CopyIcon className="size-3" aria-hidden />
-        )}
-        <span className="sr-only">
-          {copyState === "copied"
-            ? intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryTermCopied)
-            : copyState === "error"
-              ? intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryTermCopyFailed)
-              : intl.formatMessage(contentEditorIntelligencePanelMessages.copyGlossaryTerm)}
-        </span>
-      </Button>
+        disabled={!term.text.trim()}
+      />
     </div>
   );
 }

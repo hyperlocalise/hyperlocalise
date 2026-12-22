@@ -12,14 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useEffect, useState } from "react";
-import { CheckIcon, CopyIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { CheckIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   Dialog,
   DialogContent,
@@ -97,7 +98,6 @@ export function FigmaConnectionPanel({
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<FigmaConnectionForm>(emptyForm);
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [showLocalTokenActions, setShowLocalTokenActions] = useState(false);
 
   useEffect(() => {
@@ -246,14 +246,6 @@ export function FigmaConnectionPanel({
     if (connections.length === 0) {
       setAdding(true);
     }
-  }
-
-  async function handleCopyToken() {
-    if (!revealedToken) {
-      return;
-    }
-    await navigator.clipboard.writeText(revealedToken);
-    setCopied(true);
   }
 
   return (
@@ -420,7 +412,6 @@ export function FigmaConnectionPanel({
         onOpenChange={(open) => {
           if (!open) {
             setRevealedToken(null);
-            setCopied(false);
           }
         }}
       >
@@ -435,19 +426,13 @@ export function FigmaConnectionPanel({
           </DialogHeader>
           <Input readOnly value={revealedToken ?? ""} />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => void handleCopyToken()}>
-              {createElement(copied ? CheckIcon : CopyIcon, {})}
-              {copied ? (
-                <FormattedMessage {...figmaConnectionPanelMessages.copied} />
-              ) : (
-                <FormattedMessage {...figmaConnectionPanelMessages.copyToken} />
-              )}
-            </Button>
+            <CopyButton value={revealedToken ?? ""} size="default">
+              <FormattedMessage {...figmaConnectionPanelMessages.copyToken} />
+            </CopyButton>
             <Button
               type="button"
               onClick={() => {
                 setRevealedToken(null);
-                setCopied(false);
               }}
             >
               <CheckIcon data-icon="inline-start" />

@@ -25,25 +25,10 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     id: "2yOh43qm8U",
     description: "Aria label for the read-only OAuth callback URL field",
   },
-  copiedOAuthCallbackUrlAriaLabel: {
-    defaultMessage: "Copied OAuth callback URL",
-    id: "naWIsHiFkQ",
-    description: "Aria label after copying the OAuth callback URL",
-  },
   copyOAuthCallbackUrlAriaLabel: {
     defaultMessage: "Copy OAuth callback URL",
     id: "t6Jk21Xb6m",
     description: "Aria label for the copy OAuth callback URL button",
-  },
-  copiedTooltip: {
-    defaultMessage: "Copied!",
-    id: "qMoIwNM0g+",
-    description: "Tooltip after copying the OAuth callback URL",
-  },
-  copyOAuthCallbackUrlTooltip: {
-    defaultMessage: "Copy OAuth callback URL",
-    id: "hdt51o9xzu",
-    description: "Tooltip for the copy OAuth callback URL button",
   },
   requiredOAuthScopesTitle: {
     defaultMessage: "Required OAuth scopes",
@@ -286,10 +271,5 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     defaultMessage: "Save provider",
     id: "bqM/HZdSBC",
     description: "Save button label for non-OAuth TMS providers",
-  },
-  oauthCallbackUrlCopiedToast: {
-    defaultMessage: "OAuth callback URL copied",
-    id: "z4vfspWg4+",
-    description: "Toast after copying the OAuth callback URL",
   },
 });

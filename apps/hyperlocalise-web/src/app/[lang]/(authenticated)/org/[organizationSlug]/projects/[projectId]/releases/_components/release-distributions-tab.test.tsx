@@ -894,13 +894,13 @@ describe("release review", () => {
     expect(writeText).toHaveBeenCalledWith(
       "https://ota.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/manifest.json",
     );
-    await vi.waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Copied"));
+    expect(await within(receiptView).findByText("Copied")).toBeTruthy();
 
     writeText.mockRejectedValueOnce(new Error("denied"));
     await user.click(within(receiptView).getByRole("button", { name: "Copy Hash" }));
     await vi.waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith(
-        "Couldn't copy. Select the text and copy it yourself.",
+        "Couldn’t copy. Select the text and copy it yourself.",
       ),
     );
   });

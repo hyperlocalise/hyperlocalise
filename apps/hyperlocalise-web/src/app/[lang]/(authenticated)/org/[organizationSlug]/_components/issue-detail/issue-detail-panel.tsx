@@ -51,6 +51,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useCopy } from "@/components/ui/use-copy";
 import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   DropdownMenu,
@@ -250,6 +251,9 @@ const IssueDetailPanelView = observer(
     ref,
   ) {
     const intl = useIntl();
+    const { copy: copyIssueId } = useCopy({
+      successToast: intl.formatMessage(messages.copiedIssueId),
+    });
     const emptyValue = intl.formatMessage(sharedMessages.emptyValue);
     const issueQuery = useIssueDetailQuery({
       organizationSlug,
@@ -540,10 +544,7 @@ const IssueDetailPanelView = observer(
               <button
                 type="button"
                 className="font-mono text-xs text-muted-foreground tabular-nums hover:text-foreground"
-                onClick={() => {
-                  void navigator.clipboard.writeText(issue.identifier);
-                  toast.success(intl.formatMessage(messages.copiedIssueId));
-                }}
+                onClick={() => void copyIssueId(issue.identifier)}
               >
                 {issue.identifier}
               </button>

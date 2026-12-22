@@ -13,12 +13,13 @@
  * Version 2.0 or later.
  */
 import { useState, type ReactNode } from "react";
-import { CaretRightIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import type {
   WorkspaceAutomationRunRecord,
   WorkspaceAutomationRunStatus,
@@ -207,7 +208,6 @@ function RunSummaryValue({
 
 function RawJsonBlock({ value }: { value: unknown }) {
   const intl = useIntl();
-  const [copied, setCopied] = useState(false);
   const json = JSON.stringify(value, null, 2);
 
   return (
@@ -215,21 +215,14 @@ function RawJsonBlock({ value }: { value: unknown }) {
       <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">
         {json}
       </pre>
-      <Button
-        type="button"
-        variant="quiet"
-        size="icon-xs"
-        className="absolute end-2 top-2"
-        aria-label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryCopyJson)}
-        onClick={() => {
-          void navigator.clipboard.writeText(json).then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1500);
-          });
-        }}
-      >
-        {copied ? <CheckIcon /> : <CopyIcon />}
-      </Button>
+      <div className="absolute end-2 top-2">
+        <CopyButton
+          value={json}
+          label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryCopyJson)}
+          variant="quiet"
+          size="icon-xs"
+        />
+      </div>
     </div>
   );
 }

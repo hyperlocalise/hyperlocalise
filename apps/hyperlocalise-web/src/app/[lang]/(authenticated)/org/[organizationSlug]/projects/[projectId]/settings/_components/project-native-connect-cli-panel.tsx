@@ -12,12 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CopyIcon, CodeIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { CodeIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
@@ -41,19 +40,7 @@ export function ProjectNativeConnectCliPanel({
   organizationSlug: string;
   projectId: string;
 }) {
-  const [copiedField, setCopiedField] = useState<"projectId" | "config" | null>(null);
   const sampleConfig = buildSampleI18nYaml(projectId);
-
-  async function copyValue(value: string, field: "projectId" | "config") {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedField(field);
-      toast.success("Copied to clipboard");
-      window.setTimeout(() => setCopiedField(null), 1500);
-    } catch {
-      toast.error("Unable to copy to clipboard");
-    }
-  }
 
   return (
     <Box
@@ -86,19 +73,9 @@ export function ProjectNativeConnectCliPanel({
           <code className="rounded-md border border-border bg-background px-2 py-1 font-mono text-xs">
             {projectId}
           </code>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => copyValue(projectId, "projectId")}
-          >
-            <CopyIcon className="size-3.5" />
-            {copiedField === "projectId" ? (
-              <FormattedMessage {...projectNativeConnectCliPanelMessages.copied} />
-            ) : (
-              <FormattedMessage {...projectNativeConnectCliPanelMessages.copy} />
-            )}
-          </Button>
+          <CopyButton value={projectId}>
+            <FormattedMessage {...projectNativeConnectCliPanelMessages.copy} />
+          </CopyButton>
         </Row>
       </div>
 
@@ -119,19 +96,9 @@ export function ProjectNativeConnectCliPanel({
           >
             <FormattedMessage {...projectNativeConnectCliPanelMessages.sampleConfigLabel} />
           </TypographyP>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => copyValue(sampleConfig, "config")}
-          >
-            <CopyIcon className="size-3.5" />
-            {copiedField === "config" ? (
-              <FormattedMessage {...projectNativeConnectCliPanelMessages.copied} />
-            ) : (
-              <FormattedMessage {...projectNativeConnectCliPanelMessages.copyConfig} />
-            )}
-          </Button>
+          <CopyButton value={sampleConfig}>
+            <FormattedMessage {...projectNativeConnectCliPanelMessages.copyConfig} />
+          </CopyButton>
         </Row>
         <pre className="overflow-x-auto rounded-md border border-border bg-background p-3 text-xs leading-6 text-subtle-foreground">
           {sampleConfig}

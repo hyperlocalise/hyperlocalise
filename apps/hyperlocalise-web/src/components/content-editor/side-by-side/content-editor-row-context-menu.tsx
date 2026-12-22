@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useCopy } from "@/components/ui/use-copy";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import {
   ChatTextIcon,
@@ -37,7 +38,6 @@ import {
   type SyntheticEvent,
 } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { useSegmentActivityOpener } from "@/components/content-editor/activity-log/content-editor-segment-activity";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
@@ -236,14 +236,9 @@ const RowMenuItems = observer(function RowMenuItems({
       ? row.targetChange
       : undefined;
 
-  const copyLink = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success(intl.formatMessage(contentEditorSegmentActionsMessages.linkCopied));
-    } catch {
-      toast.error(intl.formatMessage(contentEditorSegmentActionsMessages.linkCopyFailed));
-    }
-  };
+  const { copy: copyLink } = useCopy({
+    successToast: intl.formatMessage(contentEditorSegmentActionsMessages.linkCopied),
+  });
 
   const reviewItems = [
     approve && anyToApprove ? (

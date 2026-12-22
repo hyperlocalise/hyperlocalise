@@ -3437,11 +3437,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "egYJEaDvf/",
     description: "Button that copies a workflow's webhook URL",
   },
-  webhookCopied: {
-    defaultMessage: "Webhook URL copied",
-    id: "TPcontIwO2",
-    description: "Toast after the webhook URL is copied",
-  },
   webhookRotate: {
     defaultMessage: "Reset URL",
     id: "JJe6JcgNwt",
