@@ -96,6 +96,22 @@ func (q *sqsGlossaryImportQueue) enqueue(ctx context.Context, runID string) erro
 	return err
 }
 
+// glossaryContributor reports whether terms the actor adds are proposals that a manager reviews,
+// as go-svc's contributorProposal does. It fails when the glossary does not accept proposals.
+func glossaryContributor(ctx context.Context, db queryRower, actor principal, glossaryID string) (bool, error) {
+	if actor.Role != "translator" {
+		return false, nil
+	}
+	var allowed bool
+	if err := db.QueryRow(ctx, `SELECT allow_proposals FROM glossaries WHERE id = $1`, glossaryID).Scan(&allowed); err != nil {
+		return false, fmt.Errorf("check glossary proposals: %w", err)
+	}
+	if !allowed {
+		return false, errGlossaryProposalsDisabled
+	}
+	return true, nil
+}
+
 // requireGlossaryWrite follows go-svc's requireConceptWrite: native glossaries only; admins and
 // localization managers edit any, translators only team-controlled glossaries of their teams.
 func requireGlossaryWrite(ctx context.Context, db queryRower, actor principal, item glossary) error {
@@ -141,15 +157,9 @@ func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal
 		return glossaryImportReport{}, err
 	}
 	// Contributors propose terms: the import stores the new ones for review.
-	contributor := actor.Role == "translator"
-	if contributor {
-		var allowed bool
-		if err := s.pool.QueryRow(ctx, `SELECT allow_proposals FROM glossaries WHERE id = $1`, item.ID).Scan(&allowed); err != nil {
-			return glossaryImportReport{}, fmt.Errorf("check glossary proposals: %w", err)
-		}
-		if !allowed {
-			return glossaryImportReport{}, errGlossaryProposalsDisabled
-		}
+	contributor, err := glossaryContributor(ctx, s.pool, actor, item.ID)
+	if err != nil {
+		return glossaryImportReport{}, err
 	}
 	runID := uuid.NewString()
 	location := objects.DefaultLocationID()

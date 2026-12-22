@@ -4145,7 +4145,10 @@ paths:
       summary: Add a glossary term
       description: >-
         Requires `glossaries:write` (admins and localization managers, and translators on their
-        teams' glossaries). Native glossaries only (`409 glossary_not_native`). With `conceptId`,
+        teams' glossaries). A translator's term is a proposal: `reviewStatus` is `proposed`, and
+        it is not used until a manager approves it. When the glossary does not accept proposals,
+        translators get `403 glossary_proposals_disabled`. Native glossaries only
+        (`409 glossary_not_native`). With `conceptId`,
         adds the term to that concept, as a translation or a synonym (`404
         glossary_concept_not_found` when the glossary has no such concept). Without it, the term
         starts a new concept and must be in the glossary's source locale (`400 invalid_body`
