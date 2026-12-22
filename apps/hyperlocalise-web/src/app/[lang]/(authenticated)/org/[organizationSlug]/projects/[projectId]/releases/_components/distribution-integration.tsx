@@ -326,7 +326,7 @@ function SetupPanels({
           <CodeBlock snippet={hyperlabResponseSnippet(integration, distribution.branchName)} />
         </Step>
         {integration.hosted ? (
-          <TypographyP size="small" tone="subtle" className="break-words">
+          <TypographyP size="small" tone="subtle" breakBehavior="word">
             <FormattedMessage
               {...messages.hyperlabHosted}
               values={{ url: <code className="font-mono">{DEFAULT_OTA_PUBLIC_BASE_URL}</code> }}

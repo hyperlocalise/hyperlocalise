@@ -229,7 +229,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
       ) : isLoading ? (
         <div className={CAPTURE_GRID}>
           {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-            <Skeleton key={index} className="h-72 rounded-xl" />
+            <Skeleton key={index} height={72} />
           ))}
         </div>
       ) : isEmpty ? (
@@ -476,7 +476,8 @@ function CaptureGroupCard({
           <Button
             size="sm"
             variant="outline"
-            className="justify-start border-warning-border bg-warning-muted text-warning hover:bg-warning/20"
+            align="start"
+            className="border-warning-border bg-warning-muted text-warning hover:bg-warning/20"
             onClick={() => onOpenBindings(capture)}
           >
             <WarningCircleIcon />

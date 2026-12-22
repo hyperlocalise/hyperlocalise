@@ -249,7 +249,7 @@ function OnboardingCoachMark(props: StepFrameProps & { step: OnboardingCoachMark
         align={step.align ?? "center"}
         sideOffset={8}
         data-onboarding-step={step.id}
-        className="w-80"
+        width="lg"
       >
         <CoachMarkBody {...props} />
       </PopoverContent>

@@ -81,7 +81,8 @@ export function ReportStatCard({
                   variant="quiet"
                   size="icon-xs"
                   aria-label={intl.formatMessage(messages.aboutMetric, { metric: label })}
-                  className="size-5 rounded-full text-subtle-foreground"
+                  shape="pill"
+                  className="size-5 text-subtle-foreground"
                 />
               }
             >
@@ -204,8 +205,8 @@ export function ReportStatCardsSkeleton({ count }: { count: number }) {
           data-featured={index === 0 || undefined}
           className="flex min-h-[84px] flex-col gap-3 border-s border-t border-border/60 px-4 py-3"
         >
-          <Skeleton className="h-3 w-20 rounded" />
-          <Skeleton className="h-6 w-16 rounded" />
+          <Skeleton shape="tile" height={3} width={20} />
+          <Skeleton shape="tile" height={6} width={16} />
         </div>
       ))}
     </ReportStatCards>

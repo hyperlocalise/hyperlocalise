@@ -127,7 +127,7 @@ function UsageState({
   if (query.isPending) {
     return (
       <div aria-busy="true">
-        <Skeleton className="h-16 w-full" />
+        <Skeleton height={16} width="full" />
       </div>
     );
   }
@@ -212,7 +212,7 @@ export function RemoveCdnDestinationDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent scroll="content">
         <DialogHeader>
           <DialogTitle className="break-words">
             <FormattedMessage {...messages.removeTitle} values={{ name: destination.name }} />

@@ -114,7 +114,7 @@ export function LogTimeDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open || logTime.isPending ? null : onClose())}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{intl.formatMessage(messages.dialogTitle)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.dialogDescription)}</DialogDescription>

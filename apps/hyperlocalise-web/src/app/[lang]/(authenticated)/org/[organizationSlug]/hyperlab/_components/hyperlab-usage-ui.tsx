@@ -204,7 +204,7 @@ export function DeleteSharedItem({
         type="button"
         size="sm"
         variant="outline"
-        className="text-destructive hover:text-destructive"
+        tone="critical"
         onClick={() => {
           deleteMutation.reset();
           setOpen(true);

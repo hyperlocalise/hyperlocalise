@@ -138,7 +138,7 @@ export function FieldList({
             </Text>
           </dt>
           <dd>
-            <Text tagName="span" size="small" weight="medium" className="break-words">
+            <Text tagName="span" size="small" weight="medium" breakBehavior="word">
               {field.value}
             </Text>
           </dd>
@@ -279,7 +279,7 @@ export function FailedJobSheet({
             <FormattedMessage {...messages.runHistory} />
           </SectionLabel>
           {eventsQuery.isLoading ? (
-            <Skeleton className="h-16 w-full" />
+            <Skeleton height={16} width="full" />
           ) : history.length === 0 ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.noRunHistory} />
@@ -294,7 +294,7 @@ export function FailedJobSheet({
                         {...RUN_EVENT_MESSAGES[event.type as keyof typeof RUN_EVENT_MESSAGES]}
                       />
                     </Text>
-                    <Text tagName="span" size="xsmall" tone="subtle" className="tabular-nums">
+                    <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                       {formatRelativeTimestamp(event.createdAt, intl)}
                     </Text>
                   </Row>
@@ -353,7 +353,8 @@ function TextBlock({
         <Text
           size="small"
           tone={muted ? "subtle" : "content"}
-          className="break-words whitespace-pre-wrap"
+          breakBehavior="word"
+          className="whitespace-pre-wrap"
         >
           {children}
         </Text>
@@ -466,7 +467,7 @@ function ProposalReview({
         />
         {pending.length > 0 ? (
           <Row spacing="1u" alignY="center" width="content">
-            <Text tagName="span" size="small" tone="subtle" className="tabular-nums">
+            <Text tagName="span" size="small" tone="subtle" numeric="tabular">
               <FormattedMessage
                 {...messages.proposalPosition}
                 values={{ index: Math.min(index, pending.length - 1) + 1, total: pending.length }}
@@ -486,7 +487,7 @@ function ProposalReview({
       </Row>
       {current ? (
         <Rows spacing="2u">
-          <Text size="xsmall" tone="subtle" className="font-mono break-all">
+          <Text size="xsmall" tone="subtle" font="mono" breakBehavior="all">
             {current.key}
           </Text>
           <TextBlock label={<FormattedMessage {...messages.sourceLabel} />} muted>
@@ -835,14 +836,15 @@ export function LanguageRowDetails({
                 className="border-b border-border/50 py-1.5 last:border-b-0"
               >
                 <Row spacing="2u" align="spaceBetween" alignY="center">
-                  <Text tagName="span" size="small" lineClamp={1} className="font-mono">
+                  <Text tagName="span" size="small" lineClamp={1} font="mono">
                     {file.sourcePath ?? file.externalResourceId}
                   </Text>
                   <Text
                     tagName="span"
                     size="xsmall"
                     tone="subtle"
-                    className="shrink-0 tabular-nums"
+                    numeric="tabular"
+                    className="shrink-0"
                   >
                     <FormattedMessage
                       {...messages.fileStrings}

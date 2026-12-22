@@ -55,8 +55,8 @@ export function OverviewProjectProgress({
   if (state.status === "loading") {
     return (
       <div className="flex flex-col gap-2 pt-1" aria-hidden>
-        <Skeleton className="h-[5px] w-full rounded-full" />
-        <Skeleton className="h-4 w-1/2 rounded" />
+        <Skeleton shape="round" height={1.25} width="full" />
+        <Skeleton shape="tile" height={4} width="1/2" />
       </div>
     );
   }

@@ -140,7 +140,8 @@ function BranchSwitcher({
           onChange={(event) => setQuery(event.currentTarget.value)}
           placeholder={intl.formatMessage(messages.searchBranches)}
           aria-label={intl.formatMessage(messages.searchBranches)}
-          className="mb-1 h-8 text-sm"
+          size="sm"
+          className="mb-1"
         />
         <ul className="flex max-h-64 flex-col overflow-y-auto" role="list">
           {visible.map((branch) => {
@@ -476,7 +477,11 @@ export function ProjectOverviewHeader({
             </Row>
           ) : null}
         </div>
-        {isLoading ? <Skeleton className="hidden h-9 w-56 sm:block" /> : desktopActions}
+        {isLoading ? (
+          <Skeleton height={9} width={56} className="hidden sm:block" />
+        ) : (
+          desktopActions
+        )}
       </div>
     </Rows>
   );

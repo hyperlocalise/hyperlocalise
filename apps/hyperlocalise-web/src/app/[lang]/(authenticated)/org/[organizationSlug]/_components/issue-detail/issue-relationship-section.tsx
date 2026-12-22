@@ -101,8 +101,8 @@ function RelationshipRow({
 function RelationshipSkeleton() {
   return (
     <div className="grid gap-3" aria-hidden>
-      <Skeleton className="h-3 w-16" />
-      <Skeleton className="h-6 w-full" />
+      <Skeleton height={3} width={16} />
+      <Skeleton height={6} width="full" />
     </div>
   );
 }

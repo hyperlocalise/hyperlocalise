@@ -222,7 +222,9 @@ export function CreateDistributionDialog({
         }}
       >
         <DialogContent
-          className="flex max-h-[90vh] flex-col gap-4 overflow-hidden sm:max-w-3xl"
+          size="3xl"
+          scroll="body"
+          spacing="2u"
           data-testid="create-distribution-dialog"
         >
           <DialogHeader>

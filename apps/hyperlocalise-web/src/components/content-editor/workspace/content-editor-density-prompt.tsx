@@ -124,7 +124,7 @@ function DensityThumbnail({
           </div>
         ))}
       </div>
-      <figcaption className="text-[0.625rem] text-muted-foreground">{caption}</figcaption>
+      <figcaption className="text-2xs text-muted-foreground">{caption}</figcaption>
     </figure>
   );
 }

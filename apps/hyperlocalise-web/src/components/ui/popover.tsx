@@ -15,6 +15,7 @@
 import * as React from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
+import { type LayoutSpace, gapClassNames, paddingClassNames } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
@@ -36,8 +37,24 @@ function PopoverTrigger({
   );
 }
 
+const popoverWidthClassNames = {
+  auto: "w-auto",
+  /** As wide as the trigger. */
+  anchor: "w-(--anchor-width)",
+  sm: "w-64",
+  md: "w-72",
+  lg: "w-80",
+  xl: "w-96",
+  "2xl": "w-md",
+} as const;
+
+export type PopoverWidth = keyof typeof popoverWidthClassNames;
+
 function PopoverContent({
   className,
+  width = "md",
+  padding = "2u",
+  spacing = "2u",
   align = "center",
   alignOffset = 0,
   side = "bottom",
@@ -48,7 +65,12 @@ function PopoverContent({
   Pick<
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
-  >) {
+  > & {
+    width?: PopoverWidth;
+    padding?: LayoutSpace;
+    /** Gap between the direct children. */
+    spacing?: LayoutSpace;
+  }) {
   const popoutContainer = usePopoutPortalContainer();
   return (
     <PopoverPrimitive.Portal container={popoutContainer}>
@@ -63,7 +85,10 @@ function PopoverContent({
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            "flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-2xl bg-popover p-4 text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden duration-enter data-closed:duration-exit motion-safe:data-[side=bottom]:slide-in-from-top-2 motion-safe:data-[side=inline-end]:slide-in-from-start-2 motion-safe:data-[side=inline-start]:slide-in-from-end-2 motion-safe:data-[side=left]:slide-in-from-right-2 motion-safe:data-[side=right]:slide-in-from-left-2 motion-safe:data-[side=top]:slide-in-from-bottom-2 ease-out-quint data-open:animate-in data-open:fade-in-0 motion-safe:data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 motion-safe:data-closed:zoom-out-95",
+            "flex max-w-(--available-width) origin-(--transform-origin) flex-col rounded-2xl bg-popover text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden duration-enter data-closed:duration-exit motion-safe:data-[side=bottom]:slide-in-from-top-2 motion-safe:data-[side=inline-end]:slide-in-from-start-2 motion-safe:data-[side=inline-start]:slide-in-from-end-2 motion-safe:data-[side=left]:slide-in-from-right-2 motion-safe:data-[side=right]:slide-in-from-left-2 motion-safe:data-[side=top]:slide-in-from-bottom-2 ease-out-quint data-open:animate-in data-open:fade-in-0 motion-safe:data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 motion-safe:data-closed:zoom-out-95",
+            popoverWidthClassNames[width],
+            paddingClassNames[padding],
+            gapClassNames[spacing],
             className,
           )}
           {...props}

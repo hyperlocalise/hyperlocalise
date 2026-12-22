@@ -191,7 +191,7 @@ function TargetTextPlaceholder({
         {sourceText || " "}
       </div>
       <div className="absolute inset-1 animate-skeleton-reveal">
-        <Skeleton className="size-full rounded-md" />
+        <Skeleton shape="tile" className="size-full" />
       </div>
     </div>
   );
@@ -586,7 +586,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         tags={segmentTags}
         // A cell too narrow for a readable chip drops them; the type and counts are in the side panels.
         className="hidden min-w-0 flex-nowrap overflow-hidden @[16rem]/source-footer:flex"
-        badgeClassName="h-5 min-w-0 shrink px-1.5 text-[0.625rem]"
+        badgeClassName="h-5 min-w-0 shrink px-1.5 text-2xs"
       />
     ) : null;
 
@@ -995,7 +995,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             // Fits the compact line box, so the one-line row keeps its height.
             <ContentEditorTmMatchPercent
               matchPercent={tmMatchPercent}
-              className="inline-flex h-4 items-center px-1.5 py-0 text-[10px] leading-none"
+              className="inline-flex h-4 items-center px-1.5 py-0 text-2xs leading-none"
             />
           )}
         </div>
@@ -1497,7 +1497,7 @@ function IconActionButton({
             type="button"
             variant="ghost"
             size="icon-xs"
-            className="shrink-0"
+
             disabled={disabled}
             onClick={onClick}
             aria-label={label}

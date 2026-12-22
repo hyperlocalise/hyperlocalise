@@ -339,7 +339,7 @@ function CheckGroup({
       <div className="mt-8 first:mt-0">
         <h3 className="font-medium">{heading}</h3>
         {description ? (
-          <TypographyP className="mt-1 max-w-2xl text-sm" tone="subtle">
+          <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
             {description}
           </TypographyP>
         ) : null}
@@ -358,7 +358,7 @@ function CheckGroup({
         </CollapsibleTrigger>
       </div>
       {description ? (
-        <TypographyP className="mt-1 max-w-2xl text-sm" tone="subtle">
+        <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
           {description}
         </TypographyP>
       ) : null}

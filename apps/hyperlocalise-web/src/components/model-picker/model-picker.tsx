@@ -128,7 +128,9 @@ export function ModelPicker({
               <Button
                 type="button"
                 variant="ghost"
-                className="w-full justify-start text-primary"
+                width="full"
+                align="start"
+                className="text-primary"
                 onClick={() => {
                   setOpen(false);
                   setConnecting(true);
@@ -193,7 +195,7 @@ export function JobModelField({
 }) {
   const { formatMessage: t } = useIntl();
   const query = useModelSettings(organizationSlug);
-  if (query.isLoading) return <Skeleton className="h-14 w-full" />;
+  if (query.isLoading) return <Skeleton height={14} width="full" />;
   if (!query.data)
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">

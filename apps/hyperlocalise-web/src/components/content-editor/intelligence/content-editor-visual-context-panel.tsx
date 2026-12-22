@@ -36,8 +36,8 @@ const VISUAL_CONTEXT_UPLOAD_MAX_MB = VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES / (1024
 function VisualContextSkeleton() {
   return (
     <div className="space-y-3">
-      <Skeleton className="h-3 w-32 rounded-full bg-skeleton" />
-      <Skeleton className="aspect-[9/16] w-full rounded-xl bg-skeleton" />
+      <Skeleton shape="round" height={3} width={32} />
+      <Skeleton width="full" className="aspect-[9/16]" />
     </div>
   );
 }
@@ -62,7 +62,7 @@ function VisualContextScreenshotPreview({
       {screenshot.markers.map((marker, index) => (
         <span
           key={`${screenshot.id}-${index}`}
-          className="pointer-events-none absolute rounded-sm border-2 border-success-solid bg-success-solid/15 shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset]"
+          className="pointer-events-none absolute rounded-sm border-2 border-success-solid bg-success-solid/15 inset-ring inset-ring-white/35"
           style={{
             left: `${marker.left}%`,
             top: `${marker.top}%`,

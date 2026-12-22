@@ -80,7 +80,7 @@ export function ContentEditorFileGenerateDialog({
         if (!isSubmitting) onOpenChange(next);
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage

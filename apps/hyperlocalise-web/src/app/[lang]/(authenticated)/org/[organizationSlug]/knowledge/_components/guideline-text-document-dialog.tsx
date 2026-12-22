@@ -283,7 +283,7 @@ export function GuidelineTextDocumentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(90dvh,48rem)] flex-col overflow-hidden sm:max-w-4xl">
+      <DialogContent size="4xl" scroll="body">
         <DialogHeader className="shrink-0">
           <DialogTitle>
             <FormattedMessage {...(editing ? messages.editTitle : messages.createTitle)} />
@@ -336,7 +336,7 @@ export function GuidelineTextDocumentDialog({
                 ) : null}
               </div>
               {loadingContent ? (
-                <Skeleton className="h-48 w-full" />
+                <Skeleton height={48} width="full" />
               ) : (
                 <MarkdownEditor
                   key={editorEpoch}

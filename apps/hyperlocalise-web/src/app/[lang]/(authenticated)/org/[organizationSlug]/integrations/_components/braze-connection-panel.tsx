@@ -336,7 +336,9 @@ function BrazeRestEndpointSelect({
             aria-expanded={open}
             aria-haspopup="listbox"
             aria-label={intl.formatMessage(brazeConnectionPanelMessages.clusterLabel)}
-            className="h-auto min-h-9 w-full justify-between gap-1.5 rounded-lg border-input bg-input/30 px-3 py-2 font-normal"
+            width="full"
+            align="between"
+            className="h-auto min-h-9 gap-1.5 border-input bg-input/30 py-2 font-normal"
           />
         }
       >
@@ -347,7 +349,7 @@ function BrazeRestEndpointSelect({
         </span>
         <CaretUpDownIcon data-icon="inline-end" className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[var(--anchor-width)] p-0" sideOffset={4}>
+      <PopoverContent align="start" width="anchor" padding="0" sideOffset={4}>
         <Command shouldFilter={false}>
           <CommandInput
             value={search}

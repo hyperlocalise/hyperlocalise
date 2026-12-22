@@ -293,7 +293,7 @@ const TranslationCell = observer(function TranslationCell({
     }
   }, [active]);
   if (pending || query.isPending)
-    return <Skeleton className="row-start-2 mx-4 h-4 w-3/4 self-center" />;
+    return <Skeleton height={4} width="3/4" className="row-start-2 mx-4 self-center" />;
   if (query.isError && query.data === undefined) {
     return (
       <Button
@@ -474,7 +474,7 @@ function LocaleColumnHeader({
       {isSource ? (
         <span
           aria-hidden
-          className="shrink-0 rounded bg-muted px-1.5 py-px text-[10px] font-medium tracking-wide text-muted-foreground uppercase"
+          className="shrink-0 rounded bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
         >
           {intl.formatMessage(messages.sourceTag)}
         </span>
@@ -498,7 +498,7 @@ function LocaleColumnHeader({
               style={{ width: `${Math.min(100, progress.approved)}%` }}
             />
           </div>
-          <span aria-hidden className="text-[11px] font-normal text-muted-foreground tabular-nums">
+          <span aria-hidden className="text-2xs font-normal text-muted-foreground tabular-nums">
             {intl.formatNumber(progress.translated / 100, {
               style: "percent",
               maximumFractionDigits: 0,
@@ -528,7 +528,7 @@ function MultilingualHelpPopover() {
       >
         <QuestionIcon className="size-4" aria-hidden />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 gap-3">
+      <PopoverContent align="end" spacing="1.5u">
         <p className="text-xs font-medium text-muted-foreground">
           {intl.formatMessage(messages.shortcutsTitle)}
         </p>

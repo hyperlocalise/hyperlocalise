@@ -131,7 +131,7 @@ function ConcordanceResults({
           <div className="mb-1 flex items-center justify-between gap-2">
             <span
               className={cn(
-                "rounded px-1.5 text-[11px] font-medium tabular-nums",
+                "rounded px-1.5 text-2xs font-medium tabular-nums",
                 match.matchPercent >= 100
                   ? "bg-success-muted text-success"
                   : "bg-muted text-muted-foreground",
@@ -282,7 +282,7 @@ export function DocumentEditorAssistantPanel({
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
         <h2 className="flex items-center gap-1.5 text-sm font-medium">
-          <UnicornIcon className="size-4 text-purple-700" weight="fill" />
+          <UnicornIcon className="size-4 text-category-2" weight="fill" />
           {intl.formatMessage(messages.assistant)}
         </h2>
         <Button
@@ -341,11 +341,11 @@ export function DocumentEditorAssistantPanel({
             >
               {ai.status === "idle" ? (
                 <Button size="sm" variant="outline" onClick={suggest} disabled={!canEdit}>
-                  <UnicornIcon data-icon="inline-start" className="text-purple-700" />
+                  <UnicornIcon data-icon="inline-start" className="text-category-2" />
                   {intl.formatMessage(messages.translateBlock)}
                 </Button>
               ) : ai.status === "ok" ? (
-                <div className="rounded-lg border border-purple-700/25 bg-purple-700/5 p-2.5">
+                <div className="rounded-lg border border-category-2-border bg-category-2-muted p-2.5">
                   <p className="text-sm leading-6 whitespace-pre-wrap">{ai.value}</p>
                   {canEdit ? (
                     <div className="mt-2 flex justify-end">

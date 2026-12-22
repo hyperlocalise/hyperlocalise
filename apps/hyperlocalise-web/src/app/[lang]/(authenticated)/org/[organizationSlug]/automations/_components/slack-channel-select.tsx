@@ -177,7 +177,8 @@ export function SlackChannelSelect({
         }}
         spellCheck={false}
         autoComplete="off"
-        className="h-8 font-mono text-sm"
+        font="mono"
+        size="sm"
       />
       {verifyQuery.isLoading && parsedChannelId ? (
         <p className="text-xs text-muted-foreground">

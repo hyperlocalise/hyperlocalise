@@ -72,7 +72,7 @@ export function GlossaryProposalRejectPopover({
       <PopoverTrigger disabled={disabled} render={trigger}>
         {null}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80">
+      <PopoverContent align="end" width="lg">
         <PopoverHeader>
           <PopoverTitle>
             <FormattedMessage {...messages.rejectTitle} values={{ count }} />

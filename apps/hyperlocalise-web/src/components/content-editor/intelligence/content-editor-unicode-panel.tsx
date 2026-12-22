@@ -33,7 +33,7 @@ import {
 function UnicodeGlyph({ character }: { character: ContentEditorUnicodeCharacter }) {
   if (character.invisible) {
     return (
-      <span className="rounded border border-dashed border-border px-1 font-mono text-[10px] leading-none text-muted-foreground">
+      <span className="rounded border border-dashed border-border px-1 font-mono text-2xs leading-none text-muted-foreground">
         {character.shortLabel}
       </span>
     );
@@ -76,7 +76,7 @@ function UnicodeCharacterButton({
         }
       >
         <UnicodeGlyph character={character} />
-        <span className="font-mono text-[10px] leading-none text-muted-foreground">{code}</span>
+        <span className="font-mono text-2xs leading-none text-muted-foreground">{code}</span>
       </TooltipTrigger>
       <TooltipContent>
         {character.name} · {code}
@@ -112,7 +112,8 @@ function UnicodeTableBody({
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder={intl.formatMessage(contentEditorUnicodePanelMessages.searchPlaceholder)}
           aria-label={intl.formatMessage(contentEditorUnicodePanelMessages.searchAria)}
-          className="h-8 pl-8 text-xs"
+          size="sm"
+          className="pl-8"
         />
       </div>
       {characters.length > 0 ? (

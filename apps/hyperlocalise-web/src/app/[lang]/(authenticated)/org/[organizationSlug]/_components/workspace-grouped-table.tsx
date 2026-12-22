@@ -287,7 +287,8 @@ export function WorkspaceGroupedTable<T>({
                         </TypographyP>
                         {emptyContent.description ? (
                           <TypographyP
-                            className="mt-1 max-w-lg text-pretty"
+                            wrapStyle="pretty"
+                            className="mt-1 max-w-lg"
                             size="small"
                             tone="subtle"
                           >
@@ -330,7 +331,7 @@ export function WorkspaceGroupedTable<T>({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="rounded-full"
+                            shape="pill"
                             onClick={group.onLoadMore}
                             disabled={group.isLoadingMore}
                           >
@@ -418,7 +419,7 @@ function GroupedTableError({ error, onRetry }: { error: Error | null; onRetry?: 
 
   return (
     <>
-      <TypographyP className="text-destructive" size="small" weight="medium">
+      <TypographyP tone="critical" size="small" weight="medium">
         {intl.formatMessage(messages.loadFailed)}
       </TypographyP>
       <TypographyP className="mt-1" size="xsmall" tone="subtle">

@@ -206,7 +206,7 @@ function ColumnTargetPicker({
         <span className="min-w-0 flex-1 truncate text-start">{label}</span>
         <CaretUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0" sideOffset={6}>
+      <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
         <Command shouldFilter={false}>
           <CommandInput
             value={query}

@@ -44,7 +44,8 @@ export function HyperlabPageShell({
           <Button
             variant="ghost"
             size="sm"
-            className="w-fit px-0"
+            width="content"
+            className="px-0"
             nativeButton={false}
             render={<Link href={backHref} />}
           >

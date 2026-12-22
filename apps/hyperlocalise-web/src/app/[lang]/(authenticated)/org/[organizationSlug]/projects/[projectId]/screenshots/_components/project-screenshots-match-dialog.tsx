@@ -167,7 +167,7 @@ export function ProjectScreenshotsMatchDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-xl sm:max-w-lg">
+      <DialogContent size="lg" scroll="content" spacing="2u">
         <DialogHeader>
           <DialogTitle>
             {mode === "upload" ? (

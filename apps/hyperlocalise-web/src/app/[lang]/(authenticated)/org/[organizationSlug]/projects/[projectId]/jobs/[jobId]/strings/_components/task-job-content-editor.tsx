@@ -141,7 +141,7 @@ export function TaskJobContentEditor({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-destructive" size="small">
+          <TypographyP tone="critical" size="small">
             {jobQuery.error instanceof Error ? (
               jobQuery.error.message
             ) : job && file ? (

@@ -152,8 +152,8 @@ export function DocumentEditorBubbleToolbar({
               <Button
                 type="button"
                 size="xs"
-                variant="ghost"
-                className="h-7 gap-1 rounded-md px-2 text-muted-foreground hover:text-foreground"
+                variant="quiet"
+                className="h-7 gap-1 rounded-md px-2"
                 onMouseDown={keepSelection}
                 aria-label={intl.formatMessage(messages.blockTypePicker)}
               />

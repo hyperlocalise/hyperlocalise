@@ -217,7 +217,7 @@ function ChangeTeamMemberRoleDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+      <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>
@@ -363,7 +363,9 @@ export function TeamDetailPageView({
           render={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
           variant="link"
           size="sm"
-          className="h-auto w-fit gap-1 p-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+          width="content"
+          tone="muted"
+          className="gap-1 font-normal hover:no-underline"
         >
           <ArrowLeftIcon />
           <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />
@@ -376,7 +378,7 @@ export function TeamDetailPageView({
               <Button
                 type="button"
                 variant="outline"
-                className="w-full sm:w-fit"
+                width="full-on-mobile"
                 onClick={() => onEditOpenChange(true)}
                 disabled={isSavingTeam}
               >
@@ -393,7 +395,7 @@ export function TeamDetailPageView({
       >
         <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
-            <h2 className="text-[17px] leading-snug font-semibold text-foreground">
+            <h2 className="text-lg font-semibold text-foreground">
               <FormattedMessage {...teamDetailPageViewMessages.membersHeading} />
             </h2>
             <TypographyP size="small" tone="subtle">
@@ -418,7 +420,7 @@ export function TeamDetailPageView({
             <Button
               type="button"
               onClick={() => onAddMemberOpenChange(true)}
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
               disabled={isAddingMember}
             >
               <PlusIcon />
@@ -433,7 +435,7 @@ export function TeamDetailPageView({
           </TypographyP>
         ) : error ? (
           <div className="py-8">
-            <TypographyP className="text-destructive" size="small" weight="medium">
+            <TypographyP tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamDetailPageViewMessages.loadFailed} />
             </TypographyP>
             <TypographyP className="mt-1" size="xsmall" tone="subtle">
@@ -452,7 +454,7 @@ export function TeamDetailPageView({
             </TypographyP>
           </div>
         ) : (
-          <div role="table" className="min-w-0 overflow-hidden rounded-[10px] border border-border">
+          <div role="table" className="min-w-0 overflow-hidden rounded-xl border border-border">
             <MembersTableHeader showActions={pageState.canManageMembers} />
             {pageState.members.map((member) => {
               const isCurrentUser = member.workosUserId === currentUserWorkosId;
@@ -514,7 +516,7 @@ export function TeamDetailPageView({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <span className="block max-w-full cursor-default truncate text-[13px] leading-4 text-foreground">
+                            <span className="block max-w-full cursor-default truncate text-sm text-foreground">
                               {getTeamRoleLabel(member.role, intl)}
                             </span>
                           }
@@ -550,7 +552,7 @@ export function TeamDetailPageView({
           aria-label={intl.formatMessage(teamDetailPageViewMessages.sharedProjectsHeading)}
           className="flex min-w-0 flex-col gap-3"
         >
-          <h2 className="text-[17px] leading-snug font-semibold text-foreground">
+          <h2 className="text-lg font-semibold text-foreground">
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsHeading} />
           </h2>
           <TypographyP size="small" tone="subtle">
@@ -568,7 +570,7 @@ export function TeamDetailPageView({
                 >
                   {shared.projectName}
                 </OrgNavLink>
-                <span className="text-[13px] leading-4 text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {shared.locales.length === 0
                     ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
                     : shared.locales.join(", ")}
@@ -625,7 +627,7 @@ export function TeamDetailPageView({
         open={removingMember !== null}
         onOpenChange={(open) => !open && onRemovingMemberChange(null)}
       >
-        <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...teamDetailPageViewMessages.removeMemberTitle} />

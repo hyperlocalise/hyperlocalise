@@ -77,7 +77,7 @@ export function IssueSourcePathPicker({
         <span className="min-w-0 truncate text-left">{triggerLabel}</span>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0" sideOffset={4}>
+      <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>

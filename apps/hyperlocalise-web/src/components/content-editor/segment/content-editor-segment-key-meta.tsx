@@ -37,7 +37,7 @@ export function ContentEditorSegmentKeyMeta({
   if (inline) {
     const [keyHead, keyTail] = splitKeyForMiddleTruncation(segmentKey);
     return (
-      <div className={cn("flex min-w-0 items-center font-mono text-[0.6875rem]", className)}>
+      <div className={cn("flex min-w-0 items-center font-mono text-2xs", className)}>
         {/* The key wins the space; the path gives it up first. Keys that share a long prefix
             differ at the end, so the cut goes in the middle. */}
         <span
@@ -70,7 +70,7 @@ export function ContentEditorSegmentKeyMeta({
       <div className="flex min-w-0 items-center justify-between gap-2">
         <p
           className={cn(
-            "min-w-0 flex-1 truncate font-mono text-[11px] leading-5 text-muted-foreground",
+            "min-w-0 flex-1 truncate font-mono text-2xs leading-5 text-muted-foreground",
             keyClassName,
           )}
           title={segmentKey}
@@ -82,7 +82,7 @@ export function ContentEditorSegmentKeyMeta({
       {sourcePath ? (
         <p
           className={cn(
-            "min-w-0 truncate font-mono text-[0.6875rem] leading-4 text-muted-foreground/80",
+            "min-w-0 truncate font-mono text-2xs leading-4 text-muted-foreground/80",
             pathClassName,
           )}
           title={sourcePath}

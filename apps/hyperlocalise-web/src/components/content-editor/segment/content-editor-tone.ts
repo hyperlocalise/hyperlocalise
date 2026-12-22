@@ -28,7 +28,7 @@ export function contentEditorToneClass(tone: ContentEditorTone) {
     case "risk":
       return "border-destructive-border bg-destructive-muted text-destructive";
     default:
-      return "border-blue-700/25 bg-blue-100 text-blue-1000 dark:border-blue-600/30 dark:bg-blue-100 dark:text-blue-900";
+      return "border-info-border bg-info-muted text-info";
   }
 }
 
@@ -107,7 +107,7 @@ export function formatCheckStatusClass(status: ContentEditorFormatCheckStatus) {
     case "risk":
       return "text-destructive";
     default:
-      return "text-blue-900";
+      return "text-info";
   }
 }
 

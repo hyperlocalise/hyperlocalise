@@ -147,7 +147,7 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
           render={
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="icon-sm" className="rounded-full">
+                <Button variant="outline" size="icon-sm" shape="pill">
                   <ThemeToggleIcon theme={triggerTheme} />
                   <span className="sr-only">
                     <FormattedMessage {...themeToggleMessages.changeTheme} />

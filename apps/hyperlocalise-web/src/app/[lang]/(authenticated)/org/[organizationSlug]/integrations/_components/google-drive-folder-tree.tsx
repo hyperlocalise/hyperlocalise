@@ -586,7 +586,7 @@ export function GoogleDriveFolderTree({
   }
 
   if (!connectedOnly && drivesQuery.isPending) {
-    return <Skeleton className="h-40 rounded-lg" />;
+    return <Skeleton shape="control" height={40} />;
   }
 
   if (!connectedOnly && drivesQuery.isError) {

@@ -34,6 +34,9 @@ const inputAppearance = cva(
   },
 );
 
+/** `mono` is for keys, tokens, codes and paths. */
+type InputFont = "sans" | "mono";
+
 type InputStyleProps = VariantProps<typeof inputAppearance> & {
   size?: FieldControlSize | null;
 };
@@ -46,7 +49,7 @@ function inputVariants({ variant = "default", size }: InputStyleProps = {}) {
     inputAppearance({ variant }),
     sizing && sizing.height,
     variant === "inline" ? "px-1.5" : resolvedSize === "lg" ? "px-3" : sizing && sizing.padding,
-    resolvedSize === "lg" && "md:text-[15px]",
+    resolvedSize === "lg" && "md:text-sm",
     resolvedSize === "compact" && "md:text-xs",
   );
 }
@@ -54,9 +57,20 @@ function inputVariants({ variant = "default", size }: InputStyleProps = {}) {
 type InputProps = Omit<React.ComponentProps<"input">, "size"> &
   Omit<InputStyleProps, "size"> & {
     size?: InputStyleProps["size"] | number;
+    font?: InputFont;
+    /** `tabular` keeps digits the same width, for amounts and counts. */
+    numeric?: "proportional" | "tabular";
   };
 
-function Input({ className, type, variant = "default", size, ...props }: InputProps) {
+function Input({
+  className,
+  type,
+  variant = "default",
+  size,
+  font = "sans",
+  numeric = "proportional",
+  ...props
+}: InputProps) {
   // Numeric size still controls the native input's character width.
   const nativeSize = typeof size === "number" ? size : undefined;
   const controlSize = typeof size === "number" ? undefined : size;
@@ -66,7 +80,12 @@ function Input({ className, type, variant = "default", size, ...props }: InputPr
       size={nativeSize}
       data-slot="input"
       data-variant={variant}
-      className={cn(inputVariants({ variant, size: controlSize }), className)}
+      className={cn(
+        inputVariants({ variant, size: controlSize }),
+        font === "mono" && "font-mono",
+        numeric === "tabular" && "tabular-nums",
+        className,
+      )}
       {...props}
     />
   );

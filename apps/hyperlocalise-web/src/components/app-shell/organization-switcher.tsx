@@ -230,7 +230,7 @@ function OrganizationAvatar({ name, size = "md" }: { name: string; size?: "sm" |
       className={cn(
         "flex shrink-0 items-center justify-center rounded-md bg-sidebar-primary font-semibold text-sidebar-primary-foreground",
         size === "md" && "size-7 text-sm",
-        size === "sm" && "size-5 text-[0.6875rem]",
+        size === "sm" && "size-5 text-2xs",
         size === "mark" && "size-6 rounded-lg text-xs",
       )}
     >

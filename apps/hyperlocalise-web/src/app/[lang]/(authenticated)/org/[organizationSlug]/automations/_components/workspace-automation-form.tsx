@@ -537,7 +537,7 @@ function DeleteToolButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="size-8 rounded-lg text-muted-foreground hover:text-destructive"
+      className="text-muted-foreground hover:text-destructive"
     >
       <TrashIcon className="size-4" />
     </Button>
@@ -954,10 +954,10 @@ function HeaderModelSelector({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
             aria-label={intl.formatMessage(workspaceAutomationFormMessages.modelLabel)}
             title={intl.formatMessage(workspaceAutomationFormMessages.modelDescription)}
-            className="h-auto gap-1 px-0 py-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground disabled:opacity-50"
+            className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
           />
         }
       >
@@ -1062,13 +1062,13 @@ function HeaderProjectSelector({
         render={
           <Button
             type="button"
-            variant="ghost"
-            className="h-auto gap-1 px-0 py-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground disabled:opacity-50"
+            variant="quiet"
+            className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
           />
         }
       >
         <FoldersIcon className="size-4" />
-        {isLoading ? <Skeleton className="h-3.5 w-20 rounded-full bg-muted" /> : triggerLabel}
+        {isLoading ? <Skeleton shape="round" height={3.5} width={20} /> : triggerLabel}
         <CaretDownIcon className="size-3.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-56" align="start">
@@ -1174,9 +1174,11 @@ function AddToolMenu({
           render={
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               disabled={disabled}
-              className="flex h-10 w-full shrink justify-start rounded-none px-3 text-muted-foreground hover:bg-muted hover:text-foreground"
+              width="full"
+              align="start"
+              className="flex h-10 shrink rounded-none hover:bg-muted"
             />
           }
         >
@@ -2251,9 +2253,11 @@ function SkillsSettings({
             render={
               <Button
                 type="button"
-                variant="ghost"
+                variant="quiet"
                 disabled={disabled}
-                className="flex h-10 w-full shrink justify-start rounded-none px-3 text-muted-foreground hover:bg-muted hover:text-foreground"
+                width="full"
+                align="start"
+                className="flex h-10 shrink rounded-none hover:bg-muted"
               />
             }
           >
@@ -2399,12 +2403,13 @@ function SuggestionChip({
       <Button
         type="button"
         variant="ghost"
-        size="sm"
+        size="compact"
         disabled={disabled || unavailableHint !== null}
         aria-label={intl.formatMessage(workspaceAutomationFormMessages.addSuggestion, {
           name,
         })}
-        className="h-7 gap-1.5 rounded-full pr-1.5 pl-2.5 text-xs"
+        shape="pill"
+        className="gap-1.5 pr-1.5 pl-2.5"
         onClick={() => onAdd(suggestion)}
       >
         {suggestion.kind === "skill" ? (
@@ -2417,13 +2422,14 @@ function SuggestionChip({
       </Button>
       <Button
         type="button"
-        variant="ghost"
+        variant="quiet"
         size="icon-xs"
         disabled={disabled}
         aria-label={intl.formatMessage(workspaceAutomationFormMessages.dismissSuggestion, {
           name,
         })}
-        className="mr-0.5 rounded-full text-muted-foreground hover:text-foreground"
+        shape="pill"
+        className="mr-0.5"
         onClick={() => onDismiss(suggestion)}
       >
         <XIcon />
@@ -2594,7 +2600,7 @@ function ToolsSettings({
                   variant="secondary"
                   size="sm"
                   disabled={disabled || !knowledgeAvailable}
-                  className="h-8 rounded-full px-3"
+                  shape="pill"
                   onClick={() => setMemoriesOpen(true)}
                 >
                   <FormattedMessage {...workspaceAutomationFormMessages.manageMemories} />
@@ -3026,7 +3032,7 @@ function ToolsSettings({
                   id="email-recipients"
                   value={form.emailRecipients.join("\n")}
                   disabled={disabled || !emailProviderConnected}
-                  className="min-h-20 rounded-lg text-sm"
+                  className="min-h-20 rounded-lg"
                   placeholder={"ops@company.com\ndev@company.com"}
                   onChange={(event) =>
                     onChange({
@@ -3152,7 +3158,8 @@ function ToolsSettings({
                     id="contentful-entry-id"
                     value={form.contentfulEntryId}
                     disabled={disabled}
-                    className="h-8 rounded-lg text-sm"
+                    size="sm"
+                    className="rounded-lg"
                     placeholder={intl.formatMessage(
                       workspaceAutomationFormMessages.contentfulEntryIdPlaceholder,
                     )}
@@ -4940,7 +4947,7 @@ export function WorkspaceAutomationEditor({
               id="automation-instructions"
               value={form.instructions}
               disabled={disabled}
-              className="min-h-80 resize-y rounded-xl border-border bg-muted font-sans text-sm leading-6"
+              className="min-h-80 resize-y rounded-xl border-border bg-muted font-sans leading-6"
               placeholder={intl.formatMessage(
                 form.skillIds.length > 0
                   ? workspaceAutomationFormMessages.instructionsWithSkillsPlaceholder

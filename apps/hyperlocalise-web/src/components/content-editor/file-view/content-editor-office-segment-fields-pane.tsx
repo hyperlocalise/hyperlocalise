@@ -159,7 +159,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                   const sourceText = officeFieldText(segment.sourceText);
                   return (
                     <li key={segment.id} className="flex flex-col gap-1">
-                      <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+                      <span className="flex items-center gap-1.5 text-2xs font-medium text-muted-foreground tabular-nums">
                         {label}
                         {/* Grouped, this field saves to every identical paragraph. */}
                         {contentEditorRepeatCount(segment) > 0 ? (
@@ -171,7 +171,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           />
                         ) : null}
                         {canEdit && segment.outsideTask && !segment.isLocked ? (
-                          <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-[0.625rem]" />
+                          <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-2xs" />
                         ) : null}
                       </span>
                       <p className="text-xs whitespace-pre-wrap text-muted-foreground">

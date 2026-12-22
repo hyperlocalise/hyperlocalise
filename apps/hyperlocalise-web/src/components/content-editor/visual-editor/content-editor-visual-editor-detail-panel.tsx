@@ -139,14 +139,14 @@ export function ContentEditorVisualEditorDetailPanel({
                 <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
               </Badge>
             ) : null}
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            <span className="font-mono text-2xs text-muted-foreground tabular-nums">
               <FormattedMessage
                 {...contentEditorVisualEditorMessages.stringPosition}
                 values={{ position: segmentPosition, total: totalSegments }}
               />
             </span>
             {remainingCount > 0 ? (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-2xs text-muted-foreground">
                 <FormattedMessage
                   {...contentEditorVisualEditorMessages.remainingCount}
                   values={{ count: remainingCount }}

@@ -72,7 +72,7 @@ export function ContentEditorActivityLogButton({
         type="button"
         variant="outline"
         size="icon-sm"
-        className="size-8 shrink-0"
+
         aria-label={intl.formatMessage(messages.openAria)}
         title={intl.formatMessage(messages.openAria)}
         onClick={() => setOpen(true)}
@@ -133,7 +133,7 @@ export function ContentEditorActivityLogDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />

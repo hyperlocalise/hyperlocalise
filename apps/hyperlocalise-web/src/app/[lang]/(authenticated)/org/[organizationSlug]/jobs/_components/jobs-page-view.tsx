@@ -389,7 +389,8 @@ function defaultRenderJobLink({
         nativeButton={false}
         render={<a href={href} />}
         variant="ghost"
-        className="-mx-2 h-auto max-w-full min-w-0 justify-start px-2 py-1 text-left hover:bg-muted"
+        align="start"
+        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-muted"
       >
         {children}
       </Button>
@@ -431,7 +432,7 @@ function defaultRenderJobLink({
       render={<a href={href} />}
       variant="outline"
       size="sm"
-      className="w-fit"
+      width="content"
     >
       {children}
     </Button>
@@ -443,7 +444,7 @@ export function JobsPageErrorMessage({ error }: { error: unknown }) {
 
   return (
     <>
-      <TypographyP className="text-destructive" size="small" weight="medium">
+      <TypographyP tone="critical" size="small" weight="medium">
         <FormattedMessage {...jobsPageViewMessages.loadErrorTitle} />
       </TypographyP>
       <TypographyP className="mt-1" size="small" tone="subtle">

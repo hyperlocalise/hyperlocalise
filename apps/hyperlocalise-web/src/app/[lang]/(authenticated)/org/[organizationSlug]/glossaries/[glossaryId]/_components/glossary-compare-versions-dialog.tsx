@@ -56,7 +56,7 @@ export function GlossaryCompareVersionsDialog({
 }: CompareProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(85dvh,44rem)] flex-col sm:max-w-3xl">
+      <DialogContent size="3xl" scroll="body">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.compare} />
@@ -128,7 +128,7 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
           isRetrying={failed.isFetching}
         />
       ) : !rows ? (
-        <Skeleton className="h-64 w-full" />
+        <Skeleton height={64} width="full" />
       ) : (
         <>
           {rows.every((row) => !row.changed) ? (
@@ -156,7 +156,7 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
                   <tr key={row.key} data-changed={row.changed || undefined} className="align-top">
                     <th
                       scope="row"
-                      className="px-3 py-2 text-start text-[13px] font-normal text-muted-foreground first-letter:uppercase"
+                      className="px-3 py-2 text-start text-sm font-normal text-muted-foreground first-letter:uppercase"
                     >
                       {row.label}
                       {row.changed ? (

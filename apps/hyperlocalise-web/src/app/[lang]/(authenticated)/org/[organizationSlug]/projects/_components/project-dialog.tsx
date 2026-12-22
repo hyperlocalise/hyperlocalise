@@ -163,7 +163,7 @@ export function ProjectDialog({
         requestClose();
       }}
     >
-      <DialogContent className="flex max-h-[min(85dvh,40rem)] flex-col gap-0 overflow-hidden rounded-xl border border-border bg-background p-0 text-foreground sm:max-w-lg">
+      <DialogContent size="lg" scroll="body" padding="0" spacing="0">
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogHeader className="shrink-0 gap-2 border-b border-border px-6 pt-6 pe-12 pb-4">
             <DialogTitle className="text-foreground">{title}</DialogTitle>
@@ -223,7 +223,7 @@ export function ProjectDialog({
                 <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
                 <span
                   id={nameCountId}
-                  className="ml-auto tabular-nums text-[10px] font-medium text-muted-foreground"
+                  className="ml-auto tabular-nums text-2xs font-medium text-muted-foreground"
                 >
                   {intl.formatMessage(projectDialogMessages.characterCount, {
                     current: values.name.length,
@@ -260,9 +260,11 @@ export function ProjectDialog({
                 render={
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="quiet"
                     size="sm"
-                    className="h-9 w-full justify-between px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                    width="full"
+                    align="between"
+                    className="h-9 font-medium hover:bg-muted"
                   >
                     <FormattedMessage {...projectDialogMessages.settings} />
                     <CaretDownIcon
@@ -297,7 +299,7 @@ export function ProjectDialog({
                     />
                     <span
                       id={descriptionCountId}
-                      className="ml-auto tabular-nums text-[10px] font-medium text-muted-foreground"
+                      className="ml-auto tabular-nums text-2xs font-medium text-muted-foreground"
                     >
                       {intl.formatMessage(projectDialogMessages.characterCount, {
                         current: values.description.length,

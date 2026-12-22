@@ -125,7 +125,7 @@ function FileTreeFolder({
           render={
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="icon-xs"
               aria-label={intl.formatMessage(
                 open
@@ -133,7 +133,7 @@ function FileTreeFolder({
                   : createJobDialogMessages.expandFolder,
                 { folder: folder.name },
               )}
-              className="size-5 shrink-0 text-muted-foreground"
+              className="size-5"
             />
           }
         >
@@ -236,14 +236,14 @@ function FileTreeNode({
       <span className="min-w-0 flex-1 truncate">{node.name}</span>
       {meta?.inOpenJob ? (
         <span
-          className="shrink-0 rounded bg-warning-muted px-1.5 py-0.5 text-[11px] leading-none text-warning"
+          className="shrink-0 rounded bg-warning-muted px-1.5 py-0.5 text-2xs leading-none text-warning"
           title={intl.formatMessage(createJobDialogMessages.fileInOpenJobTitle)}
         >
           {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}
         </span>
       ) : null}
       {meta?.strings != null ? (
-        <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+        <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
           {intl.formatMessage(createJobDialogMessages.fileStringCount, { count: meta.strings })}
         </span>
       ) : null}
@@ -365,7 +365,8 @@ export function CreateJobFileTree({
             aria-label={intl.formatMessage(createJobDialogMessages.searchFiles)}
             disabled={disabled}
             autoComplete="off"
-            className="h-8 bg-background/60 text-xs md:text-xs"
+            size="sm"
+            className="bg-background/60 text-xs md:text-xs"
           />
           {filteredTree.length === 0 ? (
             <p className="px-0.5 py-3 text-xs text-muted-foreground">

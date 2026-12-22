@@ -78,7 +78,7 @@ export function BillingAiUsageCard({
         action={
           <Link
             href={reportHref}
-            className="inline-flex items-center gap-1 text-[0.8125rem] leading-5 font-semibold text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
           >
             <FormattedMessage {...messages.viewAiUsage} />
             <ArrowUpRightIcon aria-hidden className="size-3.5" />
@@ -91,16 +91,16 @@ export function BillingAiUsageCard({
 
       {usageQuery.isLoading ? (
         <div className="flex flex-col gap-3 border-t border-border pt-3">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-4/5" />
-          <Skeleton className="h-4 w-3/5" />
+          <Skeleton height={4} width="full" />
+          <Skeleton height={4} width="4/5" />
+          <Skeleton height={4} width="3/5" />
         </div>
       ) : usageQuery.isError || from === null ? (
-        <p className="border-t border-border pt-3 text-[0.8125rem] leading-5 text-muted-foreground">
+        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
           <FormattedMessage {...messages.aiCreditByFeatureUnavailable} />
         </p>
       ) : rows.length === 0 ? (
-        <p className="border-t border-border pt-3 text-[0.8125rem] leading-5 text-muted-foreground">
+        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
           <FormattedMessage {...messages.aiCreditByFeatureEmpty} />
         </p>
       ) : (
@@ -110,7 +110,7 @@ export function BillingAiUsageCard({
             return (
               <li
                 key={row.key}
-                className="flex h-8.5 items-center gap-3 border-t border-border text-[0.8125rem] leading-5"
+                className="flex h-8.5 items-center gap-3 border-t border-border text-sm"
               >
                 <span className="w-37 shrink-0 truncate font-medium text-foreground">
                   {row.label}

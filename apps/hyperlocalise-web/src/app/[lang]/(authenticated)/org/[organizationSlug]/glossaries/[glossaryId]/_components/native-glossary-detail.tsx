@@ -93,7 +93,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyH1, TypographyP } from "@/components/ui/typography";
 import { readApiError } from "@/lib/api-error";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
@@ -166,29 +166,29 @@ function ConceptListSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
       <section className="flex flex-col gap-3">
-        <Skeleton className="h-8 w-24" />
+        <Skeleton height={8} width={24} />
         <div className="flex items-center gap-2">
-          <Skeleton className="size-5 rounded-md" />
-          <Skeleton className="h-5 w-20 rounded-full" />
-          <Skeleton className="h-5 w-24 rounded-full" />
-          <Skeleton className="h-5 w-24 rounded-full" />
+          <Skeleton shape="tile" size={5} />
+          <Skeleton shape="round" height={5} width={20} />
+          <Skeleton shape="round" height={5} width={24} />
+          <Skeleton shape="round" height={5} width={24} />
         </div>
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-4 w-full max-w-2xl" />
-        <Skeleton className="h-7 w-72" />
+        <Skeleton height={8} width={64} />
+        <Skeleton height={4} width="full" className="max-w-2xl" />
+        <Skeleton height={7} width={72} />
       </section>
       <section className="grid gap-4">
         <div className="flex items-start justify-between gap-4">
           <div className="grid gap-2">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-3 w-72 max-w-full" />
+            <Skeleton height={4} width={24} />
+            <Skeleton height={3} width={72} className="max-w-full" />
           </div>
-          <Skeleton className="h-9 w-32" />
+          <Skeleton height={9} width={32} />
         </div>
         <div className="overflow-hidden rounded-lg border border-border">
           <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted/30 px-3 py-3">
             {Array.from({ length: 5 }).map((_, index) => (
-              <Skeleton key={index} className="h-3 w-20 max-w-full" />
+              <Skeleton key={index} height={3} width={20} className="max-w-full" />
             ))}
           </div>
           {Array.from({ length: 10 }).map((_, index) => (
@@ -197,13 +197,13 @@ function ConceptListSkeleton() {
               className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border px-3 py-4 last:border-b-0"
             >
               <div className="flex items-center gap-2">
-                <Skeleton className="h-4 w-36 max-w-full" />
+                <Skeleton height={4} width={36} className="max-w-full" />
                 <TermStatusSkeleton compact />
               </div>
-              <Skeleton className="h-4 w-full max-w-xs" />
-              <Skeleton className="h-4 w-24 max-w-full" />
-              <Skeleton className="h-4 w-28 max-w-full" />
-              <Skeleton className="h-4 w-28 max-w-full" />
+              <Skeleton height={4} width="full" className="max-w-xs" />
+              <Skeleton height={4} width={24} className="max-w-full" />
+              <Skeleton height={4} width={28} className="max-w-full" />
+              <Skeleton height={4} width={28} className="max-w-full" />
             </div>
           ))}
         </div>
@@ -731,7 +731,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       <section className="flex flex-col gap-3">
         <OrgNavLink
           href={`/org/${organizationSlug}/glossaries`}
-          className="inline-flex w-fit items-center gap-1.5 rounded text-[13px] font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="inline-flex w-fit items-center gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ArrowLeftIcon className="size-3.5" />
           <FormattedMessage {...messages.backToList} />
@@ -763,19 +763,21 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   aria-label={intl.formatMessage(messages.editName)}
                   rows={1}
                   className={cn(
-                    "font-heading min-h-0 shrink-0 resize-none overflow-hidden rounded-md border-transparent bg-transparent px-1 py-0 -ms-1 text-[28px] leading-9 font-bold tracking-tight text-balance text-foreground shadow-none md:text-[28px]",
+                    "font-heading min-h-0 shrink-0 resize-none overflow-hidden rounded-md border-transparent bg-transparent px-1 py-0 -ms-1 text-2xl font-bold tracking-tight text-balance text-foreground shadow-none md:text-2xl",
                     "hover:bg-muted/40 focus-visible:border-transparent focus-visible:bg-muted/40 focus-visible:ring-0",
                   )}
                 />
               </>
             ) : (
-              <TypographyH1
-                className="text-[28px] leading-9 tracking-tight"
+              <Title
+                tagName="h1"
+                typographyRole="page-title"
+                className="tracking-tight"
                 weight="bold"
                 wrapStyle="balance"
               >
                 {glossary.name}
-              </TypographyH1>
+              </Title>
             )}
             {glossary.description ? (
               <TypographyP className="max-w-3xl" size="small" tone="subtle">
@@ -873,7 +875,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               type="button"
               variant="outline"
               size="xs"
-              className="rounded-full"
+              shape="pill"
               disabled={!attachedProjectsQuery.isSuccess}
               onClick={() => store.setProjectsDialogOpen(true)}
             >
@@ -907,7 +909,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           </TabLink>
         </nav>
         {!canContribute ? (
-          <p className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-[13px] text-muted-foreground">
+          <p className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-sm text-muted-foreground">
             <LockSimpleIcon className="size-4 shrink-0" />
             <span>
               <span className="font-semibold text-foreground">
@@ -988,7 +990,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   }}
                   placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}
                   aria-label={searchLabel}
-                  className="h-7 w-56 rounded-full text-sm md:w-72"
+                  size="compact"
+                  className="w-56 rounded-full md:w-72"
                 />
               ) : (
                 <ToolbarTool label={searchLabel}>
@@ -1042,7 +1045,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             open={store.filterDialogOpen}
             onOpenChange={(open) => store.setFilterDialogOpen(open)}
           >
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent size="lg">
               <DialogHeader>
                 <DialogTitle>
                   <FormattedMessage {...messages.filtersTitle} />
@@ -1369,7 +1372,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           store.setExportDialogOpen(open);
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...messages.exportGlossaryTitle} />

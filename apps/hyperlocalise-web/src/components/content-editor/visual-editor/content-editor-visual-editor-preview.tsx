@@ -127,7 +127,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
             "ve-seg-trust-eyebrow",
             "Trusted by teams shipping worldwide",
             "inline-block px-1",
-            "block text-center text-[11px] font-medium tracking-[0.18em] text-gray-400 uppercase",
+            "block text-center text-2xs font-medium tracking-[0.18em] text-gray-400 uppercase",
           )}
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
@@ -194,9 +194,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
                 data-node={feature.node}
                 className="rounded-xl border border-gray-200 bg-gray-50/60 p-5"
               >
-                <span className="font-mono text-[11px] font-medium text-success">
-                  {feature.mark}
-                </span>
+                <span className="font-mono text-2xs font-medium text-success">{feature.mark}</span>
                 <div className="mt-3">
                   {renderNode(
                     feature.titleId,
@@ -247,7 +245,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               <span className="size-2.5 rounded-full bg-gray-300" />
               <span className="size-2.5 rounded-full bg-gray-300" />
               <span className="size-2.5 rounded-full bg-gray-300" />
-              <div className="ml-3 flex-1 rounded-md border border-gray-200 bg-white px-3 py-1 text-[11px] text-gray-400">
+              <div className="ml-3 flex-1 rounded-md border border-gray-200 bg-white px-3 py-1 text-2xs text-gray-400">
                 app.acme.com/projects/northwind
               </div>
             </div>

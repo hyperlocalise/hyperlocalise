@@ -172,12 +172,7 @@ export function ProviderDialog({
         {!provider ? (
           <div className="flex flex-col gap-1">
             {visibleProviders.map((p) => (
-              <Button
-                key={p}
-                variant="ghost"
-                className="justify-start"
-                onClick={() => setProvider(p)}
-              >
+              <Button key={p} variant="ghost" align="start" onClick={() => setProvider(p)}>
                 <ProviderLogo provider={p} />
                 {catalog[p].label}
               </Button>

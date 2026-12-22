@@ -173,7 +173,7 @@ export function DocumentTranslateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{intl.formatMessage(messages.translateDocument)}</DialogTitle>
           <DialogDescription>
@@ -288,11 +288,11 @@ export function DocumentSuggestionBar({
       >
         {progress ? (
           <>
-            <Spinner className="size-3.5 text-purple-700" />
+            <Spinner className="size-3.5 text-category-2" />
             <span className="ms-1.5 tabular-nums">
               {intl.formatMessage(messages.translateProgress, progress)}
             </span>
-            <Button size="xs" variant="ghost" className="rounded-full" onClick={onStop}>
+            <Button size="xs" variant="ghost" shape="pill" onClick={onStop}>
               {intl.formatMessage(messages.translateStop)}
             </Button>
             {suggestions.length > 0 ? (
@@ -302,14 +302,14 @@ export function DocumentSuggestionBar({
         ) : null}
         {suggestions.length > 0 ? (
           <>
-            <UnicornIcon className="size-3.5 text-purple-700" weight="fill" />
+            <UnicornIcon className="size-3.5 text-category-2" weight="fill" />
             <span className="ms-1 me-1 tabular-nums">
               {intl.formatMessage(messages.suggestionCount, { count: suggestions.length })}
             </span>
             <Button
               size="icon-xs"
               variant="ghost"
-              className="rounded-full"
+              shape="pill"
               aria-label={intl.formatMessage(messages.previousSuggestion)}
               onClick={() => step(-1)}
             >
@@ -318,7 +318,7 @@ export function DocumentSuggestionBar({
             <Button
               size="icon-xs"
               variant="ghost"
-              className="rounded-full"
+              shape="pill"
               aria-label={intl.formatMessage(messages.nextSuggestion)}
               onClick={() => step(1)}
             >
@@ -327,7 +327,7 @@ export function DocumentSuggestionBar({
             <Button
               size="xs"
               variant="ghost"
-              className="rounded-full"
+              shape="pill"
               onClick={() =>
                 rejectDocumentSuggestions(
                   editor,
@@ -339,7 +339,7 @@ export function DocumentSuggestionBar({
             </Button>
             <Button
               size="xs"
-              className="rounded-full"
+              shape="pill"
               disabled={!suggestions.some((suggestion) => suggestion.pending)}
               onClick={() =>
                 acceptDocumentSuggestions(

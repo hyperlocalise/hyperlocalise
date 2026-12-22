@@ -64,7 +64,7 @@ export function AiEngineCurrentSetupPanel({
 }: AiEngineCurrentSetupPanelProps) {
   const intl = useIntl();
   if (isLoading) {
-    return <Skeleton className="h-36 w-full rounded-lg" aria-hidden />;
+    return <Skeleton shape="control" height={36} width="full" aria-hidden />;
   }
 
   const validatedLabel = lastValidatedAt ? formatRelativeTimestamp(lastValidatedAt, intl) : null;
@@ -101,7 +101,7 @@ export function AiEngineCurrentSetupPanel({
             <span className="inline-flex flex-wrap items-center gap-2">
               {providerLabel}
               {isIncluded ? (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" size="sm">
                   <FormattedMessage {...aiEnginePageContentMessages.includedBadge} />
                 </Badge>
               ) : null}

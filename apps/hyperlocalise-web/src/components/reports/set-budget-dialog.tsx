@@ -102,7 +102,7 @@ export function SetBudgetDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open || setBudget.isPending ? null : onClose())}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{intl.formatMessage(messages.dialogTitle)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.dialogDescription)}</DialogDescription>

@@ -423,7 +423,7 @@ export function LocalisationAuditRunningView({
         <p className="mt-8 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
           {copy.runningTitle}
         </p>
-        <TypographyH1 className="mt-2 border-none break-words">
+        <TypographyH1 breakBehavior="word" className="mt-2 border-none">
           {copy.runningHeading({ domain: domainKey })}
         </TypographyH1>
         <TypographyP className="mt-4 max-w-2xl" size="large" tone="subtle">

@@ -325,7 +325,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
   const record = linkedDomain?.challenges.dnsTxt;
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => (nextOpen ? onOpenChange(true) : close())}>
-      <DialogContent className="max-h-[min(90vh,760px)] overflow-y-auto sm:max-w-2xl">
+      <DialogContent size="2xl" scroll="content">
         <form onSubmit={startClaim} className="grid gap-6">
           <DialogHeader>
             <DialogTitle>
@@ -365,7 +365,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   >
                     <span
                       className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold",
+                        "flex size-7 shrink-0 items-center justify-center rounded-full border text-2xs font-semibold",
                         complete && "border-primary bg-primary-solid text-primary-foreground",
                         active && "border-primary bg-primary-muted text-primary",
                         !active && !complete && "border-border bg-muted/40 text-muted-foreground",
@@ -454,7 +454,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       type="button"
                       variant={method === value ? "default" : "outline"}
                       aria-pressed={method === value}
-                      className="h-auto min-h-16 justify-start whitespace-normal px-3 py-2 text-start"
+                      align="start"
+                      className="h-auto min-h-16 whitespace-normal py-2"
                       onClick={() => {
                         store.setAddDomainMethod(value);
                         setCopied(false);
@@ -465,7 +466,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                         <span className="flex items-center gap-2">
                           <span>{intl.formatMessage(label)}</span>
                           {recommended ? (
-                            <Badge variant="secondary" className="text-[10px]">
+                            <Badge variant="secondary" size="sm">
                               {intl.formatMessage(messages.recommended)}
                             </Badge>
                           ) : null}
@@ -619,7 +620,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                               : "border-border bg-background",
                             tier === "strong" && "border-l-success",
                             tier === "emerging" && "border-l-warning",
-                            tier === "discovery" && "border-l-gray-300",
+                            tier === "discovery" && "border-l-neutral-border",
                           )}
                         >
                           <Checkbox
@@ -735,7 +736,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     type="button"
                     variant={projectMode === "create" ? "default" : "outline"}
                     aria-pressed={projectMode === "create"}
-                    className="h-auto min-h-16 flex-1 justify-start whitespace-normal px-3 py-3 text-start sm:min-w-44"
+                    align="start"
+                    className="h-auto min-h-16 flex-1 whitespace-normal py-3 sm:min-w-44"
                     onClick={() => {
                       store.setAddDomainProjectMode("create");
                       store.setAddDomainError(null);
@@ -753,7 +755,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     variant={projectMode === "existing" ? "default" : "outline"}
                     disabled={projectsLoading || projects.length === 0}
                     aria-pressed={projectMode === "existing"}
-                    className="h-auto min-h-16 flex-1 justify-start whitespace-normal px-3 py-3 text-start sm:min-w-44"
+                    align="start"
+                    className="h-auto min-h-16 flex-1 whitespace-normal py-3 sm:min-w-44"
                     onClick={() => {
                       store.setAddDomainProjectMode("existing");
                       store.setAddDomainError(null);
@@ -776,7 +779,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     type="button"
                     variant={projectMode === "unassigned" ? "default" : "outline"}
                     aria-pressed={projectMode === "unassigned"}
-                    className="h-auto min-h-16 flex-1 justify-start whitespace-normal px-3 py-3 text-start sm:min-w-44"
+                    align="start"
+                    className="h-auto min-h-16 flex-1 whitespace-normal py-3 sm:min-w-44"
                     onClick={() => {
                       store.setAddDomainProjectMode("unassigned");
                       store.setAddDomainError(null);

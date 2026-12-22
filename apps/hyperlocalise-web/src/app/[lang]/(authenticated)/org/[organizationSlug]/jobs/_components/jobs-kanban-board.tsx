@@ -84,18 +84,18 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
   queued: {
     icon: CircleDashedIcon,
     iconWeight: "bold",
-    iconClassName: "text-gray-700",
-    accentClassName: "border-t-gray-500",
+    iconClassName: "text-neutral",
+    accentClassName: "border-t-neutral",
     surfaceClassName: "bg-muted/50",
-    countClassName: "bg-gray-200 text-gray-900",
+    countClassName: "bg-neutral-muted text-neutral",
   },
   running: {
     icon: CircleHalfIcon,
     iconWeight: "fill",
-    iconClassName: "text-blue-700",
-    accentClassName: "border-t-blue-700",
+    iconClassName: "text-info",
+    accentClassName: "border-t-info",
     surfaceClassName: "bg-muted/50",
-    countClassName: "bg-blue-200 text-blue-900",
+    countClassName: "bg-info-muted text-info",
   },
   waiting_for_review: {
     icon: EyeIcon,
@@ -124,18 +124,18 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
   cancelled: {
     icon: ProhibitIcon,
     iconWeight: "bold",
-    iconClassName: "text-gray-600",
-    accentClassName: "border-t-gray-400",
+    iconClassName: "text-subtle-foreground",
+    accentClassName: "border-t-neutral-border",
     surfaceClassName: "bg-muted/50",
-    countClassName: "bg-gray-200 text-gray-800",
+    countClassName: "bg-neutral-muted text-neutral",
   },
   other: {
     icon: QuestionIcon,
     iconWeight: "bold",
-    iconClassName: "text-gray-600",
-    accentClassName: "border-t-gray-400",
+    iconClassName: "text-subtle-foreground",
+    accentClassName: "border-t-neutral-border",
     surfaceClassName: "bg-muted/50",
-    countClassName: "bg-gray-200 text-gray-800",
+    countClassName: "bg-neutral-muted text-neutral",
   },
 };
 
@@ -200,7 +200,7 @@ export function JobRowActions({
       {detailHref ? (
         renderJobLink({ href: detailHref, kind: "details", children: detailsLabel })
       ) : (
-        <Button variant="outline" size="sm" className="w-fit" disabled>
+        <Button variant="outline" size="sm" width="content" disabled>
           {detailsLabel}
         </Button>
       )}
@@ -236,13 +236,13 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
       {visible.map((localeId) => (
         <span
           key={localeId}
-          className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground"
+          className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
         >
           {localeId}
         </span>
       ))}
       {hiddenCount > 0 ? (
-        <span className="shrink-0 text-[11px] leading-none text-muted-foreground">
+        <span className="shrink-0 text-2xs leading-none text-muted-foreground">
           {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
         </span>
       ) : null}
@@ -265,7 +265,7 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] leading-none font-medium",
+        "inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-none font-medium",
         isOverdue
           ? "bg-destructive-muted text-destructive"
           : isSoon
@@ -295,7 +295,7 @@ export function JobAssignees({ job }: { job: JobRow }) {
         className="size-5"
         title={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}
       >
-        <AvatarFallback className="bg-purple-100 text-purple-900">
+        <AvatarFallback className="bg-category-2-muted text-category-2">
           <RobotIcon className="size-3" weight="bold" />
         </AvatarFallback>
       </Avatar>
@@ -309,11 +309,11 @@ export function JobAssignees({ job }: { job: JobRow }) {
     <AvatarGroup className="shrink-0 -space-x-1.5" title={users.join(", ")}>
       {visible.map((user) => (
         <Avatar key={user} size="sm" className="size-5">
-          <AvatarFallback className="text-[9px] font-medium">{getInitials(user)}</AvatarFallback>
+          <AvatarFallback className="text-2xs font-medium">{getInitials(user)}</AvatarFallback>
         </Avatar>
       ))}
       {hiddenCount > 0 ? (
-        <AvatarGroupCount className="size-5 text-[9px]">
+        <AvatarGroupCount className="size-5 text-2xs">
           {intl.formatMessage(jobsKanbanBoardMessages.moreAssignees, { count: hiddenCount })}
         </AvatarGroupCount>
       ) : null}
@@ -357,7 +357,7 @@ function JobBoardCard({
         "group/card relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-150 hover:shadow-resting",
         job.status === "failed"
           ? "border-destructive-border hover:border-destructive-border"
-          : "border-border hover:border-gray-400",
+          : "border-border hover:border-foreground/25",
       )}
     >
       {detailHref
@@ -421,7 +421,7 @@ function JobBoardCard({
         <div className="mt-2.5 flex items-center gap-1.5">
           {localeIds.length > 0 ? <LocaleChips localeIds={localeIds} /> : null}
           {!projectId ? (
-            <span className="min-w-0 truncate text-[11px] text-muted-foreground">
+            <span className="min-w-0 truncate text-2xs text-muted-foreground">
               {job.projectName ??
                 job.projectId ??
                 intl.formatMessage(jobsKanbanBoardMessages.workspaceFallback)}
@@ -527,9 +527,9 @@ function BoardColumn({
         </span>
         <Button
           type="button"
-          variant="ghost"
+          variant="quiet"
           size="icon-xs"
-          className="ms-auto text-muted-foreground opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+          className="ms-auto opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
           aria-label={intl.formatMessage(jobsKanbanBoardMessages.collapseColumn, { status: label })}
           onClick={onCollapse}
         >
@@ -547,9 +547,9 @@ function BoardColumn({
         {isLimited ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
             size="sm"
-            className="shrink-0 text-muted-foreground"
+
             onClick={onExpandLimit}
           >
             <FormattedMessage
@@ -577,7 +577,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
         )}
       >
         <Icon className={cn("size-4", style.iconClassName)} weight={style.iconWeight} />
-        <Skeleton className="h-4 w-5 rounded-full" />
+        <Skeleton shape="round" height={4} width={5} />
       </div>
     );
   }
@@ -594,7 +594,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
       <div className="flex items-center gap-2 px-3 pt-2.5 pb-2">
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
         <span className="text-sm font-medium text-foreground">{label}</span>
-        <Skeleton className="h-4 w-5 rounded-full" />
+        <Skeleton shape="round" height={4} width={5} />
       </div>
       <div className="flex flex-col gap-2 px-2 pb-2">
         {Array.from({ length: 2 }, (_, index) => (
@@ -602,12 +602,12 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
             key={index}
             className="space-y-2.5 rounded-lg border border-border bg-background p-3"
           >
-            <Skeleton className="h-3 w-2/5" />
-            <Skeleton className="h-4 w-4/5" />
+            <Skeleton height={3} width="2/5" />
+            <Skeleton height={4} width="4/5" />
             <div className="flex gap-1">
-              <Skeleton className="h-4 w-10" />
-              <Skeleton className="h-4 w-10" />
-              <Skeleton className="ms-auto size-5 rounded-full" />
+              <Skeleton height={4} width={10} />
+              <Skeleton height={4} width={10} />
+              <Skeleton shape="round" size={5} className="ms-auto" />
             </div>
           </div>
         ))}

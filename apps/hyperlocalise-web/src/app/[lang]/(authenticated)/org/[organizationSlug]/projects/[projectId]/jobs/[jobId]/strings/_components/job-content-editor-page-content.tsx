@@ -621,7 +621,7 @@ export function JobContentEditorPageContent({
       return (
         <ProjectPageShell>
           <div className="rounded-lg border border-border bg-card p-5">
-            <TypographyP className="text-destructive" size="small">
+            <TypographyP tone="critical" size="small">
               {defaultFileQuery.error instanceof Error
                 ? defaultFileQuery.error.message
                 : intl.formatMessage(jobCatPageContentMessages.unableToLoadTaskFiles)}
@@ -700,7 +700,7 @@ export function JobContentEditorPageContent({
       return (
         <ProjectPageShell>
           <div className="rounded-lg border border-border bg-card p-5">
-            <TypographyP className="text-destructive" size="small">
+            <TypographyP tone="critical" size="small">
               <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
             </TypographyP>
           </div>
@@ -841,7 +841,7 @@ export function JobContentEditorPageContent({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-destructive" size="small">
+          <TypographyP tone="critical" size="small">
             {projectQuery.error instanceof Error
               ? projectQuery.error.message
               : targetFileQuery.error instanceof Error
@@ -879,7 +879,7 @@ export function JobContentEditorPageContent({
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
           {missingFileName ? (
-            <TypographyP className="mb-2 break-all" size="small" tone="content">
+            <TypographyP breakBehavior="all" className="mb-2" size="small" tone="content">
               {missingFileName}
             </TypographyP>
           ) : null}
@@ -897,7 +897,7 @@ export function JobContentEditorPageContent({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-destructive" size="small">
+          <TypographyP tone="critical" size="small">
             <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
           </TypographyP>
         </div>

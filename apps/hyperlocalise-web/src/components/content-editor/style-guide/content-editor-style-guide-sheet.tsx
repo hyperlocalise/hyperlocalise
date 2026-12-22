@@ -76,7 +76,7 @@ export function ContentEditorStyleGuideSheet({
           ) : null}
 
           {isError ? (
-            <TypographyP className="text-destructive" size="small">
+            <TypographyP tone="critical" size="small">
               <FormattedMessage {...messages.loadError} />
             </TypographyP>
           ) : null}

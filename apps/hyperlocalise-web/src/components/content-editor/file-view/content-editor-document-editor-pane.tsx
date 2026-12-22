@@ -552,7 +552,7 @@ export function ContentEditorDocumentEditorPane({
                 title={intl.formatMessage(messages.shortcutHint, { shortcut: `${modShortcut}J` })}
                 onClick={() => setAssistantOpen((open) => !open)}
               >
-                <UnicornIcon data-icon="inline-start" className="text-purple-700" />
+                <UnicornIcon data-icon="inline-start" className="text-category-2" />
                 {intl.formatMessage(messages.assistant)}
               </Button>
             ) : null}
@@ -586,8 +586,8 @@ export function ContentEditorDocumentEditorPane({
           </div>
         ) : null}
         {pendingSuggestionCount > 0 ? (
-          <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-purple-700/30 bg-purple-700/5 px-3 py-2 text-sm">
-            <WarningIcon className="mt-0.5 size-4 shrink-0 text-purple-800" />
+          <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-category-2-border bg-category-2-muted px-3 py-2 text-sm">
+            <WarningIcon className="mt-0.5 size-4 shrink-0 text-category-2" />
             <p className="flex-1">{intl.formatMessage(messages.reviewPendingSuggestions)}</p>
           </div>
         ) : null}
@@ -617,9 +617,7 @@ export function ContentEditorDocumentEditorPane({
                   className="mx-auto mb-6 max-w-[46rem] ps-14 pe-6"
                 >
                   <CollapsibleTrigger
-                    render={
-                      <Button variant="ghost" size="xs" className="-ms-2 text-muted-foreground" />
-                    }
+                    render={<Button variant="quiet" size="xs" className="-ms-2" />}
                   >
                     <CaretDownIcon
                       data-icon="inline-start"
@@ -639,7 +637,8 @@ export function ContentEditorDocumentEditorPane({
                               id={`document-property-${index}`}
                               value={field.value}
                               disabled={!editable}
-                              className="h-8 border-transparent bg-transparent shadow-none hover:border-border focus-visible:border-border"
+                              size="sm"
+                              className="border-transparent bg-transparent shadow-none hover:border-border focus-visible:border-border"
                               onChange={(event) => {
                                 const value = event.currentTarget.value;
                                 setFields((current) =>
@@ -688,7 +687,8 @@ export function ContentEditorDocumentEditorPane({
                       locale: sourceLocale,
                     })}
                     spellCheck={false}
-                    className="min-h-[40rem] resize-y bg-muted/20 font-mono text-[13px] leading-relaxed"
+                    font="mono"
+                    className="min-h-[40rem] resize-y bg-muted/20 leading-relaxed"
                   />
                 </div>
               ) : (
@@ -725,7 +725,8 @@ export function ContentEditorDocumentEditorPane({
                     onChange={(event) => setBody(event.currentTarget.value)}
                     aria-label={intl.formatMessage(messages.codeAria)}
                     spellCheck={false}
-                    className="min-h-[40rem] resize-y font-mono text-[13px] leading-relaxed"
+                    font="mono"
+                    className="min-h-[40rem] resize-y leading-relaxed"
                   />
                 </div>
               ) : (
@@ -735,7 +736,8 @@ export function ContentEditorDocumentEditorPane({
                     onChange={(event) => setBody(event.currentTarget.value)}
                     aria-label={intl.formatMessage(messages.codeAria)}
                     spellCheck={false}
-                    className="min-h-[40rem] resize-y font-mono text-[13px] leading-relaxed"
+                    font="mono"
+                    className="min-h-[40rem] resize-y leading-relaxed"
                   />
                 </div>
               )
@@ -813,7 +815,7 @@ export function ContentEditorDocumentEditorPane({
             if (!open) setGlossaryEntry(null);
           }}
         >
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent size="lg">
             <DialogHeader>
               <DialogTitle>{intl.formatMessage(messages.addToGlossary)}</DialogTitle>
             </DialogHeader>

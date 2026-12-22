@@ -245,7 +245,7 @@ export function ContentEditorFindReplaceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent size="xl">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />

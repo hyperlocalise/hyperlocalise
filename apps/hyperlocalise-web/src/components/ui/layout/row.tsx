@@ -14,9 +14,11 @@ import * as React from "react";
 
 import { cn } from "@/lib/primitives/cn";
 import {
+  type LayoutBreakpoint,
   type LayoutProps,
   type LayoutSpace,
   alignItemsClassNames,
+  collapseBelowClassNames,
   gapClassNames,
   justifyContentClassNames,
   withoutLayoutOverrides,
@@ -33,6 +35,8 @@ export type RowProps = LayoutProps & {
   wrap?: "nowrap" | "wrap";
   width?: "full" | "content";
   alignY?: RowAlignY;
+  /** Stack the children vertically below this breakpoint. */
+  collapseBelow?: LayoutBreakpoint;
 };
 
 function Row({
@@ -42,6 +46,7 @@ function Row({
   alignY = "stretch",
   wrap = "nowrap",
   width = "full",
+  collapseBelow,
   tagName = "div",
   ...props
 }: RowProps) {
@@ -57,6 +62,7 @@ function Row({
       gapClassNames[spacing],
       justifyContentClassNames[alignX ?? align],
       alignItemsClassNames[alignY],
+      collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
     ),
   });
 }

@@ -397,7 +397,7 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
     }
 
     if (crumb.isLoading) {
-      return <Skeleton aria-hidden className="h-5 w-28 rounded-md" />;
+      return <Skeleton aria-hidden shape="tile" height={5} width={28} />;
     }
 
     return (

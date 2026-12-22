@@ -310,7 +310,8 @@ export function ReleaseDistributionsTab({
           <ViewToolbar className="bg-transparent px-0">
             <Input
               type="search"
-              className="h-7 w-full rounded-full text-xs sm:w-64"
+              size="compact"
+              className="rounded-full sm:w-64"
               value={filters.query}
               aria-label={intl.formatMessage(messages.searchLabel)}
               placeholder={intl.formatMessage(messages.searchPlaceholder)}

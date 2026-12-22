@@ -108,7 +108,7 @@ export function DictionariesPageView({
             <Button
               type="button"
               size="sm"
-              className="w-full sm:w-fit"
+              width="full-on-mobile"
               onClick={() => onCreateDialogOpenChange(true)}
             >
               <PlusIcon />
@@ -152,7 +152,7 @@ export function DictionariesPageView({
       )}
 
       <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...dictionariesPageViewMessages.createDialogTitle} />

@@ -211,7 +211,7 @@ function AiFilterChips({
         return (
           <li
             key={dimension}
-            className="inline-flex items-center gap-1 rounded-md border bg-muted px-2 py-1 text-[13px]"
+            className="inline-flex items-center gap-1 rounded-md border bg-muted px-2 py-1 text-sm"
           >
             {intl.formatMessage(messages.narrowedTo, {
               dimension: label,
@@ -294,7 +294,7 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
           {...change(totals.videos, previous.videos)}
         />
       </ReportStatCards>
-      <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
+      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
         {totals.unrecordedCharges > 0 ? (
           <p>{intl.formatMessage(messages.unrecordedNote, { count: totals.unrecordedCharges })}</p>
         ) : null}

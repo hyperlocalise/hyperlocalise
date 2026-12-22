@@ -92,7 +92,7 @@ export function WorkflowInsertListButton({
       >
         <ListBulletsIcon />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 gap-0 p-0" sideOffset={4}>
+      <PopoverContent align="end" width="lg" padding="0" spacing="0" sideOffset={4}>
         <Command shouldFilter={false} label={intl.formatMessage(messages.insertListSearch)}>
           <CommandInput
             value={search}

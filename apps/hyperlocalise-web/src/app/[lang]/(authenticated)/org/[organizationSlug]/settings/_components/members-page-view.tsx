@@ -128,12 +128,7 @@ function StatusText({
   const isPending = status === "invited";
 
   return (
-    <span
-      className={cn(
-        "text-[13px] leading-4 font-medium",
-        isPending ? "text-warning" : "text-success-solid",
-      )}
-    >
+    <span className={cn("text-sm font-medium", isPending ? "text-warning" : "text-success-solid")}>
       {getMembershipStatusLabel(status ?? "active", intl)}
     </span>
   );
@@ -144,7 +139,7 @@ function RoleText({ role, intl }: { role: OrganizationMembershipRole; intl: Memb
     <Tooltip>
       <TooltipTrigger
         render={
-          <span className="block max-w-full cursor-default truncate text-[13px] leading-4 text-foreground">
+          <span className="block max-w-full cursor-default truncate text-sm text-foreground">
             {getRoleLabel(role, intl)}
           </span>
         }
@@ -206,7 +201,7 @@ function MemberProjects({
         type="button"
         variant="link"
         size="xs"
-        className="h-auto p-0 text-[13px] leading-4 font-normal text-destructive"
+        className="text-sm font-normal text-destructive"
         onClick={projectAccess.onRetry}
       >
         <FormattedMessage {...membersPageContentMessages.projectsFailed} />
@@ -215,11 +210,11 @@ function MemberProjects({
   }
   const summary = projectAccess.byWorkosUserId[member.workosUserId];
   if (!summary) {
-    return <span className="text-[13px] leading-4 text-muted-foreground">—</span>;
+    return <span className="text-sm text-muted-foreground">—</span>;
   }
   if (summary.allProjects) {
     return (
-      <span className="text-[13px] leading-4 text-muted-foreground">
+      <span className="text-sm text-muted-foreground">
         <FormattedMessage {...membersPageContentMessages.allProjects} />
       </span>
     );
@@ -228,7 +223,8 @@ function MemberProjects({
     <Button
       type="button"
       variant="link"
-      className="h-auto p-0 text-[13px] leading-4 font-normal underline underline-offset-[3px]"
+      underline="always"
+      className="text-sm font-normal underline-offset-[3px]"
       aria-label={intl.formatMessage(membersPageContentMessages.projectCountLabel, {
         name: member.displayName,
       })}
@@ -255,7 +251,8 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
           type="button"
           variant="link"
           size="xs"
-          className="h-auto p-0 text-xs font-normal text-muted-foreground hover:text-foreground"
+          tone="muted"
+          className="text-xs font-normal"
           aria-label={intl.formatMessage(membersPageContentMessages.showLastActiveLabel)}
           onClick={lastActive.onShow}
         >
@@ -327,7 +324,7 @@ function MemberLastActive({
             type="button"
             variant="link"
             size="xs"
-            className="h-auto p-0 md:hidden"
+            className="md:hidden"
             onClick={lastActive.onShow}
           >
             {lastActive.status === "error" ? (
@@ -340,7 +337,7 @@ function MemberLastActive({
         <span
           aria-hidden
           className={cn(
-            "text-[13px] leading-4 text-muted-foreground",
+            "text-sm text-muted-foreground",
             lastActive.status !== "loading" && "hidden md:block",
           )}
         >
@@ -352,13 +349,13 @@ function MemberLastActive({
   const lastActiveAt = lastActive.byWorkosUserId[workosUserId];
   if (!lastActiveAt) {
     return (
-      <span className="text-[13px] leading-4 text-muted-foreground">
+      <span className="text-sm text-muted-foreground">
         <FormattedMessage {...membersPageContentMessages.noRecentActivity} />
       </span>
     );
   }
   return (
-    <time dateTime={lastActiveAt} className="text-[13px] leading-4 text-muted-foreground">
+    <time dateTime={lastActiveAt} className="text-sm text-muted-foreground">
       {intl.formatDate(lastActiveAt, { dateStyle: "medium" })}
     </time>
   );
@@ -502,7 +499,7 @@ function ChangeMemberRoleDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+      <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>
@@ -657,7 +654,7 @@ export function MembersPageView({
                 nativeButton={false}
                 variant="ghost"
                 render={<Link href={`/org/${organizationSlug}/settings/members/permissions`} />}
-                className="w-full sm:w-fit"
+                width="full-on-mobile"
               >
                 <FormattedMessage {...membersPageContentMessages.rolePermissions} />
               </Button>
@@ -667,7 +664,7 @@ export function MembersPageView({
                 <Button
                   type="button"
                   onClick={() => onInviteOpenChange(true)}
-                  className="w-full sm:w-fit"
+                  width="full-on-mobile"
                   disabled={isInviting}
                 >
                   <PlusIcon />
@@ -689,7 +686,7 @@ export function MembersPageView({
           </TypographyP>
         ) : loadError ? (
           <div className="py-8">
-            <TypographyP className="text-destructive" size="small" weight="medium">
+            <TypographyP tone="critical" size="small" weight="medium">
               <FormattedMessage {...membersPageContentMessages.loadErrorTitle} />
             </TypographyP>
             <TypographyP className="mt-1" size="xsmall" tone="subtle">
@@ -758,7 +755,7 @@ export function MembersPageView({
                         identity={member.workosUserId}
                       />
                       <div className="flex min-w-0 flex-col gap-[3px]">
-                        <p className="truncate text-[15px] leading-[18px] font-medium text-foreground">
+                        <p className="truncate text-sm font-medium text-foreground">
                           {member.displayName}
                           {member.isCurrentUser ? (
                             <>
@@ -767,9 +764,7 @@ export function MembersPageView({
                             </>
                           ) : null}
                         </p>
-                        <p className="truncate text-[13px] leading-4 text-muted-foreground">
-                          {member.email}
-                        </p>
+                        <p className="truncate text-sm text-muted-foreground">{member.email}</p>
                       </div>
                     </div>
 
@@ -837,7 +832,7 @@ export function MembersPageView({
       </section>
 
       <Dialog open={isInviteOpen} onOpenChange={onInviteOpenChange}>
-        <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...membersPageContentMessages.inviteDialogTitle} />
@@ -885,7 +880,7 @@ export function MembersPageView({
                   <FormattedMessage {...membersPageContentMessages.teamLabel} />
                 </FieldLabel>
                 {teamsLoadError ? (
-                  <TypographyP className="text-destructive" size="small">
+                  <TypographyP tone="critical" size="small">
                     {teamsLoadError}
                   </TypographyP>
                 ) : inviteTeams.length === 0 && !isLoadingTeams ? (
@@ -958,7 +953,7 @@ export function MembersPageView({
         open={removingMember !== null}
         onOpenChange={(open) => !open && onRemovingMemberChange(null)}
       >
-        <DialogContent className="border-border bg-background text-foreground sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               {removingMember?.status === "invited" ? (

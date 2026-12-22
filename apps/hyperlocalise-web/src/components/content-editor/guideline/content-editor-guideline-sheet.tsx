@@ -154,10 +154,10 @@ function GuidelineLoading() {
         <span className="sr-only">
           <FormattedMessage {...messages.loading} />
         </span>
-        <Skeleton className="h-4 w-2/5" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-11/12" />
-        <Skeleton className="h-4 w-3/4" />
+        <Skeleton height={4} width="2/5" />
+        <Skeleton height={4} width="full" />
+        <Skeleton height={4} width="11/12" />
+        <Skeleton height={4} width="3/4" />
       </div>
     </GuidelinePanel>
   );
@@ -228,7 +228,7 @@ function GuidelineDocumentRow({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="mt-0.5 shrink-0"
+                className="mt-0.5"
                 aria-label={intl.formatMessage(
                   open ? messages.hideDocument : messages.showDocument,
                   { title: document.title },
@@ -281,9 +281,9 @@ function GuidelineDocumentRow({
                 <span className="sr-only">
                   <FormattedMessage {...messages.loading} />
                 </span>
-                <Skeleton className="h-4 w-2/5" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-11/12" />
+                <Skeleton height={4} width="2/5" />
+                <Skeleton height={4} width="full" />
+                <Skeleton height={4} width="11/12" />
               </div>
             ) : null}
             {contentQuery.isError ? (

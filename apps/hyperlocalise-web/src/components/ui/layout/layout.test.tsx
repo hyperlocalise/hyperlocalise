@@ -74,6 +74,18 @@ describe("layout components", () => {
     expect(markup).toContain("gap-4");
   });
 
+  it("stacks and stretches a Row below its collapse breakpoint", () => {
+    const markup = renderToStaticMarkup(
+      <Row spacing="0.75u" alignY="center" collapseBelow="medium">
+        Filters
+      </Row>,
+    );
+    expect(markup).toContain("gap-1.5");
+    expect(markup).toContain("max-md:flex-col");
+    expect(markup).toContain("items-center");
+    expect(markup).toContain("max-md:items-stretch");
+  });
+
   it("keeps Row defaults and resolves preferred spacing and alignment aliases", () => {
     const defaults = renderToStaticMarkup(<Row spacing="1u">Default</Row>);
     expect(defaults).toContain("w-full");

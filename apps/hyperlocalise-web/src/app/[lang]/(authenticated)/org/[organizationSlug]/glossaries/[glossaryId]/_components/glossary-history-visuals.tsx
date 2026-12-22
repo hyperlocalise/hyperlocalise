@@ -38,7 +38,7 @@ export function GlossaryPersonAvatar({
   return (
     <Avatar className="size-6 shrink-0" aria-hidden>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-      <AvatarFallback className={cn("text-[10px]", identityTintClass(userId ?? name))}>
+      <AvatarFallback className={cn("text-2xs", identityTintClass(userId ?? name))}>
         {identityInitials(name)}
       </AvatarFallback>
     </Avatar>
@@ -67,7 +67,7 @@ export function GlossaryChangeList({ changes }: { changes: GlossaryHistoryChange
   const visible = changes.filter(({ before, after }) => !isBlank(before) || !isBlank(after));
   if (visible.length === 0) return null;
   return (
-    <dl className="grid gap-x-4 gap-y-1.5 rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] sm:grid-cols-[10rem_minmax(0,1fr)]">
+    <dl className="grid gap-x-4 gap-y-1.5 rounded-lg bg-muted/50 px-3 py-2.5 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
       {visible.map(({ field, before, after }) => (
         <div key={field} className="contents">
           <dt className="text-muted-foreground first-letter:uppercase">

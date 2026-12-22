@@ -28,13 +28,13 @@ function FormatChecksSkeleton() {
       <div className="divide-y divide-border">
         {[0, 1, 2].map((item) => (
           <div key={item} className="flex items-start gap-3 px-3 py-3">
-            <Skeleton className="size-4 shrink-0 rounded-full bg-skeleton" />
+            <Skeleton shape="round" size={4} fixed />
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <Skeleton className="h-4 w-36 rounded-full bg-skeleton" />
-                <Skeleton className="h-3 w-12 rounded-full bg-skeleton" />
+                <Skeleton shape="round" height={4} width={36} />
+                <Skeleton shape="round" height={3} width={12} />
               </div>
-              <Skeleton className="h-3 w-10/12 rounded-full bg-skeleton" />
+              <Skeleton shape="round" height={3} width="10/12" />
             </div>
           </div>
         ))}

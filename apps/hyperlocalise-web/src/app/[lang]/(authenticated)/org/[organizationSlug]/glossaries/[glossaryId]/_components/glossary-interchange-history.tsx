@@ -176,7 +176,7 @@ export function GlossaryInterchangeHistory({
       {loading || query.isPending ? (
         <div className="grid gap-3" aria-label={intl.formatMessage(messages.loading)}>
           {[1, 2, 3].map((item) => (
-            <Skeleton key={item} className="h-24 w-full" />
+            <Skeleton key={item} height={24} width="full" />
           ))}
         </div>
       ) : null}

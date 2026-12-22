@@ -371,7 +371,7 @@ export function ImageLightboxEditLayer({
             data-marker-id={marker.id}
             data-tone={marker.tone}
             className={cn(
-              "absolute rounded-sm border-2 shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset]",
+              "absolute rounded-sm border-2 inset-ring inset-ring-white/35",
               TONE_CLASSES[marker.tone],
               edit.readOnly ? "cursor-pointer" : "cursor-move",
               isSelected && "z-10 ring-2 ring-white ring-offset-1 ring-offset-black/40",
@@ -383,7 +383,7 @@ export function ImageLightboxEditLayer({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute -top-2.5 start-full ms-1 grid min-w-5 place-items-center rounded-full px-1 text-[10px] leading-5 font-semibold text-white shadow-sm",
+                  "pointer-events-none absolute -top-2.5 start-full ms-1 grid min-w-5 place-items-center rounded-full px-1 text-2xs leading-5 font-semibold text-white shadow-resting",
                   marker.tone === "manual"
                     ? "bg-success-solid"
                     : "bg-warning-solid text-warning-foreground",

@@ -316,9 +316,9 @@ export function WorkflowBoundField({
                 render={
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="quiet"
                     size="icon-xs"
-                    className="absolute end-1.5 top-1.5 text-muted-foreground"
+                    className="absolute end-1.5 top-1.5"
                     aria-label={intl.formatMessage(messages.insertField, { label })}
                     title={intl.formatMessage(messages.insertFieldTitle)}
                   />
@@ -326,7 +326,7 @@ export function WorkflowBoundField({
               >
                 <BracketsCurlyIcon />
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-80 p-0" sideOffset={4}>
+              <PopoverContent align="end" width="lg" padding="0" sideOffset={4}>
                 <Command
                   shouldFilter={false}
                   label={intl.formatMessage(messages.insertFieldSearch)}

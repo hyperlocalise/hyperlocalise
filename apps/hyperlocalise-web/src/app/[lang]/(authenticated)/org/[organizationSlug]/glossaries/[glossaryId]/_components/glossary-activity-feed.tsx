@@ -224,7 +224,8 @@ export function GlossaryActivityFeed({
             onChange={(event) => setSearch(event.currentTarget.value)}
             placeholder={intl.formatMessage(historyMessages.searchPlaceholder)}
             aria-label={intl.formatMessage(historyMessages.searchLabel)}
-            className="h-7 w-56 rounded-full text-xs md:w-64"
+            size="compact"
+            className="w-56 rounded-full md:w-64"
           />
           <ViewToolbarControls>
             <ViewToolbarFilterMenu<ActivityFilterField>
@@ -264,7 +265,7 @@ export function GlossaryActivityFeed({
       {(historyQuery.isPending || invalidCursor) && days.length === 0 ? (
         <div className="grid gap-3" aria-busy="true">
           {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-10 w-full" />
+            <Skeleton key={index} height={10} width="full" />
           ))}
         </div>
       ) : historyQuery.isError && !invalidCursor ? (
@@ -287,7 +288,7 @@ export function GlossaryActivityFeed({
             <Button
               type="button"
               variant="outline"
-              className="w-fit"
+              width="content"
               onClick={() => void historyQuery.refetch()}
             >
               <FormattedMessage {...historyMessages.retry} />
@@ -314,7 +315,7 @@ export function GlossaryActivityFeed({
           ) : null}
           {days.map((day) => (
             <section key={day.key} className="grid gap-1">
-              <h3 className="text-[13px] font-semibold text-foreground">
+              <h3 className="text-sm font-semibold text-foreground">
                 {glossaryDayLabel(day.occurredAt, intl)}
               </h3>
               <div className="divide-y divide-border">
@@ -407,7 +408,7 @@ function ActivityRow({
         </div>
       </div>
       {event.reason ? (
-        <p className="text-[13px] text-muted-foreground sm:ps-28">
+        <p className="text-sm text-muted-foreground sm:ps-28">
           <FormattedMessage {...messages.reason} values={{ reason: event.reason }} />
         </p>
       ) : null}

@@ -44,6 +44,15 @@ export type TypographyWrapStyle = (typeof typographyWrapStyles)[number];
 export const typographyCapitalizations = ["default", "uppercase"] as const;
 export type TypographyCapitalization = (typeof typographyCapitalizations)[number];
 
+export const typographyFonts = ["sans", "mono"] as const;
+export type TypographyFont = (typeof typographyFonts)[number];
+
+export const typographyNumerics = ["proportional", "tabular"] as const;
+export type TypographyNumeric = (typeof typographyNumerics)[number];
+
+export const typographyBreaks = ["normal", "word", "anywhere", "all"] as const;
+export type TypographyBreak = (typeof typographyBreaks)[number];
+
 export const typographySizes = [
   "xxlarge",
   "xlarge",
@@ -54,7 +63,7 @@ export const typographySizes = [
   "xxsmall",
 ] as const;
 export type TypographySize = (typeof typographySizes)[number];
-export type TextTypographySize = Exclude<TypographySize, "xxsmall">;
+export type TextTypographySize = TypographySize;
 export type TitleTypographySize = Exclude<TypographySize, "xxlarge">;
 
 export type TextTagName = "p" | "div" | "span" | "li" | "blockquote";
@@ -65,12 +74,22 @@ type TypographyHtmlProps = Omit<React.HTMLAttributes<HTMLElement>, "color">;
 export type SharedTypographyProps = TypographyHtmlProps & {
   alignment?: TypographyAlignment;
   capitalization?: TypographyCapitalization;
+  /** `tabular` keeps digits the same width, so numbers line up and do not shift as they change. */
+  numeric?: TypographyNumeric;
+  /**
+   * Where a long unbroken string may wrap. `word` breaks a word only when it cannot fit on its own
+   * line, `anywhere` also lets a flex or grid item shrink below that word, and `all` breaks at any
+   * character (keys, hashes).
+   */
+  breakBehavior?: TypographyBreak;
   lineClamp?: number;
   tone?: TypographyTone;
   wrapStyle?: TypographyWrapStyle;
 };
 
 export type TextProps = SharedTypographyProps & {
+  /** `mono` is for code, keys, IDs and file paths. */
+  font?: TypographyFont;
   size?: TextTypographySize;
   tagName?: TextTagName;
   weight?: TypographyWeight;
@@ -108,6 +127,7 @@ const textSizeClasses = {
   medium: "font-sans leading-7",
   small: "font-sans text-sm",
   xsmall: "font-sans text-xs",
+  xxsmall: "font-sans text-2xs",
 } as const satisfies Record<TextTypographySize, string>;
 
 const titleRoleClasses = {
@@ -162,6 +182,23 @@ const wrapStyleClasses = {
   balance: "text-balance",
   pretty: "text-pretty",
 } as const satisfies Record<TypographyWrapStyle, string | undefined>;
+
+const fontClasses = {
+  sans: undefined,
+  mono: "font-mono",
+} as const satisfies Record<TypographyFont, string | undefined>;
+
+const numericClasses = {
+  proportional: undefined,
+  tabular: "tabular-nums",
+} as const satisfies Record<TypographyNumeric, string | undefined>;
+
+const breakClasses = {
+  normal: undefined,
+  word: "wrap-break-word",
+  anywhere: "wrap-anywhere",
+  all: "break-all",
+} as const satisfies Record<TypographyBreak, string | undefined>;
 
 const lineClampClasses = {
   1: "truncate",
@@ -220,18 +257,22 @@ function lineClampStyle(
 
 function typographyUtilityClasses({
   alignment,
+  breakBehavior,
   capitalization = "default",
   lineClamp,
+  numeric,
   tone,
   wrapStyle,
 }: Pick<
   SharedTypographyProps,
-  "alignment" | "capitalization" | "lineClamp" | "tone" | "wrapStyle"
+  "alignment" | "breakBehavior" | "capitalization" | "lineClamp" | "numeric" | "tone" | "wrapStyle"
 >) {
   return cn(
     alignment ? alignmentClasses[alignment] : undefined,
     tone ? toneClasses[tone] : undefined,
     wrapStyle ? wrapStyleClasses[wrapStyle] : undefined,
+    numeric ? numericClasses[numeric] : undefined,
+    breakBehavior ? breakClasses[breakBehavior] : undefined,
     lineClampClass(lineClamp),
     capitalization === "uppercase" ? "uppercase" : undefined,
   );
@@ -263,9 +304,12 @@ function HeadingContent({ children, floatingBlob }: Pick<TitleProps, "children" 
 
 function Text({
   alignment,
+  breakBehavior,
   capitalization = "default",
   className,
+  font,
   lineClamp,
+  numeric,
   size = "medium",
   style,
   tagName = "p",
@@ -282,11 +326,14 @@ function Text({
       data-size={size}
       className={cn(
         textSizeClasses[size],
+        font ? fontClasses[font] : undefined,
         weight ? weightClasses[weight] : undefined,
         typographyUtilityClasses({
           alignment,
+          breakBehavior,
           capitalization,
           lineClamp,
+          numeric,
           tone,
           wrapStyle,
         }),
@@ -300,11 +347,13 @@ function Text({
 
 function Title({
   alignment,
+  breakBehavior,
   capitalization = "default",
   children,
   className,
   floatingBlob,
   lineClamp,
+  numeric,
   size,
   style,
   tagName,
@@ -331,8 +380,10 @@ function Title({
         weight ? weightClasses[weight] : undefined,
         typographyUtilityClasses({
           alignment,
+          breakBehavior,
           capitalization,
           lineClamp,
+          numeric,
           tone,
           wrapStyle: resolvedWrapStyle,
         }),
@@ -391,9 +442,11 @@ function TypographyBlockquote({
 
 function TypographyInlineCode({
   alignment,
+  breakBehavior,
   capitalization,
   className,
   lineClamp,
+  numeric,
   style,
   tone,
   wrapStyle,
@@ -406,8 +459,10 @@ function TypographyInlineCode({
         "bg-muted relative rounded px-[0.3rem] py-[0.2rem] font-mono text-sm font-normal",
         typographyUtilityClasses({
           alignment,
+          breakBehavior,
           capitalization,
           lineClamp,
+          numeric,
           tone,
           wrapStyle,
         }),

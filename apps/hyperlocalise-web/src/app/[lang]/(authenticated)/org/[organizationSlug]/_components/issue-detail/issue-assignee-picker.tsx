@@ -93,7 +93,7 @@ function AssigneeAvatar({
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
       <AvatarFallback
         className={cn(
-          "text-[9px] font-medium leading-none",
+          "text-2xs font-medium leading-none",
           avatarFallbackClassName(seed),
           fallbackClassName,
         )}
@@ -226,7 +226,7 @@ export function IssueAssigneePicker({
           </>
         )}
       </PopoverTrigger>
-      <PopoverContent align={align} className="w-80 p-0" sideOffset={4}>
+      <PopoverContent align={align} width="lg" padding="0" sideOffset={4}>
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>

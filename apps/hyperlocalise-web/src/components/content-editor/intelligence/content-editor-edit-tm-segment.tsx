@@ -124,7 +124,7 @@ export function ContentEditorEditTmSegmentButton({
         type="button"
         variant="ghost"
         size="icon-sm"
-        className="shrink-0"
+
         aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.editTmSegment)}
         onClick={() => setOpen(true)}
       >
@@ -300,7 +300,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
   return (
     <>
       <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-lg">
+        <DialogContent size="lg" className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto]">
           <DialogHeader>
             <DialogTitle>
               <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegment} />

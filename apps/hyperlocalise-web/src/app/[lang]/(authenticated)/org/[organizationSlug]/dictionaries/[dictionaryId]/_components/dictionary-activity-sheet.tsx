@@ -272,7 +272,7 @@ export function DictionaryActivitySheet({
               size="sm"
               variant={option === filter ? "secondary" : "outline"}
               aria-pressed={option === filter}
-              className="rounded-full"
+              shape="pill"
               onClick={() => setFilter(option)}
             >
               {intl.formatMessage(FILTER_LABELS[option])}
@@ -284,10 +284,10 @@ export function DictionaryActivitySheet({
             <div className="grid gap-4 pt-2">
               {[0, 1, 2, 3].map((index) => (
                 <div key={index} className="flex gap-3">
-                  <Skeleton className="size-7 rounded-full" />
+                  <Skeleton shape="round" size={7} />
                   <div className="grid flex-1 gap-1.5">
-                    <Skeleton className="h-3.5 w-4/5" />
-                    <Skeleton className="h-3 w-24" />
+                    <Skeleton height={3.5} width="4/5" />
+                    <Skeleton height={3} width={24} />
                   </div>
                 </div>
               ))}
@@ -312,7 +312,7 @@ export function DictionaryActivitySheet({
                           <span
                             aria-hidden
                             className={cn(
-                              "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
+                              "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-2xs font-semibold",
                               identityTintClass(actorName),
                             )}
                           >
@@ -352,7 +352,7 @@ export function DictionaryActivitySheet({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="w-fit"
+                  width="content"
                   disabled={activity.isFetchingNextPage}
                   onClick={() => void activity.fetchNextPage()}
                 >

@@ -144,7 +144,7 @@ export function ContentEditorIntercomPushDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="flex max-h-[80vh] flex-col sm:max-w-xl">
+      <DialogContent size="xl" scroll="body">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.selectArticlesTitle} />
@@ -202,7 +202,8 @@ export function ContentEditorIntercomPushDialog({
             <Button
               type="button"
               variant="link"
-              className="h-auto px-0 text-xs underline"
+              underline="always"
+              size="xs"
               disabled={articles.length === 0 || pending}
               onClick={() => setSelectedSourcePaths(articles.map((article) => article.sourcePath))}
             >
@@ -211,7 +212,8 @@ export function ContentEditorIntercomPushDialog({
             <Button
               type="button"
               variant="link"
-              className="h-auto px-0 text-xs underline"
+              underline="always"
+              size="xs"
               disabled={selectedSourcePaths.length === 0 || pending}
               onClick={() => setSelectedSourcePaths([])}
             >

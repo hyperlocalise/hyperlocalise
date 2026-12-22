@@ -147,7 +147,7 @@ function TestValueField({
       <Textarea
         id={id}
         key={JSON.stringify(value)}
-        className="font-mono text-xs"
+        font="mono"
         aria-invalid={invalid}
         defaultValue={value === undefined ? "" : JSON.stringify(value, null, 2)}
         onBlur={(event) => {
@@ -364,7 +364,7 @@ export function WorkflowTestDataPanel({
                   id={`vw-test-failure-code-${node.id}`}
                   value={failure?.code ?? ""}
                   placeholder={TEST_FAILURE_CODE}
-                  className="font-mono text-xs"
+                  font="mono"
                   onChange={(event) => onFailureChange({ ...failure, code: event.target.value })}
                 />
               </Field>
