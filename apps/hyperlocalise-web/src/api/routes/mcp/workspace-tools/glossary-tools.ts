@@ -79,7 +79,7 @@ export function registerGlossaryMcpTools(registry: WorkspaceToolRegistry) {
         "Rename a native glossary, rewrite its description, or attach and detach projects. Returns the glossary as it now is and which fields changed.",
       annotations: CHANGE_TOOL,
       input: z.object({
-        id: z.string().trim().min(1).max(256).describe("The glossary: its ID or exact name."),
+        id: z.string().trim().min(1).max(200).describe("The glossary: its ID or exact name."),
         name: z.string().trim().min(1).max(200).optional(),
         description: z.string().max(10_000).optional(),
         addProjects: z

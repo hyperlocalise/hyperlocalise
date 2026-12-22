@@ -33,7 +33,7 @@ import {
   type WorkspaceToolRegistry,
 } from "./workspace-tool";
 
-const localesField = z.array(localeField).min(1).max(200);
+const localesField = z.array(localeField).min(1).max(50);
 
 const PRETRANSLATION_FIELDS = [
   "memoryThreshold",
@@ -165,10 +165,12 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
         identifier: z
           .string()
           .trim()
-          .min(1)
-          .max(64)
+          .regex(
+            /^[A-Za-z][A-Za-z0-9]{0,9}$/,
+            "Use 1 to 10 letters and digits, starting with a letter.",
+          )
           .optional()
-          .describe("A short unique key, such as WEB or APP-IOS."),
+          .describe("A short unique key of letters and digits, such as WEB."),
         description: z.string().max(10_000).optional(),
         translationContext: z
           .string()
@@ -240,22 +242,27 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Create a project template",
       description:
-        "Save a project template. `fromProject` copies that project's languages, description, brief, team, editor settings, memories and glossaries. Confirm the name with the user first.",
+        "Save a project template. `fromProject` copies that project's languages, description, brief, team, editor settings, memories and glossaries; without it, pass sourceLocale and targetLocales. Confirm the name with the user first.",
       annotations: CREATE_TOOL,
       input: z.object({
         name: z.string().trim().min(1).max(200).describe("The template's name."),
         fromProject: projectField.optional().describe("Copy this project into the template."),
-        description: z.string().max(10_000).optional().describe("What the template is for."),
+        description: z.string().max(2_000).optional().describe("What the template is for."),
+        sourceLocale: localeField.optional().describe("Replaces the copied source locale."),
+        targetLocales: localesField.optional().describe("Replaces the copied target locales."),
       }),
     },
-    async ({ name, fromProject, description }, context) => {
+    async ({ name, fromProject, ...fields }, context) => {
+      if (!fromProject && !(fields.sourceLocale && fields.targetLocales)) {
+        throw invalidInput("Pass fromProject, or both sourceLocale and targetLocales.");
+      }
       const { client, org, signal } = context;
       const fromProjectId = fromProject
         ? (await resolveProject(context, fromProject)).id
         : undefined;
       const { projectTemplate } = await client.projectTemplate.create(
         org,
-        { name, description, fromProjectId },
+        { name, ...fields, fromProjectId },
         { signal },
       );
       return { template: templateOf(projectTemplate) };

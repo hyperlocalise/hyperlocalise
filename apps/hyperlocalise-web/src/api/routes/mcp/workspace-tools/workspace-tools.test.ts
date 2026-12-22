@@ -575,6 +575,17 @@ describe("project and glossary MCP tools", () => {
     });
   });
 
+  it("creates a template without a project only when it names the languages", async () => {
+    const { call } = await fixture.signIn();
+    const refused = await call("create_project_template", { name: "Apps" });
+    expect(refused).toMatchObject({ isError: true, output: { error: "invalid_input" } });
+    expect(fixture.sent()).toEqual([]);
+
+    const languages = { sourceLocale: "en-US", targetLocales: ["fr-FR"] };
+    await call("create_project_template", { name: "Apps", ...languages });
+    expect(fixture.sent().at(-1)?.body).toEqual({ name: "Apps", ...languages });
+  });
+
   it("creates a glossary for a project", async () => {
     fixture.answer("POST /glossaries", { glossary: GLOSSARY }, 201);
     const { call } = await fixture.signIn();
@@ -670,6 +681,20 @@ describe("string and file MCP tools", () => {
     const string = { project, sourcePath, externalStringId: "a" };
     await call("set_source_text", { ...string, sourceText: " and " });
     expect(fixture.sent().at(-1)?.body).toMatchObject({ sourceText: " and " });
+  });
+
+  it("undoes an operation in the file and locale it was read from", async () => {
+    const { call } = await fixture.signIn();
+    await call("undo_operation", {
+      project,
+      operationId: "operation_1",
+      sourcePath,
+      targetLocale: "fr-FR",
+    });
+    const { path } = fixture.sent().at(-1)!;
+    expect(path).toContain("/operations/operation_1/undo?");
+    expect(new URL(path, "http://localhost").searchParams.get("targetLocale")).toBe("fr-FR");
+    expect(new URL(path, "http://localhost").searchParams.get("sourcePath")).toBe(sourcePath);
   });
 
   it("reads where a string appears", async () => {

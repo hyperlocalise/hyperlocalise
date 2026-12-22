@@ -123,7 +123,13 @@ export function registerTranslationMemoryMcpTools(registry: WorkspaceToolRegistr
       input: z.object({
         id: memoryField,
         entry: z.string().trim().min(1).max(256).optional().describe("Read only this entry."),
-        search: z.string().trim().min(1).optional().describe("Only entries matching this text."),
+        search: z
+          .string()
+          .trim()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe("Only entries matching this text."),
         limit: z.int().min(1).max(100).optional().describe("Entries to list (default 50)."),
         offset: z.int().min(0).optional().describe("Entries to skip."),
       }),

@@ -161,7 +161,7 @@ export function registerDictionaryMcpTools(registry: WorkspaceToolRegistry) {
         name: z.string().trim().min(1).max(200).optional(),
         description: z.string().max(10_000).optional(),
         addWords: z
-          .array(z.object({ locale: localeField, word: z.string().trim().min(1).max(200) }))
+          .array(z.object({ locale: localeField, word: z.string().trim().min(1).max(64) }))
           .min(1)
           .max(50)
           .optional()

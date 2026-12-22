@@ -60,16 +60,20 @@ const mappingTargetSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("column"), columnId: z.string().min(1).max(128) }),
   z.object({
     kind: z.literal("create"),
-    key: z.string().min(1).max(64),
-    label: z.string().min(1).max(200),
+    key: z
+      .string()
+      .max(64)
+      .regex(/^[a-z][a-z0-9_]*$/),
+    label: z.string().min(1).max(120),
     type: z.enum(["text", "long_text", "select"]),
   }),
   z.object({ kind: z.literal("skip") }),
 ]);
 
 const mappingSchema = z
-  .array(z.object({ csvHeader: z.string().min(1), target: mappingTargetSchema }))
-  .min(1);
+  .array(z.object({ csvHeader: z.string().min(1).max(256), target: mappingTargetSchema }))
+  .min(1)
+  .max(200);
 
 const columnIdField = z.string().trim().min(1).max(128).describe("The column's ID.");
 const optionsField = z.array(z.string().trim().min(1).max(200)).min(1).max(200);

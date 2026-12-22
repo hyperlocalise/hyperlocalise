@@ -34,7 +34,14 @@ import {
   type WorkspaceToolRegistry,
 } from "./workspace-tool";
 
-const tagsField = z.array(z.string().trim().min(1).max(128)).max(16);
+const tagsField = z
+  .array(
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9_-]{1,64}$/, "A tag has 1 to 64 letters, digits, _ or -."),
+  )
+  .max(20);
 
 export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
   registerWorkspaceTool(
@@ -318,17 +325,19 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Undo a multi-string change",
       description:
-        "Undo every change of one multi-string operation, such as a grouped save or a replace. Strings changed or locked since are skipped. Find the `operationId` with list_revisions. Confirm with the user first.",
+        "Undo every change of one multi-string operation, such as a grouped save or a replace. Strings changed or locked since are skipped. Find the `operationId` with list_revisions, and pass the same sourcePath and targetLocale: someone who works on the project only through a task cannot undo without them. Confirm with the user first.",
       annotations: CHANGE_ONCE_TOOL,
       input: z.object({
         project: projectField,
-        operationId: z.string().trim().min(1).max(256),
+        operationId: z.string().trim().min(1).max(200),
+        sourcePath: sourcePathField.optional().describe("The file list_revisions read."),
+        targetLocale: localeField.optional().describe("The locale list_revisions read."),
       }),
     },
-    async ({ project, operationId }, context) => {
+    async ({ project, operationId, ...query }, context) => {
       const { client, org, signal } = context;
       const { id } = await resolveProject(context, project);
-      const result = await client.cat.undoOperation(org, id, operationId, { signal });
+      const result = await client.cat.undoOperation(org, id, operationId, { query, signal });
       return {
         operationId: result.operationId,
         restoredCount: result.restoredCount,
