@@ -257,6 +257,16 @@ export async function readPlaywrightDownload(download: Download): Promise<Buffer
 
 /** Downloads one language of a file from its menu, with only approved translations in it. */
 export async function downloadApprovedTranslations(page: Page, sourcePath: string, locale: string) {
+  return downloadTranslations(page, sourcePath, locale, { approvedOnly: true });
+}
+
+/** Downloads one language of a file from its menu, with drafts too unless `approvedOnly` is set. */
+export async function downloadTranslations(
+  page: Page,
+  sourcePath: string,
+  locale: string,
+  { approvedOnly = false }: { approvedOnly?: boolean } = {},
+) {
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.download);
   const dialog = page.getByRole("dialog", {
     name: uiText(downloadTranslationsDialogMessages.title),
@@ -264,7 +274,7 @@ export async function downloadApprovedTranslations(page: Page, sourcePath: strin
   await dialog.getByRole("radio", { name: locale, exact: true }).check();
   await dialog
     .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
-    .check();
+    .setChecked(approvedOnly);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     dialog
