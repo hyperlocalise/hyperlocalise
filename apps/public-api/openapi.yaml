@@ -190,6 +190,9 @@ paths:
         OpenFeature Remote Evaluation Protocol. Authenticate with a Hyperlab client
         key (`hlk_...`) in `Authorization: Bearer` or `X-API-Key`. Winning variants
         that have a CDN binding include `metadata.ota` without changing the boolean value.
+        The answer for one evaluation context is kept for up to 60 seconds, so a change to a
+        flag, audience, or experiment can take that long to reach a visitor who already
+        asked. Evaluating a single flag always uses the latest settings.
       responses:
         "200":
           description: Flag evaluations.

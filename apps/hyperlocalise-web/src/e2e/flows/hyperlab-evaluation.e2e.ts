@@ -56,7 +56,7 @@ const TREATMENT_VALUE = "Order today";
 /** Enough that a version with a third of the visitors is as good as certain to get one. */
 const VISITOR_IDS = Array.from({ length: 40 }, (_, index) => `visitor-${index}`);
 const DAY_MS = 24 * 60 * 60 * 1_000;
-/** public-api keeps one visitor's answer to "every flag" for a minute (HL-1696). */
+/** By design, public-api keeps one visitor's answer to "every flag" for a minute. */
 const CACHED_ANSWER = { timeout: 75_000, interval: 3_000 };
 
 /** Half of the visitors each, with one flag whose value says which version they got. */
@@ -468,37 +468,47 @@ describe("Hyperlab evaluation: experiments", () => {
 describe("Hyperlab evaluation: always-on flags", () => {
   useE2eBrowser();
 
-  it("returns a changed JSON value on the next evaluation", { timeout: TEST_TIMEOUT }, async () => {
-    const page = getE2ePage();
-    const { identity, authorization } = await signInWithHyperlab(page);
-    const slug = identity.organizationSlug;
-    const oldValue = { freeShippingFrom: 50 };
-    const newValue = { freeShippingFrom: 30, countries: ["JP", "FR"] };
-    const flagId = await seedConfigFlag(authorization, slug, "shipping", oldValue);
-    const { secret } = await createHyperlabKey(page, slug);
-    const visitor = { targetingKey: "visitor-1" };
-    expect(await evaluateFlag(secret, "shipping", visitor)).toEqual({
-      key: "shipping",
-      reason: "STATIC",
-      value: oldValue,
-    });
+  it(
+    "returns a changed JSON value to every visitor within a minute",
+    { timeout: 240_000 },
+    async () => {
+      const page = getE2ePage();
+      const { identity, authorization } = await signInWithHyperlab(page);
+      const slug = identity.organizationSlug;
+      const oldValue = { freeShippingFrom: 50 };
+      const newValue = { freeShippingFrom: 30, countries: ["JP", "FR"] };
+      const flagId = await seedConfigFlag(authorization, slug, "shipping", oldValue);
+      const { secret } = await createHyperlabKey(page, slug);
+      const visitor = { targetingKey: "visitor-1" };
+      expect(await evaluateFlag(secret, "shipping", visitor)).toEqual({
+        key: "shipping",
+        reason: "STATIC",
+        value: oldValue,
+      });
+      // public-api now remembers the old value for this visitor.
+      expect((await evaluateAllFlags(secret, visitor)).get("shipping")?.value).toEqual(oldValue);
 
-    await openHyperlab(page, slug, `flags/${flagId}`, "page-hyperlab-flag-detail");
-    const editor = page.getByRole("textbox", {
-      name: uiText(libraryMessages.jsonTitle),
-      exact: true,
-    });
-    await vi.waitFor(async () => expect(JSON.parse(await editor.inputValue())).toEqual(oldValue));
-    await editor.fill(JSON.stringify(newValue));
-    await page
-      .getByRole("button", { name: uiText(libraryMessages.saveChanges), exact: true })
-      .click();
-    await page.getByText(uiText(libraryMessages.flagSaved), { exact: true }).first().waitFor();
+      await openHyperlab(page, slug, `flags/${flagId}`, "page-hyperlab-flag-detail");
+      const editor = page.getByRole("textbox", {
+        name: uiText(libraryMessages.jsonTitle),
+        exact: true,
+      });
+      await vi.waitFor(async () => expect(JSON.parse(await editor.inputValue())).toEqual(oldValue));
+      await editor.fill(JSON.stringify(newValue));
+      await page
+        .getByRole("button", { name: uiText(libraryMessages.saveChanges), exact: true })
+        .click();
+      await page.getByText(uiText(libraryMessages.flagSaved), { exact: true }).first().waitFor();
 
-    expect((await evaluateFlag(secret, "shipping", visitor)).value).toEqual(newValue);
-    const all = await evaluateAllFlags(secret, { targetingKey: "visitor-2" });
-    expect(all.get("shipping")?.value).toEqual(newValue);
-  });
+      expect((await evaluateFlag(secret, "shipping", visitor)).value).toEqual(newValue);
+      const all = await evaluateAllFlags(secret, { targetingKey: "visitor-2" });
+      expect(all.get("shipping")?.value).toEqual(newValue);
+      await vi.waitFor(async () => {
+        const returning = await evaluateAllFlags(secret, visitor);
+        expect(returning.get("shipping")?.value).toEqual(newValue);
+      }, CACHED_ANSWER);
+    },
+  );
 });
 
 describe("Hyperlab evaluation: who may change what visitors get", () => {

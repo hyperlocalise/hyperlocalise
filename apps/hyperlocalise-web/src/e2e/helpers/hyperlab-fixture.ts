@@ -124,7 +124,7 @@ export async function evaluateFlag(apiKey: string, flagKey: string, visitor: Vis
 
 /**
  * Every flag for one visitor, by key. public-api keeps the answer for the same visitor and details
- * for a minute (HL-1696), so ask for a new visitor to see a change at once.
+ * for a minute, so ask for a new visitor to see a change at once.
  */
 export async function evaluateAllFlags(apiKey: string, visitor: Visitor) {
   const response = await requestEvaluation(apiKey, visitor);
