@@ -25,11 +25,12 @@ import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/or
 import { contentEditorPageHeaderMessages } from "@/components/content-editor/page/content-editor-page-header.messages";
 import { db, schema } from "@/lib/database/client";
 
-import { e2eUrl, organizationPath } from "../constants";
+import { organizationPath } from "../constants";
 import {
   getE2ePage,
   loginAsAdmin,
   openDialog,
+  openPage,
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
@@ -172,9 +173,10 @@ async function importTranslations(page: Page, entries: Record<string, string>) {
 
 /** Opens the project overview, which starts on `main`, and shows this branch. */
 async function openOverview(page: Page, project: NativeProjectFixture, branch: string) {
-  await page.goto(
-    e2eUrl(organizationPath(project.organizationSlug, `/projects/${project.projectId}`)),
-    { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS },
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, `/projects/${project.projectId}`),
+    "page-project-overview",
   );
   const switcher = (name: string) =>
     page.getByRole("button", {
