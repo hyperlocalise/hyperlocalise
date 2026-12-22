@@ -1387,20 +1387,29 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 
 | Method | Path | Operation |
 |--------|------|-----------|
-| GET, POST | `/glossaries` | List or create native glossaries |
+| GET, POST | `/glossaries` | List (`projectId`, `locale`, `source`, `sort`; `unfilteredTotal` counts every glossary the caller can see) or create native glossaries |
 | GET, PATCH, DELETE | `/glossaries/{glossaryId}` | Read, update, or delete |
 | GET, POST | `/glossaries/{glossaryId}/projects` | List or attach projects |
+| PUT | `/glossaries/{glossaryId}/projects` | Attach, detach and reorder projects in one transaction |
 | DELETE | `/glossaries/{glossaryId}/projects/{projectId}` | Detach a project |
 | POST | `/glossaries/{glossaryId}/export` | Queue an asynchronous CSV, TBX, or XLSX export |
 | GET | `/glossaries/{glossaryId}/import-reports` | List import/export runs (`limit`, `cursor`, optional `operation`, `status`) |
 | GET | `/glossaries/{glossaryId}/import-reports/{reportId}` | Import report JSON |
 | GET | `/glossaries/{glossaryId}/import-reports/{reportId}/backup` | Download a completed replace-import backup |
+| POST | `/glossaries/{glossaryId}/import-reports/{reportId}/inspect` | Read an uploaded import file's layout, columns and suggested `columnMapping` before it is queued |
+| POST | `/glossaries/{glossaryId}/import-reports/{reportId}/commit` | Import a completed preview without a second upload; repeating it returns the same run |
 | GET, POST | `/glossaries/{glossaryId}/concepts` | List or create concepts |
 | GET | `/glossaries/{glossaryId}/concepts/page` | Cursor-paginated concepts |
 | GET | `/glossaries/{glossaryId}/concepts/authors` | Distinct concept/term authors |
-| GET | `/glossaries/{glossaryId}/concepts/history` | Glossary history events |
+| GET | `/glossaries/{glossaryId}/concepts/history` | Glossary history events; filter by concept, person, category, language and date |
+| GET | `/glossaries/{glossaryId}/concepts/history/actors` | People in the history, for the filter |
+| GET | `/glossaries/{glossaryId}/concepts/history/export` | The filtered history as CSV |
+| GET | `/glossaries/{glossaryId}/concepts/{conceptId}/history/{eventId}/snapshot` | The concept as it was after an event |
+| POST | `/glossaries/{glossaryId}/concepts/{conceptId}/history/{eventId}/restore` | Put back the values from before an event |
+| GET, POST | `/glossaries/{glossaryId}/proposals` | List open proposals or propose a term |
+| POST | `/glossaries/{glossaryId}/proposals/review` | Approve or reject proposals; proposers get an inbox notification |
 | POST | `/glossaries/{glossaryId}/concepts/import/uploads` | Create a signed import upload of exactly `byteSize` bytes (required, up to 25 MB) |
-| POST | `/glossaries/{glossaryId}/concepts/import` | Finalize and queue an asynchronous CSV/TBX/XLSX import |
+| POST | `/glossaries/{glossaryId}/concepts/import` | Finalize and queue an asynchronous CSV/TBX/XLSX import; `mode: "preview"` with `previewForMode` stores what it would change, and `columnMapping` reads files with one column per language |
 | GET | `/glossaries/{glossaryId}/import-reports/{reportId}/download` | Get a signed export download URL |
 | GET, PATCH, DELETE | `/glossaries/{glossaryId}/concepts/{conceptId}` | Concept CRUD |
 | GET, POST | `/glossaries/{glossaryId}/concepts/{conceptId}/terms` | List or create terms |

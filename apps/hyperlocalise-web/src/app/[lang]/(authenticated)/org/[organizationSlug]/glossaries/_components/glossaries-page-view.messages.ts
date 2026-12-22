@@ -41,19 +41,14 @@ export const glossariesPageViewMessages = defineMessages({
     description: "Placeholder for the glossaries search field",
   },
 
-  clearFilters: {
-    defaultMessage: "Clear search",
-    id: "vGmSBVyRPS",
-    description: "Button to reset the glossary search",
-  },
   noFilterMatches: {
-    defaultMessage: "No glossaries match your search. <clear>Clear search</clear>",
-    id: "9HdSrp2HI/",
+    defaultMessage: "No glossaries match your search and filters. <clear>Clear all</clear>",
+    id: "ulqUPbZs3+",
     description: "Empty search state for glossaries, with a clear-search action",
   },
   groupNoFilterMatches: {
-    defaultMessage: "No glossaries in this group match your search.",
-    id: "/kH4IXLRMP",
+    defaultMessage: "No glossaries in this group match your search and filters.",
+    id: "LLbdvIF/78",
     description: "Glossary table group state when the search hides every glossary in that group",
   },
   nativeSectionTitle: {
@@ -167,26 +162,6 @@ export const glossariesPageViewMessages = defineMessages({
     defaultMessage: "Next",
     id: "pUTlRV1r0u",
     description: "Button to go to the next page of glossaries",
-  },
-  sortLabel: {
-    defaultMessage: "Sort",
-    id: "9DtnBnymqw",
-    description: "Label for the Crowdin glossary ordering control",
-  },
-  sortNewest: {
-    defaultMessage: "Newest first",
-    id: "Xo2+rtWc3U",
-    description: "Crowdin glossary ordering option for newest glossaries",
-  },
-  sortNameAsc: {
-    defaultMessage: "Name A–Z",
-    id: "lNH8JueKxa",
-    description: "Crowdin glossary ordering option for ascending names",
-  },
-  sortNameDesc: {
-    defaultMessage: "Name Z–A",
-    id: "BBn+JiQbC1",
-    description: "Crowdin glossary ordering option for descending names",
   },
   crowdinPaginationSummary: {
     defaultMessage: "Crowdin page {page}",

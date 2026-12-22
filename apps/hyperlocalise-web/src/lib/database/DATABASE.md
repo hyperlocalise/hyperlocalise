@@ -72,6 +72,11 @@ erDiagram
         text source_locale
         text target_locale
         text status "enum: draft, active, archived"
+        boolean default_include_word_forms
+        boolean default_case_sensitive
+        jsonb required_locales
+        boolean allow_proposals
+        uuid updated_by_user_id FK
         timestamptz created_at
         timestamptz updated_at
     }
@@ -84,8 +89,11 @@ erDiagram
         text description
         text part_of_speech
         boolean case_sensitive
+        boolean include_word_forms
         boolean forbidden
         text review_status
+        text proposal_source "enum: contributor, content_editor, qa_check"
+        text proposal_reason
         jsonb metadata
         tsvector search_vector
         timestamptz created_at

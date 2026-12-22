@@ -10,11 +10,11 @@ import (
 func (api *notificationsAPI) loadOwnedNotification(ctx context.Context, actor notificationsActor, id string) (map[string]any, error) {
 	orgWide := actor.canReadAllTeams()
 	rows, err := api.pool.Query(ctx, `
-        select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id, n.job_id, n.translation_comment_id,
+        select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id, n.job_id, n.translation_comment_id, n.glossary_id,
                priority_values.value #>> '{}', n.type, n.payload, n.read_at, n.created_at,
                n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url
         from issue_notifications n
-        join projects p on p.id = n.project_id
+        left join projects p on p.id = n.project_id
         left join issue_sheet_columns priority_columns
           on priority_columns.organization_id = n.organization_id
          and priority_columns.project_id = n.project_id
@@ -83,7 +83,7 @@ func (api *notificationsAPI) readAllHandler(r *http.Request, actor notifications
 	rows, err := api.pool.Query(r.Context(), `
         select n.id
         from issue_notifications n
-        join projects p on p.id = n.project_id
+        left join projects p on p.id = n.project_id
         where n.organization_id = $1 and n.recipient_user_id = $2 and `+notificationAccessSQL(actor.vendor, 3, 2, 1)+`
         and n.read_at is null`,
 		actor.organizationID, actor.userID, orgWide)

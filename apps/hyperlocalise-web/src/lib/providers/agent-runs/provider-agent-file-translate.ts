@@ -83,7 +83,9 @@ async function loadFileGlossaryTerms(input: {
         description,
         forbidden,
         caseSensitive,
+        exactFormOnly,
         acceptedTargetTerms,
+        overriddenBy,
       }) => ({
         sourceTerm,
         targetTerm,
@@ -91,7 +93,9 @@ async function loadFileGlossaryTerms(input: {
         description,
         forbidden,
         caseSensitive,
+        ...(exactFormOnly ? { exactFormOnly } : {}),
         ...(acceptedTargetTerms ? { acceptedTargetTerms } : {}),
+        ...(overriddenBy ? { overriddenBy } : {}),
       }),
     );
 }
@@ -199,6 +203,8 @@ function buildGlossaryContext(input: {
     sourceContainsTerm(input.sourceText, {
       sourceTerm: term.sourceTerm,
       caseSensitive: term.caseSensitive ?? false,
+      exactFormOnly: term.exactFormOnly,
+      overriddenBy: term.overriddenBy,
     }),
   );
 
@@ -848,7 +854,9 @@ export async function translateProviderJobFiles(input: {
             targetLocale: term.targetLocale,
             forbidden: term.forbidden ?? null,
             caseSensitive: term.caseSensitive ?? null,
+            exactFormOnly: term.exactFormOnly,
             acceptedTargetTerms: term.acceptedTargetTerms ?? null,
+            overriddenBy: term.overriddenBy,
           }));
 
           for (let preparedIndex = 0; preparedIndex < preparedFiles.length; preparedIndex += 1) {
@@ -910,6 +918,8 @@ export async function translateProviderJobFiles(input: {
                         targetLocale: term.targetLocale,
                         forbidden: term.forbidden,
                         caseSensitive: term.caseSensitive,
+                        exactFormOnly: term.exactFormOnly,
+                        overriddenBy: term.overriddenBy,
                       })),
                   });
 

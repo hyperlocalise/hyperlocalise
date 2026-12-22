@@ -121,11 +121,14 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("DELETE "+g+"/{glossaryId}", owned((*glossaryAPI).deleteGlossaryHandler))
 	route("GET "+g+"/{glossaryId}/projects", owned((*glossaryAPI).listGlossaryProjects))
 	route("POST "+g+"/{glossaryId}/projects", owned((*glossaryAPI).attachGlossaryProject))
+	route("PUT "+g+"/{glossaryId}/projects", owned((*glossaryAPI).saveGlossaryProjects))
 	route("DELETE "+g+"/{glossaryId}/projects/{projectId}", owned((*glossaryAPI).detachGlossaryProject))
 	route("GET "+g+"/{glossaryId}/export", owned((*glossaryAPI).exportGlossaryHandler))
 	route("POST "+g+"/{glossaryId}/export", owned((*glossaryAPI).createGlossaryExportHandler))
 	route("GET "+g+"/{glossaryId}/import-reports", owned((*glossaryAPI).listGlossaryInterchangeRunsHandler))
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}", owned((*glossaryAPI).getGlossaryImportReportHandler))
+	route("POST "+g+"/{glossaryId}/import-reports/{reportId}/inspect", owned((*glossaryAPI).inspectGlossaryImportHandler))
+	route("POST "+g+"/{glossaryId}/import-reports/{reportId}/commit", owned((*glossaryAPI).commitGlossaryImportHandler))
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}/backup", owned((*glossaryAPI).getGlossaryImportBackupHandler))
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}/download", owned((*glossaryAPI).getGlossaryInterchangeDownloadHandler))
 	route("GET "+g+"/{glossaryId}/concepts", ownedOrLive((*glossaryAPI).listConceptsHandler, (*glossaryAPI).listLiveConceptsHandler))
@@ -133,6 +136,13 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+g+"/{glossaryId}/concepts/page", owned((*glossaryAPI).pageGlossaryConceptsHandler))
 	route("GET "+g+"/{glossaryId}/concepts/authors", owned((*glossaryAPI).listGlossaryConceptAuthorsHandler))
 	route("GET "+g+"/{glossaryId}/concepts/history", bindActor(api, (*glossaryAPI).pageGlossaryHistoryRoute))
+	route("GET "+g+"/{glossaryId}/concepts/history/actors", bindActor(api, (*glossaryAPI).listGlossaryHistoryActorsRoute))
+	route("GET "+g+"/{glossaryId}/concepts/history/export", bindActor(api, (*glossaryAPI).exportGlossaryHistoryRoute))
+	route("GET "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/snapshot", owned((*glossaryAPI).glossaryConceptSnapshotHandler))
+	route("POST "+g+"/{glossaryId}/concepts/{conceptId}/history/{eventId}/restore", owned((*glossaryAPI).restoreGlossaryHistoryHandler))
+	route("GET "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).listGlossaryProposals))
+	route("POST "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).createGlossaryProposal))
+	route("POST "+g+"/{glossaryId}/proposals/review", owned((*glossaryAPI).reviewGlossaryProposals))
 	route("POST "+g+"/{glossaryId}/concepts/import", owned((*glossaryAPI).importGlossaryConceptsHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/uploads", owned((*glossaryAPI).createGlossaryImportUploadHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/from-tms", owned((*glossaryAPI).importGlossaryFromTMSHandler))
@@ -243,23 +253,38 @@ type glossaryRecord struct {
 	LastSyncedAt         *string            `json:"lastSyncedAt"`
 	LastSyncErrorAt      *string            `json:"lastSyncErrorAt"`
 	LastSyncErrorMessage *string            `json:"lastSyncErrorMessage"`
-	CreatedAt            string             `json:"createdAt"`
-	UpdatedAt            string             `json:"updatedAt"`
+	// DefaultIncludeWordForms and DefaultCaseSensitive are the matching settings new terms start with.
+	DefaultIncludeWordForms bool `json:"defaultIncludeWordForms"`
+	DefaultCaseSensitive    bool `json:"defaultCaseSensitive"`
+	// RequiredLocales need a preferred term before a concept counts as complete.
+	RequiredLocales []string `json:"requiredLocales"`
+	// AllowProposals lets members who cannot edit the glossary propose terms for review.
+	AllowProposals bool `json:"allowProposals"`
+	// UpdatedByUserID is who last changed the glossary or its content; nil for provider syncs.
+	UpdatedByUserID *string `json:"updatedByUserId"`
+	UpdatedByName   *string `json:"updatedByName"`
+	CreatedAt       string  `json:"createdAt"`
+	UpdatedAt       string  `json:"updatedAt"`
 }
 
-const glossaryColumns = `g.id, g.organization_id, g.created_by_user_id, g.name, g.description, g.source_locale, g.target_locale, g.status, g.source, g.control_level, g.team_id, g.external_provider_kind, g.external_project_id, g.external_resource_type, g.external_glossary_id, g.locale_coverage, g.term_count, g.sync_state, g.term_capabilities, g.external_url, g.last_synced_at, g.last_sync_error_at, g.last_sync_error_message, g.created_at, g.updated_at`
+// glossaryUserNameSQL is a users row's (alias u) display name.
+const glossaryUserNameSQL = `coalesce(nullif(trim(concat(coalesce(u.first_name,''),' ',coalesce(u.last_name,''))),''), u.email, u.id::text)`
+
+const glossaryColumns = `g.id, g.organization_id, g.created_by_user_id, g.name, g.description, g.source_locale, g.target_locale, g.status, g.source, g.control_level, g.team_id, g.external_provider_kind, g.external_project_id, g.external_resource_type, g.external_glossary_id, g.locale_coverage, g.term_count, g.sync_state, g.term_capabilities, g.external_url, g.last_synced_at, g.last_sync_error_at, g.last_sync_error_message, g.default_include_word_forms, g.default_case_sensitive, g.required_locales, g.allow_proposals, g.updated_by_user_id, (select ` + glossaryUserNameSQL + ` from users u where u.id=g.updated_by_user_id), g.created_at, g.updated_at`
 
 func scanGlossary(row pgx.Row) (glossaryRecord, error) {
 	var g glossaryRecord
 	var created, updated time.Time
-	var coverage []byte
+	var coverage, requiredLocales []byte
 	var caps []byte
 	var lastSynced, lastSyncErr *time.Time
 	err := row.Scan(
 		&g.ID, &g.OrganizationID, &g.CreatedByUserID, &g.Name, &g.Description, &g.SourceLocale, &g.TargetLocale,
 		&g.Status, &g.Source, &g.ControlLevel, &g.TeamID, &g.ExternalProviderKind, &g.ExternalProjectID,
 		&g.ExternalResourceType, &g.ExternalGlossaryID, &coverage, &g.TermCount, &g.SyncState, &caps,
-		&g.ExternalURL, &lastSynced, &lastSyncErr, &g.LastSyncErrorMessage, &created, &updated,
+		&g.ExternalURL, &lastSynced, &lastSyncErr, &g.LastSyncErrorMessage,
+		&g.DefaultIncludeWordForms, &g.DefaultCaseSensitive, &requiredLocales, &g.AllowProposals, &g.UpdatedByUserID, &g.UpdatedByName,
+		&created, &updated,
 	)
 	if err != nil {
 		return g, err
@@ -267,6 +292,10 @@ func scanGlossary(row pgx.Row) (glossaryRecord, error) {
 	g.LocaleCoverage = []string{}
 	if len(coverage) > 0 {
 		_ = json.Unmarshal(coverage, &g.LocaleCoverage)
+	}
+	g.RequiredLocales = []string{}
+	if len(requiredLocales) > 0 {
+		_ = json.Unmarshal(requiredLocales, &g.RequiredLocales)
 	}
 	if len(caps) == 0 {
 		g.TermCapabilities = json.RawMessage(`{}`)

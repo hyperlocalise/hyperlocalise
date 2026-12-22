@@ -45,7 +45,10 @@ func notificationAccessSQL(vendor bool, orgWideParam, userParam, orgParam int) s
 		// Keep the team clause so every argument is still referenced, but never let it match.
 		return fmt.Sprintf("((false and %s) or %s)", team, ownedTask)
 	}
-	return fmt.Sprintf("(%s or %s)", team, ownedTask)
+	glossary := fmt.Sprintf(`(n.glossary_id is not null and exists (
+            select 1 from glossaries ng where ng.id = n.glossary_id and %s
+        ))`, glossaryAccessPredicate("ng", orgParam, userParam, orgWideParam))
+	return fmt.Sprintf("(%s or %s or %s)", team, ownedTask, glossary)
 }
 
 func (a notificationsActor) canReadAllTeams() bool {
@@ -210,7 +213,7 @@ func (api *notificationsAPI) listNotificationsHandler(r *http.Request, actor not
 
 	var total int
 	if err := api.pool.QueryRow(r.Context(),
-		`select count(*) from issue_notifications n join projects p on p.id = n.project_id where `+where,
+		`select count(*) from issue_notifications n left join projects p on p.id = n.project_id where `+where,
 		args...,
 	).Scan(&total); err != nil {
 		return nil, 0, err
@@ -218,11 +221,11 @@ func (api *notificationsAPI) listNotificationsHandler(r *http.Request, actor not
 
 	listArgs := append(append([]any{}, args...), query.limit, query.offset)
 	rows, err := api.pool.Query(r.Context(), `
-        select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id, n.job_id, n.translation_comment_id,
+        select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id, n.job_id, n.translation_comment_id, n.glossary_id,
                priority_values.value #>> '{}', n.type, n.payload, n.read_at, n.created_at,
                n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url
         from issue_notifications n
-        join projects p on p.id = n.project_id
+        left join projects p on p.id = n.project_id
         left join issue_sheet_columns priority_columns
           on priority_columns.organization_id = n.organization_id
          and priority_columns.project_id = n.project_id
@@ -258,7 +261,7 @@ func (api *notificationsAPI) unreadCountHandler(r *http.Request, actor notificat
 	var count int
 	err := api.pool.QueryRow(r.Context(), `
         select count(*) from issue_notifications n
-        join projects p on p.id = n.project_id
+        left join projects p on p.id = n.project_id
         where n.organization_id = $1 and n.recipient_user_id = $2 and `+notificationAccessSQL(actor.vendor, 3, 2, 1)+`
         and n.read_at is null`,
 		actor.organizationID, actor.userID, orgWide,
@@ -271,8 +274,9 @@ func (api *notificationsAPI) unreadCountHandler(r *http.Request, actor notificat
 
 func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
 	var (
-		id, organizationID, projectID, notifType       string
+		id, organizationID, notifType                  string
 		issueID, qaRunID, jobID, translationCommentID  *string
+		projectID, glossaryID                          *string
 		priority                                       *string
 		payloadRaw                                     []byte
 		readAt                                         *time.Time
@@ -281,15 +285,17 @@ func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
 		actorAvatar                                    *string
 	)
 	if err := rows.Scan(
-		&id, &organizationID, &projectID, &issueID, &qaRunID, &jobID, &translationCommentID, &priority, &notifType, &payloadRaw, &readAt, &createdAt,
+		&id, &organizationID, &projectID, &issueID, &qaRunID, &jobID, &translationCommentID, &glossaryID, &priority, &notifType, &payloadRaw, &readAt, &createdAt,
 		&actorUserID, &actorFirst, &actorLast, &actorEmail, &actorAvatar,
 	); err != nil {
 		return nil, err
 	}
 	return map[string]any{
-		"id":                   id,
-		"organizationId":       organizationID,
-		"projectId":            projectID,
+		"id":             id,
+		"organizationId": organizationID,
+		// Empty for a glossary notification. Clients read this as text, so it is never null.
+		"projectId":            stringFromPtr(projectID),
+		"glossaryId":           glossaryID,
 		"issueId":              issueID,
 		"qaRunId":              qaRunID,
 		"jobId":                jobID,

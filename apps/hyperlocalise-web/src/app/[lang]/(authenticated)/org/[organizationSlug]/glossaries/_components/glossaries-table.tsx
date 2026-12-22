@@ -86,6 +86,25 @@ export function useGlossariesTableColumns(
         ) : null;
       },
     },
+    {
+      id: "updated",
+      label: intl.formatMessage(glossariesTableMessages.updatedColumn),
+      width: "medium",
+      cell: (glossary) => {
+        if (!glossary.updatedAtIso) return null;
+        const label = glossary.updatedBy
+          ? intl.formatMessage(glossariesTableMessages.updatedBy, {
+              time: glossary.updatedAt,
+              name: glossary.updatedBy,
+            })
+          : glossary.updatedAt;
+        return (
+          <time dateTime={glossary.updatedAtIso} title={label}>
+            {label}
+          </time>
+        );
+      },
+    },
   ];
 }
 

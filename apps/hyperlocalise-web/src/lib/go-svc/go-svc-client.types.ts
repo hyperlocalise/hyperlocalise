@@ -54,6 +54,66 @@ export type GlossaryInterchangeRun = {
   processingStartedAt?: string | null;
   completedAt?: string | null;
   backupReady?: boolean;
+  /** The import a preview was committed as, unless it failed. Only a single report has it. */
+  committedRunId?: string | null;
+  /** What the import would change, once a preview run has completed. */
+  preview?: GlossaryImportPreview;
+};
+
+export type GlossaryImportMode = "create" | "update" | "merge" | "replace";
+
+/** What a column of a file with one column per language holds. */
+export type GlossaryImportColumnTarget =
+  | { kind: "locale" | "field"; value: string }
+  | { kind: "ignore"; value?: undefined };
+
+export type GlossaryImportInspection = {
+  /** `long` has one row per term, `wide` one row per concept and one column per language. */
+  layout: "long" | "wide" | "tbx";
+  columns: Array<{
+    header: string;
+    sample: string[];
+    suggestion: GlossaryImportColumnTarget | null;
+    exact: boolean;
+  }>;
+  /** The languages found in the file. */
+  locales: string[];
+  sourceLocale: string;
+  /** The glossary's languages, then the others the workspace's projects use. */
+  availableLocales: string[];
+};
+
+export type GlossaryImportPreviewRow = {
+  conceptId: string | null;
+  primaryTerm: string;
+  kind: "new" | "updated" | "removed";
+  changes: Array<{
+    /** Null for a field of the concept itself. */
+    locale: string | null;
+    field: string;
+    before: string | null;
+    after: string | null;
+  }>;
+};
+
+export type GlossaryImportPreview = {
+  rows: GlossaryImportPreviewRow[];
+  skipped: Array<{ sourceRow: number | null; term: string; code: string; message: string }>;
+  /** The import has more changes or skipped rows than are listed. */
+  truncated: boolean;
+  /** Replace all refuses this file because some of its rows have errors. */
+  replaceBlocked: boolean;
+};
+
+export type TmsGlossariesResponse = {
+  connection: { credentialId: string; providerKind: string; displayName: string } | null;
+  glossaries: Array<{
+    externalId: string;
+    name: string;
+    sourceLocale: string | null;
+    targetLocales: string[];
+    termCount?: number;
+  }>;
 };
 
 export type GlossaryInterchangeRunsResponse = {
@@ -214,9 +274,126 @@ export type GlossaryRecord = {
   localeCoverage: string[];
   termCount: number | null;
   projectCount: number;
+  /** What a new term starts with when nobody picks its matching. */
+  defaultIncludeWordForms?: boolean;
+  defaultCaseSensitive?: boolean;
+  /** Languages every concept should have; concepts without one are counted, not refused. */
+  requiredLocales?: string[];
+  allowProposals?: boolean;
+  updatedByUserId?: string | null;
+  updatedByName?: string | null;
   createdAt: string;
   updatedAt: string;
 } & GoSvcRecord;
+
+export type GlossaryDetailResponse = {
+  glossary: GlossaryRecord;
+  canContribute: boolean;
+  /** Whether the reader may propose terms, or approve and reject them. */
+  canPropose?: boolean;
+  canReview?: boolean;
+  missingRequiredLocaleCount?: number;
+  proposalCount?: number;
+};
+
+export type GlossarySort =
+  | "created_desc"
+  | "updated_desc"
+  | "updated_asc"
+  | "name_asc"
+  | "name_desc";
+
+export type GlossaryUpdateBody = {
+  name?: string;
+  description?: string;
+  sourceLocale?: string;
+  defaultIncludeWordForms?: boolean;
+  defaultCaseSensitive?: boolean;
+  requiredLocales?: string[];
+  allowProposals?: boolean;
+};
+
+export type GlossaryProposalSource = "contributor" | "content_editor" | "qa_check" | "import";
+export type GlossaryRejectReason = "already_in_glossary" | "wrong_meaning" | "style_guide_conflict";
+
+export type GlossaryProposal = {
+  termId: string;
+  conceptId: string;
+  primaryTerm: string;
+  /** Whether the term joins a concept already in the glossary or starts a new one. */
+  kind: "add_term" | "new_concept";
+  term: string;
+  locale: string;
+  status: string;
+  forbidden: boolean;
+  source: GlossaryProposalSource;
+  reason: string | null;
+  proposedBy: { userId: string; displayName: string; avatarUrl: string | null } | null;
+  createdAt: string;
+};
+
+export type CreateGlossaryProposalBody = {
+  sourceTerm: string;
+  locale: string;
+  translation: string;
+  status?: string;
+  reason?: string;
+  source?: Exclude<GlossaryProposalSource, "import">;
+  conceptId?: string;
+};
+
+export type ReviewGlossaryProposalsBody = {
+  termIds: string[];
+  decision: "approve" | "reject";
+  reasonCode?: GlossaryRejectReason;
+  note?: string;
+};
+
+export type GlossaryHistoryCategory =
+  | "review"
+  | "proposal"
+  | "import"
+  | "projects"
+  | "settings"
+  | "delete"
+  | "concept"
+  | "status"
+  | "term";
+
+export type GlossaryHistoryFilters = {
+  conceptId?: string;
+  termId?: string;
+  actorUserId?: string;
+  eventType?: string;
+  /** Categories separated by commas. */
+  category?: string;
+  locale?: string;
+  from?: string;
+  to?: string;
+  /** Hides the per-term events of a concept that was created or deleted. */
+  topLevel?: boolean;
+  search?: string;
+};
+
+export type GlossaryHistoryActor = {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+};
+
+export type GlossaryConceptSnapshot = {
+  eventId: string;
+  occurredAt: string;
+  /** Null when the concept did not exist, as right after it was deleted. */
+  concept: Omit<GlossaryConcept, "terms"> | null;
+  terms: GlossaryTerm[];
+};
+
+export type GlossarySaveProjectsBody = {
+  attach?: string[];
+  detach?: string[];
+  orders?: { projectId: string; glossaryIds: string[] }[];
+};
 
 export type GlossaryConcept = {
   id: string;
@@ -250,6 +427,7 @@ export type GlossaryTerm = {
   pronunciation?: string | null;
   status: string;
   caseSensitive: boolean;
+  includeWordForms?: boolean;
   forbidden: boolean;
   provenance: string;
   reviewStatus: string;
@@ -264,6 +442,13 @@ export type GlossaryProject = {
   sourceLocale: string | null;
   targetLocales: string[];
   externalUrl: string | null;
+  /** Every glossary the project uses, highest priority first. */
+  glossaries?: {
+    glossaryId: string;
+    name: string;
+    priority: number;
+    localeCoverage: string[];
+  }[];
 };
 
 /**

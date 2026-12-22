@@ -12,10 +12,11 @@
  */
 import { randomUUID } from "node:crypto";
 
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-projects-dialog.messages";
 import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
 import { glossariesTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-table.messages";
 
@@ -45,7 +46,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { chooseMenuItem, localIds, readGlossary, seedGlossary } from "../helpers/library-fixture";
+import { localIds, readGlossary, seedGlossary } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const messages = glossaryDetailPageContentMessages;
@@ -198,20 +199,44 @@ async function expectStoredLinks(glossaryId: string, projects: NativeProjectFixt
   );
 }
 
-function assignTrigger(page: Page) {
-  return page
-    .getByTestId("page-glossary")
-    .getByRole("button", { name: uiText(messages.assignToProject) });
+/** Opens the Manage projects dialog from the glossary's page. */
+function openProjectsDialog(page: Page) {
+  return openDialog(
+    page,
+    page
+      .getByTestId("page-glossary")
+      .getByRole("button", { name: uiText(projectsMessages.manage) })
+      .first(),
+    uiText(projectsMessages.manage),
+  );
+}
+
+function addProjectButton(dialog: Locator, project: NativeProjectFixture) {
+  return dialog.getByRole("button", {
+    name: uiText(projectsMessages.add, { name: project.projectName }),
+    exact: true,
+  });
+}
+
+function saveProjects(dialog: Locator) {
+  return dialog.getByRole("button", { name: uiText(projectsMessages.save) }).click();
 }
 
 async function assignInApp(page: Page, project: NativeProjectFixture) {
-  await chooseMenuItem(page, assignTrigger(page), project.projectName);
+  const dialog = await openProjectsDialog(page);
+  await addProjectButton(dialog, project).click();
+  await saveProjects(dialog);
 }
 
 async function removeInApp(page: Page, project: NativeProjectFixture) {
-  await page
-    .getByRole("button", { name: uiText(messages.removeProject, { name: project.projectName }) })
+  const dialog = await openProjectsDialog(page);
+  await dialog
+    .getByRole("button", {
+      name: uiText(projectsMessages.removeLabel, { name: project.projectName }),
+      exact: true,
+    })
     .click();
+  await saveProjects(dialog);
 }
 
 async function expectToast(page: Page, text: string) {
@@ -219,22 +244,6 @@ async function expectToast(page: Page, text: string) {
     .getByText(text, { exact: true })
     .first()
     .waitFor({ state: "visible", timeout: 30_000 });
-}
-
-/** Opens the Assign project menu and returns the names of the projects it offers. */
-async function openAssignMenu(page: Page) {
-  const menu = page.getByRole("menu");
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await assignTrigger(page).click();
-    try {
-      await menu.waitFor({ state: "visible", timeout: 5_000 });
-      break;
-    } catch {
-      // The trigger renders before the page hydrates. Retry.
-    }
-  }
-  await menu.waitFor({ state: "visible", timeout: 5_000 });
-  return menu;
 }
 
 describe("glossary assignment to projects", () => {
@@ -313,7 +322,7 @@ describe("glossary assignment to projects", () => {
       await expectTermOnlyIn(auth, world, [world.projectA]);
 
       await assignInApp(page, world.projectB);
-      await expectToast(page, uiText(messages.projectAssigned));
+      await expectToast(page, uiText(projectsMessages.saved));
       await expectStoredLinks(glossary.id, [world.projectA, world.projectB]);
       await expectUsedIn(page, world, glossary.id, [world.projectA, world.projectB]);
       await expectUsageCount(page, world, 2);
@@ -322,7 +331,7 @@ describe("glossary assignment to projects", () => {
 
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await removeInApp(page, world.projectA);
-      await expectToast(page, uiText(messages.projectRemoved));
+      await expectToast(page, uiText(projectsMessages.saved));
       await expectStoredLinks(glossary.id, [world.projectB]);
       await expectUsedIn(page, world, glossary.id, [world.projectB]);
       await expectUsageCount(page, world, 1);
@@ -348,32 +357,25 @@ describe("glossary assignment to projects", () => {
 
       const auth = await openGlossary(page, world, glossary.id);
       await usedInChip(page, world.projectA).waitFor({ state: "visible", timeout: 30_000 });
-      const menu = await openAssignMenu(page);
-      await menu
-        .getByRole("menuitem", { name: world.projectB.projectName, exact: true })
-        .waitFor({ state: "visible" });
+      const dialog = await openProjectsDialog(page);
+      await addProjectButton(dialog, world.projectB).waitFor({ state: "visible" });
       for (const project of [world.projectA, world.projectC]) {
-        expect(
-          await menu.getByRole("menuitem", { name: project.projectName, exact: true }).count(),
-          project.projectName,
-        ).toBe(0);
+        expect(await addProjectButton(dialog, project).count(), project.projectName).toBe(0);
       }
-      await menu.getByRole("menuitem", { name: world.projectB.projectName, exact: true }).click();
-      await expectToast(page, uiText(messages.projectAssigned));
+      await addProjectButton(dialog, world.projectB).click();
+      await saveProjects(dialog);
+      await expectToast(page, uiText(projectsMessages.saved));
       await expectStoredLinks(glossary.id, [world.projectA, world.projectB]);
 
       // With A and B attached, only C is left, and it has another source language.
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await usedInChip(page, world.projectB).waitFor({ state: "visible", timeout: 30_000 });
-      const emptyMenu = await openAssignMenu(page);
-      await emptyMenu
-        .getByRole("menuitem", { name: uiText(messages.noAssignableProjects) })
+      const fullDialog = await openProjectsDialog(page);
+      await fullDialog
+        .getByText(uiText(projectsMessages.noAvailable))
         .waitFor({ state: "visible" });
       for (const project of [world.projectA, world.projectB, world.projectC]) {
-        expect(
-          await emptyMenu.getByRole("menuitem", { name: project.projectName, exact: true }).count(),
-          project.projectName,
-        ).toBe(0);
+        expect(await addProjectButton(fullDialog, project).count(), project.projectName).toBe(0);
       }
       await page.keyboard.press("Escape");
 
@@ -411,7 +413,7 @@ describe("glossary assignment to projects", () => {
 
       // Attach B fails once.
       const attachFailure = `E2E attach failure ${randomUUID().slice(0, 8)}`;
-      const failAttach = await failNextGoSvcRequest(page, "POST", projectsPath, attachFailure);
+      const failAttach = await failNextGoSvcRequest(page, "PUT", projectsPath, attachFailure);
       try {
         await assignInApp(page, world.projectB);
         await expectToast(page, attachFailure);
@@ -427,19 +429,14 @@ describe("glossary assignment to projects", () => {
       // The retry attaches it.
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await assignInApp(page, world.projectB);
-      await expectToast(page, uiText(messages.projectAssigned));
+      await expectToast(page, uiText(projectsMessages.saved));
       await expectStoredLinks(glossary.id, [world.projectA, world.projectB]);
 
       // Detach A fails once.
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await usedInChip(page, world.projectA).waitFor({ state: "visible", timeout: 30_000 });
       const detachFailure = `E2E detach failure ${randomUUID().slice(0, 8)}`;
-      const failDetach = await failNextGoSvcRequest(
-        page,
-        "DELETE",
-        `${projectsPath}/${world.projectA.projectId}`,
-        detachFailure,
-      );
+      const failDetach = await failNextGoSvcRequest(page, "PUT", projectsPath, detachFailure);
       try {
         await removeInApp(page, world.projectA);
         await expectToast(page, detachFailure);
@@ -457,7 +454,7 @@ describe("glossary assignment to projects", () => {
       // The retry removes it.
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await removeInApp(page, world.projectA);
-      await expectToast(page, uiText(messages.projectRemoved));
+      await expectToast(page, uiText(projectsMessages.saved));
       await expectStoredLinks(glossary.id, [world.projectB]);
       await expectUsageCount(page, world, 1);
       await expectTermOnlyIn(auth, world, [world.projectB]);

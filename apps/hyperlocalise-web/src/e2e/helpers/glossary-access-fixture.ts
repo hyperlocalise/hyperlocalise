@@ -268,7 +268,7 @@ export async function seedCompletedExport(
  */
 export async function failNextGoSvcRequest(
   page: Page,
-  method: "POST" | "DELETE",
+  method: "POST" | "PUT" | "DELETE",
   path: string,
   message: string,
 ) {

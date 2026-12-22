@@ -49,7 +49,6 @@ const meta = {
     searchQuery: "",
     onSearchQueryChange: fn(),
     hasActiveFilters: false,
-    activeFilterCount: 0,
     onClearFilters: fn(),
     nativeHasMore: false,
     nativeIsLoadingMore: false,
@@ -57,8 +56,15 @@ const meta = {
     externalHasMore: false,
     externalIsLoadingMore: false,
     onExternalLoadMore: fn(),
-    crowdinOrderBy: "createdAt desc,name",
-    onCrowdinOrderByChange: fn(),
+    filters: { projectId: null, locale: null, source: null },
+    onFilterChange: fn(),
+    sort: "updated_desc",
+    onSortChange: fn(),
+    unfilteredTotal: glossariesFixture.length,
+    filterProjects: [
+      { id: "project-1", name: "Mobile app" },
+      { id: "project-2", name: "Marketing site" },
+    ],
     createDialogOpen: false,
     onCreateDialogOpenChange: fn(),
     createForm: createEmptyGlossaryFormFixture(),
@@ -76,13 +82,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Glossaries" })).toBeInTheDocument();
-    await expect(canvas.getAllByRole("columnheader", { name: "Name" })).toHaveLength(3);
-    await expect(canvas.getAllByRole("columnheader", { name: "Terms" })).toHaveLength(3);
-    await expect(canvas.getAllByRole("columnheader", { name: "Languages" })).toHaveLength(3);
-    await expect(canvas.getAllByRole("columnheader", { name: "Projects" })).toHaveLength(3);
-    await expect(canvas.getByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(canvas.getByText("Phrase")).toBeInTheDocument();
-    await expect(canvas.getByText("Crowdin")).toBeInTheDocument();
+    await expect(canvas.getAllByRole("columnheader", { name: "Name" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("columnheader", { name: "Terms" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("columnheader", { name: "Languages" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("columnheader", { name: "Projects" })).toHaveLength(1);
+    await expect(canvas.getByRole("columnheader", { name: "Updated" })).toBeInTheDocument();
+    await expect(canvas.getAllByText("Workspace")).toHaveLength(2);
+    await expect(canvas.getByText("Phrase · Read-only")).toBeInTheDocument();
+    await expect(canvas.getByText("Crowdin · Read-only")).toBeInTheDocument();
     await expect(canvas.getByText("Product UI")).toBeInTheDocument();
     await expect(canvas.getByText("Product team terms")).toBeInTheDocument();
     await expect(canvas.getByText("Phrase Term Base")).toBeInTheDocument();
@@ -126,7 +133,7 @@ export const LiveProviderGlossary: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Live Crowdin Glossary")).toBeInTheDocument();
-    await expect(canvas.getByText("Crowdin")).toBeInTheDocument();
+    await expect(canvas.getByText("Crowdin · Read-only")).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Live Crowdin Glossary" })).toHaveAttribute(
       "href",
       "/org/acme/glossaries/crowdin:glossary:99",
@@ -135,7 +142,7 @@ export const LiveProviderGlossary: Story = {
     await expect(canvas.queryByRole("link", { name: "Open in provider" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Create glossary" })).toBeInTheDocument();
     await expect(canvas.getByText("TMS project")).toBeInTheDocument();
-    await expect(canvas.getByText("Sort")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Display options" })).toBeInTheDocument();
   },
 };
 
@@ -193,7 +200,7 @@ export const NoProviderConnected: Story = {
     await expect(canvas.getByText("No Hyperlocalise glossaries")).toBeInTheDocument();
     await expect(canvas.getByText("Connect a TMS provider")).toBeInTheDocument();
     await expect(
-      canvas.getAllByRole("link", { name: "Connect a provider" }).length,
+      canvas.getAllByRole("button", { name: "Connect a provider" }).length,
     ).toBeGreaterThan(0);
   },
 };
@@ -214,7 +221,7 @@ export const CanCreateWithoutProvider: Story = {
     await expect(
       canvas.getByRole("heading", { name: "Keep your brand terms the same in every language" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Connect a provider" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: "Connect a provider" })).toHaveAttribute(
       "href",
       "/org/acme/integrations",
     );
@@ -303,13 +310,32 @@ export const NoSearchMatches: Story = {
     nativeQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     hasActiveFilters: true,
-    activeFilterCount: 1,
     searchQuery: "missing glossary",
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText((content) => content.includes("No glossaries match your search.")),
+      canvas.getByText((content) =>
+        content.includes("No glossaries match your search and filters."),
+      ),
     ).toBeInTheDocument();
+  },
+};
+
+export const Filtered: Story = {
+  args: {
+    nativeGlossaries: nativeGlossaries.slice(0, 1),
+    externalGlossaries: [],
+    nativeTotal: 1,
+    externalTotal: 0,
+    hasActiveFilters: true,
+    filters: { projectId: "project-1", locale: "vi-VN", source: "native" },
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    await expect(canvas.getByText("1 of 4 glossaries")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Language filter" }));
+    await expect(args.onFilterChange).toHaveBeenCalledWith("locale", null);
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await expect(args.onClearFilters).toHaveBeenCalledOnce();
   },
 };
 
@@ -319,11 +345,10 @@ export const LoadMore: Story = {
     externalHasMore: true,
   },
   play: async ({ canvas, args, userEvent }) => {
-    const loadMoreButtons = canvas.getAllByRole("button", { name: "Load more" });
-    await expect(loadMoreButtons).toHaveLength(2);
-    await userEvent.click(loadMoreButtons[0]!);
+    // The TMS rows wait: Workspace glossaries that have not loaded could come before them.
+    await expect(canvas.queryByText("Phrase Term Base")).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
     await expect(args.onNativeLoadMore).toHaveBeenCalledTimes(1);
-    await userEvent.click(loadMoreButtons[1]!);
-    await expect(args.onExternalLoadMore).toHaveBeenCalledTimes(1);
+    await expect(args.onExternalLoadMore).not.toHaveBeenCalled();
   },
 };

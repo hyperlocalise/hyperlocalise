@@ -175,6 +175,7 @@ export async function queryGlossaryTerms(
     glossaryId: string;
     sourceTerm: string | null;
     caseSensitive: boolean;
+    includeWordForms: boolean;
     rank: number;
   }> = [];
   let candidateOffset = 0;
@@ -187,6 +188,7 @@ export async function queryGlossaryTerms(
         glossaryId: glossarySourceTerms.glossaryId,
         sourceTerm: glossarySourceTerms.term,
         caseSensitive: glossarySourceTerms.caseSensitive,
+        includeWordForms: glossarySourceTerms.includeWordForms,
         rank,
       })
       .from(glossarySourceTerms)
@@ -207,6 +209,7 @@ export async function queryGlossaryTerms(
         !concordanceSourceContainsTerm(sourceText, {
           sourceTerm: row.sourceTerm,
           caseSensitive: row.caseSensitive,
+          exactFormOnly: !row.includeWordForms,
         })
       ) {
         continue;

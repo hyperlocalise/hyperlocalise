@@ -235,4 +235,27 @@ describe("supplemental-checks glossary matching", () => {
     );
     expect(forbiddenFindings).toHaveLength(1);
   });
+
+  it.each([
+    ["Eat an apple", true],
+    ["Buy an Apple", false],
+  ])("lets a higher-priority term override a rule in %s", (sourceText, reported) => {
+    const findings = collectSupplementalQaFindings(
+      unit({ sourceText, translations: [{ locale: "fr", text: "Autre chose" }] }),
+      {
+        ...baseOptions,
+        glossaryTerms: [
+          {
+            sourceTerm: "apple",
+            targetTerm: "pomme",
+            targetLocale: "fr",
+            forbidden: false,
+            caseSensitive: false,
+            overriddenBy: [{ sourceTerm: "Apple", caseSensitive: true }],
+          },
+        ],
+      },
+    );
+    expect(findings.some((finding) => finding.checkType === "glossary_violation")).toBe(reported);
+  });
 });

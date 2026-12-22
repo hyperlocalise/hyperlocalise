@@ -17,16 +17,18 @@ import type { IssuePriority } from "@/lib/projects/issue-sheet/issue-list-consta
 export type InboxIssueNotification = {
   id: string;
   organizationId: string;
+  /** Empty for a glossary notification, which belongs to no project. */
   projectId: string;
   issueId: string | null;
   qaRunId?: string | null;
   jobId?: string | null;
   translationCommentId?: string | null;
+  glossaryId?: string | null;
   priority: IssuePriority | null;
   type: IssueNotificationType;
   payload: {
     issueTitle: string;
-    projectId: string;
+    projectId?: string;
     errorCount?: number;
     errorsChange?: number;
     errorCode?: string | null;
@@ -44,6 +46,12 @@ export type InboxIssueNotification = {
     externalStringId?: string;
     sourcePath?: string;
     threadCommentId?: string;
+    glossaryId?: string;
+    glossaryName?: string;
+    conceptId?: string;
+    proposalCount?: number;
+    reasonCode?: string;
+    reviewNote?: string;
   };
   actor: {
     userId: string;

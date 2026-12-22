@@ -13,10 +13,19 @@
  * Version 2.0 or later.
  */
 import { type FormEvent, useEffect, useId, useState } from "react";
-import { CaretDownIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Spinner } from "@/components/ui/spinner";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -45,6 +54,7 @@ import { ProjectSourceLocalePicker, ProjectTargetLocalesPicker } from "./project
 import {
   applyProjectTemplate,
   projectFormHasErrors,
+  projectFormIsDirty,
   projectFormRequiresLocales,
   validateProjectForm,
   type ProjectFormErrors,
@@ -82,6 +92,7 @@ export function ProjectDialog({
   const [values, setValues] = useState<ProjectFormValues>(initialValues);
   const [errors, setErrors] = useState<ProjectFormErrors>({});
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const nameId = useId();
   const nameCountId = useId();
   const descriptionId = useId();
@@ -92,6 +103,7 @@ export function ProjectDialog({
     if (open) {
       setValues(initialValues);
       setErrors({});
+      setConfirmDiscardOpen(false);
       setSettingsOpen(Boolean(initialValues.description.trim()));
     }
   }, [initialValues, open]);
@@ -102,6 +114,22 @@ export function ProjectDialog({
     { value: BLANK_TEMPLATE_VALUE, label: intl.formatMessage(projectDialogMessages.blankProject) },
     ...templates.map((template) => ({ value: template.id, label: template.name })),
   ];
+
+  function requestClose() {
+    if (isSaving) {
+      return;
+    }
+    if (projectFormIsDirty(values, initialValues)) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
+    onOpenChange(false);
+  }
+
+  function discardChanges() {
+    setConfirmDiscardOpen(false);
+    onOpenChange(false);
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -127,11 +155,12 @@ export function ProjectDialog({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen && isSaving) {
+        if (nextOpen) {
+          onOpenChange(true);
           return;
         }
 
-        onOpenChange(nextOpen);
+        requestClose();
       }}
     >
       <DialogContent className="flex max-h-[min(85dvh,40rem)] flex-col gap-0 overflow-hidden rounded-xl border border-border bg-background p-0 text-foreground sm:max-w-lg">
@@ -280,12 +309,7 @@ export function ProjectDialog({
             </Collapsible>
           </div>
           <DialogFooter className="shrink-0 border-t border-border px-6 pt-4 pb-6">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
+            <Button type="button" variant="outline" disabled={isSaving} onClick={requestClose}>
               <FormattedMessage {...projectDialogMessages.cancel} />
             </Button>
             <Button type="submit" disabled={isSaving}>
@@ -299,6 +323,27 @@ export function ProjectDialog({
           </DialogFooter>
         </form>
       </DialogContent>
+      <AlertDialog open={confirmDiscardOpen} onOpenChange={setConfirmDiscardOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <FormattedMessage {...projectDialogMessages.discardTitle} />
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <FormattedMessage {...projectDialogMessages.discardDescription} />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <FormattedMessage {...projectDialogMessages.keepEditing} />
+            </AlertDialogCancel>
+            <Button type="button" variant="destructive" onClick={discardChanges}>
+              <TrashIcon data-icon="inline-start" />
+              <FormattedMessage {...projectDialogMessages.discard} />
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

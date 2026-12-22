@@ -47,8 +47,9 @@ export type WorkspaceListView = {
 
 export type WorkspaceListHeaderProps = {
   title: string;
-  views: readonly WorkspaceListView[];
-  selectedView: string;
+  /** The view switcher is left out when there are none. */
+  views?: readonly WorkspaceListView[];
+  selectedView?: string;
   onViewChange?: (value: string) => void;
   statusLabel?: string;
   search?: {
@@ -66,7 +67,7 @@ export type WorkspaceListHeaderProps = {
 /** A compact, controlled list toolbar with expandable search and filter controls. */
 export function WorkspaceListHeader({
   title,
-  views,
+  views = [],
   selectedView,
   onViewChange,
   search,
@@ -106,28 +107,30 @@ export function WorkspaceListHeader({
       ) : (
         <h1 className="sr-only">{title}</h1>
       )}
-      <div
-        role="group"
-        aria-label={intl.formatMessage(workspaceListHeaderMessages.view)}
-        className="flex min-w-0 flex-wrap items-center gap-1.5"
-      >
-        <span className="me-1 text-xs font-medium text-muted-foreground">
-          {intl.formatMessage(workspaceListHeaderMessages.view)}
-        </span>
-        {views.map((view) => (
-          <Button
-            key={view.value}
-            type="button"
-            variant="pill"
-            size="compact"
-            aria-pressed={selectedView === view.value}
-            onClick={() => onViewChange?.(view.value)}
-          >
-            {view.label}
-          </Button>
-        ))}
-      </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:justify-end">
+      {views.length > 0 ? (
+        <div
+          role="group"
+          aria-label={intl.formatMessage(workspaceListHeaderMessages.view)}
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
+        >
+          <span className="me-1 text-xs font-medium text-muted-foreground">
+            {intl.formatMessage(workspaceListHeaderMessages.view)}
+          </span>
+          {views.map((view) => (
+            <Button
+              key={view.value}
+              type="button"
+              variant="pill"
+              size="compact"
+              aria-pressed={selectedView === view.value}
+              onClick={() => onViewChange?.(view.value)}
+            >
+              {view.label}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      <div className="ms-auto flex min-w-0 flex-wrap items-center gap-1.5 lg:justify-end">
         {search &&
           (searchAlwaysOpen || searchOpen || search.value ? (
             <div className="flex items-center gap-1 rounded-full border border-border bg-background ps-2">

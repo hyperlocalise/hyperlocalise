@@ -300,6 +300,48 @@ describe("IssueNotificationEmailService", () => {
     expect(afterDigest?.emailedAt).not.toBeNull();
   });
 
+  it("emails a glossary decision to a member, and not once they leave the workspace", async () => {
+    const { organization, assigneeUserId } = await createAssignedNotification();
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    const [glossary] = await db
+      .insert(schema.glossaries)
+      .values({ organizationId: organization.id, name: "Brand", sourceLocale: "en-US" })
+      .returning();
+    const createDecision = async () => {
+      const [row] = await db
+        .insert(schema.issueNotifications)
+        .values({
+          organizationId: organization.id,
+          recipientUserId: assigneeUserId,
+          glossaryId: glossary!.id,
+          type: "glossary_proposal_rejected",
+          dedupeKey: `glossary-proposal:${randomUUID()}`,
+          payload: { issueTitle: "Rabais", glossaryId: glossary!.id, glossaryName: "Brand" },
+        })
+        .returning();
+      return row!;
+    };
+
+    enqueueMock.mockClear();
+    await emailService.deliverImmediate([(await createDecision()).id]);
+    expect(enqueueMock).toHaveBeenCalledOnce();
+
+    enqueueMock.mockClear();
+    await db
+      .delete(schema.organizationMemberships)
+      .where(
+        and(
+          eq(schema.organizationMemberships.userId, assigneeUserId),
+          eq(schema.organizationMemberships.organizationId, organization.id),
+        ),
+      );
+    await emailService.deliverImmediate([(await createDecision()).id]);
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
   it("clears emailed_at when a notification is re-opened via dedupe upsert", async () => {
     const { notification, assigneeUserId, organization, project, actor, issue } =
       await createAssignedNotification();

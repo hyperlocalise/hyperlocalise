@@ -649,7 +649,8 @@ export class IssueNotificationService extends ProjectServiceBase {
       .select({
         id: schema.issueNotifications.id,
         organizationId: schema.issueNotifications.organizationId,
-        projectId: schema.issueNotifications.projectId,
+        // The joined project's id: this list has no glossary notifications, which have none.
+        projectId: schema.projects.id,
         issueId: schema.issueNotifications.issueId,
         qaRunId: schema.issueNotifications.qaRunId,
         jobId: schema.issueNotifications.jobId,
@@ -713,7 +714,8 @@ export class IssueNotificationService extends ProjectServiceBase {
       .select({
         id: schema.issueNotifications.id,
         organizationId: schema.issueNotifications.organizationId,
-        projectId: schema.issueNotifications.projectId,
+        // The joined project's id: this list has no glossary notifications, which have none.
+        projectId: schema.projects.id,
         issueId: schema.issueNotifications.issueId,
         qaRunId: schema.issueNotifications.qaRunId,
         jobId: schema.issueNotifications.jobId,

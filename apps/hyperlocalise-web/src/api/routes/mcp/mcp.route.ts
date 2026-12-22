@@ -13,7 +13,7 @@
 import { mcpActivityActor } from "@/api/routes/mcp/mcp-activity-actor";
 import { createHash, randomUUID } from "node:crypto";
 
-import { and, desc, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -1953,6 +1953,12 @@ async function createMcpServerForRequest(
             eq(schema.glossaryTerms.glossaryId, glossaryId),
             isNotNull(schema.glossaryTerms.conceptId),
             isNotNull(schema.glossaryTerms.term),
+            // A proposal is not part of the glossary until it is approved.
+            or(
+              eq(schema.glossaryTerms.reviewStatus, "approved"),
+              isNull(schema.glossaryTerms.proposalSource),
+            ),
+            isNull(schema.glossaryTerms.archivedAt),
           ),
         )
         .orderBy(schema.glossaryTerms.term)

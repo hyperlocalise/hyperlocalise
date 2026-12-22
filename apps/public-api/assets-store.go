@@ -214,7 +214,8 @@ func (s *postgresStore) listGlossaryTerms(ctx context.Context, actor principal, 
 		return nil, 0, err
 	}
 	where := newSQLFilter(`gt.glossary_id = $1 AND gt.archived_at IS NULL AND gc.archived_at IS NULL
-		AND gt.locale IS NOT NULL AND gt.term IS NOT NULL`, item.ID)
+		AND gt.locale IS NOT NULL AND gt.term IS NOT NULL
+		AND (gt.review_status = 'approved' OR gt.proposal_source IS NULL)`, item.ID)
 	if filters.Locale != "" {
 		where.add("gt.locale = ?", filters.Locale)
 	}

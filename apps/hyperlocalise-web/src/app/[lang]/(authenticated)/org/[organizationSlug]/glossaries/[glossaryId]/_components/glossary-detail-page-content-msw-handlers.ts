@@ -14,9 +14,17 @@ import { delay, http, HttpResponse } from "msw";
 
 import type {
   GlossaryConceptRecord,
-  GlossaryProjectRecord,
+  GlossaryHistoryEventRecord,
   GlossaryRecord,
 } from "@/lib/glossary/glossary-api.schema";
+import type {
+  GlossaryConceptSnapshot,
+  GlossaryProject,
+  GlossaryProposal,
+  GlossarySaveProjectsBody,
+  GlossaryUpdateBody,
+  ReviewGlossaryProposalsBody,
+} from "@/lib/go-svc/go-svc-client.types";
 import { glossaryTermUsageStatus, glossaryTermUsageStatusValues } from "@/lib/glossary/glossary";
 
 function usageStatusCounts(concepts: GlossaryConceptRecord[]) {
@@ -36,15 +44,36 @@ export function createGlossaryDetailMswHandlers({
   projects = [],
   conceptsLoading = false,
   canContribute = true,
+  canReview = canContribute,
+  canPropose = canContribute,
+  proposals = [],
+  historyEvents = [],
+  snapshots = {},
+  missingRequiredLocaleCount = 0,
+  onReview,
+  onPropose,
+  onProjectsSave,
+  onRestore,
   onConceptUpdate,
   onTermDelete,
 }: {
   glossary: GlossaryRecord;
   concepts: GlossaryConceptRecord[];
-  attachedProjects?: GlossaryProjectRecord[];
+  attachedProjects?: GlossaryProject[];
   projects?: Array<{ id: string; name: string; sourceLocale: string }>;
   conceptsLoading?: boolean;
   canContribute?: boolean;
+  canReview?: boolean;
+  canPropose?: boolean;
+  proposals?: GlossaryProposal[];
+  historyEvents?: GlossaryHistoryEventRecord[];
+  /** The concept as it was after each history event, by event id. */
+  snapshots?: Record<string, GlossaryConceptSnapshot>;
+  missingRequiredLocaleCount?: number;
+  onReview?: (body: ReviewGlossaryProposalsBody) => void;
+  onPropose?: (body: unknown) => void;
+  onProjectsSave?: (body: GlossarySaveProjectsBody) => void;
+  onRestore?: (eventId: string) => void;
   onConceptUpdate?: (termIds: string[]) => void;
   onTermDelete?: (termId: string) => void;
 }) {
@@ -52,7 +81,18 @@ export function createGlossaryDetailMswHandlers({
   let currentConcepts = concepts;
   let currentAttachedProjects = [...attachedProjects];
 
-  const glossaryResponse = () => HttpResponse.json({ glossary: currentGlossary, canContribute });
+  let currentProposals = [...proposals];
+
+  const glossaryResponse = () =>
+    HttpResponse.json({
+      glossary: currentGlossary,
+      canContribute,
+      canReview,
+      canPropose,
+      proposalCount: currentProposals.length,
+      missingRequiredLocaleCount,
+    });
+  const conceptUrl = "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts";
   const attachedProjectsResponse = () => HttpResponse.json({ projects: currentAttachedProjects });
   const authorsResponse = () =>
     HttpResponse.json({
@@ -76,11 +116,7 @@ export function createGlossaryDetailMswHandlers({
       });
     }),
     http.patch("*/v1/orgs/:organizationSlug/glossaries/:glossaryId", async ({ request }) => {
-      const body = (await request.json()) as { name?: string };
-      currentGlossary = {
-        ...currentGlossary,
-        ...(body.name !== undefined ? { name: body.name } : {}),
-      };
+      currentGlossary = { ...currentGlossary, ...((await request.json()) as GlossaryUpdateBody) };
       return HttpResponse.json({
         glossary: currentGlossary,
       });
@@ -93,6 +129,72 @@ export function createGlossaryDetailMswHandlers({
       "*/v1/orgs/:organizationSlug/glossaries/:glossaryId",
       () => new HttpResponse(null, { status: 204 }),
     ),
+    http.get("*/v1/orgs/:organizationSlug/glossaries/:glossaryId/proposals", () =>
+      HttpResponse.json({ proposals: currentProposals, total: currentProposals.length }),
+    ),
+    http.post(
+      "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/proposals",
+      async ({ request }) => {
+        onPropose?.(await request.json());
+        return HttpResponse.json({}, { status: 201 });
+      },
+    ),
+    http.post(
+      "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/proposals/review",
+      async ({ request }) => {
+        const body = (await request.json()) as ReviewGlossaryProposalsBody;
+        onReview?.(body);
+        currentProposals = currentProposals.filter(({ termId }) => !body.termIds.includes(termId));
+        return HttpResponse.json({ reviewedTermIds: body.termIds, skippedTermIds: [] });
+      },
+    ),
+    http.get(`${conceptUrl}/history`, ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      const categories = query.get("category")?.split(",");
+      const events = historyEvents.filter(
+        (event) =>
+          (!categories || categories.includes(event.category ?? "")) &&
+          (!query.get("locale") || event.locale === query.get("locale")) &&
+          (!query.get("actorUserId") || event.actorUserId === query.get("actorUserId")),
+      );
+      return HttpResponse.json({
+        events,
+        nextCursor: null,
+        pagination: { limit: 50, returned: events.length, hasMore: false },
+      });
+    }),
+    http.get(`${conceptUrl}/history/actors`, () =>
+      HttpResponse.json({
+        actors: [
+          ...new Map(
+            historyEvents.flatMap((event) =>
+              event.actorUserId
+                ? [
+                    [
+                      event.actorUserId,
+                      {
+                        userId: event.actorUserId,
+                        displayName: event.actorDisplayName,
+                        avatarUrl: null,
+                      },
+                    ] as const,
+                  ]
+                : [],
+            ),
+          ).values(),
+        ],
+      }),
+    ),
+    http.get(`${conceptUrl}/:conceptId/history/:eventId/snapshot`, ({ params }) => {
+      const snapshot = snapshots[String(params.eventId)];
+      return snapshot
+        ? HttpResponse.json(snapshot)
+        : HttpResponse.json({ error: "not_found" }, { status: 404 });
+    }),
+    http.post(`${conceptUrl}/:conceptId/history/:eventId/restore`, ({ params }) => {
+      onRestore?.(String(params.eventId));
+      return HttpResponse.json({});
+    }),
     http.get("*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts/page", () =>
       HttpResponse.json({
         concepts: currentConcepts.map((concept) => ({
@@ -218,39 +320,31 @@ export function createGlossaryDetailMswHandlers({
       "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/projects",
       attachedProjectsResponse,
     ),
-    http.post(
-      "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/projects",
-      async ({ request }) => {
-        const body = (await request.json()) as { projectId?: string };
-        const project = projects.find((candidate) => candidate.id === body.projectId);
-        if (
-          project &&
-          !currentAttachedProjects.some((attached) => attached.projectId === project.id)
-        ) {
-          currentAttachedProjects = [
-            ...currentAttachedProjects,
+    http.put("*/v1/orgs/:organizationSlug/glossaries/:glossaryId/projects", async ({ request }) => {
+      const body = (await request.json()) as GlossarySaveProjectsBody;
+      onProjectsSave?.(body);
+      const added = projects.filter((project) => body.attach?.includes(project.id));
+      currentAttachedProjects = [
+        ...currentAttachedProjects.filter((project) => !body.detach?.includes(project.projectId)),
+        ...added.map((project) => ({
+          projectId: project.id,
+          projectName: project.name,
+          priority: 0,
+          sourceLocale: project.sourceLocale,
+          targetLocales: [],
+          externalUrl: null,
+          glossaries: [
             {
-              projectId: project.id,
-              projectName: project.name,
+              glossaryId: currentGlossary.id,
+              name: currentGlossary.name,
               priority: 0,
-              sourceLocale: project.sourceLocale,
-              targetLocales: [],
-              externalUrl: null,
+              localeCoverage: [],
             },
-          ];
-        }
-        return HttpResponse.json({ projects: currentAttachedProjects });
-      },
-    ),
-    http.delete(
-      "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/projects/:projectId",
-      ({ params }) => {
-        currentAttachedProjects = currentAttachedProjects.filter(
-          (project) => project.projectId !== String(params.projectId),
-        );
-        return new HttpResponse(null, { status: 204 });
-      },
-    ),
+          ],
+        })),
+      ];
+      return HttpResponse.json({ projects: currentAttachedProjects });
+    }),
     http.get("/api/orgs/:organizationSlug/projects", () => HttpResponse.json({ projects })),
     http.get("*/v1/orgs/:organizationSlug/projects", () => HttpResponse.json({ projects })),
     http.get("*/v1/orgs/:organizationSlug/members", () =>
@@ -276,5 +370,20 @@ export function createGlossaryDetailMswHandlers({
       "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts/authors",
       authorsResponse,
     ),
+    http.get(`${conceptUrl}/:conceptId`, ({ params }) => {
+      const concept = concepts.find(({ id }) => id === params.conceptId);
+      return concept
+        ? HttpResponse.json({ concept })
+        : HttpResponse.json({ error: "not_found" }, { status: 404 });
+    }),
+    http.get(`${conceptUrl}/:conceptId/terms/page`, ({ params }) => {
+      const terms = concepts.find(({ id }) => id === params.conceptId)?.terms ?? [];
+      return HttpResponse.json({
+        terms,
+        nextCursor: null,
+        total: terms.length,
+        pagination: { limit: 50, returned: terms.length, hasMore: false },
+      });
+    }),
   ];
 }

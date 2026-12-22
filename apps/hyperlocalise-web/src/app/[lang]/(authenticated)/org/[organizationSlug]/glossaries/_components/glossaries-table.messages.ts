@@ -170,4 +170,15 @@ export const glossariesTableMessages = defineMessages({
     id: "hYx7Vbi5IN",
     description: "Empty-state button linking to integrations to connect a TMS provider",
   },
+  updatedColumn: {
+    defaultMessage: "Updated",
+    id: "BUtiZG3/df",
+    description: "Column with when a glossary last changed and who changed it",
+  },
+  updatedBy: {
+    defaultMessage: "{time} · {name}",
+    id: "NSGJUfsb70",
+    description:
+      "When a glossary last changed and who changed it, such as 2 hours ago · Lena Vogel",
+  },
 });

@@ -29,7 +29,7 @@ import {
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
-export type EmailNotificationSubjectKind = "issue" | "qa" | "job" | "string";
+export type EmailNotificationSubjectKind = "issue" | "qa" | "job" | "string" | "glossary";
 
 export type EmailNotificationItem = {
   id: string;
@@ -117,6 +117,10 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is overdue:";
     case "sent_back":
       return "sent you back";
+    case "glossary_proposal_approved":
+      return "approved the term you proposed:";
+    case "glossary_proposal_rejected":
+      return "rejected the term you proposed:";
     default:
       return assertNever(type);
   }
@@ -141,6 +145,9 @@ function isJobNotification(item: EmailNotificationItem): boolean {
 }
 
 function subjectNoun(item: EmailNotificationItem): string {
+  if (item.subjectKind === "glossary") {
+    return item.issueTitle;
+  }
   return item.subjectKind === "string" ? "the string" : "the issue";
 }
 
@@ -300,6 +307,8 @@ function NotificationRow({ item }: { item: EmailNotificationItem }) {
                   {item.issueLabel} {item.issueTitle}
                 </Link>
               </>
+            ) : item.subjectKind === "glossary" ? (
+              ` ${subjectNoun(item)}`
             ) : (
               ` ${subjectNoun(item)}:`
             )}

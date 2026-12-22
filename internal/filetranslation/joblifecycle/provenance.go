@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -241,13 +242,15 @@ type SnapshotJob struct {
 
 // SnapshotGlossaryTerm is a glossary term the model was given.
 type SnapshotGlossaryTerm struct {
-	SourceTerm          string   `json:"sourceTerm"`
-	TargetTerm          string   `json:"targetTerm"`
-	TargetLocale        string   `json:"targetLocale"`
-	Description         *string  `json:"description"`
-	Forbidden           bool     `json:"forbidden"`
-	CaseSensitive       bool     `json:"caseSensitive"`
-	AcceptedTargetTerms []string `json:"acceptedTargetTerms,omitempty"`
+	SourceTerm          string                     `json:"sourceTerm"`
+	TargetTerm          string                     `json:"targetTerm"`
+	TargetLocale        string                     `json:"targetLocale"`
+	Description         *string                    `json:"description"`
+	Forbidden           bool                       `json:"forbidden"`
+	CaseSensitive       bool                       `json:"caseSensitive"`
+	ExactFormOnly       bool                       `json:"exactFormOnly,omitempty"`
+	AcceptedTargetTerms []string                   `json:"acceptedTargetTerms,omitempty"`
+	OverriddenBy        []glossarymatch.SourceTerm `json:"overriddenBy,omitempty"`
 }
 
 // ContextSnapshot is jobs.context_snapshot: what the context assembly gave the run.

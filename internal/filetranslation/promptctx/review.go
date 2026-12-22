@@ -28,7 +28,7 @@ func TermsForTargetLocale(terms []GlossaryTerm, locale string) []GlossaryTerm {
 func ValidateGlossaryTerms(sourceText, translatedText string, terms []GlossaryTerm) []GlossaryFailure {
 	failures := []GlossaryFailure{}
 	for _, term := range terms {
-		if term.Forbidden == nil || !SourceContainsTerm(sourceText, term.SourceTerm, term.CaseSensitive) {
+		if term.Forbidden == nil || !term.AppliesTo(sourceText) {
 			continue
 		}
 		hasTarget := glossarymatch.ContainsTermExact(translatedText, term.TargetTerm, term.CaseSensitive)
