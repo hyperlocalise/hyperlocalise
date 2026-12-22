@@ -417,9 +417,8 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               {screenshots.length > 0 ? (
                 <label className="flex items-center gap-2">
                   <Checkbox
-                    checked={allOnPageSelected}
+                    checked={allOnPageSelected || (selectedOnPage.length > 0 && "indeterminate")}
                     disabled={bulkRun !== null}
-                    indeterminate={selectedOnPage.length > 0 && !allOnPageSelected}
                     onCheckedChange={toggleAllOnPage}
                     aria-label={intl.formatMessage(messages.selectAll)}
                   />
