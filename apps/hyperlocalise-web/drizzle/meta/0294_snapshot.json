@@ -1,5 +1,5 @@
 {
-  "id": "67cc20b4-37ac-4a07-a70b-36ac153e3663",
+  "id": "d83972a8-a498-46d0-97b4-0652a3457b82",
   "prevId": "ee67d034-77fe-47b5-a6a8-3df7dc15d27c",
   "version": "7",
   "dialect": "postgresql",
@@ -12455,6 +12455,12 @@
         },
         "resource": {
           "name": "resource",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "client_id": {
+          "name": "client_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -46715,12 +46721,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "failure_code": {
-          "name": "failure_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "chunk_id": {
           "name": "chunk_id",
