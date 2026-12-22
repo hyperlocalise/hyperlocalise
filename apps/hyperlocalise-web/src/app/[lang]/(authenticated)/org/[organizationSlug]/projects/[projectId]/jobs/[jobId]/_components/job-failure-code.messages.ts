@@ -98,6 +98,91 @@ export const jobFailureCodeMessages = defineMessages({
     id: "9ewv+9iYs3",
     description: "Job failure reason when translation failed for an unspecified reason",
   },
+  modelRateLimited: {
+    defaultMessage:
+      "The AI provider was too busy and kept refusing requests. Try again in a few minutes.",
+    id: "XDX3Hsz9Fl",
+    description: "Job failure reason when the AI provider rate limited the job",
+  },
+  modelTimeout: {
+    defaultMessage: "The AI model took too long to answer. Try again in a few minutes.",
+    id: "tBpcI7egGS",
+    description: "Job failure reason when AI model calls timed out",
+  },
+  modelUnavailable: {
+    defaultMessage: "The AI provider was unavailable. Try again in a few minutes.",
+    id: "w0EqzyCUZ9",
+    description: "Job failure reason when the AI provider had an outage",
+  },
+  modelAuthFailed: {
+    defaultMessage:
+      "The AI provider refused our access. This is a problem on our side. Contact support if it keeps happening.",
+    id: "X/3CjZcjT3",
+    description: "Job failure reason when the AI provider refused Hyperlocalise's own credentials",
+  },
+  modelQuotaExhausted: {
+    defaultMessage:
+      "Our account with the AI provider reached its limit. This is a problem on our side. Contact support if it keeps happening.",
+    id: "ja4+VYxeYJ",
+    description: "Job failure reason when Hyperlocalise's own AI provider account ran out of quota",
+  },
+  modelNotFound: {
+    defaultMessage:
+      "The AI model for this job isn't available. This is a problem on our side. Contact support if it keeps happening.",
+    id: "fIhz2U9xxW",
+    description: "Job failure reason when the AI provider does not know the model",
+  },
+  modelRequestRejected: {
+    defaultMessage:
+      "The AI provider rejected the request. This is a problem on our side. Contact support if it keeps happening.",
+    id: "Bf9k/mJ/Gx",
+    description: "Job failure reason when the AI provider called the request invalid",
+  },
+  modelInputTooLong: {
+    defaultMessage:
+      "Some strings are too long for the AI model. Shorten or split them, or translate them in the editor.",
+    id: "3UqAoTvSQr",
+    description: "Job failure reason when source strings exceed the AI model's input limit",
+  },
+  contentFiltered: {
+    defaultMessage:
+      "The AI provider's content filter blocked some strings. Translate them in the editor.",
+    id: "NzeaUXA1SW",
+    description: "Job failure reason when the AI provider's content filter blocked strings",
+  },
+  outputTruncated: {
+    defaultMessage:
+      "Some translations were cut off because they are too long for the AI model. Shorten or split the strings, or translate them in the editor.",
+    id: "gWyTjCBMtr",
+    description: "Job failure reason when AI answers were cut off at the length limit",
+  },
+  emptyAnswer: {
+    defaultMessage:
+      "The AI model returned no translation for some strings. Try again, or translate them in the editor.",
+    id: "n1XCOuXsJ5",
+    description: "Job failure reason when the AI model answered without text",
+  },
+  validationFailed: {
+    defaultMessage:
+      "Some translations broke placeholders or formatting, even after corrections. Translate those strings in the editor.",
+    id: "T8lud38gVB",
+    description: "Job failure reason when AI answers kept breaking placeholders or the file format",
+  },
+  noAnswer: {
+    defaultMessage: "The translation stopped before every string was answered. Try again.",
+    id: "e5z8RISefx",
+    description: "Job failure reason when strings were never answered and no error was recorded",
+  },
+  localePrepareFailed: {
+    defaultMessage: "Some languages couldn't be prepared for translation. Try again.",
+    id: "XKey56MQV2",
+    description: "Job failure reason when languages failed before translation started",
+  },
+  outputAssemblyFailed: {
+    defaultMessage: "The translations finished, but the file couldn't be built.",
+    id: "A3bheaFot8",
+    description: "Job failure reason when the translated file could not be written",
+  },
   noReason: {
     defaultMessage:
       "No reason was recorded. Retry the job, or contact support if it keeps failing.",

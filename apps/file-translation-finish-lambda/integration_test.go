@@ -314,14 +314,20 @@ func TestFinishFailsTheJobWhenEveryLocaleFailed(t *testing.T) {
 		"fr-FR": {{"a", "failed", ""}, {"b", "pending", ""}},
 		"de-DE": {{"a", "accepted", "Hallo"}, {"b", "failed", ""}},
 	})
-	_, err := f.pool.Exec(context.Background(), `update file_translation_runs set plan = plan || '{"metered":true}' where job_id = $1`, f.jobID)
+	_, err := f.pool.Exec(context.Background(), `update file_translation_segments set failure_code = 'model_rate_limited' where job_id = $1 and key = 'b'`, f.jobID)
 	require.NoError(t, err)
+	// fr-FR's count of 0 is up to date, and de-DE's 1 was never reported.
 	require.False(t, f.message("1"))
-	require.Zero(t, f.autumn.tokens, "the billing service charges the tokens")
 	jobStatus, runStatus, outcome := f.state(t)
 	require.Equal(t, []string{"failed", "failed"}, []string{jobStatus, runStatus})
 	require.Equal(t, joblifecycle.CodeFileTranslationFailed, outcome["code"])
-	require.Equal(t, "translating the json file failed. This is usually temporary — try again.", outcome["message"])
+	require.Equal(t, joblifecycle.CauseMessage("model_rate_limited"), outcome["message"])
+	require.Equal(t, "model_rate_limited", outcome["cause"])
+	require.Equal(t, map[string]any{"model_rate_limited": 2.0, "no_answer": 1.0}, outcome["failureCounts"])
+	require.Equal(t, 1, f.count(t, `select count(*) from job_events where job_id = $1 and type = 'locale_progress'`, f.jobID))
+	require.Equal(t, 1, f.count(t, `select count(*) from job_events where job_id = $1 and type = 'locale_progress' and locale = 'de-DE' and payload = '{"translatedCount": 1, "totalCount": 2}'`, f.jobID))
+	require.Equal(t, 1, f.count(t, `select count(*) from job_events where job_id = $1 and type = 'locale_failed' and locale = 'de-DE' and payload = '{"cause": "model_rate_limited", "failureCounts": {"model_rate_limited": 1}}'`, f.jobID))
+	require.Equal(t, 1, f.count(t, `select count(*) from job_events where job_id = $1 and type = 'job_failed' and payload->>'cause' = 'model_rate_limited'`, f.jobID))
 	require.Equal(t, []any{"fr-FR", "de-DE"}, outcome["failedLocales"])
 	require.NotEmpty(t, outcome["followUpJobId"])
 	require.Equal(t, 0, f.count(t, `select count(*) from stored_files where source_job_id = $1`, f.jobID))

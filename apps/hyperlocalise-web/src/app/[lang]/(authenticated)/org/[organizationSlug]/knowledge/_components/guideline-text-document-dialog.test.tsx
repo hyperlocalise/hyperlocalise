@@ -15,7 +15,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -59,18 +59,24 @@ vi.mock("@/components/markdown-editor/markdown-editor", () => ({
   MarkdownEditor: ({
     value,
     onChange,
+    onInitialContent,
     ariaLabel,
   }: {
     value: string;
     onChange: (next: string) => void;
+    onInitialContent?: (value: string) => void;
     ariaLabel?: string;
-  }) => (
-    <textarea
-      aria-label={ariaLabel}
-      value={value}
-      onChange={(event) => onChange(event.currentTarget.value)}
-    />
-  ),
+  }) => {
+    // The real editor reports the text in its own Markdown, which escapes underscores.
+    useEffect(() => onInitialContent?.(value.replaceAll("_", "\\_")), []);
+    return (
+      <textarea
+        aria-label={ariaLabel}
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      />
+    );
+  },
 }));
 
 const { GuidelineTextDocumentDialog } = await import("./guideline-text-document-dialog");
@@ -323,5 +329,86 @@ describe("GuidelineTextDocumentDialog template", () => {
     expect(upload.filename).toBe("legal.pdf");
     expect(upload.title).toBe("Voice guide");
     expect(mocks.updateDocument).not.toHaveBeenCalled();
+  });
+});
+
+describe("GuidelineTextDocumentDialog saved text", () => {
+  const onOpenChange = vi.fn();
+
+  function EditDialog({ open, document }: { open: boolean; document: GuidelineDocument }) {
+    return (
+      <GuidelineTextDocumentDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        organizationSlug="acme"
+        document={open ? document : null}
+      />
+    );
+  }
+
+  it("keeps the text when only the title changes", async () => {
+    const user = userEvent.setup();
+    mocks.getDocument.mockResolvedValue(guidelineDocument({ content: "Keep pay_now as it is." }));
+    mocks.updateDocument.mockResolvedValue(guidelineDocument({ version: 2 }));
+
+    render(<EditDialog open document={guidelineDocument()} />, { wrapper });
+
+    await screen.findByLabelText("Content");
+    await user.clear(screen.getByLabelText("Title"));
+    await user.type(screen.getByLabelText("Title"), "Brand voice");
+    await user.click(screen.getByRole("button", { name: "Save guideline" }));
+
+    await waitFor(() => expect(mocks.updateDocument).toHaveBeenCalled());
+    expect(mocks.updateDocument.mock.calls[0]![2]).toMatchObject({ title: "Brand voice" });
+    expect(mocks.replaceDocument).not.toHaveBeenCalled();
+  });
+
+  it("opens with the saved text after an edit, not with the text from before it", async () => {
+    const user = userEvent.setup();
+    let saved = guidelineDocument({ content: "Old rule" });
+    // Answers late, as the network does, so the dialog can close before a refetch ends.
+    mocks.getDocument.mockImplementation(async () => {
+      const answer = saved;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return answer;
+    });
+    mocks.replaceDocument.mockImplementation(async () => {
+      saved = guidelineDocument({ content: "New rule", version: 2 });
+      return saved;
+    });
+
+    const { rerender } = render(<EditDialog open document={guidelineDocument()} />, { wrapper });
+    const content = await screen.findByLabelText("Content");
+    await user.clear(content);
+    await user.type(content, "New rule");
+    await user.click(screen.getByRole("button", { name: "Save guideline" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    rerender(<EditDialog open={false} document={guidelineDocument()} />);
+
+    rerender(<EditDialog open document={guidelineDocument({ version: 2 })} />);
+
+    expect(await screen.findByLabelText("Content")).toHaveValue("New rule");
+  });
+
+  it("waits for the text of a guideline that is still being read", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mocks.getDocument.mockResolvedValueOnce(
+        guidelineDocument({ status: "processing", content: "" }),
+      );
+      mocks.getDocument.mockResolvedValue(guidelineDocument({ content: "New rule" }));
+
+      render(<EditDialog open document={guidelineDocument({ status: "processing" })} />, {
+        wrapper,
+      });
+      await waitFor(() => expect(mocks.getDocument).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole("textbox", { name: "Content" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Save guideline" })).toBeDisabled();
+
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(await screen.findByLabelText("Content")).toHaveValue("New rule");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

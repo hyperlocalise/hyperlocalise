@@ -15,22 +15,27 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { and, asc, eq } from "drizzle-orm";
+import type { Page } from "playwright";
+import { describe, expect, it } from "vite-plus/test";
 
-import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { qaMessages } from "@/components/qa/qa.messages";
 import { db, schema } from "@/lib/database/client";
+import type { GuidelineCheckResult } from "@/lib/go-svc/go-svc-guidelines-api";
 import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 
-import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
+import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
+import { spendAllowance } from "../helpers/billing";
 import {
   editorRow,
   openContentEditor,
   seedSourceFile,
+  seedTranslations,
   typeTranslation,
+  type SeededString,
 } from "../helpers/content-editor-fixture";
 import {
   openKnowledge,
@@ -38,7 +43,8 @@ import {
   seedAssignment,
   seedGuideline,
 } from "../helpers/guideline-fixture";
-import { BACKGROUND_WORK } from "../helpers/public-api";
+import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { runScan } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -46,11 +52,21 @@ const UI_WAIT = { timeout: 30_000 };
 const VISIBLE = { state: "visible", ...UI_WAIT } as const;
 /** `ClassifierFindingMessage` in go-svc, before a finding is explained. The app has no message. */
 const NOT_EXPLAINED = "This text may not match a project guideline.";
+const BROKEN_KEY = "checkout.pay";
 const BROKEN_SOURCE = "Pay at checkout";
+const KEPT_KEY = "checkout.continue";
 const KEPT_SOURCE = "Continue shopping";
+/** A string that breaks another check: its translation leaves out the placeholder. */
+const PLACEHOLDER_STRING = {
+  key: "home.welcome",
+  sourceText: "Welcome back, {name}",
+  text: "Bon retour",
+} satisfies SeededString;
 
-/** A project that checks guidelines, with one translation that breaks its guideline and one not. */
-async function provisionCheckedProject() {
+const brokenText = (word: string) => `Payer avec ${word}`;
+
+/** A workspace whose guideline forbids `word`. The guideline is assigned to `assignTo` only. */
+async function provisionForbiddenWord(assignTo: "projectA" | "projectB" = "projectA") {
   const page = getE2ePage();
   const provisioned = await provisionGuidelineWorld(page);
   const word = `Vexqil${randomUUID().slice(0, 8)}`;
@@ -58,20 +74,61 @@ async function provisionCheckedProject() {
     ...provisioned,
     content: `Never use the old product name. MOCK_AI_FORBID_${word}`,
   };
-  const project = world.projectA;
   const auth = await openKnowledge(page, world);
-  await seedAssignment(auth, world, await seedGuideline(auth, world), project);
+  await seedAssignment(auth, world, await seedGuideline(auth, world), world[assignTo]);
+  return { page, world, word };
+}
+
+/**
+ * Sets the project's guideline check, and adds one French translation with the forbidden word, one
+ * without it, and `extra`.
+ */
+async function seedCheckedFile(
+  project: NativeProjectFixture,
+  word: string,
+  { enabled = true, extra = [] }: { enabled?: boolean; extra?: readonly SeededString[] } = {},
+) {
   await db
     .update(schema.projects)
     .set({
-      qaCheckPolicy: { ...DEFAULT_QA_POLICY, guideline: { enabled: true, severity: "warning" } },
+      qaCheckPolicy: { ...DEFAULT_QA_POLICY, guideline: { enabled, severity: "warning" } },
     })
     .where(eq(schema.projects.id, project.projectId));
-  const file = await seedSourceFile(project, "locales/guideline-checks.json", [
-    { key: "checkout.pay", sourceText: BROKEN_SOURCE, text: `Payer avec ${word}` },
-    { key: "checkout.continue", sourceText: KEPT_SOURCE, text: "Continuer les achats" },
+  return seedSourceFile(project, "locales/guideline-checks.json", [
+    { key: BROKEN_KEY, sourceText: BROKEN_SOURCE, text: brokenText(word) },
+    { key: KEPT_KEY, sourceText: KEPT_SOURCE, text: "Continuer les achats" },
+    ...extra,
   ]);
-  return { page, project, file, word };
+}
+
+/** A scan's findings of one check, by language. */
+function readFindings(runId: string, checkType: "guideline" | "placeholder_mismatch") {
+  const findings = schema.translationQaFindings;
+  return db
+    .select({
+      keyId: findings.translationKeyId,
+      locale: findings.targetLocale,
+      message: findings.message,
+      text: findings.targetText,
+    })
+    .from(findings)
+    .where(and(eq(findings.runId, runId), eq(findings.checkType, checkType)))
+    .orderBy(asc(findings.targetLocale));
+}
+
+/**
+ * The editor's next guideline request about `text`. The editor shows a check that failed as no
+ * finding, so tests read the answer itself.
+ */
+async function guidelineAnswer(page: Page, action: "check" | "explain", text: string) {
+  const response = await page.waitForResponse(
+    (candidate) =>
+      new URL(candidate.url()).pathname.endsWith(`/guidelines/${action}`) &&
+      Boolean(candidate.request().postData()?.includes(JSON.stringify(text))),
+    UI_WAIT,
+  );
+  expect(response.status()).toBe(200);
+  return (await response.json()) as GuidelineCheckResult;
 }
 
 describe("Guideline checks", () => {
@@ -80,89 +137,170 @@ describe("Guideline checks", () => {
   it(
     "shows a broken guideline in the editor, explains it and clears it once the text is fixed",
     async () => {
-      const { page, project, file, word } = await provisionCheckedProject();
+      const { page, world, word } = await provisionForbiddenWord();
+      const file = await seedCheckedFile(world.projectA, word);
 
-      await openContentEditor(page, project, file.sourcePath);
-      const row = editorRow(page, BROKEN_SOURCE);
-      await row.click({ timeout: 30_000 });
-      await page.getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.qa) }).click();
+      await openContentEditor(page, world.projectA, file.sourcePath);
       const checks = page.locator("[data-qa-details]").getByTestId("editor-format-checks");
-      await checks.getByText(NOT_EXPLAINED, { exact: true }).waitFor(VISIBLE);
+      const notExplained = checks.getByText(NOT_EXPLAINED, { exact: true });
+      // A translation that was already broken is flagged when its string is opened.
+      await editorRow(page, BROKEN_SOURCE).click(UI_WAIT);
+      await page.getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.qa) }).click();
+      await notExplained.waitFor(VISIBLE);
 
-      await checks
-        .getByRole("button", {
-          name: uiText(contentEditorGuidelineCheckMessages.explain),
-          exact: true,
-        })
-        .click();
+      // So is one that is broken by typing.
+      const row = editorRow(page, KEPT_SOURCE);
+      const typed = `Continuer avec ${word}`;
+      const [flagged] = await Promise.all([
+        guidelineAnswer(page, "check", typed),
+        typeTranslation(page, row, typed),
+      ]);
+      expect(flagged.findings).toHaveLength(1);
+      await notExplained.waitFor(VISIBLE);
+
+      const [explanation] = await Promise.all([
+        guidelineAnswer(page, "explain", typed),
+        checks
+          .getByRole("button", {
+            name: uiText(contentEditorGuidelineCheckMessages.explain),
+            exact: true,
+          })
+          .click(),
+      ]);
       const explained = checks.getByText(`The guideline forbids "${word}".`, { exact: true });
       await explained.waitFor(VISIBLE);
-      expect(await checks.getByText(NOT_EXPLAINED, { exact: true }).count()).toBe(0);
+      expect(await notExplained.count()).toBe(0);
+      // The app does not show the passage yet (HL-1778), so read it from the answer.
+      expect(explanation.passages.map(({ id, text }) => ({ id, text }))).toEqual([
+        { id: explanation.findings[0]?.passageId, text: world.content },
+      ]);
 
-      // The editor shows a check that failed as no finding, so read the answer itself.
-      const fixed = "Payer maintenant";
-      const [answer] = await Promise.all([
-        page.waitForResponse(
-          (response) =>
-            new URL(response.url()).pathname.endsWith("/guidelines/check") &&
-            Boolean(response.request().postData()?.includes(JSON.stringify(fixed))),
-          UI_WAIT,
-        ),
+      const fixed = "Continuer maintenant";
+      const [cleared] = await Promise.all([
+        guidelineAnswer(page, "check", fixed),
         typeTranslation(page, row, fixed),
       ]);
-      expect(answer.status()).toBe(200);
-      expect(await answer.json()).toMatchObject({ findings: [] });
-      await explained.waitFor({ state: "detached", timeout: 30_000 });
-      expect(await checks.getByText(NOT_EXPLAINED, { exact: true }).count()).toBe(0);
+      expect(cleared.findings).toEqual([]);
+      await explained.waitFor({ state: "detached", ...UI_WAIT });
+      expect(await notExplained.count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );
 
   it(
-    "reports only the translation that breaks the guideline in a QA scan",
+    "reports only the string and the language that break the guideline in a QA scan",
     async () => {
-      const { page, project, file, word } = await provisionCheckedProject();
+      const { page, world, word } = await provisionForbiddenWord();
+      const project = world.projectA;
+      const file = await seedCheckedFile(project, word);
+      // In German it is the other string that breaks the guideline.
+      await db
+        .update(schema.projects)
+        .set({ targetLocales: ["fr-FR", "de-DE"] })
+        .where(eq(schema.projects.id, project.projectId));
+      await seedTranslations(project, "de-DE", {
+        [BROKEN_KEY]: { text: "An der Kasse bezahlen", status: "needs_review" },
+        [KEPT_KEY]: { text: `Weiter mit ${word}`, status: "needs_review" },
+      });
 
-      await page.goto(
-        e2eUrl(organizationPath(project.organizationSlug, `/projects/${project.projectId}/qa`)),
-        { waitUntil: "domcontentloaded", timeout: 60_000 },
-      );
-      await page
-        .getByRole("button", { name: uiText(qaProjectMessages.run) })
-        .first()
-        .click({ timeout: 30_000 });
+      const run = await runScan(page, project);
 
-      const runs = schema.translationQaRuns;
-      const findings = schema.translationQaFindings;
-      const run = await vi.waitFor(async () => {
-        const [latest] = await db
-          .select({ id: runs.id, status: runs.status, summary: runs.summary })
-          .from(runs)
-          .where(eq(runs.projectId, project.projectId));
-        expect(latest?.status).toBe("succeeded");
-        return latest!;
-      }, BACKGROUND_WORK);
       // A refused check stops the rest and still ends the scan well.
       expect(run.summary.guidelineCheckHaltCode).toBeUndefined();
       expect(run.summary.guidelineKnowledgeSkipped).toBeUndefined();
-      expect(
-        await db
-          .select({
-            keyId: findings.translationKeyId,
-            locale: findings.targetLocale,
-            message: findings.message,
-            text: findings.targetText,
-          })
-          .from(findings)
-          .where(and(eq(findings.runId, run.id), eq(findings.checkType, "guideline"))),
-      ).toEqual([
+      expect(await readFindings(run.id, "guideline")).toEqual([
         {
-          keyId: file.keyIds["checkout.pay"],
+          keyId: file.keyIds[KEPT_KEY],
+          locale: "de-DE",
+          message: NOT_EXPLAINED,
+          text: `Weiter mit ${word}`,
+        },
+        {
+          keyId: file.keyIds[BROKEN_KEY],
           locale: "fr-FR",
           message: NOT_EXPLAINED,
-          text: `Payer avec ${word}`,
+          text: brokenText(word),
         },
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "does not check guidelines in a QA scan when the project has the check off",
+    async () => {
+      const { page, world, word } = await provisionForbiddenWord();
+      const file = await seedCheckedFile(world.projectA, word, {
+        enabled: false,
+        extra: [PLACEHOLDER_STRING],
+      });
+
+      const run = await runScan(page, world.projectA);
+
+      expect(await readFindings(run.id, "guideline")).toEqual([]);
+      expect(await aiRequestsWithText(word)).toEqual([]);
+      expect(await readFindings(run.id, "placeholder_mismatch")).toMatchObject([
+        { keyId: file.keyIds[PLACEHOLDER_STRING.key] },
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "does not use a guideline of another project in a QA scan",
+    async () => {
+      const { page, world, word } = await provisionForbiddenWord("projectB");
+      await seedCheckedFile(world.projectA, word);
+      const fileB = await seedCheckedFile(world.projectB, word);
+
+      const runA = await runScan(page, world.projectA);
+      expect(runA.summary.guidelineCheckHaltCode).toBeUndefined();
+      expect(runA.summary.guidelineChecksIncomplete).toBeUndefined();
+      expect(runA.summary.guidelineKnowledgeSkipped).toBeUndefined();
+      expect(await readFindings(runA.id, "guideline")).toEqual([]);
+
+      // The same text does break it in the project the guideline is assigned to.
+      const runB = await runScan(page, world.projectB);
+      expect(await readFindings(runB.id, "guideline")).toMatchObject([
+        { keyId: fileB.keyIds[BROKEN_KEY] },
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it.each([
+    { problem: "the guideline check fails", haltCode: "guideline_check_failed" },
+    { problem: "the check limit is reached", haltCode: "guideline_check_limit_reached" },
+  ])(
+    "finishes the other checks of a QA scan when $problem",
+    async ({ haltCode }) => {
+      const { page, world, word } = await provisionForbiddenWord();
+      const project = world.projectA;
+      const fails = haltCode === "guideline_check_failed";
+      const file = await seedCheckedFile(project, word, {
+        extra: [
+          PLACEHOLDER_STRING,
+          // The AI mock refuses a check that has this text in it.
+          ...(fails
+            ? [{ key: "checkout.fail", sourceText: "MOCK_AI_FAIL", text: "Une erreur" }]
+            : []),
+        ],
+      });
+      if (!fails) {
+        await spendAllowance(project.organizationId, "guideline_checks");
+      }
+
+      const run = await runScan(page, project);
+
+      expect(run.summary.guidelineCheckHaltCode).toBe(haltCode);
+      expect(await readFindings(run.id, "guideline")).toEqual([]);
+      expect(await readFindings(run.id, "placeholder_mismatch")).toMatchObject([
+        { keyId: file.keyIds[PLACEHOLDER_STRING.key] },
+      ]);
+      // The page says that guideline findings are missing.
+      await page
+        .getByText(uiText(qaMessages.guidelineCheckHalted), { exact: true })
+        .waitFor(VISIBLE);
     },
     TEST_TIMEOUT_MS,
   );

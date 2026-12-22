@@ -54,6 +54,9 @@ type interchangeTerm struct {
 	// CaseSensitiveSet reports whether the file says how to match case. Without it a new term
 	// takes the glossary's default and an existing one keeps its setting.
 	CaseSensitiveSet bool
+	// Unreviewed marks a term the other tool calls new: it waits for review when it is added, and
+	// an existing term keeps its review status.
+	Unreviewed bool
 }
 
 type interchangeImportOptions struct {

@@ -16,6 +16,8 @@ export type JobFailureDetails = {
   failedLocales: string[];
   followUpJobId: string | null;
   code: string | null;
+  /** Why most of the job's failed strings failed. More exact than `code`, but often missing. */
+  cause: string | null;
 };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -50,6 +52,7 @@ export function readJobFailureDetails(job: {
     failedLocales: asStringList(payload?.failedLocales),
     followUpJobId: asNonEmptyString(payload?.followUpJobId),
     code: asNonEmptyString(payload?.code),
+    cause: asNonEmptyString(payload?.cause),
   };
 }
 

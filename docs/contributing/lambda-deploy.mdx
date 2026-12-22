@@ -94,6 +94,7 @@ Every Lambda logs in the format go-svc and public-api use, through `internal/ser
 | `outcome` | `completed`, `skipped`, `rejected` (unreadable message), `failed`, `panicked`, or `timing_out` (still running just before Lambda stops it). |
 | `retry` | Whether SQS is asked to deliver the message again. |
 | `phase`, `error` or `error_code`, `pg_*` | Where and why it failed. Workers that handle file contents log a code, as the error's text may quote the file. |
+| `failure_codes`, `model_failure_code`, `model_http_status`, `model_request_id` | On `file_translation.chunk` lines: how many strings failed or were left unanswered for each reason, then the reason, HTTP status and provider request ID of one failed model call. The provider's message is never logged, as it may quote the file. |
 | `organization_id`, `project_id`, `job_id`, `run_id`, `stored_file_id`, `source_file_id`, … | What the work was for, as far as it was known. `stored_file_id` is the uploaded file. `source_file_id` is the project's source file. |
 | `message_id`, `receive_count`, `queue_wait_ms`, `request_id`, `cold_start`, `duration_ms` | The delivery. `request_id` is the AWS request ID. |
 

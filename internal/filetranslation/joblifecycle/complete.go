@@ -33,6 +33,9 @@ type CompleteInput struct {
 	// Message and Code explain locales that did not finish, as leftoverFileTranslationDetails.
 	Message string
 	Code    string
+	// Cause and FailureCounts are why their strings failed, when known.
+	Cause         string
+	FailureCounts FailureCounts
 }
 
 // Complete ports completeFileTranslationJobStep: the job succeeds with its output files, owned by
@@ -113,7 +116,17 @@ func completedOutcome(outputFiles []OutputFile, input CompleteInput) map[string]
 	if input.Code != "" {
 		outcome["code"] = input.Code
 	}
+	addCause(outcome, input.Cause, input.FailureCounts)
 	return outcome
+}
+
+func addCause(values map[string]any, cause string, counts FailureCounts) {
+	if cause != "" {
+		values["cause"] = cause
+	}
+	if len(counts) > 0 {
+		values["failureCounts"] = counts
+	}
 }
 
 func addOutcomeDetails(outcome map[string]any, failedLocales []string, followUpJobID string) {

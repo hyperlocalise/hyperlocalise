@@ -46,6 +46,7 @@ import { guidelineDocumentDetailMessages as messages } from "./guideline-documen
 import {
   guidelineDocumentsQueryKey,
   guidelineDocumentDisplayStatus,
+  guidelineDocumentsRefetchInterval,
 } from "./guideline-documents-section";
 import { GuidelineTextDocumentDialog } from "./guideline-text-document-dialog";
 
@@ -104,6 +105,8 @@ export function GuidelineDocumentDetailContent({
     enabled: !loading,
     queryFn: ({ signal }) =>
       client.guidelines.getDocument(organizationSlug, documentId, projectId, { signal }),
+    refetchInterval: ({ state }) =>
+      guidelineDocumentsRefetchInterval(state.data ? [state.data] : undefined),
   });
   const refetchDocument = documentQuery.refetch;
 

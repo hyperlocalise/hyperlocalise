@@ -54,7 +54,9 @@ export async function validateScanSegment(
   input: TranslationQaSegmentInput,
   accepted: AcceptedSpellcheckWords | undefined,
   policy: QaCheckPolicy,
+  { signal }: { signal?: AbortSignal } = {},
 ) {
+  const timeout = AbortSignal.timeout(30_000);
   const response = await createGoSvcServerClient().qaReport.validateSegment(
     {
       sourceText: input.sourceText,
@@ -72,7 +74,7 @@ export async function validateScanSegment(
         ? { caseSensitiveWords: accepted.caseSensitiveWords }
         : {}),
     },
-    { signal: AbortSignal.timeout(30_000) },
+    { signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
   );
   const parsed = responseSchema.safeParse(response);
   if (!parsed.success) throw new Error("QA validation service returned an invalid response.");

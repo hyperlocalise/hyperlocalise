@@ -318,6 +318,33 @@ func TestExtractDOCX(t *testing.T) {
 	}
 }
 
+func TestExtractUnreadableDOCX(t *testing.T) {
+	whole := buildZip(t, map[string]string{docxBodyPath: docxXML})
+	cut := whole[:len(whole)/2]
+	locked := []byte(oleSignature + strings.Repeat("\x00", 512) + oleEncryptedPackage)
+	cases := []struct {
+		name, filename, contentType string
+		data                        []byte
+		want                        error
+	}{
+		{"cut short", "Guide.DOCX", "", cut, ErrMalformed},
+		{"cut short, by content type", "guide", docxMediaType, cut, ErrMalformed},
+		{"password protected", "guide.docx", "", locked, ErrEncrypted},
+		{"cut archive of another type", "guide.xlsx", "", cut, ErrUnsupportedFormat},
+		{"password protected file of another type", "guide.xlsx", "", locked, ErrUnsupportedFormat},
+		{"older Office file named DOCX", "guide.docx", "", []byte(oleSignature + strings.Repeat("\x00", 512)), ErrUnsupportedFormat},
+		{"other archive named DOCX", "guide.docx", "", buildZip(t, map[string]string{"readme.txt": "hello"}), ErrUnsupportedFormat},
+		{"other binary named DOCX", "guide.docx", "", []byte{0x00, 0x01, 0x02, 0xff, 0xfe}, ErrUnsupportedFormat},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := extract(t, Options{}, Input{Filename: tc.filename, ContentType: tc.contentType}, tc.data); !errors.Is(err, tc.want) {
+				t.Fatalf("err = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestExtractDOCXRejectsExpansion(t *testing.T) {
 	body := `<w:document xmlns:w="w"><w:body><w:p><w:r><w:t>` + strings.Repeat("a", 64<<10) + `</w:t></w:r></w:p></w:body></w:document>`
 	data := buildZip(t, map[string]string{docxBodyPath: body})

@@ -187,7 +187,8 @@ func (e *Extractor) recognize(ctx context.Context, filename, mediaType string, d
 var imageMediaTypes = map[string]bool{"image/png": true, "image/jpeg": true, "image/gif": true, "image/webp": true}
 
 // Detect trusts content signatures over hints, so a renamed binary cannot be
-// indexed as text. Hints only choose between markdown and plain text.
+// indexed as text. Hints choose between markdown and plain text, and name a
+// damaged or encrypted DOCX, so that extraction can say what is wrong with it.
 func Detect(filename, contentType string, data []byte) (Format, string, error) {
 	if bytes.HasPrefix(data, []byte("%PDF-")) {
 		return FormatPDF, "application/pdf", nil
@@ -196,17 +197,14 @@ func Detect(filename, contentType string, data []byte) (Format, string, error) {
 	if imageMediaTypes[sniffed] {
 		return FormatImage, sniffed, nil
 	}
-	if sniffed == "application/zip" {
-		if isDOCX(data) {
-			return FormatDOCX, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", nil
-		}
-		return "", "", ErrUnsupportedFormat
+	ext := strings.ToLower(path.Ext(filename))
+	declared := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
+	if (sniffed == "application/zip" && isDOCX(data)) || ((ext == ".docx" || declared == docxMediaType) && isUnreadableDOCX(data)) {
+		return FormatDOCX, docxMediaType, nil
 	}
 	if !strings.HasPrefix(sniffed, "text/plain") || !utf8.Valid(data) {
 		return "", "", ErrUnsupportedFormat
 	}
-	ext := strings.ToLower(path.Ext(filename))
-	declared := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
 	if ext == ".md" || ext == ".markdown" || declared == "text/markdown" || declared == "text/x-markdown" {
 		return FormatMarkdown, "text/markdown", nil
 	}

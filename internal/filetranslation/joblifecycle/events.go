@@ -132,14 +132,14 @@ func errorName(err error) string {
 }
 
 // LocaleOutcomeEvents ports localeOutcomeEvents: locale_completed for each output file and
-// locale_failed for each failed locale.
-func LocaleOutcomeEvents(outputFiles []OutputFile, failedLocales []string) []Event {
+// locale_failed, with why, for each failed locale.
+func LocaleOutcomeEvents(outputFiles []OutputFile, failedLocales []string, failures map[string]LocaleFailure) []Event {
 	events := make([]Event, 0, len(outputFiles)+len(failedLocales))
 	for _, file := range outputFiles {
 		events = append(events, Event{Type: EventLocaleCompleted, Locale: file.Locale, Payload: map[string]any{"fileId": file.FileID}})
 	}
 	for _, locale := range failedLocales {
-		events = append(events, Event{Type: EventLocaleFailed, Locale: locale, Payload: map[string]any{}})
+		events = append(events, Event{Type: EventLocaleFailed, Locale: locale, Payload: failures[locale].payload()})
 	}
 	return events
 }

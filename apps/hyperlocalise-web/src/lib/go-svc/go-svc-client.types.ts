@@ -1221,6 +1221,8 @@ export type UpdateProjectBody = {
   sourceLocale?: string;
   targetLocales?: string[];
   identifier?: string;
+  /** False archives the project; true restores it. */
+  active?: boolean;
   /** An active job template of the workspace, or null to clear it. */
   defaultJobTemplateId?: string | null;
   /** The project icon, or null to go back to the one picked from the project ID. */

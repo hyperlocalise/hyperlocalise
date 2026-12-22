@@ -325,6 +325,9 @@ func applyTBXTermStatus(term *interchangeTerm, value string) {
 			term.ReviewStatus = "approved"
 		}
 	case "new", "draft":
+		// Phrase's counterpart to "Approved". "Draft" is our own usage status and says nothing
+		// about review.
+		term.Unreviewed = strings.EqualFold(strings.TrimSpace(value), "new")
 		if term.Status == "" || term.Status == "draft" {
 			term.Status = "draft"
 		}

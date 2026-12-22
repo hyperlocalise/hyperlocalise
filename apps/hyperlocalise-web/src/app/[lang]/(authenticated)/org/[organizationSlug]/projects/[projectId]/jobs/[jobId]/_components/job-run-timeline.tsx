@@ -32,6 +32,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { JobActivityRun } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
 import { JobInspectorHost } from "./job-detail-view";
+import { jobFailureCodeMessage } from "./job-failure-code";
 
 function stepMessage(step: JobEventRecord): ReactNode | null {
   const locale = step.locale ?? "";
@@ -286,6 +287,24 @@ function contextSummary(events: JobEventRecord[]) {
   return null;
 }
 
+type FailedStep = Extract<JobEventRecord, { type: "locale_failed" | "job_failed" }>;
+
+/** The failed strings by reason, most first. */
+function failureReasons({ failureCounts = {} }: FailedStep["payload"]) {
+  return Object.entries(failureCounts)
+    .sort(([, a], [, b]) => b - a)
+    .map(([cause, count]) => ({ cause, count, message: jobFailureCodeMessage(cause) }));
+}
+
+function FailedStringCount({ step }: { step: FailedStep }) {
+  const count = failureReasons(step.payload).reduce((total, reason) => total + reason.count, 0);
+  return count > 0 ? (
+    <>
+      <FormattedMessage {...messages.failedStrings} values={{ count }} /> ·{" "}
+    </>
+  ) : null;
+}
+
 function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
   switch (step.type) {
     case "job_started":
@@ -333,8 +352,17 @@ function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
           values={{ translated: step.payload.reusedCount, total: step.payload.totalCount }}
         />
       );
+    case "locale_failed": {
+      const reason = jobFailureCodeMessage(step.payload.cause);
+      return reason ? (
+        <>
+          <FailedStringCount step={step} />
+          <FormattedMessage {...reason} />
+        </>
+      ) : null;
+    }
     case "job_failed":
-      return [step.payload.code, ...step.payload.failedLocales].join(" · ");
+      return [step.payload.cause ?? step.payload.code, ...step.payload.failedLocales].join(" · ");
     case "job_succeeded":
       return step.payload.completedLocales.join(", ");
     default:
@@ -422,6 +450,8 @@ function EventInspector({
       </dd>
     </div>
   );
+  const reasons =
+    step.type === "job_failed" || step.type === "locale_failed" ? failureReasons(step.payload) : [];
   async function copyDiagnostics() {
     try {
       await navigator.clipboard.writeText(
@@ -467,6 +497,9 @@ function EventInspector({
         {info(messages.eventId, step.id)}
         {step.locale && info(messages.locale, step.locale)}
         {step.type === "job_failed" && info(messages.code, step.payload.code)}
+        {(step.type === "job_failed" || step.type === "locale_failed") &&
+          step.payload.cause &&
+          info(messages.failureCause, step.payload.cause)}
         {step.type === "guideline_context" &&
           step.payload.step === "result" &&
           step.payload.code &&
@@ -482,6 +515,23 @@ function EventInspector({
           </>
         )}
       </dl>
+      {reasons.length > 0 && (
+        <div className="space-y-2 border-t pt-3">
+          <h4 className="font-medium">
+            <FormattedMessage {...messages.failureBreakdown} />
+          </h4>
+          <ul className="space-y-1 text-xs leading-5">
+            {reasons.map(({ cause, count, message }) => (
+              <li key={cause}>
+                <span className="font-medium tabular-nums">
+                  <FormattedMessage {...messages.failedStrings} values={{ count }} />
+                </span>{" "}
+                · {message ? <FormattedMessage {...message} /> : <code>{cause}</code>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {context.length > 0 && (
         <div className="space-y-1 border-t pt-3 text-xs leading-5 text-muted-foreground">
           {context.map((event) => {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -62,14 +63,24 @@ type outcomeEvent struct {
 	Locale string
 }
 
+// localeProgress is where a locale's strings ended.
+type localeProgress struct {
+	Total   int
+	Settled int
+	// Reported is the settled count the job page last heard of.
+	Reported int
+	Failures joblifecycle.FailureCounts
+}
+
 type finishStore interface {
 	// Lock takes the job's finish lock for this invocation. It reports false when another
 	// invocation holds it. unlock releases it.
 	Lock(ctx context.Context, jobID string) (unlock func(), acquired bool, err error)
 	LoadRun(ctx context.Context, jobID string) (runState, bool, error)
 	MarkRun(ctx context.Context, jobID, runID, status string) error
-	// LocaleFailures counts each locale's strings that never got a usable answer.
-	LocaleFailures(ctx context.Context, jobID string) (map[string]int, error)
+	// LocaleProgress counts each locale's strings that have an answer, and those that never got a
+	// usable one by why.
+	LocaleProgress(ctx context.Context, jobID string) (map[string]localeProgress, error)
 	PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error)
 	RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error)
 	// TokenUsage sums the tokens every chunk of the job used.
@@ -158,30 +169,48 @@ func (s *postgresStore) MarkRun(ctx context.Context, jobID, runID, status string
 
 // A string still pending at finish was never answered: like a failed one, it fails its locale
 // (pipelineLocaleSummaries).
-const localeFailuresSQL = `
-select locale, count(*) filter (where status in ('failed', 'pending'))::int
-from file_translation_segments
-where job_id = $1
-group by locale`
+// localeProgressSQL has one row for each locale and failure code: code is null for strings that did
+// not fail. A pending string was never settled, so its code is its last model error, if any.
+const localeProgressSQL = `
+select s.locale,
+       case when s.status in ('failed', 'pending') then coalesce(s.failure_code, $2) end as code,
+       count(*)::int,
+       max(coalesce((r.progress_reported->>s.locale)::int, 0))
+from file_translation_segments s
+join file_translation_runs r on r.job_id = s.job_id
+where s.job_id = $1
+group by 1, 2`
 
-func (s *postgresStore) LocaleFailures(ctx context.Context, jobID string) (map[string]int, error) {
-	rows, err := s.pool.Query(ctx, localeFailuresSQL, jobID)
+func (s *postgresStore) LocaleProgress(ctx context.Context, jobID string) (map[string]localeProgress, error) {
+	rows, err := s.pool.Query(ctx, localeProgressSQL, jobID, joblifecycle.CauseNoAnswer)
 	if err != nil {
-		return nil, fmt.Errorf("count locale failures: %w", err)
+		return nil, fmt.Errorf("count locale progress: %w", err)
 	}
-	failures := map[string]int{}
+	locales := map[string]localeProgress{}
 	var (
-		locale string
-		failed int
+		locale          string
+		code            *string
+		count, reported int
 	)
-	_, err = pgx.ForEachRow(rows, []any{&locale, &failed}, func() error {
-		failures[locale] = failed
+	_, err = pgx.ForEachRow(rows, []any{&locale, &code, &count, &reported}, func() error {
+		progress := locales[locale]
+		progress.Total += count
+		progress.Reported = reported
+		if code == nil {
+			progress.Settled += count
+		} else {
+			if progress.Failures == nil {
+				progress.Failures = joblifecycle.FailureCounts{}
+			}
+			progress.Failures[*code] += count
+		}
+		locales[locale] = progress
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("count locale failures: %w", err)
+		return nil, fmt.Errorf("count locale progress: %w", err)
 	}
-	return failures, nil
+	return locales, nil
 }
 
 const persistBatchSQL = `

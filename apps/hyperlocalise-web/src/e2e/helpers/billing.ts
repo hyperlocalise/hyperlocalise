@@ -41,3 +41,24 @@ export async function readBilledUsage(organizationId: string, featureId: string)
   const customer = (await response.json()) as { balances: Record<string, { usage: number }> };
   return customer.balances[featureId]?.usage ?? 0;
 }
+
+/** Spends all of a workspace's allowance of a feature, such as `guideline_checks`. */
+export async function spendAllowance(organizationId: string, featureId: string) {
+  const response = await fetch(`${AUTUMN_MOCK_URL}/v1/balances.track`, {
+    method: "POST",
+    headers: { authorization: "Bearer e2e-mock", "content-type": "application/json" },
+    // More than any allowance of the mock's plans.
+    body: JSON.stringify({
+      customer_id: organizationId,
+      feature_id: featureId,
+      value: 1_000_000,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`The Autumn mock answered ${response.status}: ${await response.text()}`);
+  }
+  const { balance } = (await response.json()) as { balance: { remaining: number } | null };
+  if (balance?.remaining !== 0) {
+    throw new Error(`The workspace's plan has no allowance of ${featureId} to spend`);
+  }
+}

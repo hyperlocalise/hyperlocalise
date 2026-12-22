@@ -25,7 +25,7 @@ type fakeStore struct {
 	found     bool
 	locked    bool
 	loadErr   error
-	failures  map[string]int
+	progress  map[string]localeProgress
 	persist   map[string][]persistRow
 	render    map[string][]renderRow
 	renderErr error
@@ -51,8 +51,8 @@ func (s *fakeStore) MarkRun(_ context.Context, _, _ string, status string) error
 	return nil
 }
 
-func (s *fakeStore) LocaleFailures(context.Context, string) (map[string]int, error) {
-	return s.failures, nil
+func (s *fakeStore) LocaleProgress(context.Context, string) (map[string]localeProgress, error) {
+	return s.progress, nil
 }
 
 func (s *fakeStore) PersistBatch(_ context.Context, _, locale string, after, limit int) ([]persistRow, error) {
@@ -189,6 +189,12 @@ type harness struct {
 
 const sourceJSON = `{"a":"Hello","b":"Goodbye"}`
 
+// failedStrings is a locale of total strings where count failed for cause, and nothing of it was
+// reported yet.
+func failedStrings(total int, cause string, count int) localeProgress {
+	return localeProgress{Total: total, Settled: total - count, Failures: joblifecycle.FailureCounts{cause: count}}
+}
+
 func newHarness() *harness {
 	h := &harness{
 		store: &fakeStore{
@@ -202,7 +208,7 @@ func newHarness() *harness {
 				},
 				JobStatus: "running", JobRunID: "ftp_1", JobProjectID: "proj_1",
 			},
-			failures: map[string]int{},
+			progress: map[string]localeProgress{},
 			persist: map[string][]persistRow{
 				"fr-FR": {
 					{Key: "a", Ordinal: 0, SourceText: "Hello", Text: "Bonjour", Status: "accepted", Origin: "model"},
@@ -324,7 +330,7 @@ func TestFinishFailsWhenNoTranslationMatchesTheProjectFile(t *testing.T) {
 
 func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 	h := newHarness()
-	h.store.failures = map[string]int{"de-DE": 1}
+	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(2, "model_timeout", 1)}
 	h.store.run.JobInput = jobInput{SourceLocale: "en-US", Pretranslation: map[string]any{"memoryThreshold": 90.0}}
 	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
 	deliver(h.handler, finishRecord(finishBody, "1"))
@@ -343,10 +349,19 @@ func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 	done := h.jobs.completed[0]
 	if done.FollowUpJobID != "job_follow" || !slices.Equal(done.FailedLocales, []string{"de-DE"}) ||
 		done.Code != joblifecycle.CodeLocaleTranslationFailed ||
-		done.Message != "translating the json file failed. This is usually temporary — try again." {
+		done.Message != joblifecycle.CauseMessage("model_timeout") {
 		t.Fatalf("complete: %+v", done)
 	}
-	if h.jobs.events[1].Type != joblifecycle.EventLocaleFailed || h.jobs.events[1].Locale != "de-DE" {
+	if done.Cause != "model_timeout" || done.FailureCounts["model_timeout"] != 1 {
+		t.Fatalf("cause: %q %v", done.Cause, done.FailureCounts)
+	}
+	// The failed locale's last count comes before its failure.
+	last, failed := h.jobs.events[1], h.jobs.events[2]
+	if last.Type != joblifecycle.EventLocaleProgress || last.Locale != "de-DE" ||
+		last.Payload.(map[string]int)["translatedCount"] != 1 || last.Payload.(map[string]int)["totalCount"] != 2 {
+		t.Fatalf("progress: %+v", h.jobs.events)
+	}
+	if failed.Type != joblifecycle.EventLocaleFailed || failed.Locale != "de-DE" || failed.Payload.(map[string]any)["cause"] != "model_timeout" {
 		t.Fatalf("events: %+v", h.jobs.events)
 	}
 }
@@ -356,14 +371,17 @@ func TestFinishCountsPrepareFailedLocales(t *testing.T) {
 	h.store.run.Plan.FailedLocales = []string{"fr-FR"}
 	deliver(h.handler, finishRecord(finishBody, "1"))
 	done := h.jobs.completed[0]
-	if len(done.OutputFiles) != 1 || done.OutputFiles[0].Locale != "de-DE" || !slices.Equal(done.FailedLocales, []string{"fr-FR"}) {
+	if len(done.OutputFiles) != 1 || done.OutputFiles[0].Locale != "de-DE" || !slices.Equal(done.FailedLocales, []string{"fr-FR"}) ||
+		done.Cause != joblifecycle.CausePrepareFailed {
 		t.Fatalf("complete: %+v", done)
 	}
 }
 
 func TestFinishFailsTheJobWhenEveryLocaleFails(t *testing.T) {
 	h := newHarness()
-	h.store.failures = map[string]int{"fr-FR": 2, "de-DE": 1}
+	h.store.progress = map[string]localeProgress{
+		"fr-FR": failedStrings(2, "model_timeout", 2), "de-DE": failedStrings(2, "content_filtered", 1),
+	}
 	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: false}
 	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.jobs.completed) != 0 || len(h.jobs.failed) != 1 {
@@ -372,8 +390,11 @@ func TestFinishFailsTheJobWhenEveryLocaleFails(t *testing.T) {
 	failed := h.jobs.failed[0]
 	if failed.Code != joblifecycle.CodeFileTranslationFailed || failed.FollowUpJobID != "job_follow" ||
 		!slices.Equal(failed.FailedLocales, []string{"fr-FR", "de-DE"}) ||
-		failed.Message != "translating the json file failed. This is usually temporary — try again." {
+		failed.Message != joblifecycle.CauseMessage("model_timeout") {
 		t.Fatalf("fail: %+v", failed)
+	}
+	if failed.Cause != "model_timeout" || failed.FailureCounts["model_timeout"] != 2 || failed.FailureCounts["content_filtered"] != 1 {
+		t.Fatalf("cause: %q %v", failed.Cause, failed.FailureCounts)
 	}
 	if len(h.queue.bodies) != 0 {
 		t.Fatal("a reused follow-up that already runs is not sent again")
@@ -388,7 +409,8 @@ func TestFinishFailsALocaleWhoseFileCannotBeWritten(t *testing.T) {
 	h.files.source.Content = []byte(`{not json`)
 	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Code != joblifecycle.CodeFileTranslationFailed ||
-		h.jobs.failed[0].Message != genericFailureReason {
+		h.jobs.failed[0].Cause != joblifecycle.CodeOutputAssemblyFailed ||
+		h.jobs.failed[0].Message != joblifecycle.CauseMessage(joblifecycle.CodeOutputAssemblyFailed) {
 		t.Fatalf("fail: %+v", h.jobs.failed)
 	}
 }
@@ -492,7 +514,7 @@ func (s *failingMarkStore) MarkRun(context.Context, string, string, string) erro
 
 func TestFinishFollowUpSendFailure(t *testing.T) {
 	h := newHarness()
-	h.store.failures = map[string]int{"de-DE": 1}
+	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(2, "model_timeout", 1)}
 	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
 	h.queue.err = errors.New("queue down")
 	if retry := deliver(h.handler, finishRecord(finishBody, "1")); !retry {
