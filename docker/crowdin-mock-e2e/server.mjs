@@ -296,6 +296,22 @@ function hasUnresolvedIssue(project, string) {
 const LANGUAGE_SUMMARY =
   /^count of languages summary where \(language = @language:"([^"]+)" and (.+)\) (= 0|> 0)$/;
 
+/** Whether a string is in this state in a language, or null for a state this mock does not know. */
+function languageStateMatcher(project, languageId, state) {
+  const translated = (string) => isTranslated(project, string, languageId);
+  const approved = (string) => isApproved(project, string, languageId);
+  switch (state) {
+    case "is translated":
+      return translated;
+    case "is approved":
+      return approved;
+    case "is translated and not is approved":
+      return (string) => translated(string) && !approved(string);
+    default:
+      return null;
+  }
+}
+
 /** One condition of the CroQL the content editor sends, or null for one this mock does not know. */
 function croqlCondition(project, condition) {
   const file = condition.match(/^id of file = (\d+)$/);
@@ -309,13 +325,7 @@ function croqlCondition(project, condition) {
   const summary = condition.match(LANGUAGE_SUMMARY);
   if (!summary) return null;
   const [, languageId, state, count] = summary;
-  const states = {
-    "is translated": (string) => isTranslated(project, string, languageId),
-    "is approved": (string) => isApproved(project, string, languageId),
-    "is translated and not is approved": (string) =>
-      isTranslated(project, string, languageId) && !isApproved(project, string, languageId),
-  };
-  const matches = states[state];
+  const matches = languageStateMatcher(project, languageId, state);
   if (!matches) return null;
   return count === "= 0" ? (string) => !matches(string) : matches;
 }
