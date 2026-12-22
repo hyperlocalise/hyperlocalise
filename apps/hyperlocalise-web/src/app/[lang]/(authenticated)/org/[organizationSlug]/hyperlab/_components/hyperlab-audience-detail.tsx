@@ -34,6 +34,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyH4, TypographyP } from "@/components/ui/typography";
 
@@ -543,30 +544,35 @@ function AudienceReviewDialog({
             </div>
           ))}
         </dl>
-        <div className="flex max-h-64 flex-col gap-3 overflow-y-auto text-sm">
-          {groups.map((group) =>
-            group.experiments.length > 0 ? (
-              <div key={group.title.defaultMessage as string} className="flex flex-col gap-1">
-                <p className="text-xs font-medium text-muted-foreground">
-                  <FormattedMessage {...group.title} />
-                </p>
-                <ul className="flex flex-col gap-1">
-                  {group.experiments.map((experiment) => (
-                    <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
-                      <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
-                      <span className="text-xs text-subtle-foreground">
-                        {experiment.wholeExperiment
-                          ? null
-                          : `${experiment.variants.map((variant) => variant.key).join(", ")} · `}
-                        <ExperimentProjects experiment={experiment} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null,
-          )}
-        </div>
+        <ScrollArea maxHeight="medium">
+          <div className="flex flex-col gap-3 text-sm">
+            {groups.map((group) =>
+              group.experiments.length > 0 ? (
+                <div key={group.title.defaultMessage as string} className="flex flex-col gap-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    <FormattedMessage {...group.title} />
+                  </p>
+                  <ul className="flex flex-col gap-1">
+                    {group.experiments.map((experiment) => (
+                      <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
+                        <ExperimentLink
+                          organizationSlug={organizationSlug}
+                          experiment={experiment}
+                        />
+                        <span className="text-xs text-subtle-foreground">
+                          {experiment.wholeExperiment
+                            ? null
+                            : `${experiment.variants.map((variant) => variant.key).join(", ")} · `}
+                          <ExperimentProjects experiment={experiment} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null,
+            )}
+          </div>
+        </ScrollArea>
         {error ? (
           usageFromError(error) ? (
             <Alert intent="warning" announce="urgent">

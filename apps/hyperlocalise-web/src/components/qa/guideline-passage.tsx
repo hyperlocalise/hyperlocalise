@@ -16,6 +16,7 @@
 import { FormattedMessage } from "react-intl";
 
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 
 /** The guideline text that an explained finding cites. A long passage scrolls. */
@@ -27,9 +28,9 @@ export function GuidelinePassage({ text, className }: { text: string; className?
       <figcaption className="font-medium">
         <FormattedMessage {...contentEditorGuidelineCheckMessages.passage} />
       </figcaption>
-      <blockquote className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap break-words">
-        {text}
-      </blockquote>
+      <ScrollArea maxHeight="small" className="mt-1">
+        <blockquote className="whitespace-pre-wrap break-words">{text}</blockquote>
+      </ScrollArea>
     </figure>
   );
 }

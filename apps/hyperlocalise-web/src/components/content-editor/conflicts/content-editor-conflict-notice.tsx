@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 import type { ContentEditorCellNotice } from "../project-file/live-sync/content-editor-conflicts-store";
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
@@ -115,13 +116,15 @@ function ChangedNotice({
           <p id={labelId} className="text-muted-foreground">
             {intl.formatMessage(messages.savedText)}
           </p>
-          <p
-            dir="auto"
-            lang={notice.targetLocale}
-            className="max-h-40 overflow-y-auto text-sm break-words whitespace-pre-wrap"
-          >
-            {notice.theirs || intl.formatMessage(messages.emptyText)}
-          </p>
+          <ScrollArea maxHeight="small">
+            <p
+              dir="auto"
+              lang={notice.targetLocale}
+              className="text-sm break-words whitespace-pre-wrap"
+            >
+              {notice.theirs || intl.formatMessage(messages.emptyText)}
+            </p>
+          </ScrollArea>
         </div>
       ) : null}
       <div className="flex flex-wrap gap-1">
