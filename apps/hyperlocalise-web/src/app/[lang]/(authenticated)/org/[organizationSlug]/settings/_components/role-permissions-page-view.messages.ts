@@ -150,6 +150,11 @@ export const rolePermissionsPageViewMessages = defineMessages({
     id: "G6aiREcgX6",
     description: "Permission row for updating workspace settings",
   },
+  rowManageWorkspace: {
+    defaultMessage: "Rename or archive the workspace",
+    id: "gMuSkv+qKD",
+    description: "Permission row: change the workspace name or slug, or archive the workspace",
+  },
   rowManageBilling: {
     defaultMessage: "Manage billing",
     id: "2mJ+zZY2rg",

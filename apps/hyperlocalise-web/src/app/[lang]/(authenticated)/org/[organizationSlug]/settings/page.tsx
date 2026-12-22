@@ -32,7 +32,8 @@ async function SettingsPageLoader({ params }: { params: Promise<{ organizationSl
 
   return (
     <GeneralSettingsPageContent
-      canUpdateWorkspace={auth.capabilities.includes("workspace:update")}
+      canManageSampleData={auth.capabilities.includes("workspace:update")}
+      canUpdateWorkspace={auth.capabilities.includes("workspace:manage")}
       organizationName={auth.activeOrganization.name}
       organizationSlug={organizationSlug}
     />

@@ -30,6 +30,7 @@ func TestCapabilitiesByRole(t *testing.T) {
 		require.Equal(t, managers[role], HasCapability(role, "api_keys:write"), role)
 		require.Equal(t, managers[role], HasCapability(role, "billing:read"), role)
 		require.Equal(t, role == RoleAdmin, HasCapability(role, "billing:write"), role)
+		require.Equal(t, role == RoleAdmin, HasCapability(role, "workspace:manage"), role)
 		require.Equal(t, managers[role] || role == RoleDeveloper, HasCapability(role, "integrations:read"), role)
 		require.Equal(t, managers[role] || role == RoleDeveloper, HasCapability(role, "projects:write"), role)
 		require.Equal(t, managers[role], HasCapability(role, "integrations:write"), role)

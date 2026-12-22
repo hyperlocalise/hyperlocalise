@@ -85,7 +85,12 @@ const LOCALIZATION_MANAGER_CAPABILITIES = [
   "activity_logs:read",
 ] as const;
 
-const ADMIN_CAPABILITIES_LIST = ["billing:write", ...LOCALIZATION_MANAGER_CAPABILITIES] as const;
+const ADMIN_CAPABILITIES_LIST = [
+  "billing:write",
+  // Rename, move or archive the workspace. Must match `internal/authz/authz.go`.
+  "workspace:manage",
+  ...LOCALIZATION_MANAGER_CAPABILITIES,
+] as const;
 
 export type OrganizationCapability = (typeof ADMIN_CAPABILITIES_LIST)[number];
 

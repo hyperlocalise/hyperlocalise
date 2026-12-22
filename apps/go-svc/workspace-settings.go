@@ -178,7 +178,7 @@ func (api *workspaceSettingsAPI) updateWorkspace(r *http.Request, actor organiza
 			details: map[string]any{"issues": issues},
 		}
 	}
-	if !authz.HasCapability(actor.role, "workspace:update") {
+	if !authz.HasCapability(actor.role, "workspace:manage") {
 		return nil, 0, workspaceSettingsFailure(http.StatusForbidden, "forbidden", "Only workspace admins can update settings")
 	}
 	if update.slug != nil && *update.slug != r.PathValue("organizationSlug") {
@@ -297,7 +297,7 @@ func (api *workspaceSettingsAPI) syncWorkosOrganizationName(ctx context.Context,
 }
 
 func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organizationActor) (any, int, error) {
-	if !authz.HasCapability(actor.role, "workspace:update") {
+	if !authz.HasCapability(actor.role, "workspace:manage") {
 		return nil, 0, workspaceSettingsFailure(http.StatusForbidden, "forbidden", "Only workspace admins can archive workspaces")
 	}
 	var organizationID string
