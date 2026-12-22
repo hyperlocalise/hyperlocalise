@@ -21,6 +21,7 @@ import { conflictResponse, forbiddenResponse, notFoundResponse } from "@/api/res
 import type { AuthVariables } from "@/api/auth/workos";
 import { workosAuthMiddleware } from "@/api/auth/workos";
 import { createWebChatAgentUIStreamResponse } from "@/agents/hyperlocalise/agent/channels/web";
+import { chatPageContextSchema } from "@/lib/agent-contracts/chat-page-context";
 import { db, schema } from "@/lib/database/client";
 import {
   claimConversationRun,
@@ -54,6 +55,8 @@ const chatRequestBodySchema = z.object({
     .optional(),
   trigger: z.string().optional(),
   messageId: z.string().optional(),
+  // A page context this version cannot read is left out: it must not stop the chat.
+  pageContext: chatPageContextSchema.optional().catch(undefined),
 });
 
 type CreateChatStreamRoutesOptions = {
@@ -264,6 +267,7 @@ export function createChatStreamRoutes(options: CreateChatStreamRoutesOptions = 
         conversationId,
         runId: claim.runId,
         messageText: targetUserMessage.text,
+        pageContext: bodyResult.data.pageContext,
         toolContext: {
           conversationId,
           organizationId: orgId,

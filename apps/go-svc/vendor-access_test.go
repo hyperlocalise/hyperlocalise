@@ -978,6 +978,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	sort.Strings(accepting)
 	require.Equal(t, []string{
 		"editor-cat.go: .handle(fn, editorScopeClosed)",
+		// Lets a member in through their task; editorScopeRule.allowsVendor refuses a vendor.
+		"editor-cat.go: .handle(fn, editorScopeProject)",
 		"editor-cat.go: .handle(fn, rule)",
 		"member.go: handleFor(fn, false)",
 		"member.go: handleFor(fn, true)",
