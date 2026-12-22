@@ -16,10 +16,13 @@ import {
   type Pending,
   type Queue,
   type Replica,
+  emptyCache,
   scopeKey,
 } from "./replica";
 
-const CACHE = "translations";
+const VERSION = 2;
+/** Rows by scope. Version 1 kept translations alone here, under "translations". */
+const CACHE = "scopes";
 const QUEUES = "queues";
 
 export class IndexedDbReplica implements Replica {
@@ -27,10 +30,14 @@ export class IndexedDbReplica implements Replica {
 
   constructor(name = "harmonia") {
     this.database = new Promise((resolve, reject) => {
-      const request = indexedDB.open(name, 1);
+      const request = indexedDB.open(name, VERSION);
       request.onupgradeneeded = () => {
-        request.result.createObjectStore(CACHE);
-        request.result.createObjectStore(QUEUES);
+        const db = request.result;
+        // Rows can be read again from the server, so an old cache is dropped, not converted.
+        // Unsent edits exist nowhere else: the queue store is kept.
+        if (db.objectStoreNames.contains("translations")) db.deleteObjectStore("translations");
+        if (!db.objectStoreNames.contains(CACHE)) db.createObjectStore(CACHE);
+        if (!db.objectStoreNames.contains(QUEUES)) db.createObjectStore(QUEUES);
       };
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
@@ -48,7 +55,7 @@ export class IndexedDbReplica implements Replica {
         .transaction(CACHE)
         .objectStore(CACHE)
         .get([owner.userId, owner.organizationId, scopeKey(scope)]);
-      request.onsuccess = () => resolve(request.result ?? { cursor: "", rows: new Map() });
+      request.onsuccess = () => resolve(request.result ?? emptyCache());
       request.onerror = () => reject(request.error);
     });
   }
@@ -60,6 +67,16 @@ export class IndexedDbReplica implements Replica {
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
       tx.objectStore(CACHE).put(cache, [owner.userId, owner.organizationId, scopeKey(scope)]);
+    });
+  }
+
+  async remove(owner: Owner, scope: Pending["scope"]): Promise<void> {
+    const db = await this.database;
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(CACHE, "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      tx.objectStore(CACHE).delete([owner.userId, owner.organizationId, scopeKey(scope)]);
     });
   }
 

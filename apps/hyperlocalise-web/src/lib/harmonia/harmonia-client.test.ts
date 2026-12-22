@@ -13,13 +13,15 @@
 import { create, fromBinary, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { HarmoniaClient, type TranslationView } from "./harmonia-client";
+import { HarmoniaClient, type ScopeView } from "./harmonia-client";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import {
   ClientMessageSchema,
   ServerMessageSchema,
   type ClientMessage,
 } from "./gen/harmonia/v1/envelope_pb";
+import { EntityKind, RecordSchema } from "./gen/harmonia/v1/entities_pb";
+import { ErrorCode } from "./gen/harmonia/v1/error_pb";
 import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { RejectReason } from "./gen/harmonia/v1/mutation_pb";
 import {
@@ -144,7 +146,7 @@ it("shares a scope, stages pages, ignores stale versions and duplicate deltas, t
     toFake: ["setTimeout", "setInterval", "clearInterval", "clearTimeout", "Date"],
   });
   const instance = client();
-  let view: TranslationView;
+  let view: ScopeView;
   const stop = instance.subscribe(scope, (v) => {
     view = v;
   });
@@ -186,8 +188,8 @@ it("shares a scope, stages pages, ignores stale versions and duplicate deltas, t
 
 it("replays offline edits after sign-in, reports conflicts, and retries a lost receipt exactly once on the server", async () => {
   const first = client();
-  let view: TranslationView;
-  const observe = (v: TranslationView) => {
+  let view: ScopeView;
+  const observe = (v: ScopeView) => {
     view = v;
   };
   first.subscribe(scope, observe);
@@ -422,4 +424,174 @@ it("confirms a delta before its receipt without dropping the next edit", async (
   expect(queue.edits.map((edit) => edit.mutation.mutationId)).toEqual([next]);
   expect(queue.edits[0].mutation.baseVersion).toBe(BigInt(1));
   expect(observe.mock.lastCall?.[0].rows.get("a").text).toBe("two");
+});
+
+const entity = (value: MessageInitShape<typeof RecordSchema>["entity"]) => ({ entity: value });
+const keyRecord = (id: string, version = 1, sourceText = "Hello") =>
+  entity({ case: "key", value: { id, fileId: "file", sourceText, version: BigInt(version) } });
+const commentRecord = (id: string, keyId: string) =>
+  entity({ case: "comment", value: { id, keyId, locale: "fr", text: id, version: BigInt(1) } });
+const lockRecord = (id: string, keyId: string) =>
+  entity({ case: "segmentLock", value: { id, keyId, locale: "fr", version: BigInt(1) } });
+
+function follow(instance: HarmoniaClient, target = scope) {
+  const views: ScopeView[] = [];
+  const stop = instance.subscribe(target, (view) => views.push(view));
+  return { views, stop, last: () => views.at(-1)! };
+}
+
+function sendSnapshot(socket: Socket, records: MessageInitShape<typeof RecordSchema>[]) {
+  socket.reply({
+    case: "snapshot",
+    value: {
+      subscriptionId: socket.messages("subscribe").at(-1)!.subscriptionId,
+      cursor: "c1",
+      records,
+      complete: true,
+    },
+  });
+}
+
+it("follows keys, comments and locks, and drops what a deleted key held", async () => {
+  const instance = client();
+  const { last } = follow(instance);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [
+    keyRecord("a"),
+    keyRecord("b"),
+    record("a", "A", 1),
+    commentRecord("ca", "a"),
+    commentRecord("cb", "b"),
+    lockRecord("la", "a"),
+    lockRecord("lb", "b"),
+  ]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect([...last().keys.keys()]).toEqual(["a", "b"]);
+  expect([...last().locks.keys()]).toEqual(["a", "b"]);
+  const before = last();
+  socket.reply({
+    case: "delta",
+    value: {
+      subscriptionId: socket.messages("subscribe").at(-1)!.subscriptionId,
+      cursor: "c2",
+      changes: [
+        { change: { case: "tombstone", value: { kind: EntityKind.KEY, id: "a" } } },
+        { change: { case: "tombstone", value: { kind: EntityKind.SEGMENT_LOCK, id: "lb" } } },
+        { change: { case: "upsert", value: keyRecord("b", 2, "Changed") } },
+        { change: { case: "upsert", value: keyRecord("b", 1, "Older") } },
+      ],
+    },
+  });
+  await vi.waitFor(() => expect(last().keys.get("b")?.sourceText).toBe("Changed"));
+  expect([last().keys.size, last().rows.size, last().locks.size]).toEqual([1, 0, 0]);
+  expect([...last().comments.keys()]).toEqual(["cb"]);
+  expect(before.keys.size).toBe(2);
+  const stored = await new IndexedDbReplica().load(owner, scope);
+  expect(stored.keys.get("b")?.sourceText).toBe("Changed");
+});
+
+it("shows stored rows before it connects, and is live after an empty first delta", async () => {
+  const first = client();
+  const { last: firstLast } = follow(first);
+  const socket = await connect(first);
+  sendSnapshot(socket, [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(firstLast().status).toBe("live"));
+  first.close();
+  expect(firstLast().status).toBe("unavailable");
+
+  const second = client();
+  const { last, views } = follow(second);
+  await vi.waitFor(() => expect(views).not.toHaveLength(0));
+  expect([last().status, last().rows.get("a")?.text]).toEqual(["connecting", "A"]);
+  const resumed = await connect(second);
+  expect(resumed.messages("subscribe")[0].cursor).toBe("c1");
+  resumed.reply({
+    case: "delta",
+    value: { subscriptionId: resumed.messages("subscribe")[0].subscriptionId, cursor: "c1" },
+  });
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+});
+
+it("keeps the old rows on screen while a reset scope is read again", async () => {
+  const instance = client();
+  const { last } = follow(instance);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  socket.reply({
+    case: "reset",
+    value: { subscriptionId: socket.messages("subscribe")[0].subscriptionId },
+  });
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(2));
+  expect([last().status, last().rows.get("a")?.text]).toEqual(["connecting", "A"]);
+  expect(socket.messages("subscribe")[1].cursor).toBe("");
+  sendSnapshot(socket, [keyRecord("b")]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect([last().rows.size, [...last().keys.keys()]]).toEqual([0, ["b"]]);
+});
+
+it("forgets a scope the person may not read and leaves the others live", async () => {
+  const instance = client();
+  const kept = follow(instance);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [keyRecord("a")]);
+  const denied = follow(instance, create(ScopeSchema, { ...scope, fileId: "secret" }));
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(2));
+  sendSnapshot(socket, [keyRecord("s")]);
+  await vi.waitFor(() => expect(denied.last().status).toBe("live"));
+  socket.reply({
+    case: "error",
+    value: {
+      code: ErrorCode.PERMISSION_DENIED,
+      subscriptionId: socket.messages("subscribe")[1].subscriptionId,
+    },
+  });
+  await vi.waitFor(() => expect(denied.last().status).toBe("denied"));
+  expect(denied.last().keys.size).toBe(0);
+  const stored = await new IndexedDbReplica().load(owner, { ...scope, fileId: "secret" });
+  expect([stored.cursor, stored.keys.size]).toEqual(["", 0]);
+  expect(kept.last().status).toBe("live");
+});
+
+it("asks again for a scope the server could not read", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const instance = client();
+  const { last } = follow(instance);
+  const socket = await connect(instance);
+  const { subscriptionId } = socket.messages("subscribe")[0];
+  socket.reply({
+    case: "error",
+    value: { code: ErrorCode.UNAVAILABLE, retryable: true, subscriptionId },
+  });
+  await vi.waitFor(() => expect(errors).toHaveBeenCalled());
+  expect(socket.messages("subscribe")).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(socket.messages("subscribe")).toHaveLength(2);
+  sendSnapshot(socket, [keyRecord("a")]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+});
+
+it("keeps unsent edits when the stored rows move to a new format", async () => {
+  const edit = { mutation: { mutationId: "m1" }, scope };
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("harmonia", 1);
+    request.onerror = () => reject(request.error);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("translations");
+      request.result.createObjectStore("queues");
+    };
+    request.onsuccess = () => {
+      const tx = request.result.transaction("queues", "readwrite");
+      tx.objectStore("queues").put({ clientId: "device", counter: BigInt(1), edits: [edit] }, [
+        owner.userId,
+        owner.organizationId,
+      ]);
+      tx.oncomplete = () => {
+        request.result.close();
+        resolve();
+      };
+    };
+  });
+  const queue = await new IndexedDbReplica().queue(owner);
+  expect([queue.clientId, queue.edits.length]).toEqual(["device", 1]);
 });

@@ -1,0 +1,426 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { QueryClient } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import {
+  CommentSchema,
+  CommentType,
+  KeySchema,
+  SegmentLockSchema,
+  TranslationSchema,
+  TranslationStatus,
+} from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
+import type { ScopeStatus, ScopeView } from "@/lib/harmonia/harmonia-client";
+
+import { projectFileCatSegmentCommentsQueryKey } from "../content-editor-segment-comments-key";
+import { projectFileCatSegmentTargetQueryKey } from "../content-editor-segment-target-key";
+import { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
+import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
+import {
+  invalidateContentEditorTargets,
+  registerContentEditorLiveSync,
+} from "./content-editor-live-registry";
+import {
+  ContentEditorLiveSync,
+  LIVE_LIST_REFRESH_DELAY_MS,
+  LIVE_OPEN_TIMEOUT_MS,
+  MAX_LIVE_FILES,
+  MAX_LIVE_SCOPES,
+  type ContentEditorLiveSyncInput,
+} from "./content-editor-live-sync";
+
+const scope = { organizationSlug: "acme", projectId: "proj_1" };
+const file = { sourcePath: "en.json", externalResourceId: null, resourceType: undefined };
+const queueKey = ["project-file-content-editor-queue", "acme", "proj_1", "en.json"];
+
+const row = (id: string, extra: Partial<ContentEditorQueueRow> = {}): ContentEditorQueueRow => ({
+  externalStringId: id,
+  key: id,
+  sourceText: "Hello",
+  context: null,
+  type: null,
+  sourceFileId: "file-1",
+  ...extra,
+});
+const key = (id: string, extra: MessageInitShape<typeof KeySchema> = {}) =>
+  create(KeySchema, { id, sourceText: "Hello", version: BigInt(1), ...extra });
+const translation = (keyId: string, text: string, version: number, id = `t-${keyId}`) =>
+  create(TranslationSchema, {
+    id,
+    keyId,
+    text,
+    version: BigInt(version),
+    status: TranslationStatus.NEEDS_REVIEW,
+  });
+
+// The replica keeps a record's object until a newer version arrives.
+const defaultKeys = [key("a"), key("b")];
+
+function view(input: {
+  status?: ScopeStatus;
+  keys?: ReturnType<typeof key>[];
+  rows?: ReturnType<typeof translation>[];
+  comments?: MessageInitShape<typeof CommentSchema>[];
+  locked?: string[];
+}): ScopeView {
+  return {
+    status: input.status ?? "live",
+    keys: new Map((input.keys ?? defaultKeys).map((item) => [item.id, item])),
+    rows: new Map((input.rows ?? []).map((item) => [item.keyId, item])),
+    comments: new Map(
+      (input.comments ?? []).map((item) => [item.id!, create(CommentSchema, item)]),
+    ),
+    locks: new Map(
+      (input.locked ?? []).map((keyId) => [keyId, create(SegmentLockSchema, { keyId })]),
+    ),
+    pending: [],
+  };
+}
+
+const targetKey = (externalStringId: string, targetLocale = "fr", sourcePath = "en.json") =>
+  projectFileCatSegmentTargetQueryKey({
+    ...scope,
+    ...file,
+    sourcePath,
+    targetLocale,
+    externalStringId,
+  });
+const commentsKey = (externalStringId: string, targetLocale = "fr") =>
+  projectFileCatSegmentCommentsQueryKey({
+    ...scope,
+    ...file,
+    targetLocale,
+    externalStringId,
+  });
+const cached = (text: string, version: number, extra = {}) => ({
+  text,
+  version,
+  externalTranslationId: "t-a",
+  isApproved: false,
+  ...extra,
+});
+
+describe("ContentEditorLiveSync", () => {
+  let queryClient: QueryClient;
+  let queueSync: ContentEditorQueueSync;
+  let sync: ContentEditorLiveSync;
+  let listeners: Map<string, (view: ScopeView) => void>;
+  const fetchPage = vi.fn();
+  const stop = vi.fn();
+  const text = (id: string) => queryClient.getQueryData<{ text: string } | null>(targetKey(id));
+  const isStale = (queryKey: readonly unknown[]) =>
+    queryClient.getQueryState(queryKey)?.isInvalidated;
+  const receive = (next: ScopeView, fileId = "file-1") => listeners.get(fileId)!(next);
+  const listRow = (id: string) =>
+    queryClient
+      .getQueryData<{ pages: { segments: ContentEditorQueueRow[] }[] }>(queueKey)!
+      .pages[0].segments.find((item) => item.externalStringId === id);
+
+  function configure(extra: Partial<ContentEditorLiveSyncInput> = {}) {
+    const input: ContentEditorLiveSyncInput = {
+      ...scope,
+      branch: "main",
+      targetLocale: "fr",
+      fileIdentity: file,
+      rows: [row("a"), row("b")],
+      queryKey: queueKey,
+      rowsCanMove: false,
+      grouped: false,
+      viewer: { userId: "me", taskScoped: false, canEdit: true, canApprove: false },
+      ...extra,
+    };
+    queryClient.setQueryData(queueKey, {
+      pages: [{ segments: input.rows }],
+      pageParams: [{ offset: 0 }],
+    });
+    queueSync.configure({
+      scope,
+      queryKey: queueKey,
+      fetchPage,
+      rowsCanMove: input.rowsCanMove,
+      grouped: input.grouped,
+    });
+    sync.configure(input);
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    queryClient = new QueryClient();
+    queueSync = new ContentEditorQueueSync(queryClient);
+    listeners = new Map();
+    fetchPage.mockResolvedValue({ segments: [row("a"), row("b")] });
+    sync = new ContentEditorLiveSync(
+      queryClient,
+      {
+        owner: { userId: "me", organizationId: "org" },
+        subscribe: (input, listener) => {
+          const id = input.locale === "fr" ? input.fileId : `${input.fileId}:${input.locale}`;
+          listeners.set(id, listener);
+          return () => stop(id);
+        },
+      },
+      queueSync,
+    );
+    sync.start();
+    registerContentEditorLiveSync(queryClient, sync);
+  });
+  afterEach(() => {
+    sync.dispose();
+    queueSync.dispose();
+    queryClient.clear();
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("shows a translation another writer changed, and a removed one as empty", () => {
+    configure();
+    queryClient.setQueryData(targetKey("a"), cached("Bonjour", 1, { qaChecks: [] }));
+    const same = translation("a", "Bonjour", 1);
+    receive(view({ rows: [same] }));
+    expect(text("a")).toHaveProperty("qaChecks");
+    receive(view({ rows: [translation("a", "Salut", 2)] }));
+    expect(text("a")).toMatchObject({ text: "Salut", version: 2, status: "needs_review" });
+    receive(view({ rows: [] }));
+    expect(text("a")).toBeNull();
+    expect(text("b")).toBeUndefined();
+  });
+
+  it("keeps the version a person typed over until their text is saved or dropped", () => {
+    configure();
+    const dirty = new Set(["a"]);
+    let release = () => {};
+    sync.attachDrafts({
+      isDirty: (id) => dirty.has(id),
+      subscribe: (listener) => {
+        release = listener;
+        return () => {};
+      },
+    });
+    queryClient.setQueryData(targetKey("a"), cached("Bonjour", 1));
+    receive(view({ rows: [translation("a", "Bonjour", 1)] }));
+    receive(view({ rows: [translation("a", "Salut", 2)] }));
+    sync.acceptQueueTargets([
+      { sourcePath: "en.json", externalStringId: "a", targets: { fr: cached("Salut", 2) } },
+    ] as never);
+    expect(text("a")).toMatchObject({ version: 1 });
+    dirty.clear();
+    release();
+    expect(text("a")).toMatchObject({ text: "Salut", version: 2 });
+  });
+
+  it("follows the other languages on screen, without changing the open language's rows", async () => {
+    configure();
+    sync.showLocales(["fr", "de"]);
+    const german = () => queryClient.getQueryData<{ text: string }>(targetKey("a", "de"));
+    queryClient.setQueryData(targetKey("a", "de"), cached("Hallo", 1));
+    queryClient.setQueryData(commentsKey("a", "de"), []);
+    receive(view({}));
+    receive(view({ rows: [translation("a", "Hallo", 1)] }), "file-1:de");
+    expect(sync.isLive("en.json", "de")).toBe(true);
+    receive(view({ rows: [translation("a", "Guten Tag", 2)], locked: ["a"] }), "file-1:de");
+    expect(german()).toMatchObject({ text: "Guten Tag", version: 2 });
+    expect(text("a")).toBeUndefined();
+    expect(listRow("a")?.isLocked).toBeUndefined();
+    // Who may resolve a comment is decided for each language, so these are read from go-svc.
+    expect(isStale(commentsKey("a", "de"))).toBe(true);
+    await vi.advanceTimersByTimeAsync(LIVE_LIST_REFRESH_DELAY_MS);
+    expect(fetchPage).not.toHaveBeenCalled();
+    sync.showLocales([]);
+    expect(stop).toHaveBeenCalledExactlyOnceWith("file-1:de");
+    expect(sync.isLive("en.json", "de")).toBe(false);
+    expect(sync.isLive("en.json", "fr")).toBe(true);
+  });
+
+  it("holds a translation back only in the language that has unsaved text", () => {
+    configure();
+    sync.showLocales(["de"]);
+    let dirty = "de";
+    let release = () => {};
+    sync.attachDrafts({
+      isDirty: (id, locale) => id === "a" && locale === dirty,
+      subscribe: (listener) => {
+        release = listener;
+        return () => {};
+      },
+    });
+    for (const locale of ["fr", "de"]) {
+      queryClient.setQueryData(targetKey("a", locale), cached("Old", 1));
+    }
+    receive(view({ rows: [translation("a", "New", 2)] }));
+    receive(view({ rows: [translation("a", "New", 2)] }), "file-1:de");
+    expect(text("a")).toMatchObject({ version: 2 });
+    expect(queryClient.getQueryData(targetKey("a", "de"))).toMatchObject({ version: 1 });
+    dirty = "";
+    release();
+    expect(queryClient.getQueryData(targetKey("a", "de"))).toMatchObject({ version: 2 });
+  });
+
+  it("stays within what one connection may follow", () => {
+    configure({
+      rows: Array.from({ length: 20 }, (_, index) =>
+        row(`k${index}`, { sourceFileId: `file-${index}`, sourcePath: `${index}.json` }),
+      ),
+    });
+    expect(listeners.size).toBe(MAX_LIVE_FILES);
+    sync.showLocales(["de", "es", "it", "pt"]);
+    expect(listeners.size).toBe(MAX_LIVE_SCOPES);
+  });
+
+  it("does not let a slow read put an older translation back", async () => {
+    configure();
+    queryClient.setQueryData(targetKey("a"), cached("Bonjour", 1));
+    receive(view({ rows: [translation("a", "Bonjour", 1)] }));
+    let answer: (value: unknown) => void = () => {};
+    const read = queryClient.fetchQuery({
+      queryKey: targetKey("a"),
+      queryFn: () => new Promise((resolve) => (answer = resolve)),
+      staleTime: 0,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    receive(view({ rows: [translation("a", "Salut", 2)] }));
+    answer(cached("Bonjour", 1));
+    await read;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(text("a")).toMatchObject({ text: "Salut" });
+    // A read ahead of the feed stays.
+    await queryClient.fetchQuery({
+      queryKey: targetKey("a"),
+      queryFn: () => cached("Coucou", 1, { externalTranslationId: "t-new" }),
+      staleTime: 0,
+    });
+  });
+
+  it("follows comments, without those a query tracks or an email address it cannot know", () => {
+    configure();
+    const comment = {
+      id: "c1",
+      keyId: "a",
+      locale: "fr",
+      type: CommentType.COMMENT,
+      text: "Check this",
+      authorUserId: "me",
+      createdAt: { seconds: BigInt(1_700_000_000), nanos: 123_456_000 },
+    };
+    queryClient.setQueryData(commentsKey("a"), [
+      { externalCommentId: "c1", author: "me@example.com" },
+    ]);
+    receive(view({ comments: [comment] }));
+    receive(
+      view({
+        comments: [
+          comment,
+          { ...comment, id: "c2", authorUserId: "you", authorName: "You" },
+          { ...comment, id: "c3", type: CommentType.ISSUE, linkedToQuery: true },
+        ],
+      }),
+    );
+    expect(queryClient.getQueryData(commentsKey("a"))).toMatchObject([
+      {
+        externalCommentId: "c1",
+        author: "me@example.com",
+        canResolve: true,
+        createdAt: "2023-11-14T22:13:20.123456Z",
+      },
+      { externalCommentId: "c2", author: "You", canResolve: false },
+    ]);
+  });
+
+  it("updates rows in place when a string is locked, hidden or given other text", async () => {
+    configure();
+    receive(view({}));
+    receive(
+      view({ locked: ["a"], keys: [key("a"), key("b", { sourceText: "Hi", hidden: true })] }),
+    );
+    expect(listRow("a")).toMatchObject({ isLocked: true });
+    expect(listRow("b")).toMatchObject({ sourceText: "Hi", isHidden: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+    receive(view({ keys: [key("a"), key("b", { sourceText: "Hi", hidden: true })] }));
+    expect(listRow("a")?.isLocked).toBeUndefined();
+  });
+
+  it("reads a plain list again when a file gains strings", async () => {
+    configure();
+    receive(view({}));
+    receive(view({ keys: [key("a"), key("b"), key("c")] }));
+    expect(isStale(queueKey)).toBe(false);
+    await vi.advanceTimersByTimeAsync(LIVE_LIST_REFRESH_DELAY_MS);
+    expect(isStale(queueKey)).toBe(true);
+  });
+
+  it("reads merged rows again for someone else's change, not for a save made here", async () => {
+    configure({ grouped: true });
+    receive(view({ rows: [translation("a", "Bonjour", 1), translation("x", "Bonjour", 1)] }));
+    // The save's answer reached the cache first; "x" is an occurrence the list does not show.
+    queryClient.setQueryData(targetKey("a"), cached("Salut", 2));
+    receive(view({ rows: [translation("a", "Salut", 2), translation("x", "Salut", 2)] }));
+    await vi.advanceTimersByTimeAsync(LIVE_LIST_REFRESH_DELAY_MS);
+    expect(fetchPage).not.toHaveBeenCalled();
+    receive(view({ rows: [translation("a", "Salut", 2), translation("x", "Coucou", 3)] }));
+    await vi.advanceTimersByTimeAsync(LIVE_LIST_REFRESH_DELAY_MS);
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads only what is not live again when a file opens or a job ends", async () => {
+    configure();
+    for (const queryKey of [targetKey("a"), targetKey("a", "de"), targetKey("z", "fr", "z.json")]) {
+      queryClient.setQueryData(queryKey, cached("Bonjour", 1));
+    }
+    sync.opened();
+    receive(view({ status: "connecting" }));
+    expect(isStale(targetKey("a", "de"))).toBe(false);
+    receive(view({ rows: [translation("a", "Bonjour", 1)] }));
+    expect(isStale(targetKey("a"))).toBe(false);
+    expect(isStale(targetKey("a", "de"))).toBe(true);
+    expect(isStale(targetKey("z", "fr", "z.json"))).toBe(true);
+    await invalidateContentEditorTargets(queryClient, scope);
+    expect(isStale(targetKey("a"))).toBe(false);
+  });
+
+  it("reads over REST when the feed does not answer in time, or stops", async () => {
+    configure();
+    queryClient.setQueryData(targetKey("a"), cached("Bonjour", 1));
+    sync.opened();
+    await vi.advanceTimersByTimeAsync(LIVE_OPEN_TIMEOUT_MS);
+    expect(isStale(targetKey("a"))).toBe(true);
+
+    queryClient.setQueryData(targetKey("a"), cached("Bonjour", 1));
+    receive(view({ rows: [translation("a", "Bonjour", 1)] }));
+    expect(sync.isLive("en.json", "fr")).toBe(true);
+    receive(view({ status: "connecting", rows: [translation("a", "Bonjour", 1)] }));
+    expect(isStale(targetKey("a"))).toBe(false);
+    receive(view({ status: "unavailable", rows: [translation("a", "Bonjour", 1)] }));
+    expect([isStale(targetKey("a")), sync.isLive("en.json", "fr")]).toEqual([true, false]);
+  });
+
+  it("leaves image and video strings to REST, which has their file links", () => {
+    configure();
+    queryClient.setQueryData(
+      targetKey("a"),
+      cached("https://img.example/1.png", 1, { contentKind: "image_url" }),
+    );
+    receive(view({ rows: [translation("a", "https://img.example/2.png", 2)] }));
+    expect(text("a")?.text).toBe("https://img.example/1.png");
+    expect(isStale(targetKey("a"))).toBe(true);
+  });
+
+  it("follows another file or language afresh", () => {
+    configure();
+    receive(view({}));
+    configure({ targetLocale: "de" });
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(sync.isLive("en.json", "fr")).toBe(false);
+  });
+});

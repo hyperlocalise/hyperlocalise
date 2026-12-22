@@ -204,6 +204,10 @@ Here the pipeline differs from production in two ways:
 - A failed message comes back after 30 seconds, not after 12 to 90 minutes. The number of tries is the same.
 - Nothing runs the `file-translation-sweeper` on a schedule. A test invokes it.
 
+### Live updates in the editor
+
+go-svc runs the Harmonia gateway here (`HARMONIA_GATEWAY_ENABLED`). The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live-updates.e2e.ts` covers it and saves a picture of each step in `test-results/e2e/content-editor-live/`. `content-editor-live-views.e2e.ts` checks the same changes in every view and layout of the editor: add a view there when you add one to the editor.
+
 ### Releases
 
 Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination. Experiments, audiences and shared flags need the `workspace-hyperlab` flag. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.

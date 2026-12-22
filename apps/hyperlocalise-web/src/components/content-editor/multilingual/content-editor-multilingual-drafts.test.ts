@@ -11,7 +11,11 @@
  * Version 2.0 or later.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
-import { MultilingualDraft, MultilingualDrafts } from "./content-editor-multilingual-drafts";
+import {
+  MultilingualDraft,
+  multilingualCellId,
+  MultilingualDrafts,
+} from "./content-editor-multilingual-drafts";
 
 describe("multilingual drafts", () => {
   it("serializes writes and retains newer typing while an earlier save completes", async () => {
@@ -104,5 +108,16 @@ describe("multilingual drafts", () => {
     expect(drafts.get("file:key:fr", "stale").text).toBe("Bonjour");
     expect(drafts.get("file:key:de", "stale").text).toBe("Hallo");
     expect(drafts.dirty).toBe(true);
+  });
+
+  it("names the cells with unsaved text by string and language", async () => {
+    const drafts = new MultilingualDrafts();
+    const cell = (locale: string) =>
+      drafts.get(JSON.stringify(["project", "en.json", "key", locale]), "");
+    cell("fr").change("Bonjour");
+    cell("de");
+    expect([...drafts.dirtyCellIds]).toEqual([multilingualCellId("key", "fr")]);
+    await cell("fr").save(() => Promise.resolve());
+    expect(drafts.dirtyCellIds.size).toBe(0);
   });
 });

@@ -53,6 +53,8 @@ type editorCatSegment struct {
 	LooksLikeImageURL *bool             `json:"looksLikeImageUrl,omitempty"`
 	LooksLikeVideoURL *bool             `json:"looksLikeVideoUrl,omitempty"`
 	SourcePath        *string           `json:"sourcePath,omitempty"`
+	// The id of the string's source file, which names the file's Harmonia sync scope.
+	SourceFileID *string `json:"sourceFileId,omitempty"`
 	// Set in all-files queues, where segments come from files with different settings.
 	MessageFormat *string `json:"messageFormat,omitempty"`
 	// Set in all-files queues alongside MessageFormat: the file's custom placeholder regexes.
@@ -919,7 +921,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	selectCols := `k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.metadata, k.is_hidden, (` +
 		sourcetext.KeyEditableSQL("k") + ` and not exists (select 1 from project_cat_segment_locks sl
             where sl.organization_id = k.organization_id and sl.project_id = k.project_id
-                and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags, k.plural_category`
+                and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags, k.plural_category, k.repository_source_file_id::text`
 	if includeSourcePath {
 		selectCols += `, f.source_path, f.message_format, ` + segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")
 	}
@@ -985,7 +987,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		var sourcePath, messageFormat *string
 		var placeholderPatterns []string
 		var occurrenceCount int
-		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags, &segment.PluralCategory}
+		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags, &segment.PluralCategory, &segment.SourceFileID}
 		if includeSourcePath {
 			dest = append(dest, &sourcePath, &messageFormat, &placeholderPatterns)
 		}

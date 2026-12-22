@@ -36,75 +36,15 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import {
+  parseProjectFileCatSegmentTargetQueryKey,
+  projectFileCatSegmentTargetQueryKey,
+  type SegmentTargetQueryIdentity,
+} from "./content-editor-segment-target-key";
+import { isContentEditorFileLive } from "./live-sync/content-editor-live-registry";
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 
 const scheduleTargetRequest = createContentEditorRequestScheduler(4);
-
-export function projectFileCatSegmentTargetQueryKey(input: {
-  organizationSlug: string;
-  projectId: string;
-  sourcePath: string;
-  externalResourceId?: string | null;
-  resourceType?: "file" | "key";
-  targetLocale: string;
-  externalStringId: string;
-}) {
-  return [
-    "project-file-content-editor-segment-target",
-    input.organizationSlug,
-    input.projectId,
-    input.sourcePath,
-    input.externalResourceId ?? null,
-    input.resourceType ?? null,
-    input.targetLocale,
-    input.externalStringId,
-  ] as const;
-}
-
-const SEGMENT_TARGET_QUERY_KEY_PREFIX = "project-file-content-editor-segment-target";
-
-type SegmentTargetQueryKey = ReturnType<typeof projectFileCatSegmentTargetQueryKey>;
-
-export type SegmentTargetQueryIdentity = {
-  sourcePath: string;
-  externalResourceId?: string | null;
-  resourceType?: "file" | "key";
-};
-
-/**
- * Query-key identity for one segment. All Files rows carry their own source path
- * and resource id; file-level values are only the fallback when a row omits them.
- */
-export function segmentTargetQueryIdentity(
-  segment:
-    | {
-        sourcePath?: string | null;
-        externalResourceId?: string | null;
-        resourceType?: "file" | "key" | null;
-      }
-    | undefined,
-  fallback: {
-    sourcePath: string;
-    externalResourceId?: string | null;
-    resourceType?: "file" | "key" | null;
-  },
-): SegmentTargetQueryIdentity {
-  return {
-    sourcePath: segment?.sourcePath?.trim() || fallback.sourcePath,
-    externalResourceId: segment?.externalResourceId ?? fallback.externalResourceId ?? null,
-    resourceType: segment?.resourceType ?? fallback.resourceType ?? undefined,
-  };
-}
-
-/** Reads a key built by `projectFileCatSegmentTargetQueryKey`, or null for any other query. */
-export function parseProjectFileCatSegmentTargetQueryKey(key: QueryKey) {
-  if (key[0] !== SEGMENT_TARGET_QUERY_KEY_PREFIX || key.length !== 8) {
-    return null;
-  }
-  const [, organizationSlug, projectId, sourcePath, , , targetLocale, externalStringId] =
-    key as SegmentTargetQueryKey;
-  return { organizationSlug, projectId, sourcePath, targetLocale, externalStringId };
-}
 
 /** Exposes cached segment targets for one file scope to the workspace store. */
 export function createSegmentTargetQuerySource(
@@ -437,7 +377,12 @@ export function loadedSegmentTargetVersion(
 export function useInvalidateCatSegmentTarget() {
   const queryClient = useQueryClient();
 
-  return async (input: ContentEditorSegmentTargetQueryInput) => {
+  return async (
+    input: ContentEditorSegmentTargetQueryInput,
+    // A refused save needs the newer text now, whether or not the feed has brought it yet.
+    options?: { evenIfLive?: boolean },
+  ) => {
+    if (!options?.evenIfLive && isContentEditorFileLive(queryClient, input)) return;
     await queryClient.invalidateQueries({
       queryKey: projectFileCatSegmentTargetQueryKey(input),
     });

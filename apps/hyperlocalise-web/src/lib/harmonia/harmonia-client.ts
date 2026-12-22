@@ -13,12 +13,15 @@
 import { Connection, SessionMismatch, type SessionOptions } from "./connection";
 import { HARMONIA_PROTOCOL_VERSION } from "./codec";
 import type { ServerMessage } from "./gen/harmonia/v1/envelope_pb";
-import type { Translation } from "./gen/harmonia/v1/entities_pb";
+import type { Comment, Key, SegmentLock, Translation } from "./gen/harmonia/v1/entities_pb";
+import { ErrorCode, type Error as ProtocolError } from "./gen/harmonia/v1/error_pb";
 import type { Rejected } from "./gen/harmonia/v1/mutation_pb";
 import type { Scope } from "./gen/harmonia/v1/subscribe_pb";
 import {
   applyDelta,
+  applyRecord,
   confirmedVersion,
+  emptyCache,
   overlay,
   saveIntent,
   scopeKey,
@@ -29,16 +32,38 @@ import {
   type Replica,
 } from "./replica";
 
-export type TranslationView = {
+/**
+ * How far a scope can be trusted:
+ *
+ * - `connecting`: rows are the ones last stored, or none.
+ * - `live`: rows match the server and follow it.
+ * - `unavailable`: the server cannot be reached, or has no room for the scope. Read elsewhere.
+ * - `denied`: the server says the person may not read the scope. Its stored rows are gone.
+ */
+export type ScopeStatus = "connecting" | "live" | "unavailable" | "denied";
+
+export type ScopeView = {
+  status: ScopeStatus;
+  /** Translations by key id, with unsent edits on top. */
   rows: ReadonlyMap<string, Translation>;
+  keys: ReadonlyMap<string, Key>;
+  comments: ReadonlyMap<string, Comment>;
+  /** Segment locks by key id. */
+  locks: ReadonlyMap<string, SegmentLock>;
   pending: readonly Pending[];
 };
-type Listener = (view: TranslationView) => void;
+type Listener = (view: ScopeView) => void;
 type Subscription = {
   id: string;
   scope: Scope;
   cache: Cache;
-  snapshot: Map<string, Translation>;
+  snapshot: Cache;
+  /** Whether a frame has brought the rows up to date on the open connection. */
+  live: boolean;
+  /** Set when the server refused the scope. Nothing is asked for it again. */
+  refused?: "unavailable" | "denied";
+  retries: number;
+  retry?: ReturnType<typeof setTimeout>;
   listeners: Set<Listener>;
 };
 type Options = SessionOptions & {
@@ -112,16 +137,28 @@ export class HarmoniaClient {
     this.connection = undefined;
     connection.close();
     this.sending = undefined;
+    for (const sub of this.subscriptions.values()) {
+      clearTimeout(sub.retry);
+      sub.live = false;
+    }
     const delay = Math.min(MAX_BACKOFF, 500 * 2 ** this.failures++);
     this.retry = setTimeout(() => void this.start().catch(this.options.onError), delay);
+    for (const sub of this.subscriptions.values()) this.publish(sub);
     this.options.onError(error);
   }
 
   close() {
-    this.closed = true;
+    if (this.closed) return;
     clearTimeout(this.retry);
     this.connection?.close();
     this.connection = undefined;
+    for (const sub of this.subscriptions.values()) {
+      clearTimeout(sub.retry);
+      sub.live = false;
+      sub.refused ??= "unavailable";
+      this.publish(sub);
+    }
+    this.closed = true;
     this.subscriptions.clear();
     this.queue = undefined;
   }
@@ -139,7 +176,9 @@ export class HarmoniaClient {
       cache,
       id: crypto.randomUUID(),
       listeners: new Set(),
-      snapshot: new Map(),
+      snapshot: emptyCache(),
+      live: false,
+      retries: 0,
     };
     this.subscriptions.set(key, sub);
     if (this.connection?.ready) this.request(sub);
@@ -147,7 +186,8 @@ export class HarmoniaClient {
   }
 
   private request(sub: Subscription) {
-    sub.snapshot.clear();
+    if (sub.refused) return;
+    sub.snapshot = emptyCache();
     this.connection?.send({
       case: "subscribe",
       value: { subscriptionId: sub.id, scope: sub.scope, cursor: sub.cache.cursor },
@@ -159,6 +199,20 @@ export class HarmoniaClient {
     if (this.connection === connection) this.flush();
   }
 
+  /** Asks for a scope again under a new id, since the server ended the old subscription. */
+  private resubscribe(sub: Subscription) {
+    this.connection?.send({ case: "unsubscribe", value: { subscriptionId: sub.id } });
+    sub.id = crypto.randomUUID();
+    this.request(sub);
+  }
+
+  private status(sub: Subscription): ScopeStatus {
+    if (sub.refused) return sub.refused;
+    if (sub.live) return "live";
+    // The socket and then HTTP have both failed.
+    return this.failures > HTTP_AFTER_FAILURES ? "unavailable" : "connecting";
+  }
+
   private pending(sub: Subscription) {
     return this.queue?.edits.filter((edit) => scopeKey(edit.scope) === scopeKey(sub.scope)) ?? [];
   }
@@ -168,9 +222,17 @@ export class HarmoniaClient {
     const pending = this.pending(sub);
     const rows = new Map(sub.cache.rows);
     for (const edit of pending) overlay(rows, edit.mutation);
+    const view: ScopeView = {
+      status: this.status(sub),
+      rows,
+      keys: new Map(sub.cache.keys),
+      comments: new Map(sub.cache.comments),
+      locks: new Map(sub.cache.locks),
+      pending,
+    };
     for (const listener of sub.listeners) {
       try {
-        listener({ rows, pending });
+        listener(view);
       } catch (error) {
         this.options.onError(error);
       }
@@ -183,7 +245,12 @@ export class HarmoniaClient {
       if (active) listener(view);
     };
     void this.serial(async () => {
-      if (!active || this.closed) return;
+      if (!active) return;
+      if (this.closed) {
+        const { rows, keys, comments, locks } = emptyCache();
+        notify({ status: "unavailable", rows, keys, comments, locks, pending: [] });
+        return;
+      }
       this.queue ??= await this.options.replica.queue(this.options.owner);
       const sub = await this.ensure(scope);
       sub.listeners.add(notify);
@@ -202,6 +269,7 @@ export class HarmoniaClient {
   private prune() {
     for (const [key, sub] of this.subscriptions) {
       if (sub.listeners.size || this.pending(sub).length) continue;
+      clearTimeout(sub.retry);
       if (this.connection?.ready)
         this.connection.send({ case: "unsubscribe", value: { subscriptionId: sub.id } });
       this.subscriptions.delete(key);
@@ -259,6 +327,38 @@ export class HarmoniaClient {
     this.flush();
   }
 
+  private find(subscriptionId: string) {
+    if (!subscriptionId) return;
+    for (const sub of this.subscriptions.values()) if (sub.id === subscriptionId) return sub;
+  }
+
+  private synced(sub: Subscription) {
+    sub.live = true;
+    sub.retries = 0;
+  }
+
+  /** An error about one scope leaves the others, and the connection, as they are. */
+  private async refuse(sub: Subscription, error: ProtocolError) {
+    sub.live = false;
+    this.options.onError(error);
+    if (error.retryable) {
+      const delay = Math.min(MAX_BACKOFF, 1000 * 2 ** sub.retries++);
+      clearTimeout(sub.retry);
+      sub.retry = setTimeout(() => this.resubscribe(sub), delay);
+      this.publish(sub);
+      return;
+    }
+    // Edits are sent in order, so one that cannot be sent would hold up every later edit.
+    if (this.pending(sub).length) return this.close();
+    const denied = error.code === ErrorCode.PERMISSION_DENIED || error.code === ErrorCode.NOT_FOUND;
+    sub.refused = denied ? "denied" : "unavailable";
+    if (denied) {
+      sub.cache = emptyCache();
+      await this.options.replica.remove(this.options.owner, sub.scope);
+    }
+    this.publish(sub);
+  }
+
   private async receive(connection: Connection, { body }: ServerMessage) {
     switch (body.case) {
       case "welcome": {
@@ -277,6 +377,10 @@ export class HarmoniaClient {
         connection.pong();
         return;
       case "error": {
+        const failed = this.find(body.value.subscriptionId);
+        if (failed) return this.refuse(failed, body.value);
+        // The answer for a scope nothing reads any more.
+        if (body.value.subscriptionId) return;
         if (body.value.retryable) throw body.value;
         this.close();
         this.options.onError(body.value);
@@ -299,24 +403,31 @@ export class HarmoniaClient {
       default:
         return;
     }
-    const sub = Array.from(this.subscriptions.values()).find(
-      (item) => item.id === body.value.subscriptionId,
-    );
+    const sub = this.find(body.value.subscriptionId);
     if (!sub) return;
     if (body.case === "snapshot") {
-      for (const { entity } of body.value.records) {
-        if (entity.case === "translation") upsert(sub.snapshot, entity.value);
-      }
+      for (const record of body.value.records) applyRecord(sub.snapshot, record);
       if (!body.value.complete) return;
-      sub.cache = { rows: sub.snapshot, cursor: body.value.cursor };
-      sub.snapshot = new Map();
+      sub.cache = { ...sub.snapshot, cursor: body.value.cursor };
+      sub.snapshot = emptyCache();
+      this.synced(sub);
     } else if (body.case === "reset") {
-      sub.cache = { cursor: "", rows: new Map() };
-      connection.send({ case: "unsubscribe", value: { subscriptionId: sub.id } });
-      sub.id = crypto.randomUUID();
-      this.request(sub);
+      // Keep showing the old rows until the new snapshot replaces them. The stored copy keeps its
+      // own cursor, which the server refuses again if this page closes first.
+      sub.cache = { ...sub.cache, cursor: "" };
+      sub.live = false;
+      this.resubscribe(sub);
+      this.publish(sub);
+      return;
     } else {
-      if (body.value.cursor === sub.cache.cursor) return;
+      const wasLive = sub.live;
+      this.synced(sub);
+      if (body.value.cursor === sub.cache.cursor) {
+        // The first frame after resuming can carry the cursor it resumed from.
+        if (!wasLive) this.publish(sub);
+        this.flush();
+        return;
+      }
       applyDelta(sub.cache, body.value);
       const head = this.queue?.edits[0];
       if (head && scopeKey(head.scope) === scopeKey(sub.scope)) {

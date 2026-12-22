@@ -64,6 +64,33 @@ func TestEditorCatQueueSendsPluralFormAndBase(t *testing.T) {
 	require.Equal(t, map[string][2]string{"files.one": {"files", "one"}, "files.other": {"files", "other"}}, forms)
 }
 
+func TestEditorCatQueueNamesEachStringsSyncScope(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	files := map[string]string{}
+	for _, path := range []string{"a.json", "b.json"} {
+		files[path] = mustEditorCatSourceFile(t, scope, path)
+		mustEditorCatKey(t, scope, files[path], "title", "Title")
+	}
+	for _, sourcePath := range []string{"a.json", "*"} {
+		query := url.Values{"sourcePath": {sourcePath}, "targetLocale": {"fr"}}
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?"+query.Encode()), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.NotEmpty(t, body.ContentEditorQueue.Segments)
+		for _, segment := range body.ContentEditorQueue.Segments {
+			path := sourcePath
+			if segment.SourcePath != nil {
+				path = *segment.SourcePath
+			}
+			require.NotNil(t, segment.SourceFileID)
+			require.Equal(t, files[path], *segment.SourceFileID)
+		}
+	}
+}
+
 func TestEditorCatQueueListsPluralFormsOfOtherLocalesOnOther(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	sourcePath := "res/values/strings.xml"

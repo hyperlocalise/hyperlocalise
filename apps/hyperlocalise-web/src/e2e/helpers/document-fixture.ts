@@ -27,6 +27,7 @@ import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-worksp
 
 import { getE2ePage, loginAsAdmin } from "../fixtures/browser";
 import { openContentEditor, SAVED } from "./content-editor-fixture";
+import type { EmulatorIdentity } from "./emulator-identity";
 import { provisionNativeProjectFixture } from "./issue-sheet-fixture";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "./public-api";
 import { uiText } from "./ui-text";
@@ -90,7 +91,7 @@ export async function waitForAnySegments(projectId: string, options = BACKGROUND
 }
 
 export type UploadedDocumentOptions = {
-  extension: ".md" | ".html" | ".docx" | ".pptx";
+  extension: ".md" | ".html" | ".docx" | ".pptx" | ".xml";
   content: string | Uint8Array<ArrayBuffer>;
   /** The texts the import must write, in order. Left out, any segments will do. */
   segments?: readonly string[];
@@ -99,7 +100,7 @@ export type UploadedDocumentOptions = {
   locale?: string;
   namePrefix?: string;
   /** Runs before the editor opens, for routes the page must answer differently. */
-  beforeOpen?: (page: Page) => Promise<void>;
+  beforeOpen?: (page: Page, identity: EmulatorIdentity) => Promise<void>;
 };
 
 /**
@@ -121,16 +122,21 @@ export async function openUploadedDocument(options: UploadedDocumentOptions) {
     userId: project.userId,
   });
   const { secret } = await createApiKey(page, identity);
-  const sourcePath = `guide-${randomUUID().slice(0, 8)}${options.extension}`;
+  const id = randomUUID().slice(0, 8);
+  // Android strings are known by their file's name.
+  const sourcePath =
+    options.extension === ".xml"
+      ? `res/values-${id}/strings.xml`
+      : `guide-${id}${options.extension}`;
   const upload = (content: string | Uint8Array<ArrayBuffer>) =>
-    uploadSourceFile(secret, project.projectId, sourcePath, content, sourcePath);
+    uploadSourceFile(secret, project.projectId, sourcePath, content, sourcePath.split("/").at(-1)!);
 
   await upload(options.content);
   const segments = options.segments
     ? await waitForSegments(project.projectId, options.segments, BACKGROUND_WORK)
     : await waitForAnySegments(project.projectId);
   const locale = options.locale ?? targetLocales[0]!;
-  await options.beforeOpen?.(page);
+  await options.beforeOpen?.(page, identity);
   await openContentEditor(page, project, sourcePath, undefined, locale);
   return { page, project, projectId: project.projectId, sourcePath, segments, upload, locale };
 }

@@ -1,4 +1,9 @@
-# Harmonia translation client
+# Harmonia client
+
+The web editor reads through `HarmoniaProvider`, which owns one client for the signed-in person
+and workspace. It is on for workspaces with the `workspace-harmonia-reads` flag. The provider opens
+the connection on first use, and `ContentEditorLiveSync` writes what arrives into the editor's
+TanStack Query caches. Saving still goes over REST.
 
 Create one `HarmoniaClient` per signed-in user and active organization. Pass the
 internal user and organization IDs used by go-svc, the API origin, the build's
@@ -15,14 +20,25 @@ sign-in. Starting it replays the owner's pending edits even without open views.
 
 ```ts
 const scope = create(ScopeSchema, { organizationId, projectId, branch, fileId, locale });
-const unsubscribe = client.subscribe(scope, ({ rows, pending }) => {
-  editor.replaceTranslations(rows, pending);
+const unsubscribe = client.subscribe(scope, ({ status, rows, keys, comments, locks, pending }) => {
+  editor.replace({ rows, keys, comments, locks, pending });
+  if (status === "unavailable" || status === "denied") editor.readOverRest();
 });
 await client.start();
 ```
 
-Subscriptions return cached and optimistic rows keyed by key ID. Treat the
-returned values as read-only. Unsubscribe on view disposal. Use the version
+Subscriptions return cached and optimistic translations (`rows`), strings (`keys`)
+and segment locks keyed by key ID, and comments keyed by comment ID. Treat the
+returned values as read-only. `status` says how far to trust them:
+
+| Status        | Meaning                                                               |
+| ------------- | --------------------------------------------------------------------- |
+| `connecting`  | What an earlier visit left in the browser, or nothing. It may be old. |
+| `live`        | The rows follow the server.                                           |
+| `unavailable` | The feed cannot be reached. The client keeps trying.                  |
+| `denied`      | The person may not read this file. The client does not try again.     |
+
+Unsubscribe on view disposal. Use the version
 the editor saw when editing began, or zero for a new translation.
 
 ```ts

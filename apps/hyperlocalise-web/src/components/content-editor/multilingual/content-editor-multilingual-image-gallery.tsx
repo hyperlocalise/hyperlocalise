@@ -14,6 +14,7 @@
  */
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
+import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { CheckIcon, ImageIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIntl } from "react-intl";
@@ -491,6 +492,7 @@ export const ContentEditorMultilingualImageGallery = observer(
       () => locales.filter((locale) => !hiddenLocales.has(locale)),
       [locales, hiddenLocales],
     );
+    useContentEditorLiveLocales(visibleLocales);
     const { onRegenerateImage, onEditImage } = config;
     const [editStore] = useState(() => new ContentEditorImageEditStore());
     const imageSegments = useMemo(

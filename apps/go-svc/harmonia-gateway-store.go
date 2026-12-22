@@ -26,13 +26,15 @@ const harmoniaScopeKeysSQL = `k.organization_id = $1 and k.project_id = $2
 const (
 	harmoniaKeyColumns = `k.id::text, k.project_id, k.branch_name, coalesce(k.repository_source_file_id::text, ''),
     k.key, k.source_text, coalesce(k.context, ''), coalesce(k.max_length, 0), k.tags, k.is_hidden,
-    k.version, k.updated_at`
+    k.version, k.updated_at, coalesce(k.design_url, '')`
 	harmoniaTranslationColumns = `t.id::text, t.translation_key_id::text, t.target_locale, t.text, t.status::text,
-    t.origin::text, t.version, coalesce(t.reviewed_by_user_id::text, ''), t.reviewed_at, t.updated_at`
+    t.origin::text, t.version, coalesce(t.reviewed_by_user_id::text, ''), t.reviewed_at, t.updated_at,
+    coalesce(t.source_outdated, false)`
 	harmoniaCommentColumns = `c.id::text, c.translation_key_id::text, c.target_locale, c.type::text, c.text,
     coalesce(c.author_user_id::text, ''), coalesce(c.parent_id::text, ''), c.mentioned_user_ids,
     coalesce(c.issue_type, ''), c.resolved_at, coalesce(c.resolved_by_user_id::text, ''), c.version,
-    c.created_at, c.updated_at`
+    c.created_at, c.updated_at, coalesce(c.status, ''), au.first_name, au.last_name, ru.first_name, ru.last_name,
+    exists (select 1 from issue_sheet_issues i where i.linked_comment_id = c.id)`
 	harmoniaLockColumns = `l.id::text, k.id::text, l.target_locale, coalesce(l.locked_by_user_id::text, ''),
     l.version, l.created_at`
 )
@@ -53,6 +55,8 @@ var harmoniaScopeQueries = []struct {
 	{harmoniafeed.KindTranslationComment, `select ` + harmoniaCommentColumns + `
         from project_translation_comments c
         join project_translation_keys k on k.id = c.translation_key_id
+        left join users au on au.id = c.author_user_id
+        left join users ru on ru.id = c.resolved_by_user_id
         where ` + harmoniaScopeKeysSQL + ` and c.target_locale = $5`},
 	{harmoniafeed.KindSegmentLock, `select ` + harmoniaLockColumns + `
         from project_cat_segment_locks l
@@ -233,7 +237,7 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 		var maxLength int32
 		var updatedAt time.Time
 		if err := rows.Scan(&key.Id, &key.ProjectId, &key.Branch, &key.FileId, &key.Name, &key.SourceText,
-			&key.Context, &maxLength, &key.Tags, &key.Hidden, &key.Version, &updatedAt); err != nil {
+			&key.Context, &maxLength, &key.Tags, &key.Hidden, &key.Version, &updatedAt, &key.DesignUrl); err != nil {
 			return nil, 0, err
 		}
 		key.MaxLength = maxLength
@@ -245,7 +249,8 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 		var reviewedAt *time.Time
 		var updatedAt time.Time
 		if err := rows.Scan(&translation.Id, &translation.KeyId, &translation.Locale, &translation.Text, &status,
-			&origin, &translation.Version, &translation.ReviewedByUserId, &reviewedAt, &updatedAt); err != nil {
+			&origin, &translation.Version, &translation.ReviewedByUserId, &reviewedAt, &updatedAt,
+			&translation.SourceOutdated); err != nil {
 			return nil, 0, err
 		}
 		translation.Status = harmoniaTranslationStatus(status)
@@ -259,9 +264,11 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 		var mentioned []byte
 		var resolvedAt *time.Time
 		var createdAt, updatedAt time.Time
+		var authorFirst, authorLast, resolverFirst, resolverLast *string
 		if err := rows.Scan(&comment.Id, &comment.KeyId, &comment.Locale, &commentType, &comment.Text,
 			&comment.AuthorUserId, &comment.ParentId, &mentioned, &comment.IssueType, &resolvedAt,
-			&comment.ResolvedByUserId, &comment.Version, &createdAt, &updatedAt); err != nil {
+			&comment.ResolvedByUserId, &comment.Version, &createdAt, &updatedAt, &comment.Status, &authorFirst,
+			&authorLast, &resolverFirst, &resolverLast, &comment.LinkedToQuery); err != nil {
 			return nil, 0, err
 		}
 		if len(mentioned) > 0 {
@@ -269,6 +276,8 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 			_ = json.Unmarshal(mentioned, &comment.MentionedUserIds)
 		}
 		comment.Type = harmoniaCommentType(commentType)
+		comment.AuthorName = harmoniaPersonName(authorFirst, authorLast)
+		comment.ResolvedByName = harmoniaPersonName(resolverFirst, resolverLast)
 		comment.ResolvedAt = optionalTimestamp(resolvedAt)
 		comment.CreatedAt = timestamppb.New(createdAt)
 		comment.UpdatedAt = timestamppb.New(updatedAt)
@@ -284,6 +293,15 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 	default:
 		return nil, 0, fmt.Errorf("unknown entity kind %q", kind)
 	}
+}
+
+// harmoniaPersonName is a person's name, or empty. An email address never stands in for it: the
+// scope's readers include people here only through a task.
+func harmoniaPersonName(first, last *string) string {
+	if name := formatEditorCatAuthor(first, last, nil); name != nil {
+		return *name
+	}
+	return ""
 }
 
 func harmoniaRecordID(record *harmoniav1.Record) string {

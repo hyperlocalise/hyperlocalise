@@ -1266,6 +1266,8 @@ export const projectFileCatSegmentSchema = z.object({
   inlineTags: z.record(z.string(), z.string()).optional(),
   /** Present when the queue spans multiple files (`sourcePath=*`). */
   sourcePath: z.string().optional(),
+  /** Native strings: their source file's id, which names the file's Harmonia sync scope. */
+  sourceFileId: z.string().optional(),
   /** Provider file format for this segment's file (All Files mode). */
   format: z.string().nullable().optional(),
   /** Placeholder syntax of this segment's file (All Files mode). */

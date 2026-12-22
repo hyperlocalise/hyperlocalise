@@ -23,7 +23,10 @@ import {
   NativeTargetProvider,
   useNativeTargetBatcher,
 } from "./content-editor-native-target-context";
-import { parseProjectFileCatSegmentTargetQueryKey } from "./use-content-editor-segment-target";
+import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
+import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
@@ -397,23 +400,6 @@ export function ProjectFileContentEditorWorkspace({
   }, [highlightLocale, targetLocaleProp, targetLocales]);
 
   const targetLocale = targetLocaleProp ?? targetLocaleState;
-  // Row translations are cached without going stale, but teammates and agents change them
-  // outside this page. Opening a file (or another locale of it) marks them stale, so rows read
-  // again as they mount instead of showing what was cached on a past visit. A layout effect
-  // runs before the rows' own effects subscribe them, so each row fetches once.
-  useLayoutEffect(() => {
-    void queryClient.invalidateQueries({
-      queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
-    });
-  }, [
-    queryClient,
-    organizationSlug,
-    projectId,
-    sourcePath,
-    externalResourceId,
-    targetLocale,
-    branch,
-  ]);
   const spellcheckDictionary = useProjectSpellcheckDictionary({
     organizationSlug,
     projectId,
@@ -448,6 +434,7 @@ export function ProjectFileContentEditorWorkspace({
 
   const {
     contentEditorQuery,
+    keepsRows,
     contentEditorFile,
     search,
     setSearch,
@@ -468,6 +455,9 @@ export function ProjectFileContentEditorWorkspace({
     queueIdentity,
     isFetchingPage,
     queueSync,
+    liveSync,
+    rowsCanMove,
+    baseQueryKey,
   } = useContentEditorSegmentQuery({
     organizationSlug,
     projectId,
@@ -490,6 +480,69 @@ export function ProjectFileContentEditorWorkspace({
     grouped: isGrouped,
     branch,
   });
+  const harmoniaUserId = useHarmoniaReads()?.owner.userId ?? "";
+  const liveRows = contentEditorFile?.segments;
+  const liveCanEdit = contentEditorFile?.canEditTranslations ?? false;
+  const liveCanApprove = contentEditorFile?.canApproveTranslations ?? false;
+  useLayoutEffect(() => {
+    liveSync?.configure({
+      organizationSlug,
+      projectId,
+      branch: resolvedProjectBranchName(branch),
+      targetLocale,
+      fileIdentity: { sourcePath, externalResourceId, resourceType },
+      rows: liveRows ?? [],
+      queryKey: baseQueryKey,
+      rowsCanMove,
+      grouped: isGrouped,
+      viewer: {
+        userId: harmoniaUserId,
+        taskScoped,
+        canEdit: liveCanEdit,
+        canApprove: liveCanApprove,
+      },
+    });
+  }, [
+    baseQueryKey,
+    branch,
+    externalResourceId,
+    harmoniaUserId,
+    isGrouped,
+    liveCanApprove,
+    liveCanEdit,
+    liveRows,
+    liveSync,
+    organizationSlug,
+    projectId,
+    resourceType,
+    rowsCanMove,
+    sourcePath,
+    targetLocale,
+    taskScoped,
+  ]);
+  // Row translations are cached without going stale, but teammates and agents change them
+  // outside this page. Opening a file (or another locale of it) marks them stale, so rows read
+  // again as they mount instead of showing what was cached on a past visit. A layout effect
+  // runs before the rows' own effects subscribe them, so each row fetches once.
+  // With live reads, the feed brings the open file's rows up to date instead.
+  useLayoutEffect(() => {
+    if (liveSync) {
+      liveSync.opened();
+      return;
+    }
+    void queryClient.invalidateQueries({
+      queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
+    });
+  }, [
+    liveSync,
+    queryClient,
+    organizationSlug,
+    projectId,
+    sourcePath,
+    externalResourceId,
+    targetLocale,
+    branch,
+  ]);
   // The project's QA rules. Someone here through a task cannot read the project's QA settings,
   // so the service sends them with the queue: their saves meet the same rules as everyone's.
   // Stable while the rules stay the same: a new reference on every queue page would give
@@ -500,6 +553,16 @@ export function ProjectFileContentEditorWorkspace({
       : qaPolicyQuery.data?.settings.checks) ?? DEFAULT_QA_POLICY,
   );
   const taskScope = useMemo(() => ({ taskScoped }), [taskScoped]);
+
+  // Said once for each list read: it is asked for again until the server answers.
+  const keptRowsError = keepsRows ? contentEditorQuery.error : null;
+  const keptRowsRead = `${queueIdentity}:${contentEditorQuery.dataUpdatedAt}`;
+  const toldKeptRowsRead = useRef<string | null>(null);
+  useEffect(() => {
+    if (!keptRowsError || toldKeptRowsRead.current === keptRowsRead) return;
+    toldKeptRowsRead.current = keptRowsRead;
+    toast.error(keptRowsError.message);
+  }, [keptRowsError, keptRowsRead]);
 
   // A link to a string opens it wherever it is in the file, even when its filter hides it.
   const linkSeek = useContentEditorLinkedSegmentSeek({
@@ -639,9 +702,7 @@ export function ProjectFileContentEditorWorkspace({
         // An import changes translations the editor cannot name; the list keeps its rows in place.
         await Promise.all([
           queueSync.refreshAfterUnknownChanges(),
-          queryClient.invalidateQueries({
-            queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
-          }),
+          invalidateContentEditorTargets(queryClient, { organizationSlug, projectId }),
           queryClient.invalidateQueries({
             queryKey: ["project-files", organizationSlug, projectId],
           }),
@@ -2154,9 +2215,7 @@ export function ProjectFileContentEditorWorkspace({
       // Replace changes translations across the queue's scope; the list keeps its rows in place.
       Promise.all([
         queueSync.refreshAfterUnknownChanges(),
-        queryClient.invalidateQueries({
-          queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
-        }),
+        invalidateContentEditorTargets(queryClient, { organizationSlug, projectId }),
         queryClient.invalidateQueries({
           queryKey: ["project-file-progress", organizationSlug, projectId],
         }),
@@ -2283,7 +2342,7 @@ export function ProjectFileContentEditorWorkspace({
   const isQueueListLoading = isQueueLoading;
   const isTranslationViewLoading = isQueueLoading;
 
-  if (contentEditorQuery.isError) {
+  if (contentEditorQuery.isError && !keepsRows) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-destructive">
         <WarningCircleIcon className="size-4" />
@@ -2312,7 +2371,10 @@ export function ProjectFileContentEditorWorkspace({
   return (
     <ContentEditorTaskScopeProvider value={taskScope}>
       <ContentEditorCommentThreadsProvider value={commentThreads}>
-        <NativeTargetProvider loader={isNativeProject ? nativeTargetBatcher : null}>
+        <NativeTargetProvider
+          loader={isNativeProject ? nativeTargetBatcher : null}
+          liveSync={liveSync}
+        >
           <SpellcheckDictionaryProvider value={spellcheckDictionary}>
             <div
               className={cn(

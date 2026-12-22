@@ -15,6 +15,7 @@
 import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
+import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -58,7 +59,7 @@ function isAssetEditorSegment(segment: ContentEditorEditorPanelProps["segment"])
   return isImageEditorSegment(segment) || isVideoEditorSegment(segment);
 }
 
-export function ContentEditorEditorPanel({
+export const ContentEditorEditorPanel = observer(function ContentEditorEditorPanel({
   segment,
   segmentPosition,
   totalSegments,
@@ -380,6 +381,6 @@ export function ContentEditorEditorPanel({
       {showKeyboardHints ? <ContentEditorEditorShortcutHintBar isMac={isMac} /> : null}
     </div>
   );
-}
+});
 
 export type { ContentEditorEditorPanelProps } from "./content-editor-editor-panel.types";

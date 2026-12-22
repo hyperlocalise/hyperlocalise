@@ -24,6 +24,7 @@ import type {
   ProjectFileContentEditorQueuePage,
   ProjectFileContentEditorQueuePageParam,
 } from "../project-file-content-editor-api";
+import { liveRowMutations, type ContentEditorLiveRow } from "./content-editor-live-row";
 import { ContentEditorPendingRowMutations } from "./content-editor-pending-row-mutations";
 import {
   applyRowMutationsToQueueData,
@@ -279,6 +280,43 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
         this.pending.settle(id);
       },
     };
+  }
+
+  /**
+   * Writes what the live feed says about loaded rows of the open list. Rows that already say so
+   * keep their object. Edits still waiting on the server stay on top of them.
+   */
+  applyLiveRows(live: ReadonlyMap<string, ContentEditorLiveRow>) {
+    const ports = this.ports;
+    if (!ports || this.disposed || live.size === 0) {
+      return;
+    }
+    const data = this.queryClient.getQueryData<ContentEditorQueueData>(ports.queryKey);
+    const mutations = (data?.pages ?? []).flatMap((page) =>
+      page.segments.flatMap((row) => {
+        const values = live.get(row.externalStringId);
+        return values ? liveRowMutations(row, values) : [];
+      }),
+    );
+    if (mutations.length === 0) {
+      return;
+    }
+    const inFlight = this.fetchingQueues(contentEditorQueueScopeKey(ports.scope));
+    for (const mutation of mutations) {
+      this.writeRows(ports.scope, mutation);
+      if (inFlight.length > 0) {
+        this.addLateWrite({
+          apply: (cached) => applyRowMutationToCachedQueue(cached, mutation),
+          queryHashes: new Set(inFlight.map((query) => query.queryHash)),
+        });
+      }
+    }
+    this.noteRowsChanged(mutations.flatMap((mutation) => mutation.segmentIds));
+    // How often a source repeats, and whether it can be edited, follow from its text.
+    const resourced = mutations.filter((mutation) => mutation.kind === "set_source_text");
+    if (resourced.length > 0) {
+      void this.refreshRows(resourced.flatMap((mutation) => mutation.segmentIds));
+    }
   }
 
   noteRowsChanged(segmentIds: readonly string[]) {

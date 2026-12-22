@@ -11,8 +11,11 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
+import "fake-indexeddb/auto";
+
 import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { toast } from "sonner";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import {
@@ -20,6 +23,9 @@ import {
   useContentEditorWorkspace,
 } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import type { ContentEditorWorkspaceOrchestrator } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
+
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 
 import { createContentEditorLoadingWorkspaceState } from "./project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "./project-file-content-editor-workspace";
@@ -29,7 +35,8 @@ const SEGMENT_IDS: Record<string, string[]> = {
   "b.json": ["b-1", "b-2"],
 };
 
-const { commentRequests, targetRequests, goSvcClient } = vi.hoisted(() => {
+const { commentRequests, targetRequests, goSvcClient, server } = vi.hoisted(() => {
+  const server = { queueFailure: null as Error | null, harmonia: null as HarmoniaReads | null };
   const commentRequests: string[] = [];
   const targetRequests: string[] = [];
   type Query = { sourcePath: string; targetLocale: string; limit: number };
@@ -40,6 +47,11 @@ const { commentRequests, targetRequests, goSvcClient } = vi.hoisted(() => {
   const handlers: Record<string, (...args: never[]) => Promise<unknown>> = {
     "cat.queue": async (_organizationSlug: string, _projectId: string, query: Query) => {
       await new Promise((resolve) => setTimeout(resolve, 10));
+      if (server.queueFailure) {
+        // The app tries a failed read again for seconds, by when the saved copy shows.
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        throw server.queueFailure;
+      }
       const ids = query.sourcePath === "a.json" ? ["a-1", "a-2"] : ["b-1", "b-2"];
       return {
         contentEditorQueue: {
@@ -57,6 +69,15 @@ const { commentRequests, targetRequests, goSvcClient } = vi.hoisted(() => {
             type: "text",
             sourcePath: query.sourcePath,
           })),
+          ...(server.harmonia
+            ? {
+                targets: ids.map((externalStringId) => ({
+                  sourcePath: query.sourcePath,
+                  externalStringId,
+                  targets: { [query.targetLocale]: null },
+                })),
+              }
+            : {}),
           pagination: {
             offset: 0,
             limit: query.limit,
@@ -105,7 +126,7 @@ const { commentRequests, targetRequests, goSvcClient } = vi.hoisted(() => {
           : Promise.reject(new Error(`not faked: ${path.join(".")}`));
       },
     });
-  return { commentRequests, targetRequests, goSvcClient: fake([]) };
+  return { commentRequests, targetRequests, goSvcClient: fake([]), server };
 });
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -113,6 +134,9 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 }));
 vi.mock("@workos-inc/authkit-nextjs/components", () => ({
   useAuth: () => ({ user: { id: "user-1" } }),
+}));
+vi.mock("@/lib/harmonia/harmonia-provider", () => ({
+  useHarmoniaReads: () => server.harmonia,
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/files/content-editor",
@@ -203,5 +227,48 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
     view.rerender(page("a.json"));
     await expectFileShown("a.json");
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+});
+
+describe("ProjectFileContentEditorWorkspace when the server's list cannot be read", () => {
+  afterEach(() => {
+    server.queueFailure = null;
+    server.harmonia = null;
+    vi.restoreAllMocks();
+  });
+
+  /** Opens the file, closes it, and opens it as a new page would while the server fails. */
+  async function reopenWhileFailing(status: number | null) {
+    const told = vi.spyOn(toast, "error");
+    server.harmonia = {
+      owner: { userId: `user-${status}`, organizationId: "org" },
+      subscribe: () => () => {},
+    };
+    const first = renderWithContentEditorProviders(page("a.json"));
+    await expectFileShown("a.json");
+    // The copy is written after the list shows.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    first.unmount();
+    told.mockClear();
+    server.queueFailure = new GoSvcClientError({
+      code: "failed",
+      message: "Server is down",
+      status,
+    });
+    renderWithContentEditorProviders(page("a.json"));
+    return told;
+  }
+
+  it("keeps the saved copy on screen and says so once", async () => {
+    const told = await reopenWhileFailing(503);
+    await waitFor(() => expect(told).toHaveBeenCalledWith("Server is down"));
+    await expectFileShown("a.json");
+    expect(screen.queryByText("Server is down")).not.toBeInTheDocument();
+    expect(told.mock.calls.filter(([message]) => message === "Server is down")).toHaveLength(1);
+  });
+
+  it("does not keep it when the person may no longer read the file", async () => {
+    await reopenWhileFailing(403);
+    expect(await screen.findByText("Server is down")).toBeInTheDocument();
   });
 });

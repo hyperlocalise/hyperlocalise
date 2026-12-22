@@ -14,18 +14,21 @@
  */
 import { useLayoutEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { reaction } from "mobx";
 
 import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/project.schema";
 
+import { multilingualCellId } from "@/components/content-editor/multilingual/content-editor-multilingual-drafts";
 import { useNativeTargetLoader } from "@/components/content-editor/project-file/content-editor-native-target-context";
 import { resolveCatFileIdentity } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
+import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import { useContentEditorSegmentCommentsQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-comments";
 import {
   createSegmentTargetQuerySource,
-  segmentTargetQueryIdentity,
   useContentEditorSegmentTargetQueryOptionsFactory,
 } from "@/components/content-editor/project-file/use-content-editor-segment-target";
+import { segmentTargetQueryIdentity } from "@/components/content-editor/project-file/content-editor-segment-target-key";
 
 import type { ContentEditorSegmentQueryPorts } from "./controllers/content-editor-segment-query-controller";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
@@ -186,6 +189,28 @@ export function ContentEditorWorkspaceLazySegmentSync({
     targetLocale,
     targetQueryOptions,
   ]);
+
+  const liveSync = useContentEditorLiveSync();
+  useLayoutEffect(() => {
+    const { segments, multilingualDrafts } = store;
+    return liveSync?.attachDrafts({
+      isDirty: (segmentId, locale) =>
+        multilingualDrafts.dirtyCellIds.has(multilingualCellId(segmentId, locale)) ||
+        (locale === targetLocale &&
+          (Boolean(segments.drafts.get(segmentId)?.isDirty) ||
+            segments.pendingWrites.has(segmentId))),
+      subscribe: (listener) =>
+        reaction(
+          () =>
+            [
+              ...segments.dirtySegmentIds,
+              ...segments.pendingWrites.keys(),
+              ...multilingualDrafts.dirtyCellIds,
+            ].join("\0"),
+          () => listener(),
+        ),
+    });
+  }, [liveSync, store, targetLocale]);
 
   const segmentQueries = store.segmentQueries;
   useLayoutEffect(() => {

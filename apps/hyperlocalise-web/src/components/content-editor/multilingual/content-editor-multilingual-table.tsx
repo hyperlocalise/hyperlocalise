@@ -40,6 +40,7 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
 } from "@/components/content-editor/shared/types";
+import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
 import {
@@ -723,6 +724,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   };
   const rows = rowVirtualizer.getVirtualItems();
   const virtualColumns = columnVirtualizer.getVirtualItems();
+  useContentEditorLiveLocales(
+    virtualColumns.flatMap(({ index }) => (index > 0 ? [columns[index]!] : [])),
+  );
   const lastRow = rows.at(-1)?.index ?? -1;
   const checkForNearEnd = useNearEndPagination({
     hasMore,

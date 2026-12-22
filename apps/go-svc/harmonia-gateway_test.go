@@ -182,6 +182,9 @@ func TestHarmoniaStoreSnapshotAndChanges(t *testing.T) {
 	require.Equal(t, harmoniav1.TranslationStatus_TRANSLATION_STATUS_APPROVED, translation.GetStatus())
 	require.Equal(t, harmoniav1.TranslationOrigin_TRANSLATION_ORIGIN_MEMORY, translation.GetOrigin())
 	require.Equal(t, []string{f.scope.UserID}, records[2].GetComment().GetMentionedUserIds())
+	require.False(t, translation.GetSourceOutdated())
+	require.Empty(t, records[2].GetComment().GetAuthorName())
+	require.False(t, records[2].GetComment().GetLinkedToQuery())
 	require.Equal(t, f.keyID, records[3].GetSegmentLock().GetKeyId())
 
 	_, err = f.scope.Pool.Exec(ctx, `update project_translations set text = 'Salut' where id = $1`, translationID)
@@ -208,4 +211,52 @@ func TestHarmoniaStoreSnapshotAndChanges(t *testing.T) {
 	require.Equal(t, "00000000-0000-0000-0000-000000000002", changes[1].GetTombstone().GetId(),
 		"a tombstone whose key is gone may be the scope's; one on another file's live key is not")
 	require.Equal(t, harmoniav1.EntityKind_ENTITY_KIND_COMMENT, changes[2].GetTombstone().GetKind())
+}
+
+func TestHarmoniaStoreSendsEditorFields(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	ctx := t.Context()
+	store := harmoniaStore{pool: f.scope.Pool}
+
+	_, err := f.scope.Pool.Exec(ctx, `update project_translation_keys set design_url = 'https://design.example/1' where id = $1`, f.keyID)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(ctx, `
+        insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, source_outdated)
+        values ($1, $2, $3, 'fr', 'Bonjour', 'needs_review', 'manual', 'human', true)`,
+		f.scope.OrganizationID, f.scope.ProjectID, f.keyID)
+	require.NoError(t, err)
+	comment := func() *harmoniav1.Comment {
+		var found *harmoniav1.Comment
+		_, err := store.Snapshot(ctx, f.harmoniaScope(t, f.path, "fr"), 100, func(page []*harmoniav1.Record) error {
+			for _, record := range page {
+				if key := record.GetKey(); key != nil {
+					require.Equal(t, "https://design.example/1", key.GetDesignUrl())
+				}
+				if translation := record.GetTranslation(); translation != nil {
+					require.True(t, translation.GetSourceOutdated())
+				}
+				if record.GetComment() != nil {
+					found = record.GetComment()
+				}
+			}
+			return nil
+		})
+		require.NoError(t, err)
+		require.NotNil(t, found)
+		return found
+	}
+
+	_, err = f.scope.Pool.Exec(ctx, `
+        insert into project_translation_comments (organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id)
+        values ($1, $2, $3, 'fr', 'issue', 'unresolved', 'Check this', $4)`,
+		f.scope.OrganizationID, f.scope.ProjectID, f.keyID, f.scope.UserID)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(ctx, `update users set first_name = null, last_name = null where id = $1`, f.scope.UserID)
+	require.NoError(t, err)
+	require.Empty(t, comment().GetAuthorName(), "an email address never stands in for a name")
+
+	_, err = f.scope.Pool.Exec(ctx, `update users set first_name = 'Ada', last_name = 'Lovelace' where id = $1`, f.scope.UserID)
+	require.NoError(t, err)
+	require.Equal(t, "Ada Lovelace", comment().GetAuthorName())
+	require.Equal(t, "unresolved", comment().GetStatus())
 }

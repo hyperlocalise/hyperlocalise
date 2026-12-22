@@ -45,15 +45,14 @@ import type {
 
 import { requireProviderExternalResourceId } from "./project-file-content-editor-mapper";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
-import {
-  projectFileCatSegmentCommentsQueryKey,
-  useInvalidateCatSegmentComments,
-} from "./use-content-editor-segment-comments";
+import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
+import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
 import {
   loadedSegmentTargetVersion,
   useInvalidateCatSegmentTarget,
   useSyncCatSegmentTargetAfterSave,
 } from "./use-content-editor-segment-target";
+import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
 import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
@@ -474,7 +473,7 @@ export function useContentEditorMutations(input: {
               // refresh still leaves the message saying why the save was refused.
               if (targetInput) {
                 try {
-                  await invalidateSegmentTarget(targetInput);
+                  await invalidateSegmentTarget(targetInput, { evenIfLive: true });
                 } catch {
                   // Keep the refusal below.
                 }
@@ -581,13 +580,7 @@ export function useContentEditorMutations(input: {
           variables.variant
             ? queueSync.refreshRows([variables.externalStringId]).catch(() => undefined)
             : undefined,
-          queryClient.invalidateQueries({
-            queryKey: [
-              "project-file-content-editor-segment-target",
-              input.organizationSlug,
-              input.projectId,
-            ],
-          }),
+          invalidateContentEditorTargets(queryClient, input),
           queryClient.invalidateQueries({
             queryKey: catGroupVariantsQueryKeyRoot(input.organizationSlug, input.projectId),
           }),
@@ -1552,13 +1545,7 @@ export function useContentEditorMutations(input: {
       context?.handle.confirm();
       await Promise.all([
         queueSync.refreshRows([variables.externalStringId]),
-        queryClient.invalidateQueries({
-          queryKey: [
-            "project-file-content-editor-segment-target",
-            input.organizationSlug,
-            input.projectId,
-          ],
-        }),
+        invalidateContentEditorTargets(queryClient, input),
       ]);
     },
   });

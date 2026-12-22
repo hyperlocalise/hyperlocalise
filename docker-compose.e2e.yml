@@ -397,6 +397,8 @@ services:
       VISUAL_CONTEXT_MATCH_QUEUE_URL: http://floci:4566/000000000000/visual-context-match
       # Trusts crowdin-mock. Go still reads the system bundle file, then every file in this folder.
       SSL_CERT_DIR: /crowdin-mock-ca
+      # Live updates in the editor, for workspaces with the workspace-harmonia-reads flag.
+      HARMONIA_GATEWAY_ENABLED: "true"
     volumes:
       - crowdin-mock-ca:/crowdin-mock-ca:ro
     ports:

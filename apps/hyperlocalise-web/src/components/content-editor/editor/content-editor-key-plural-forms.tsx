@@ -15,6 +15,7 @@
 
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
+import { observer } from "mobx-react-lite";
 import { useIntl, type IntlShape } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
@@ -120,195 +121,205 @@ export function ContentEditorKeyPluralSourceForms({
  * The target cell. Read-only lines until the row is focused, then a field per form. Focusing
  * a field selects its form, so Approve, QA and the string menu act on the form being edited.
  */
-export function ContentEditorKeyPluralTargetForms({
-  forms,
-  locale,
-  focusedFormId,
-  editable,
-  disabled = false,
-  framed = false,
-  footerActions,
-  onFocusForm,
-  onFormChange,
-}: {
-  forms: readonly ContentEditorSegment[];
-  locale: string;
-  focusedFormId: string;
-  editable: boolean;
-  disabled?: boolean;
-  framed?: boolean;
-  footerActions?: ReactNode;
-  onFocusForm: (formId: string) => void;
-  onFormChange: (formId: string, value: string) => void;
-}) {
-  const intl = useIntl();
-  const findingsId = useId();
-  const listRef = useRef<HTMLOListElement>(null);
-  const examples = useFormExamples(locale);
-  const findings = keyPluralFormFindings(forms);
-  const filled = forms.filter((form) => form.targetText.trim().length > 0).length;
+export const ContentEditorKeyPluralTargetForms = observer(
+  function ContentEditorKeyPluralTargetForms({
+    forms,
+    locale,
+    focusedFormId,
+    editable,
+    disabled = false,
+    framed = false,
+    footerActions,
+    onFocusForm,
+    onFormChange,
+  }: {
+    forms: readonly ContentEditorSegment[];
+    locale: string;
+    focusedFormId: string;
+    editable: boolean;
+    disabled?: boolean;
+    framed?: boolean;
+    footerActions?: ReactNode;
+    onFocusForm: (formId: string) => void;
+    onFormChange: (formId: string, value: string) => void;
+  }) {
+    // These read `forms` in place: the React Compiler would cache on the array and go stale.
+    "use no memo";
+    const intl = useIntl();
+    const findingsId = useId();
+    const listRef = useRef<HTMLOListElement>(null);
+    const examples = useFormExamples(locale);
+    const findings = keyPluralFormFindings(forms);
+    const filled = forms.filter((form) => form.targetText.trim().length > 0).length;
 
-  // Keyboard moves between forms select them; keep the caret in the selected form's field.
-  useEffect(() => {
-    if (!editable) return;
-    const field = listRef.current?.querySelector<HTMLTextAreaElement>(
-      `[${TARGET_LINE_ATTRIBUTE}="${CSS.escape(
-        forms.find((form) => form.id === focusedFormId)?.pluralCategory ?? "",
-      )}"] [${PLURAL_FORM_FIELD_ATTRIBUTE}]`,
-    );
-    if (field && document.activeElement !== field) {
-      field.focus({ preventScroll: true });
+    // Keyboard moves between forms select them; keep the caret in the selected form's field.
+    useEffect(() => {
+      if (!editable) return;
+      const field = listRef.current?.querySelector<HTMLTextAreaElement>(
+        `[${TARGET_LINE_ATTRIBUTE}="${CSS.escape(
+          forms.find((form) => form.id === focusedFormId)?.pluralCategory ?? "",
+        )}"] [${PLURAL_FORM_FIELD_ATTRIBUTE}]`,
+      );
+      if (field && document.activeElement !== field) {
+        field.focus({ preventScroll: true });
+      }
+    }, [editable, focusedFormId, forms]);
+
+    const findingLines = new Map<string, string[]>();
+    for (const form of forms) {
+      for (const finding of findings[form.id] ?? []) {
+        const label = formatKeyPluralFinding(intl, finding);
+        findingLines.set(label, [...(findingLines.get(label) ?? []), form.pluralCategory ?? ""]);
+      }
     }
-  }, [editable, focusedFormId, forms]);
 
-  const findingLines = new Map<string, string[]>();
-  for (const form of forms) {
-    for (const finding of findings[form.id] ?? []) {
-      const label = formatKeyPluralFinding(intl, finding);
-      findingLines.set(label, [...(findingLines.get(label) ?? []), form.pluralCategory ?? ""]);
-    }
-  }
-
-  return (
-    <div className="space-y-1" data-slot="plural-forms">
-      <ol ref={listRef} className={framed ? FORM_FRAME_CLASS_NAME : undefined}>
-        {forms.map((form) => {
-          const category = form.pluralCategory ?? "";
-          const hasError = (findings[form.id]?.length ?? 0) > 0;
-          const example = examples.get(category) ?? "";
-          return (
-            <li
-              key={form.id}
-              className={FORM_LINE_CLASS_NAME}
-              {...{ [TARGET_LINE_ATTRIBUTE]: category }}
-            >
-              <span className={FORM_KEY_CLASS_NAME} aria-hidden>
-                {category}
-              </span>
-              {editable ? (
-                <textarea
-                  {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
-                  dir="auto"
-                  rows={1}
-                  value={form.targetText}
-                  disabled={disabled || isContentEditorSegmentReadOnly(form)}
-                  aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
-                  aria-invalid={hasError}
-                  aria-describedby={findingLines.size > 0 ? findingsId : undefined}
-                  placeholder={
-                    example && !example.includes(".")
-                      ? intl.formatMessage(messages.usedFor, { numbers: example })
-                      : example
-                  }
-                  onFocus={() => {
-                    if (form.id !== focusedFormId) onFocusForm(form.id);
-                  }}
-                  onChange={(event) => onFormChange(form.id, event.target.value)}
-                  className={cn(
-                    "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-[2px] bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
-                    hasError && "outline-destructive",
-                  )}
-                />
-              ) : (
-                <span
-                  dir="auto"
-                  className={cn(
-                    "min-w-0 flex-1 leading-(--editor-line-height) [overflow-wrap:anywhere]",
-                    form.targetText.trim().length === 0 && "text-muted-foreground",
-                  )}
-                >
-                  {form.targetText.trim().length > 0 ? form.targetText : "—"}
-                </span>
-              )}
-              {editable && form.outsideTask && !form.isLocked ? (
-                <ContentEditorOutsideTaskBadge className="h-5 shrink-0 self-center px-1.5 text-[0.625rem]" />
-              ) : null}
-              <span
-                className="flex h-(--editor-line-height) w-3.5 shrink-0 items-center"
-                aria-hidden
+    return (
+      <div className="space-y-1" data-slot="plural-forms">
+        <ol ref={listRef} className={framed ? FORM_FRAME_CLASS_NAME : undefined}>
+          {forms.map((form) => {
+            const category = form.pluralCategory ?? "";
+            const hasError = (findings[form.id]?.length ?? 0) > 0;
+            const example = examples.get(category) ?? "";
+            return (
+              <li
+                key={form.id}
+                className={FORM_LINE_CLASS_NAME}
+                {...{ [TARGET_LINE_ATTRIBUTE]: category }}
               >
-                {hasError ? <WarningCircleIcon className="size-3.5 text-destructive" /> : null}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      {editable ? (
-        <>
-          {findingLines.size > 0 ? (
-            <ul id={findingsId} className="space-y-0.5 text-xs text-destructive">
-              {[...findingLines].map(([label, categories]) => (
-                <li key={label} className="[overflow-wrap:anywhere]">
-                  {intl.formatMessage(messages.formFinding, {
-                    form: categories.join(", "),
-                    finding: label,
-                  })}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {intl.formatMessage(messages.formsFilled, { filled, total: forms.length })}
-            </p>
-            {footerActions ? <div className="flex items-center gap-2">{footerActions}</div> : null}
-          </div>
-        </>
-      ) : null}
-    </div>
-  );
-}
+                <span className={FORM_KEY_CLASS_NAME} aria-hidden>
+                  {category}
+                </span>
+                {editable ? (
+                  <textarea
+                    {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
+                    dir="auto"
+                    rows={1}
+                    value={form.targetText}
+                    disabled={disabled || isContentEditorSegmentReadOnly(form)}
+                    aria-label={intl.formatMessage(messages.fieldLabel, { form: category })}
+                    aria-invalid={hasError}
+                    aria-describedby={findingLines.size > 0 ? findingsId : undefined}
+                    placeholder={
+                      example && !example.includes(".")
+                        ? intl.formatMessage(messages.usedFor, { numbers: example })
+                        : example
+                    }
+                    onFocus={() => {
+                      if (form.id !== focusedFormId) onFocusForm(form.id);
+                    }}
+                    onChange={(event) => onFormChange(form.id, event.target.value)}
+                    className={cn(
+                      "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-[2px] bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                      hasError && "outline-destructive",
+                    )}
+                  />
+                ) : (
+                  <span
+                    dir="auto"
+                    className={cn(
+                      "min-w-0 flex-1 leading-(--editor-line-height) [overflow-wrap:anywhere]",
+                      form.targetText.trim().length === 0 && "text-muted-foreground",
+                    )}
+                  >
+                    {form.targetText.trim().length > 0 ? form.targetText : "—"}
+                  </span>
+                )}
+                {editable && form.outsideTask && !form.isLocked ? (
+                  <ContentEditorOutsideTaskBadge className="h-5 shrink-0 self-center px-1.5 text-[0.625rem]" />
+                ) : null}
+                <span
+                  className="flex h-(--editor-line-height) w-3.5 shrink-0 items-center"
+                  aria-hidden
+                >
+                  {hasError ? <WarningCircleIcon className="size-3.5 text-destructive" /> : null}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        {editable ? (
+          <>
+            {findingLines.size > 0 ? (
+              <ul id={findingsId} className="space-y-0.5 text-xs text-destructive">
+                {[...findingLines].map(([label, categories]) => (
+                  <li key={label} className="[overflow-wrap:anywhere]">
+                    {intl.formatMessage(messages.formFinding, {
+                      form: categories.join(", "),
+                      finding: label,
+                    })}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {intl.formatMessage(messages.formsFilled, { filled, total: forms.length })}
+              </p>
+              {footerActions ? (
+                <div className="flex items-center gap-2">{footerActions}</div>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+      </div>
+    );
+  },
+);
 
 /**
  * The Edit string panel's layout: a card per form with its source text above its field, as
  * the stacked ICU plural editor shows them. Focusing a field selects its form, so Approve, QA
  * and the string menu act on the form being edited.
  */
-export function ContentEditorKeyPluralStackedForms({
-  forms,
-  locale,
-  focusedFormId,
-  disabled = false,
-  onFocusForm,
-  onFormChange,
-}: {
-  forms: readonly ContentEditorSegment[];
-  locale: string;
-  focusedFormId: string;
-  disabled?: boolean;
-  onFocusForm: (formId: string) => void;
-  onFormChange: (formId: string, value: string) => void;
-}) {
-  const intl = useIntl();
-  const examples = useFormExamples(locale);
-  const findings = keyPluralFormFindings(forms);
-  const filled = forms.filter((form) => form.targetText.trim().length > 0).length;
-  return (
-    <div className="space-y-3" data-slot="plural-forms">
-      <p className="text-xs text-muted-foreground tabular-nums">
-        {intl.formatMessage(messages.formsFilled, { filled, total: forms.length })}
-      </p>
-      <ol className="space-y-3">
-        {forms.map((form) => (
-          <KeyPluralStackedForm
-            key={form.id}
-            form={form}
-            example={examples.get(form.pluralCategory ?? "") ?? ""}
-            findings={findings[form.id] ?? []}
-            isFocused={form.id === focusedFormId}
-            disabled={disabled || isContentEditorSegmentReadOnly(form)}
-            onFocus={() => {
-              if (form.id !== focusedFormId) onFocusForm(form.id);
-            }}
-            onChange={(value) => onFormChange(form.id, value)}
-          />
-        ))}
-      </ol>
-    </div>
-  );
-}
+export const ContentEditorKeyPluralStackedForms = observer(
+  function ContentEditorKeyPluralStackedForms({
+    forms,
+    locale,
+    focusedFormId,
+    disabled = false,
+    onFocusForm,
+    onFormChange,
+  }: {
+    forms: readonly ContentEditorSegment[];
+    locale: string;
+    focusedFormId: string;
+    disabled?: boolean;
+    onFocusForm: (formId: string) => void;
+    onFormChange: (formId: string, value: string) => void;
+  }) {
+    // These read `forms` in place: the React Compiler would cache on the array and go stale.
+    "use no memo";
+    const intl = useIntl();
+    const examples = useFormExamples(locale);
+    const findings = keyPluralFormFindings(forms);
+    const filled = forms.filter((form) => form.targetText.trim().length > 0).length;
+    return (
+      <div className="space-y-3" data-slot="plural-forms">
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {intl.formatMessage(messages.formsFilled, { filled, total: forms.length })}
+        </p>
+        <ol className="space-y-3">
+          {forms.map((form) => (
+            <KeyPluralStackedForm
+              key={form.id}
+              form={form}
+              example={examples.get(form.pluralCategory ?? "") ?? ""}
+              findings={findings[form.id] ?? []}
+              isFocused={form.id === focusedFormId}
+              disabled={disabled || isContentEditorSegmentReadOnly(form)}
+              onFocus={() => {
+                if (form.id !== focusedFormId) onFocusForm(form.id);
+              }}
+              onChange={(value) => onFormChange(form.id, value)}
+            />
+          ))}
+        </ol>
+      </div>
+    );
+  },
+);
 
-function KeyPluralStackedForm({
+const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
   form,
   example,
   findings,
@@ -418,4 +429,4 @@ function KeyPluralStackedForm({
       </div>
     </li>
   );
-}
+});

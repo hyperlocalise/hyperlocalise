@@ -14,6 +14,7 @@
  */
 import { CopyIcon, EraserIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
+import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ import { ContentEditorKeyPluralStackedForms } from "./content-editor-key-plural-
 import { ContentEditorPluralFormsGate } from "./content-editor-plural-forms-gate";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
 
-export function ContentEditorEditorTargetSection({
+export const ContentEditorEditorTargetSection = observer(function ContentEditorEditorTargetSection({
   segment,
   canEditTarget,
   isLoading = false,
@@ -154,4 +155,4 @@ export function ContentEditorEditorTargetSection({
       )}
     </section>
   );
-}
+});

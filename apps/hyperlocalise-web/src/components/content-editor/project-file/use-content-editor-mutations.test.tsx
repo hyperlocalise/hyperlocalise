@@ -136,7 +136,7 @@ vi.mock("./use-content-editor-segment-comments", async (importOriginal) => ({
 }));
 
 import { useContentEditorMutations } from "./use-content-editor-mutations";
-import { projectFileCatSegmentTargetQueryKey } from "./use-content-editor-segment-target";
+import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import type { ContentEditorQueueRowSync } from "./queue-sync/content-editor-queue-sync";
 import type { ContentEditorRowMutation } from "./queue-sync/content-editor-row-mutation";
 
@@ -423,6 +423,7 @@ describe("useContentEditorMutations", () => {
     );
     expect(invalidateSegmentTargetMock).toHaveBeenCalledWith(
       expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
+      { evenIfLive: true },
     );
     expect(toastWarningMock).toHaveBeenCalledTimes(1);
     expect(toastWarningMock).toHaveBeenCalledWith(
@@ -1435,13 +1436,15 @@ describe("useContentEditorMutations optimistic queue rows", () => {
     expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
     // The server decides how often the new text repeats and which group it joins.
     expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
-    expect(invalidateQueries).toHaveBeenCalledWith({
-      queryKey: [
-        "project-file-content-editor-segment-target",
-        contentEditorApiTestContext.organizationSlug,
-        contentEditorApiTestContext.projectId,
-      ],
-    });
+    expect(invalidateQueries).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: [
+          "project-file-content-editor-segment-target",
+          contentEditorApiTestContext.organizationSlug,
+          contentEditorApiTestContext.projectId,
+        ],
+      }),
+    );
   });
 
   it("drops a source text the server refuses and reads nothing", async () => {
