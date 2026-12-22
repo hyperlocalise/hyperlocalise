@@ -17,9 +17,13 @@ import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jo
 import type { ProjectListRow } from "../../_components/project-list";
 
 import {
+  awaitingReviewStrings,
   awaitingReviewWords,
+  hasUntranslatedWork,
+  hasWorkAwaitingReview,
   isRetryQueued,
   type OverviewJob,
+  untranslatedStrings,
   untranslatedWords,
   wordProgressTotals,
 } from "./project-overview-languages-model";
@@ -49,8 +53,8 @@ export type ProjectOverviewFocus =
   | { kind: "attention"; items: AttentionItem[]; heading: "needs-attention" | "updates" }
   | { kind: "agent-running"; jobs: ApiJob[] }
   | { kind: "agent-review"; jobs: ApiJob[] }
-  | { kind: "work-to-translate"; words: number; locales: string[] }
-  | { kind: "ready-to-review"; words: number; locales: string[] }
+  | { kind: "work-to-translate"; words: number; strings: number; locales: string[] }
+  | { kind: "ready-to-review"; words: number; strings: number; locales: string[] }
   | { kind: "caught-up" };
 
 export function isAgentJob(job: ApiJob) {
@@ -157,20 +161,22 @@ export function deriveProjectOverviewFocus(input: {
   if (running.length > 0) return { kind: "agent-running", jobs: running };
   if (agentReviews.length > 0) return { kind: "agent-review", jobs: agentReviews };
 
-  const remaining = locales.filter((row) => untranslatedWords(row) > 0);
+  const remaining = locales.filter(hasUntranslatedWork);
   if (remaining.length > 0) {
     return {
       kind: "work-to-translate",
       words: remaining.reduce((sum, row) => sum + untranslatedWords(row), 0),
+      strings: remaining.reduce((sum, row) => sum + untranslatedStrings(row), 0),
       locales: remaining.map((row) => row.locale),
     };
   }
   // Everything is translated, but not everything is approved yet.
-  const awaiting = locales.filter((row) => awaitingReviewWords(row) > 0);
+  const awaiting = locales.filter(hasWorkAwaitingReview);
   if (awaiting.length > 0) {
     return {
       kind: "ready-to-review",
       words: awaiting.reduce((sum, row) => sum + awaitingReviewWords(row), 0),
+      strings: awaiting.reduce((sum, row) => sum + awaitingReviewStrings(row), 0),
       locales: awaiting.map((row) => row.locale),
     };
   }

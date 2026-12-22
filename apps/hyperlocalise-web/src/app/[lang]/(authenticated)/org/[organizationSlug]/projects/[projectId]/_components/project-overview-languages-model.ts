@@ -32,7 +32,7 @@ export type LanguageStatus =
   | { kind: "needs-review" }
   | { kind: "approved" }
   | { kind: "not-started" }
-  | { kind: "words-left"; words: number };
+  | { kind: "words-left"; words: number; strings: number };
 
 export type LanguageStatusFilter =
   | "all"
@@ -88,6 +88,26 @@ export function awaitingReviewWords(row: ProjectLocaleProgressRow) {
   return Math.max(0, row.words.translated - row.words.approved);
 }
 
+/**
+ * Strings, not words: a string with no countable words, such as a lone placeholder, is still work
+ * when every word is done.
+ */
+export function untranslatedStrings(row: ProjectLocaleProgressRow) {
+  return Math.max(0, row.phrases.total - row.phrases.translated);
+}
+
+export function awaitingReviewStrings(row: ProjectLocaleProgressRow) {
+  return Math.max(0, row.phrases.translated - row.phrases.approved);
+}
+
+export function hasUntranslatedWork(row: ProjectLocaleProgressRow) {
+  return untranslatedWords(row) > 0 || untranslatedStrings(row) > 0;
+}
+
+export function hasWorkAwaitingReview(row: ProjectLocaleProgressRow) {
+  return awaitingReviewWords(row) > 0 || awaitingReviewStrings(row) > 0;
+}
+
 export function deriveLanguageStatus(
   row: ProjectLocaleProgressRow,
   openJobs: readonly OverviewJob[] = [],
@@ -103,18 +123,14 @@ export function deriveLanguageStatus(
   const review = openJobs.find((job) => job.status === "waiting_for_review");
   if (review) return { kind: "review-job", job: review };
 
-  if (row.words.total > 0 && row.words.approved >= row.words.total) return { kind: "approved" };
-  if (row.words.translated > row.words.approved) return { kind: "needs-review" };
-  if (row.words.translated === 0 && row.words.total > 0) return { kind: "not-started" };
-  if (row.words.total === 0) {
-    // Key-only projects can have strings but no word counts.
-    if (row.phrases.total > 0 && row.phrases.approved >= row.phrases.total) {
-      return { kind: "approved" };
-    }
-    if (row.phrases.translated > row.phrases.approved) return { kind: "needs-review" };
-    return { kind: "not-started" };
-  }
-  return { kind: "words-left", words: untranslatedWords(row) };
+  if (hasWorkAwaitingReview(row)) return { kind: "needs-review" };
+  if (row.words.translated === 0 && row.phrases.translated === 0) return { kind: "not-started" };
+  if (!hasUntranslatedWork(row)) return { kind: "approved" };
+  return {
+    kind: "words-left",
+    words: untranslatedWords(row),
+    strings: untranslatedStrings(row),
+  };
 }
 
 export function languageStatusMatchesFilter(
@@ -178,12 +194,41 @@ export function countLanguagesByFilter(
   return counts;
 }
 
+export const LANGUAGE_SORTS = ["az", "za", "least-translated", "most-translated"] as const;
+
+export type LanguageSort = (typeof LANGUAGE_SORTS)[number];
+
+function compareByName(left: LanguageRowModel, right: LanguageRowModel) {
+  return left.label.localeCompare(right.label) || left.row.locale.localeCompare(right.row.locale);
+}
+
+/** By words translated, then approved. Languages that are equally far stay in A–Z order. */
+function compareByProgress(left: LanguageRowModel, right: LanguageRowModel) {
+  return (
+    left.translatedPercent - right.translatedPercent || left.approvedPercent - right.approvedPercent
+  );
+}
+
+function compareLanguageRows(left: LanguageRowModel, right: LanguageRowModel, sort: LanguageSort) {
+  switch (sort) {
+    case "az":
+      return compareByName(left, right);
+    case "za":
+      return compareByName(right, left);
+    case "least-translated":
+      return compareByProgress(left, right) || compareByName(left, right);
+    case "most-translated":
+      return compareByProgress(right, left) || compareByName(left, right);
+    default:
+      return assertNever(sort);
+  }
+}
+
 export function filterLanguageRows(
   rows: readonly LanguageRowModel[],
-  input: { query: string; filter: LanguageStatusFilter; sort: "az" | "za" },
+  input: { query: string; filter: LanguageStatusFilter; sort: LanguageSort },
 ): LanguageRowModel[] {
   const query = input.query.trim().toLowerCase();
-  const direction = input.sort === "za" ? -1 : 1;
   return rows
     .filter((row) => languageStatusMatchesFilter(row.status, input.filter))
     .filter(
@@ -192,11 +237,7 @@ export function filterLanguageRows(
         row.label.toLowerCase().includes(query) ||
         row.row.locale.toLowerCase().includes(query),
     )
-    .toSorted(
-      (left, right) =>
-        (left.label.localeCompare(right.label) || left.row.locale.localeCompare(right.row.locale)) *
-        direction,
-    );
+    .toSorted((left, right) => compareLanguageRows(left, right, input.sort));
 }
 
 export function paginate<T>(items: readonly T[], page: number, pageSize: number) {
@@ -222,10 +263,10 @@ export type WordProgressTotals = {
   approvedPercent: number;
 };
 
-function wholePercent(part: number, total: number) {
+function wholePercent(part: number, total: number, hasWorkLeft: boolean) {
   if (total <= 0) return 0;
   const percent = Math.floor((part / total) * 100);
-  return part < total ? Math.min(percent, 99) : 100;
+  return part < total || hasWorkLeft ? Math.min(percent, 99) : 100;
 }
 
 export function wordProgressTotals(
@@ -244,8 +285,12 @@ export function wordProgressTotals(
     approved,
     awaitingReview: Math.max(0, translated - approved),
     untranslated: Math.max(0, total - translated),
-    translatedPercent: wholePercent(translated, total),
-    approvedPercent: wholePercent(approved, total),
+    translatedPercent: wholePercent(translated, total, locales.some(hasUntranslatedWork)),
+    approvedPercent: wholePercent(
+      approved,
+      total,
+      locales.some((row) => hasUntranslatedWork(row) || hasWorkAwaitingReview(row)),
+    ),
   };
 }
 

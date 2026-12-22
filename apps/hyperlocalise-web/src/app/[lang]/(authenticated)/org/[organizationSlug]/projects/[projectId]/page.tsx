@@ -41,6 +41,7 @@ async function ProjectOverviewPageLoader({
       organizationSlug={organizationSlug}
       projectId={projectId}
       canEdit={hasCapability(auth.membership.role, "projects:write")}
+      canReview={hasCapability(auth.membership.role, "reviews:approve")}
     />
   );
 }
