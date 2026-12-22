@@ -47,7 +47,7 @@ func (api *projectAPI) fileSettingsGetHandler(r *http.Request, actor projectActo
 	if err != nil {
 		return nil, 0, err
 	}
-	if grants != nil && !grants.allowsAny(projectGrantRead) {
+	if grants != nil && !grants.AllowsAny(projectGrantRead) {
 		return nil, 0, projectGrantForbidden()
 	}
 	query := r.URL.Query()

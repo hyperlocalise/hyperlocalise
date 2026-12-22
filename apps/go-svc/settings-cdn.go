@@ -79,7 +79,7 @@ func (api *settingsAPI) listCDNDestinations(r *http.Request, actor organizationA
 			group by destination_id
 		) used on used.destination_id = c.id
 		where c.organization_id = $1
-		order by c.updated_at desc`, actor.organizationID)
+		order by c.updated_at desc`, actor.OrganizationID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -134,7 +134,7 @@ func (api *settingsAPI) getCDNDestinationUsage(r *http.Request, actor organizati
 			select count(distinct (l.distribution_id, l.public_hash)) from ota_retired_locations l
 			where l.destination_id = c.id and l.cleaned_at is null)
 		from organization_cdn_destinations c
-		where c.organization_id = $1 and c.id = $2`, actor.organizationID, destinationID).Scan(&leftovers)
+		where c.organization_id = $1 and c.id = $2`, actor.OrganizationID, destinationID).Scan(&leftovers)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, cdnDestinationNotFound()
 	}
@@ -158,7 +158,7 @@ func (api *settingsAPI) getCDNDestinationUsage(r *http.Request, actor organizati
 			order by sequence desc limit 1
 		) live on true
 		where d.organization_id = $1 and d.destination_id = $2
-		order by d.revoked_at is not null, p.name, d.name, d.id`, actor.organizationID, destinationID)
+		order by d.revoked_at is not null, p.name, d.name, d.id`, actor.OrganizationID, destinationID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -209,7 +209,7 @@ func (api *settingsAPI) deleteCDNDestination(r *http.Request, actor organization
 	defer func() { _ = tx.Rollback(r.Context()) }()
 	var id string
 	err = tx.QueryRow(r.Context(), `select id::text from organization_cdn_destinations
-		where organization_id = $1 and id = $2 for update`, actor.organizationID, destinationID).Scan(&id)
+		where organization_id = $1 and id = $2 for update`, actor.OrganizationID, destinationID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, cdnDestinationNotFound()
 	}
@@ -262,8 +262,8 @@ func (api *settingsAPI) createCDNDestination(r *http.Request, actor organization
 		return nil, 0, err
 	}
 	return api.runCDNWorkflow(r.Context(), "create_cdn_destination", map[string]any{
-		"organizationId": actor.organizationID,
-		"userId":         actor.userID,
+		"organizationId": actor.OrganizationID,
+		"userId":         actor.UserID,
 		"body":           body,
 	})
 }
@@ -278,8 +278,8 @@ func (api *settingsAPI) updateCDNDestination(r *http.Request, actor organization
 		return nil, 0, err
 	}
 	return api.runCDNWorkflow(r.Context(), "update_cdn_destination", map[string]any{
-		"organizationId": actor.organizationID,
-		"userId":         actor.userID,
+		"organizationId": actor.OrganizationID,
+		"userId":         actor.UserID,
 		"destinationId":  destinationID,
 		"body":           body,
 	})
@@ -293,8 +293,8 @@ func (api *settingsAPI) testCDNDestination(r *http.Request, actor organizationAc
 		return nil, 0, err
 	}
 	return api.runCDNWorkflow(r.Context(), "test_cdn_destination", map[string]any{
-		"organizationId": actor.organizationID,
-		"userId":         actor.userID,
+		"organizationId": actor.OrganizationID,
+		"userId":         actor.UserID,
 		"destinationId":  destinationID,
 	})
 }

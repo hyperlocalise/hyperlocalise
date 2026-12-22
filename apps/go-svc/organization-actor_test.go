@@ -6,8 +6,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v11"
@@ -87,7 +87,7 @@ func TestResolveOrganizationActor(t *testing.T) {
 		scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 		actor, err := resolveOrganizationActor(t.Context(), scope.Pool, lookup(scope, nil, nil), AuthClaims{UserID: scope.WorkOSUserID}, scope.Slug)
 		require.NoError(t, err)
-		require.Equal(t, organizationActor{userID: scope.UserID, organizationID: scope.OrganizationID, role: "admin"}, actor)
+		require.Equal(t, organizationActor{UserID: scope.UserID, OrganizationID: scope.OrganizationID, Role: "admin"}, actor)
 	})
 }
 
@@ -113,7 +113,7 @@ func TestResolveOrganizationActorByID(t *testing.T) {
 		scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 		actor, err := resolveOrganizationActorByID(t.Context(), scope.Pool, lookup(scope, nil, nil), scope.UserID, scope.OrganizationID)
 		require.NoError(t, err)
-		require.Equal(t, organizationActor{userID: scope.UserID, organizationID: scope.OrganizationID, role: "translator"}, actor)
+		require.Equal(t, organizationActor{UserID: scope.UserID, OrganizationID: scope.OrganizationID, Role: "translator"}, actor)
 	})
 
 	t.Run("membership in another organization", func(t *testing.T) {

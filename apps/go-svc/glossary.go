@@ -88,12 +88,6 @@ func writeGlossaryError(w http.ResponseWriter, r *http.Request, phase string, er
 	glossaryJSON(w, failure.status, map[string]string{"error": failure.code, "message": failure.message})
 }
 
-func formatGlossaryTime(t time.Time) string {
-	// Microsecond precision matches PostgreSQL timestamptz so page cursors
-	// built from these strings do not skip same-millisecond rows.
-	return t.UTC().Format("2006-01-02T15:04:05.000000Z")
-}
-
 func formatGlossaryTimePtr(t *time.Time) *string {
 	if t == nil {
 		return nil
@@ -175,7 +169,7 @@ func (api *glossaryAPI) actor(ctx context.Context, claims AuthClaims, slug strin
 	if err != nil {
 		return glossaryActor{}, mapOrganizationAccessError(err, glossaryFailure)
 	}
-	return glossaryActor(resolved), nil
+	return glossaryActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role}, nil
 }
 
 func (api *glossaryAPI) handle(fn func(*http.Request, glossaryActor) (any, int, error)) http.Handler {

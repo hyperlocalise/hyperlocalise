@@ -111,7 +111,7 @@ func (api *teamAPI) actor(ctx context.Context, claims AuthClaims, slug string) (
 	if err != nil {
 		return teamActor{}, mapOrganizationAccessCode(err, teamFailure)
 	}
-	return teamActor(resolved), nil
+	return teamActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role}, nil
 }
 
 func (api *teamAPI) handle(fn func(*http.Request, teamActor) (any, int, error)) http.Handler {

@@ -22,7 +22,7 @@ import { overviewStateMessages as messages } from "@/app/[lang]/(authenticated)/
 import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
 import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
 import { db, schema } from "@/lib/database/client";
-import { insertJobs } from "@/lib/job-change-events/job-writes";
+import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { organizationDashboardPath } from "../constants";
 import {
@@ -310,10 +310,10 @@ describe("workspace overview", () => {
         keyIds: [shopFile.keyIds["checkout.pay"]!],
         title: "Older review",
       });
-      await db
-        .update(schema.jobs)
-        .set({ createdAt: daysFromNow(-20) })
-        .where(eq(schema.jobs.id, oldId));
+      await updateJobs(db, {
+        set: { createdAt: daysFromNow(-20) },
+        where: eq(schema.jobs.id, oldId),
+      });
       await db
         .update(schema.projectTranslations)
         .set({ updatedAt: daysFromNow(-20) })

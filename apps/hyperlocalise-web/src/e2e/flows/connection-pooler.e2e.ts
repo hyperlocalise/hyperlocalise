@@ -15,37 +15,20 @@
  * flows fail on a query that transaction pooling breaks. Without this test, a service that connects to
  * Postgres directly would go unnoticed.
  */
-import { Client } from "pg";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { e2eUrl } from "../constants";
+import { pooledServices } from "../helpers/connection-pooler";
 import { PUBLIC_API_URL } from "../helpers/public-api";
 import { invokeFunction } from "../helpers/worker-lambdas";
 
-/** The console of PgBouncer, published on the host. */
-const POOLER_CONSOLE_URL =
-  process.env.E2E_POOLER_CONSOLE_URL ??
-  "postgresql://hyperlocalise:hyperlocalise@localhost:56432/pgbouncer";
 const GO_SVC_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
 
-/** The names in the pooler addresses of docker-compose.e2e.yml. */
+/**
+ * The names in the pooler addresses of docker-compose.e2e.yml. harmonia queries only for signed-in
+ * people, so harmonia.e2e.ts looks for it.
+ */
 const SERVICES = ["go-svc", "public-api", "web", "worker"];
-
-/** The services that are connected to the pooler now, by the name each one gives. */
-async function pooledServices() {
-  const client = new Client({ connectionString: POOLER_CONSOLE_URL });
-  await client.connect();
-  try {
-    const { rows } = await client.query<{ database: string; application_name: string }>(
-      "SHOW CLIENTS",
-    );
-    return new Set(
-      rows.filter((row) => row.database === "hyperlocalise").map((row) => row.application_name),
-    );
-  } finally {
-    await client.end();
-  }
-}
 
 describe("connection pooler", () => {
   it("carries the queries of the app and the workers", async () => {

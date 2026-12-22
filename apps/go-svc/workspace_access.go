@@ -92,14 +92,14 @@ func (api *workspaceAPI) actor(ctx context.Context, claims AuthClaims, slug stri
 		return workspaceActor{}, mapOrganizationAccessError(err, workspaceFailure)
 	}
 	var workosOrg string
-	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.organizationID).Scan(&workosOrg)
+	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.OrganizationID).Scan(&workosOrg)
 	if err != nil {
 		return workspaceActor{}, err
 	}
 	return workspaceActor{
-		userID:               resolved.userID,
-		organizationID:       resolved.organizationID,
-		role:                 resolved.role,
+		userID:               resolved.UserID,
+		organizationID:       resolved.OrganizationID,
+		role:                 resolved.Role,
 		workosUserID:         claims.UserID,
 		workosOrganizationID: workosOrg,
 	}, nil

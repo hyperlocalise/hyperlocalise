@@ -15,6 +15,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/browserorigin"
 	"github.com/workos/workos-go/v11"
 	"golang.org/x/sync/errgroup"
 )
@@ -311,15 +312,15 @@ func (api *pipesAPI) actor(ctx context.Context, claims AuthClaims, slug string) 
 		return pipesActor{}, mapOrganizationAccessError(err, pipesFailure)
 	}
 	var workosOrg string
-	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.organizationID).Scan(&workosOrg)
+	err = api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id=$1`, resolved.OrganizationID).Scan(&workosOrg)
 	if err != nil {
 		return pipesActor{}, err
 	}
 	return pipesActor{
-		userID:               resolved.userID,
-		organizationID:       resolved.organizationID,
+		userID:               resolved.UserID,
+		organizationID:       resolved.OrganizationID,
 		workosOrganizationID: workosOrg,
-		role:                 resolved.role,
+		role:                 resolved.Role,
 		workosUserID:         claims.UserID,
 	}, nil
 }
@@ -611,8 +612,8 @@ func pipesReturnTo(r *http.Request, actor pipesActor, provider string) string {
 
 func pipesReturnOrigin(r *http.Request) string {
 	origin := strings.TrimSpace(r.Header.Get("Origin"))
-	if parsed, ok := parseBrowserOrigin(origin); ok && !strings.EqualFold(parsed.Host, r.Host) && allowedBrowserOrigin(origin, r.Host) {
-		return canonicalOrigin(parsed)
+	if parsed, ok := browserorigin.Parse(origin); ok && !strings.EqualFold(parsed.Host, r.Host) && browserorigin.Allowed(origin, r.Host) {
+		return browserorigin.Canonical(parsed)
 	}
 	return strings.TrimRight(strings.TrimSpace(os.Getenv("HYPERLOCALISE_PUBLIC_APP_URL")), "/")
 }

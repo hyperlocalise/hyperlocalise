@@ -22,7 +22,7 @@ go_integration_test(
     ],
     embed = [":synclog"],
     deps = [
-        "//apps/go-svc/internal/testenv",
+        "//internal/testenv",
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_stretchr_testify//require",

@@ -10,6 +10,7 @@ require (
 	charm.land/lipgloss/v2 v2.1.1
 	charm.land/log/v2 v2.0.1
 	connectrpc.com/connect v1.21.1
+	github.com/DataDog/datadog-go/v5 v5.9.1
 	github.com/DataDog/dd-trace-go/contrib/aws/aws-sdk-go-v2/v2 v2.12.0
 	github.com/DataDog/dd-trace-go/contrib/jackc/pgx.v5/v2 v2.12.0
 	github.com/DataDog/dd-trace-go/contrib/log/slog/v2 v2.12.0
@@ -24,6 +25,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.51.1
 	github.com/aws/aws-sdk-go-v2/config v1.34.2
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.2
+	github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.79.2
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.2
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.53.2
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.55.2
@@ -94,7 +96,6 @@ require (
 	github.com/DataDog/datadog-agent/pkg/trace/log v0.84.4 // indirect
 	github.com/DataDog/datadog-agent/pkg/trace/stats v0.84.4 // indirect
 	github.com/DataDog/datadog-agent/pkg/trace/traceutil v0.84.4 // indirect
-	github.com/DataDog/datadog-go/v5 v5.9.1 // indirect
 	github.com/DataDog/go-libddwaf/v5 v5.0.1 // indirect
 	github.com/DataDog/go-runtime-metrics-internal v0.0.4-0.20260217080614-b0f4edc38a6d // indirect
 	github.com/DataDog/go-sqllexer v0.2.5 // indirect

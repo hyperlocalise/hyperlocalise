@@ -23,13 +23,13 @@ func TestEditorCatActorApproveAndManageRoles(t *testing.T) {
 		{"translator", false, false, false},
 		{"member", false, false, false},
 	} {
-		actor := editorCatActor{role: tc.role}
-		require.Equal(t, tc.approve, actor.canApproveLocale("fr"), tc.role)
-		require.Equal(t, tc.manage, actor.canManageSegments(), tc.role)
-		require.Equal(t, tc.reviewApproveFull, actor.canReviewApprove(), tc.role)
+		actor := editorCatActor{Role: tc.role}
+		require.Equal(t, tc.approve, actor.CanApproveLocale("fr"), tc.role)
+		require.Equal(t, tc.manage, actor.CanManageSegments(), tc.role)
+		require.Equal(t, tc.reviewApproveFull, actor.CanReviewApprove(), tc.role)
 	}
-	require.False(t, editorCatActor{role: "admin", vendor: true}.canManageSegments(), "a vendor never manages strings")
-	require.False(t, editorCatActor{role: "reviewer", vendor: true}.canApproveLocale("fr"), "a vendor outside a task never approves")
+	require.False(t, editorCatActor{Role: "admin", Vendor: true}.CanManageSegments(), "a vendor never manages strings")
+	require.False(t, editorCatActor{Role: "reviewer", Vendor: true}.CanApproveLocale("fr"), "a vendor outside a task never approves")
 }
 
 func TestEditorCatTranslatorCannotApproveOrManageStrings(t *testing.T) {

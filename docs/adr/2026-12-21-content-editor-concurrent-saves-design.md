@@ -18,7 +18,7 @@ A translator, a reviewer and a manager can have the same string open at once, in
 - A group save (one translation for every identical source string) is the exception: the browser editor sends **no** `baseVersion` for it, because it writes rows the person did not each see. So a group save replaces newer text on every row in the group, the old behaviour described under Compatibility. When a client does send `baseVersion` on a group save, go-svc checks it against the row the person saved from only. Do not rely on a group save to refuse a stale write; closing that gap needs a version per row in the request.
 - A row deleted since loading answers 404 `translation_key_not_found`.
 - The browser editor shows the toast `useContentEditorMutationsMessages.translationChangedSinceLoaded`, keeps the typed text in the field, and reloads the row so the newer text is in front of the person. Bulk approve shows one toast however many rows were refused, and counts them as failed. Saving again, now on the newer version, goes through ([`use-content-editor-mutations.ts`](../../apps/hyperlocalise-web/src/components/content-editor/project-file/use-content-editor-mutations.ts)).
-- Harmonia sync turns `stale_base` into a conflict that carries the current record, so the client can show it ([`harmonia-mutator.go`](../../apps/go-svc/harmonia-mutator.go)).
+- Harmonia sync turns `stale_base` into a conflict that carries the current record, so the client can show it ([`mutator.go`](../../internal/harmoniaservice/mutator.go)).
 
 ### Compatibility
 

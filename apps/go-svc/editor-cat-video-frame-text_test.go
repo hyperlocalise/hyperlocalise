@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -31,7 +31,7 @@ func TestEditorCatVideoFrameText(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
 		text := &stubIrisText{reply: `{"language":"en","texts":[{"text":"Sale","bounds":{"x":0.1,"y":0.1,"width":0.2,"height":0.1}}]}`}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 		png := mustVisualContextPNG(t, 8, 8)
 

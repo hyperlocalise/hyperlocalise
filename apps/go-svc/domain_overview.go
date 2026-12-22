@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
+	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 	"golang.org/x/sync/errgroup"
 )
 

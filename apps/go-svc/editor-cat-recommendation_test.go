@@ -32,7 +32,7 @@ func TestEditorCatRecommendation(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		text := &stubIrisText{reply: `{"suggestion":"Bonjour","reasoning":"Courte salutation."}`}
 		meter := &stubIrisMeter{features: true, tokens: true}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/recommendation"),
 			`{"sourcePath":"locales/en.json","targetLocale":"fr-FR","sourceLocale":"en-US","key":"hello","sourceText":"Hello","glossaryTerms":[{"sourceTerm":"Hello","targetTerm":"Bonjour","targetLocale":"fr-FR"}],"translationMemoryMatches":[]}`)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -125,7 +125,7 @@ func TestEditorCatRecommendation(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		text := &stubIrisText{reply: `{"aiSuggestion":"ここで回答を選択","aiReasoning":""}`}
 		meter := &stubIrisMeter{features: true, tokens: true}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/recommendation"), editorCatRecommendationRequestBody())
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		var body struct {
@@ -169,7 +169,7 @@ func TestEditorCatRecommendation(t *testing.T) {
 
 func TestRecommendTranslationZero(t *testing.T) {
 	native := editorCatProject{ID: "p", Source: "native"}
-	translator := editorCatActor{organizationID: "org", role: "translator"}
+	translator := editorCatActor{OrganizationID: "org", Role: "translator"}
 
 	t.Run("provider projects stay on Hono", func(t *testing.T) {
 		api := &editorCatAPI{}
@@ -179,7 +179,7 @@ func TestRecommendTranslationZero(t *testing.T) {
 
 	t.Run("forbids readers without edit rights", func(t *testing.T) {
 		api := &editorCatAPI{}
-		_, _, err := api.recommendTranslation(catReq(http.MethodPost, "/", editorCatRecommendationRequestBody()), editorCatActor{organizationID: "org", role: "member"}, native)
+		_, _, err := api.recommendTranslation(catReq(http.MethodPost, "/", editorCatRecommendationRequestBody()), editorCatActor{OrganizationID: "org", Role: "member"}, native)
 		require.EqualError(t, err, "forbidden")
 	})
 
@@ -193,14 +193,14 @@ func TestRecommendTranslationZero(t *testing.T) {
 	})
 
 	t.Run("grounds the prompt in project concordance", func(t *testing.T) {
-		api := &editorCatAPI{pool: &scriptPool{steps: []dbStep{
+		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: &scriptPool{steps: []dbStep{
 			{op: opQueryRow, scan: []any{"Checkout", "Selling shoes"}},
 			// id, source term, target term, forbidden, case sensitive, word forms, priority: the term must be in the source text.
 			{op: opQuery, table: [][]any{{"g1", "Hello", "Commander", false, false, true, 0}}},
 			// id, memory, source, target, context key, memory name, needs review: the score is computed
 			// from the sources.
 			{op: opQuery, table: [][]any{{"e1", "m1", "Hello", "Bonjour", "", "Product", false}}},
-		}}}
+		}}}}
 		text := &stubIrisText{reply: `{"suggestion":"Commander","reasoning":"Terme du glossaire."}`}
 		meter := &stubIrisMeter{features: true, tokens: true}
 		api.ai = &irisGenerationAPI{text: text, meter: meter}
@@ -218,9 +218,9 @@ func TestRecommendTranslationZero(t *testing.T) {
 
 	t.Run("prefers preloaded concordance over the database", func(t *testing.T) {
 		// Only the project row is scripted: any concordance query fails the test.
-		api := &editorCatAPI{pool: &scriptPool{steps: []dbStep{
+		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: &scriptPool{steps: []dbStep{
 			{op: opQueryRow, scan: []any{"Checkout", ""}},
-		}}}
+		}}}}
 		text := &stubIrisText{reply: `{"suggestion":"Commander","reasoning":"ok"}`}
 		api.ai = &irisGenerationAPI{text: text}
 		req := catReq(http.MethodPost, "/", `{"sourcePath":"a.json","targetLocale":"fr-FR","sourceLocale":"en-US","key":"hello","sourceText":"Hello","glossaryTerms":[{"sourceTerm":"Hello","targetTerm":"Bonjour","targetLocale":"fr-FR"}],"translationMemoryMatches":[]}`)

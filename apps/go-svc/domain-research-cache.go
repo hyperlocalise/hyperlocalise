@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
+	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 )
 
 // domainResearchCache stores keyword-idea response caches. Usage entitlement for

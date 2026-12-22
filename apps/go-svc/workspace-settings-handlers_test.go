@@ -21,7 +21,7 @@ const (
 )
 
 func workspaceUnitActor(role string) organizationActor {
-	return organizationActor{userID: workspaceUnitUserID, organizationID: workspaceUnitOrganizationID, role: role}
+	return organizationActor{UserID: workspaceUnitUserID, OrganizationID: workspaceUnitOrganizationID, Role: role}
 }
 
 func workspaceUnitRow(slug any, lifecycle string, archivedAt any) []any {

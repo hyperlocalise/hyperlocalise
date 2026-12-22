@@ -84,7 +84,7 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 	if err != nil {
 		return nil, 0, err
 	}
-	args := []any{actor.organizationID, project.ID}
+	args := []any{actor.OrganizationID, project.ID}
 	arg := func(value any) string {
 		args = append(args, value)
 		return "$" + strconv.Itoa(len(args))
@@ -126,7 +126,7 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 	}
 	limit := arg(visualContextCaptureListMax + 1)
 
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select c.id::text, c.source, c.source_instance, c.screen_id, c.locale,
                c.viewport_width, c.viewport_height, c.variant, c.title, b.name,
                c.created_at, c.updated_at,
@@ -238,7 +238,7 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 	return map[string]any{
 		"captures":  captures,
 		"truncated": truncated,
-		"canManage": actor.canEdit(),
+		"canManage": actor.CanEdit(),
 	}, http.StatusOK, nil
 }
 
@@ -288,9 +288,9 @@ func (api *editorCatAPI) loadVisualContextRevisionNodes(r *http.Request, tx pgx.
           and v.media_type = 'html' and v.status = 'ready' and v.preview_manifest is not null`
 	var row pgx.Row
 	if tx != nil {
-		row = tx.QueryRow(r.Context(), sql+` for update of v`, actor.organizationID, project.ID, id)
+		row = tx.QueryRow(r.Context(), sql+` for update of v`, actor.OrganizationID, project.ID, id)
 	} else {
-		row = api.pool.QueryRow(r.Context(), sql, actor.organizationID, project.ID, id)
+		row = api.Pool.QueryRow(r.Context(), sql, actor.OrganizationID, project.ID, id)
 	}
 	var manifest []byte
 	err = row.Scan(&revision.id, &revision.captureID, &revision.revision, &revision.branchName, &manifest)
@@ -312,7 +312,7 @@ func (api *editorCatAPI) loadVisualContextRevisionNodes(r *http.Request, tx pgx.
 // it, or the strings it could be bound to.
 func (api *editorCatAPI) visualContextRevisionBindings(r *http.Request, actor editorCatActor, project editorCatProject, revision visualContextHTMLRevision) ([]editorCatVisualContextNodeBinding, error) {
 	bound := map[string]editorCatVisualContextNodeString{}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select o.node_id, k.id::text, k.key, f.source_path, k.source_text
         from project_visual_context_occurrences o
         join project_translation_keys k on k.id = o.translation_key_id
@@ -351,14 +351,14 @@ func (api *editorCatAPI) visualContextRevisionBindings(r *http.Request, actor ed
 	}
 	candidates := map[string][]editorCatVisualContextNodeString{}
 	if len(keys) > 0 {
-		rows, err := api.pool.Query(r.Context(), `
+		rows, err := api.Pool.Query(r.Context(), `
             select k.id::text, k.key, f.source_path, k.source_text
             from project_translation_keys k
             left join repository_source_files f on f.id = k.repository_source_file_id
             where k.organization_id = $1 and k.project_id = $2 and k.branch_name = $3
               and k.key = any($4::text[])
             order by f.source_path, k.id`,
-			actor.organizationID, project.ID, revision.branchName, keys,
+			actor.OrganizationID, project.ID, revision.branchName, keys,
 		)
 		if err != nil {
 			return nil, err
@@ -439,7 +439,7 @@ func (api *editorCatAPI) visualContextBindingsResponse(r *http.Request, actor ed
 			"branchName": revision.branchName,
 		},
 		"nodes":     nodes,
-		"canManage": actor.canEdit(),
+		"canManage": actor.CanEdit(),
 	}, http.StatusOK, nil
 }
 
@@ -456,7 +456,7 @@ func (api *editorCatAPI) setVisualContextNodeBinding(r *http.Request, actor edit
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	var body editorCatVisualContextNodeBindBody
@@ -467,7 +467,7 @@ func (api *editorCatAPI) setVisualContextNodeBinding(r *http.Request, actor edit
 	if body.NodeID == "" {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "A nodeId is required")
 	}
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
@@ -504,7 +504,7 @@ func (api *editorCatAPI) setVisualContextNodeBinding(r *http.Request, actor edit
             select exists (
                 select 1 from project_translation_keys
                 where id = $1 and organization_id = $2 and project_id = $3 and branch_name = $4
-            )`, id, actor.organizationID, project.ID, revision.branchName,
+            )`, id, actor.OrganizationID, project.ID, revision.branchName,
 		).Scan(&exists); err != nil {
 			return nil, 0, err
 		}
@@ -526,7 +526,7 @@ func (api *editorCatAPI) setVisualContextNodeBinding(r *http.Request, actor edit
             select $1, $2, $3, $4,
                    coalesce((select max(position) from project_visual_context_occurrences where revision_id = $3), -1) + 1,
                    'html_node', $5, $6`,
-			actor.organizationID, project.ID, revision.id, *keyID, body.NodeID, *nodeKey); err != nil {
+			actor.OrganizationID, project.ID, revision.id, *keyID, body.NodeID, *nodeKey); err != nil {
 			return nil, 0, err
 		}
 	}

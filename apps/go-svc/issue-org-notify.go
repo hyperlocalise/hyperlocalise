@@ -5,24 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
-	"regexp"
-	"slices"
 	"strings"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/jackc/pgx/v5"
 )
 
 const notificationDedupeBucketMillis = int64(5 * time.Minute / time.Millisecond)
-
-const (
-	notificationEmailStartTimeout = 10 * time.Second
-	// notificationEmailBatch is the most ids the web app takes in one notification_emails_start.
-	notificationEmailBatch = 100
-)
 
 type notificationRow struct {
 	organizationID  string
@@ -80,70 +70,6 @@ func upsertNotifications(ctx context.Context, db dictionaryDB, rows []notificati
 	return ids, nil
 }
 
-// startImmediateNotificationEmails has the web app email the people who chose immediate email. Its
-// digest tick emails everyone else, and skips them. Best effort: the notifications are already in
-// the Inbox, so a failure is only logged.
-func startImmediateNotificationEmails(ctx context.Context, db dictionaryDB, organizationID, actorUserID string, notificationIDs []string) {
-	if len(notificationIDs) == 0 {
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), notificationEmailStartTimeout)
-	defer cancel()
-	rows, err := db.Query(ctx, `
-        select n.id::text
-        from issue_notifications n
-        join user_notification_preferences p on p.user_id = n.recipient_user_id
-        where n.id = any($1::uuid[]) and p.email_enabled and p.email_format = 'immediate'`, notificationIDs)
-	var wanted []string
-	if err == nil {
-		wanted, err = pgx.CollectRows(rows, pgx.RowTo[string])
-	}
-	if err != nil {
-		slog.WarnContext(ctx, "notification_emails_start_failed", "organization_id", organizationID, "error", err)
-		return
-	}
-	actor := projectActor{organizationID: organizationID, userID: actorUserID}
-	for batch := range slices.Chunk(wanted, notificationEmailBatch) {
-		if _, _, err := callJobWorkflow(ctx, actor, "notification_emails_start", map[string]any{"notificationIds": batch}); err != nil {
-			slog.WarnContext(ctx, "notification_emails_start_failed", "organization_id", organizationID, "count", len(batch), "error", err)
-		}
-	}
-}
-
-// issueProjectMemberSQL matches a membership (aliased m) whose person works on the project (aliased
-// p): not a vendor, and a manager, in the owning team, or given access to the project.
-// organizationArg is the position of the organization id, such as "$1".
-func issueProjectMemberSQL(organizationArg string) string {
-	return activeOrgMembershipSQL + `
-              and not ` + publicauth.VendorTeamMemberSQLFor("m.user_id", organizationArg) + `
-              and (
-                m.role in ('admin', 'localization_manager')
-                or exists (
-                    select 1
-                    from team_memberships tm
-                    join teams t on t.id = tm.team_id
-                    where tm.user_id = m.user_id
-                      and t.organization_id = ` + organizationArg + `
-                      and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
-                )
-                or ` + projectGrantAccessSQL("p.id", "m.user_id", organizationArg) + `
-              )`
-}
-
-func userHasIssueProjectAccess(ctx context.Context, db dictionaryDB, organizationID, projectID, userID string) (bool, error) {
-	var allowed bool
-	err := db.QueryRow(ctx, `
-        select exists(
-            select 1
-            from organization_memberships m
-            join projects p on p.id = $3 and p.organization_id = $1
-            where m.organization_id = $1
-              and m.user_id = $2
-              and `+issueProjectMemberSQL("$1")+`
-        )`, organizationID, userID, projectID).Scan(&allowed)
-	return allowed, err
-}
-
 func subscriberUserIDs(ctx context.Context, db dictionaryDB, organizationID, projectID, issueID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
         select user_id from issue_sheet_subscriptions
@@ -165,25 +91,6 @@ func subscriberUserIDs(ctx context.Context, db dictionaryDB, organizationID, pro
 		return nil, err
 	}
 	return ids, nil
-}
-
-func resolveAccessibleRecipients(ctx context.Context, db dictionaryDB, organizationID, projectID, actorUserID string, candidateUserIDs []string) ([]string, error) {
-	seen := map[string]bool{}
-	recipients := make([]string, 0, len(candidateUserIDs))
-	for _, userID := range candidateUserIDs {
-		if userID == "" || userID == actorUserID || seen[userID] {
-			continue
-		}
-		seen[userID] = true
-		ok, err := userHasIssueProjectAccess(ctx, db, organizationID, projectID, userID)
-		if err != nil {
-			return nil, err
-		}
-		if ok {
-			recipients = append(recipients, userID)
-		}
-	}
-	return recipients, nil
 }
 
 func notificationDedupeBucket() int64 {
@@ -371,62 +278,6 @@ func (api *issueSheetAPI) safeNotify(r *http.Request, label string, fn func() er
 	if err := fn(); err != nil {
 		logRequestFailure(r, "issue_org_bulk_notify_failed", label, err)
 	}
-}
-
-const commentExcerptMaxLength = 160
-
-var (
-	commentExcerptFencedCode = regexp.MustCompile("(?s)```[\\w-]*\\n?(.*?)```")
-	commentExcerptImage      = regexp.MustCompile(`!\[([^\]]*)\]\(((?:[^()]|\([^()]*\))*)\)`)
-	commentExcerptLink       = regexp.MustCompile(`\[([^\]]*)\]\(((?:[^()]|\([^()]*\))*)\)`)
-	commentExcerptInlineCode = regexp.MustCompile("`([^`]+)`")
-	commentExcerptBoldStar   = regexp.MustCompile(`\*\*(.*?)\*\*`)
-	commentExcerptBoldUnder  = regexp.MustCompile(`__(.*?)__`)
-	commentExcerptItalic     = regexp.MustCompile(`\*([^*]+)\*`)
-	commentExcerptHeading    = regexp.MustCompile(`(?m)^#{1,6}\s+`)
-	commentExcerptBlockquote = regexp.MustCompile(`(?m)^>\s?`)
-	commentExcerptUL         = regexp.MustCompile(`(?m)^[\s]*[-*+]\s+`)
-	commentExcerptOL         = regexp.MustCompile(`(?m)^[\s]*\d+\.\s+`)
-	commentExcerptHR         = regexp.MustCompile(`(?m)^(-{3,}|\*{3,}|_{3,})$`)
-	commentExcerptWhitespace = regexp.MustCompile(`\s+`)
-)
-
-func stripMarkdownForCommentExcerpt(markdown string) string {
-	text := commentExcerptFencedCode.ReplaceAllString(markdown, "$1")
-	text = commentExcerptImage.ReplaceAllString(text, "$1")
-	text = commentExcerptLink.ReplaceAllStringFunc(text, func(match string) string {
-		parts := commentExcerptLink.FindStringSubmatch(match)
-		if len(parts) < 3 {
-			return match
-		}
-		if parts[1] != "" {
-			return parts[1]
-		}
-		return parts[2]
-	})
-	text = commentExcerptInlineCode.ReplaceAllString(text, "$1")
-	text = commentExcerptBoldStar.ReplaceAllString(text, "$1")
-	text = commentExcerptBoldUnder.ReplaceAllString(text, "$1")
-	text = commentExcerptItalic.ReplaceAllString(text, "$1")
-	text = commentExcerptHeading.ReplaceAllString(text, "")
-	text = commentExcerptBlockquote.ReplaceAllString(text, "")
-	text = commentExcerptUL.ReplaceAllString(text, "")
-	text = commentExcerptOL.ReplaceAllString(text, "")
-	text = commentExcerptHR.ReplaceAllString(text, "")
-	text = commentExcerptWhitespace.ReplaceAllString(text, " ")
-	return strings.TrimSpace(text)
-}
-
-func commentExcerpt(body string) string {
-	trimmed := stripMarkdownForCommentExcerpt(body)
-	runes := []rune(trimmed)
-	if len(runes) <= commentExcerptMaxLength {
-		return trimmed
-	}
-	if commentExcerptMaxLength <= 1 {
-		return string(runes[:commentExcerptMaxLength])
-	}
-	return string(runes[:commentExcerptMaxLength-1]) + "…"
 }
 
 func (api *issueSheetAPI) loadIssueNotificationTitle(ctx context.Context, db dictionaryDB, organizationID, projectID, issueID string) (string, error) {

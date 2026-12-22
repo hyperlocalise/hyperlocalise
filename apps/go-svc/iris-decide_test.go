@@ -241,7 +241,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
 		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, hasText: 0.03}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatVideoFramePath(scope, fileID), editorCatVideoFrameJSON(t, mustVisualContextPNG(t, 8, 8)))
@@ -259,7 +259,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
 		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, hasText: 0.97}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatVideoFramePath(scope, fileID), editorCatVideoFrameJSON(t, mustVisualContextPNG(t, 8, 8)))
@@ -274,7 +274,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
 		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, decideErr: errors.New("gateway down")}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatVideoFramePath(scope, fileID), editorCatVideoFrameJSON(t, mustVisualContextPNG(t, 8, 8)))
@@ -288,7 +288,7 @@ func TestEditorCatVideoFrameTextGate(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		meter := &stubIrisMeter{features: true, tokens: true}
 		text := &stubIrisDecidingText{stubIrisText: stubIrisText{reply: reply}, hasText: 0.01}
-		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.pool}
+		api.ai = &irisGenerationAPI{text: text, meter: meter, pool: api.Pool}
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "clip.mp4", "video/mp4", []byte("mp4"))
 
 		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatVideoFramePath(scope, fileID), editorCatVideoFrameJSON(t, mustVisualContextPNG(t, 8, 8)))

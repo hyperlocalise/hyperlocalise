@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
+	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )

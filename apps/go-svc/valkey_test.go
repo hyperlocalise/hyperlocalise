@@ -3,6 +3,8 @@ package main
 import (
 	"strings"
 	"testing"
+
+	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 )
 
 func TestValkeyConfigFromEnvEmpty(t *testing.T) {
@@ -14,7 +16,7 @@ func TestValkeyConfigFromEnvEmpty(t *testing.T) {
 	t.Setenv("VALKEY_USERNAME", "")
 	t.Setenv("VALKEY_PASSWORD", "")
 
-	cfg := valkeyConfigFromEnv()
+	cfg := gosvcvalkey.ConfigFromEnv()
 	if cfg.Enabled() {
 		t.Fatalf("expected disabled config, got %#v", cfg)
 	}
@@ -29,7 +31,7 @@ func TestValkeyConfigFromEnvEndpoint(t *testing.T) {
 	t.Setenv("VALKEY_USERNAME", "go-svc")
 	t.Setenv("VALKEY_PASSWORD", "s3cret")
 
-	cfg := valkeyConfigFromEnv()
+	cfg := gosvcvalkey.ConfigFromEnv()
 	if cfg.URL != "rediss://cache.example:6379" {
 		t.Fatalf("URL = %q", cfg.URL)
 	}
@@ -53,7 +55,7 @@ func TestValkeyConfigFromEnvEndpointDefaultsPort(t *testing.T) {
 	t.Setenv("VALKEY_PORT", "")
 	t.Setenv("VALKEY_TLS", "required")
 
-	cfg := valkeyConfigFromEnv()
+	cfg := gosvcvalkey.ConfigFromEnv()
 	if cfg.URL != "rediss://cache.example:6379" {
 		t.Fatalf("URL = %q", cfg.URL)
 	}
@@ -65,7 +67,7 @@ func TestValkeyConfigFromEnvURL(t *testing.T) {
 	t.Setenv("VALKEY_USERNAME", "alice")
 	t.Setenv("VALKEY_PASSWORD", "s3cret")
 
-	cfg := valkeyConfigFromEnv()
+	cfg := gosvcvalkey.ConfigFromEnv()
 	if cfg.URL != "redis://127.0.0.1:6379" {
 		t.Fatalf("URL = %q", cfg.URL)
 	}

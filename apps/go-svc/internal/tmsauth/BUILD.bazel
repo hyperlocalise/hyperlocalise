@@ -5,6 +5,7 @@ go_library(
     srcs = ["client.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth",
     visibility = ["//apps/go-svc:__subpackages__"],
+    deps = ["//internal/webworkflow"],
 )
 
 go_test(
