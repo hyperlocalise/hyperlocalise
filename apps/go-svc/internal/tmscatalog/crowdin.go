@@ -129,8 +129,10 @@ func (c *crowdin) export(ctx context.Context, exportsPath, format string, maxByt
 	statusPath := exportsPath + "/" + url.PathEscape(status.Identifier)
 	for status.Status != crowdinExportFinished {
 		switch status.Status {
-		case "failed", "canceled":
-			return nil, fmt.Errorf("crowdin: the export %s", status.Status)
+		case "failed":
+			return nil, &ProviderError{Status: http.StatusBadGateway, Message: "Crowdin: the export failed"}
+		case "canceled":
+			return nil, &ProviderError{Status: http.StatusBadGateway, Message: "Crowdin: the export was canceled"}
 		}
 		select {
 		case <-ctx.Done():

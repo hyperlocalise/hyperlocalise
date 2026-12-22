@@ -383,26 +383,35 @@ func TestCrowdinListsMemoriesDropsSourceLocale(t *testing.T) {
 func TestCrowdinExportFailed(t *testing.T) {
 	t.Parallel()
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/glossaries/9/exports", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.NotFound(w, r)
-			return
-		}
-		writeJSON(w, map[string]any{"data": map[string]any{"identifier": "exp-1", "status": "failed"}})
-	})
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
+	// A ProviderError's message reaches the person. Any other error reads as an unreachable Crowdin.
+	for status, want := range map[string]string{
+		"failed":   "Crowdin: the export failed",
+		"canceled": "Crowdin: the export was canceled",
+	} {
+		t.Run(status, func(t *testing.T) {
+			t.Parallel()
+			mux := http.NewServeMux()
+			mux.HandleFunc("POST /glossaries/9/exports", func(w http.ResponseWriter, _ *http.Request) {
+				writeJSON(w, map[string]any{"data": map[string]any{"identifier": "exp-1", "status": "created"}})
+			})
+			mux.HandleFunc("GET /glossaries/9/exports/exp-1", func(w http.ResponseWriter, _ *http.Request) {
+				writeJSON(w, map[string]any{"data": map[string]any{"identifier": "exp-1", "status": status}})
+			})
+			srv := httptest.NewServer(mux)
+			t.Cleanup(srv.Close)
 
-	provider := newCrowdin(Credentials{
-		BaseURL:     srv.URL,
-		HeaderName:  "Authorization",
-		HeaderValue: "Bearer token",
-	}, srv.Client())
-	provider.pollEvery = time.Millisecond
-	_, err := provider.ExportGlossary(context.Background(), "9", 1<<20)
-	if err == nil || !strings.Contains(err.Error(), "the export failed") {
-		t.Fatalf("err = %v", err)
+			provider := newCrowdin(Credentials{
+				BaseURL:     srv.URL,
+				HeaderName:  "Authorization",
+				HeaderValue: "Bearer token",
+			}, srv.Client())
+			provider.pollEvery = time.Millisecond
+			_, err := provider.ExportGlossary(context.Background(), "9", 1<<20)
+			var providerErr *ProviderError
+			if !errors.As(err, &providerErr) || providerErr.Message != want {
+				t.Fatalf("err = %v, want a ProviderError %q", err, want)
+			}
+		})
 	}
 }
 

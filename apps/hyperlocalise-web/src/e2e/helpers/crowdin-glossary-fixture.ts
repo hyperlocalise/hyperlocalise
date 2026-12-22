@@ -26,7 +26,7 @@ export const CROWDIN_MOCK_CONTROL_URL = process.env.E2E_CROWDIN_MOCK_URL ?? "htt
 /** The Crowdin API base URL a seeded connection saves. Only the stack resolves this host. */
 export const CROWDIN_MOCK_BASE_URL = "https://api.crowdin-mock.test/api/v2";
 
-export type CrowdinMockMode = "normal" | "empty" | "fail";
+export type CrowdinMockMode = "normal" | "empty" | "fail" | "export-fail";
 
 export type CrowdinMockTranslation = {
   id: number;
@@ -80,6 +80,8 @@ export type CrowdinMockTerm = {
   conceptId: number;
   languageId: string;
   text: string;
+  /** "preferred" when left out. */
+  status?: "preferred" | "admitted" | "not recommended" | "obsolete";
 };
 
 export type CrowdinMockGlossary = {
@@ -294,7 +296,10 @@ export async function loadCrowdinAccount(token: string, data: CrowdinMockData) {
   await control("PUT", `/connections/${encodeURIComponent(token)}`, data);
 }
 
-/** "empty": the account has no glossaries. "fail": every Crowdin call answers 503. */
+/**
+ * "empty": the account has no glossaries. "fail": every Crowdin call answers 503. "export-fail":
+ * glossary exports start but end as failed, and everything else works.
+ */
 export async function setCrowdinMode(token: string, mode: CrowdinMockMode) {
   await control("PUT", `/connections/${encodeURIComponent(token)}/mode`, { mode });
 }
