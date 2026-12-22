@@ -77,6 +77,7 @@ func startUploadRequest(t *testing.T, body string) *http.Request {
 func TestStartUploadHandler(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", strings.Repeat("a", 32))
 	developer := projectActor{userID: "user_1", organizationID: "org_1", role: "developer"}
+	translator := projectActor{userID: "user_3", organizationID: "org_1", role: "translator"}
 	viewer := projectActor{userID: "user_2", organizationID: "org_1", role: "viewer"}
 
 	t.Run("signs a PUT of exactly the declared size for a project the caller can reach", func(t *testing.T) {
@@ -109,6 +110,8 @@ func TestStartUploadHandler(t *testing.T) {
 	}{
 		{"unknown purpose", developer, `{"purpose":"nope","filename":"a","byteSize":1}`, 400, "invalid_upload_purpose"},
 		{"viewer cannot upload project files", viewer, `{"purpose":"project_source","filename":"a","byteSize":1,"projectId":"p"}`, 403, "forbidden"},
+		{"translator cannot upload a translation import", translator, `{"purpose":"translation_import","filename":"a","byteSize":1,"projectId":"p"}`, 403, "forbidden"},
+		{"translator cannot upload a bilingual import", translator, `{"purpose":"bilingual_import","filename":"a","byteSize":1,"projectId":"p"}`, 403, "forbidden"},
 		{"empty file", developer, `{"purpose":"project_source","filename":"a","byteSize":0,"projectId":"p"}`, 400, "invalid_upload_payload"},
 		{"size required", developer, `{"purpose":"project_source","filename":"a","projectId":"p"}`, 400, "invalid_upload_payload"},
 		{"negative size", developer, `{"purpose":"project_source","filename":"a","byteSize":-1,"projectId":"p"}`, 400, "invalid_upload_payload"},

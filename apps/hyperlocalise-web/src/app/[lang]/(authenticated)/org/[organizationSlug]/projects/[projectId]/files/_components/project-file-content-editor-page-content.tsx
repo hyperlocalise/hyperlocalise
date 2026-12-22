@@ -142,6 +142,7 @@ function ProjectFileContentEditorPageContentInner({
   sourcePaths = null,
   canWriteDictionaries = false,
   canReviewQaFindings = false,
+  canImportTranslations = false,
   canManageAutomations = false,
   canHideFiles = false,
 }: {
@@ -164,6 +165,8 @@ function ProjectFileContentEditorPageContentInner({
   canWriteDictionaries?: boolean;
   /** Whether the role may review QA findings and mark MQM errors. */
   canReviewQaFindings?: boolean;
+  /** Whether the role may import a bilingual file. */
+  canImportTranslations?: boolean;
   canManageAutomations?: boolean;
   /** Managers and above hide native files from the files panel for everyone on the project. */
   canHideFiles?: boolean;
@@ -876,6 +879,7 @@ function ProjectFileContentEditorPageContentInner({
         pageNavigationGuardRef={pageNavigationGuardRef}
         canWriteDictionaries={canWriteDictionaries}
         canReviewQaFindings={canReviewQaFindings}
+        canImportTranslations={canImportTranslations}
       />
     </ContentEditorPageRoot>
   );

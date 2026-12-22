@@ -204,6 +204,7 @@ export function JobContentEditorPageContent({
   initialQueueAdvanced,
   contentEditorAllFilesEnabled = false,
   canWriteDictionaries = false,
+  canImportTranslations = false,
   canManageAutomations = false,
 }: {
   organizationSlug: string;
@@ -221,6 +222,8 @@ export function JobContentEditorPageContent({
   initialQueueAdvanced?: ContentEditorAdvancedQueueFilter;
   contentEditorAllFilesEnabled?: boolean;
   canWriteDictionaries?: boolean;
+  /** Whether the role may import a bilingual file. */
+  canImportTranslations?: boolean;
   canManageAutomations?: boolean;
 }) {
   const intl = useIntl();
@@ -815,6 +818,7 @@ export function JobContentEditorPageContent({
           className="min-h-0 flex-1"
           pageNavigationGuardRef={pageNavigationGuardRef}
           canWriteDictionaries={canWriteDictionaries}
+          canImportTranslations={canImportTranslations}
         />
       </ContentEditorPageRoot>
     );
@@ -981,6 +985,7 @@ export function JobContentEditorPageContent({
           className="min-h-0 flex-1"
           pageNavigationGuardRef={pageNavigationGuardRef}
           canWriteDictionaries={canWriteDictionaries}
+          canImportTranslations={canImportTranslations}
         />
       </ContentEditorPageRoot>
     );
@@ -1107,6 +1112,7 @@ export function JobContentEditorPageContent({
         className="min-h-0 flex-1"
         pageNavigationGuardRef={pageNavigationGuardRef}
         canWriteDictionaries={canWriteDictionaries}
+        canImportTranslations={canImportTranslations}
       />
     </ContentEditorPageRoot>
   );

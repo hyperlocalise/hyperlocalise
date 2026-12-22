@@ -100,22 +100,27 @@ func TestStoreProjectFileFromBodyRejectsOversizedBase64Content(t *testing.T) {
 	requireProjectFailure(t, err, http.StatusBadRequest, "file_upload_too_large")
 }
 
-func TestProjectFileImportsAllowTranslatorsButNotMembers(t *testing.T) {
+func TestProjectFileImportsRefuseTranslatorsAndMembers(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"sourcePath":"app.json","locale":"fr"}`))
 	req.SetPathValue("projectId", "proj-1")
 	api := &projectAPI{pool: existsBoolPool{exists: false}}
-	member := projectActor{role: "member", userID: "user-1", organizationID: "org-1"}
-	translator := projectActor{role: "translator", userID: "user-1", organizationID: "org-1"}
+	actor := func(role string) projectActor {
+		return projectActor{role: role, userID: "user-1", organizationID: "org-1"}
+	}
 
 	for _, fn := range []func(*http.Request, projectActor) (any, int, error){
 		api.importTranslationsHandler,
 		api.bilingualImportHandler,
 	} {
-		_, _, err := fn(req, member)
-		requireForbidden(t, err)
-		// Past the role check, the project access check runs.
-		_, _, err = fn(req, translator)
-		requireWorkflowFailure(t, err, http.StatusNotFound, "project_not_found")
+		for _, role := range []string{"translator", "member"} {
+			_, _, err := fn(req, actor(role))
+			requireForbidden(t, err)
+		}
+		for _, role := range []string{"admin", "localization_manager", "developer", "reviewer"} {
+			// Past the role check, the project access check runs.
+			_, _, err := fn(req, actor(role))
+			requireWorkflowFailure(t, err, http.StatusNotFound, "project_not_found")
+		}
 	}
 }
 

@@ -75,8 +75,8 @@ var uploadPurposeRules = map[string]uploadPurposeRule{
 		maxBytes: projectFileUploadMaxBytes, requiresProject: true,
 		allow: func(a projectActor) bool { return a.canMutateProjects() || canWriteBackTranslation(a) },
 	},
-	uploadPurposeTranslationImport: {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canWriteBackTranslation},
-	uploadPurposeBilingualImport:   {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canWriteBackTranslation},
+	uploadPurposeTranslationImport: {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canImportTranslations},
+	uploadPurposeBilingualImport:   {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canImportTranslations},
 	uploadPurposeConversation:      {maxBytes: 25 << 20, allow: func(a projectActor) bool { return !a.isVendor() }},
 	uploadPurposeEditorImage: {
 		maxBytes: 10 << 20, contentTypes: []string{"image/png", "image/jpeg", "image/webp"},
@@ -88,6 +88,12 @@ var uploadPurposeRules = map[string]uploadPurposeRule{
 		// Only POST /internal/uploads starts these.
 		allow: func(projectActor) bool { return false },
 	},
+}
+
+// canImportTranslations reports whether the actor may import a translated or bilingual file into a
+// project. Translators may not: they change only the strings of their tasks, in the editor.
+func canImportTranslations(a projectActor) bool {
+	return !a.isVendor() && authz.HasCapability(a.role, "translations:import")
 }
 
 func canWriteBackTranslation(a projectActor) bool {

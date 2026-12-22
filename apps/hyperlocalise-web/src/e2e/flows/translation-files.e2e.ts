@@ -38,8 +38,15 @@ import {
   readTranslations,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "../helpers/project-files";
+import {
+  chooseFileAction,
+  fileMenuItem,
+  openFileMenu,
+  openFilesPage,
+  readPlaywrightDownload,
+} from "../helpers/project-files";
 import {
   BACKGROUND_WORK,
   createApiKey,
@@ -592,7 +599,7 @@ describe("editing a spreadsheet export", () => {
     const identity = await loginWithRole(page, role);
     const { project, file } = await provisionEditorFixture(identity, STRINGS);
     await openContentEditor(page, project, file.sourcePath);
-    return { page, project, before: await readTranslations(project.projectId) };
+    return { page, project, file, before: await readTranslations(project.projectId) };
   }
 
   async function openOverflowAction(page: Page, label: MessageDescriptor) {
@@ -728,9 +735,9 @@ describe("editing a spreadsheet export", () => {
   );
 
   it(
-    "sends a translator's edits to review and keeps approved text, with no way to replace it",
+    "sends a developer's edits to review and keeps approved text, with no way to replace it",
     async () => {
-      const { page, project, before } = await openEditor("translator");
+      const { page, project, before } = await openEditor("developer");
       const edited = editCells(await exportWorkbook(page), {
         "Au revoir": "À bientôt",
         Merci: "Merci beaucoup",
@@ -755,6 +762,73 @@ describe("editing a spreadsheet export", () => {
           farewell: { text: "À bientôt", status: "needs_review" },
         });
       }, BACKGROUND_WORK);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "lets a translator download the file but not import it, or any translation file",
+    async () => {
+      const { page, project, file, before } = await openEditor("translator");
+      const edited = editCells(await exportWorkbook(page), { "Au revoir": "À bientôt" });
+      await page
+        .getByRole("button", { name: uiText(contentEditorOverflowMenuMessages.triggerAria) })
+        .first()
+        .click();
+      await page
+        .getByRole("menuitem", {
+          name: uiText(contentEditorOverflowMenuMessages.downloadFilteredView),
+        })
+        .waitFor({ state: "visible" });
+      expect(
+        await page
+          .getByRole("menuitem", {
+            name: uiText(contentEditorOverflowMenuMessages.importBilingualFile),
+          })
+          .count(),
+      ).toBe(0);
+      await page.keyboard.press("Escape");
+
+      const auth = await captureGoSvcAuth(
+        page,
+        new RegExp(`/projects/${project.projectId}/files$`),
+        () => openFilesPage(page, project, file.sourcePath),
+      );
+      await openFileMenu(page, file.sourcePath);
+      expect(
+        await fileMenuItem(page, projectFileTreeContextMenuMessages.importTranslations).count(),
+      ).toBe(0);
+
+      const imports = [
+        { path: ["bilingual", "import"], filename: "edited.xlsx", content: edited },
+        {
+          path: ["translations", "import"],
+          filename: `${TARGET_LOCALE}.json`,
+          content: Buffer.from(JSON.stringify({ farewell: "À bientôt" })),
+        },
+      ];
+      for (const { path, filename, content } of imports) {
+        const response = await callGoSvc(
+          auth,
+          "POST",
+          goSvcOrgUrl(
+            auth,
+            project.organizationSlug,
+            "projects",
+            project.projectId,
+            "files",
+            ...path,
+          ),
+          {
+            sourcePath: file.sourcePath,
+            locale: TARGET_LOCALE,
+            filename,
+            contentBase64: content.toString("base64"),
+          },
+        );
+        expect(response.status, `${path.join("/")}: ${response.text}`).toBe(403);
+      }
+      expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,
   );

@@ -44,6 +44,8 @@ const CONTRIBUTOR_CAPABILITIES: OrganizationCapability[] = [
 
 const WRITE_BACK_TRANSLATION_CAPABILITIES: OrganizationCapability[] = ["write_back:translation"];
 
+const TRANSLATION_IMPORT_CAPABILITIES: OrganizationCapability[] = ["translations:import"];
+
 const REVIEW_CAPABILITIES: OrganizationCapability[] = [
   "reviews:read",
   "reviews:approve",
@@ -108,12 +110,19 @@ describe("organization capability policy", () => {
         ...MEMBER_READ_CAPABILITIES,
         ...CONTRIBUTOR_CAPABILITIES,
         ...WRITE_BACK_TRANSLATION_CAPABILITIES,
+        ...TRANSLATION_IMPORT_CAPABILITIES,
         ...REVIEW_CAPABILITIES,
         ...MEMORY_REVIEW_CAPABILITIES,
         ...OPERATOR_CAPABILITIES,
         ...ADMIN_ONLY_CAPABILITIES,
       ].sort(),
     );
+  });
+
+  it("lets every role that writes translations import files, except translators", () => {
+    const importers = ALL_ROLES.filter((role) => hasCapability(role, "translations:import"));
+    expect(importers).toEqual(["admin", "localization_manager", "developer", "reviewer"]);
+    expect(hasCapability("translator", "write_back:translation")).toBe(true);
   });
 
   describe("admin role", () => {

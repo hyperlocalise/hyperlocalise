@@ -258,6 +258,7 @@ export function ProjectFileContentEditorWorkspace({
   taskAiSuggestionAllowed = false,
   taskCanFindReplace = false,
   canReviewQaFindings = false,
+  canImportTranslations = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -298,6 +299,8 @@ export function ProjectFileContentEditorWorkspace({
   taskCanFindReplace?: boolean;
   /** Whether the person's role may review QA findings and mark MQM errors. */
   canReviewQaFindings?: boolean;
+  /** Whether the person's role may import a bilingual file. */
+  canImportTranslations?: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -2610,7 +2613,10 @@ export function ProjectFileContentEditorWorkspace({
                                 onDownloadFilteredView={handleDownloadFilteredView}
                                 isDownloadingFilteredView={isExporting}
                                 onImportBilingualFile={
-                                  isNativeProject && canEditTranslations && !taskScoped
+                                  isNativeProject &&
+                                  canEditTranslations &&
+                                  canImportTranslations &&
+                                  !taskScoped
                                     ? handleImportBilingualFile
                                     : undefined
                                 }
