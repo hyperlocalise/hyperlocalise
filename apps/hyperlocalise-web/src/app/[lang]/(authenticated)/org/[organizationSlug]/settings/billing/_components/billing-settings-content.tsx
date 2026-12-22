@@ -411,7 +411,7 @@ function ConfiguredBillingSettingsPanel({
           <Text size="small" weight="medium" tone="subtle">
             <FormattedMessage {...billingSettingsContentMessages.currentPlanLabel} />
           </Text>
-          <Box display="flex" alignY="center" spacing="1u">
+          <Row spacing="1u" alignY="center" width="auto">
             <p className="min-w-0 truncate text-2xl leading-7.5 font-semibold text-foreground">
               {planName}
             </p>
@@ -420,7 +420,7 @@ function ConfiguredBillingSettingsPanel({
                 <FormattedMessage {...billingSettingsContentMessages.statusCanceling} />
               </Badge>
             ) : null}
-          </Box>
+          </Row>
           <Text size="small" tone="subtle">
             {planCopy}
           </Text>
@@ -547,9 +547,9 @@ function ConfiguredBillingSettingsPanel({
                     intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
                   )}
                 </span>
-                <span className="text-muted-foreground tabular-nums">
+                <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
                   {formatBillingUsd(intl, invoice.total, invoice.currency)}
-                </span>
+                </Text>
                 <InvoiceStatus status={invoice.status} />
               </li>
             ))}
@@ -565,7 +565,7 @@ function ConfiguredBillingSettingsPanel({
           {(plans ?? []).map((plan) => {
             const isCurrentPlan = plan.id === activePlanId;
             return (
-              <div key={plan.id} className="border-t border-border py-3">
+              <Box key={plan.id} border="top" paddingY="1.5u">
                 <Row spacing="2u" align="spaceBetween" alignY="center">
                   <Rows spacing="0.5u">
                     <Text className="leading-tight" size="small" weight="medium" tone="content">
@@ -598,7 +598,7 @@ function ConfiguredBillingSettingsPanel({
                     </Button>
                   )}
                 </Row>
-              </div>
+              </Box>
             );
           })}
           {!plans?.length ? (
@@ -716,15 +716,21 @@ function BillingAiCreditCard({
             {meter.unlimited ? (
               <span />
             ) : (
-              <span className="font-semibold text-foreground tabular-nums">
+              <Text
+                tagName="span"
+                weight="semibold"
+                tone="content"
+                numeric="tabular"
+                size="inherit"
+              >
                 <FormattedMessage
                   {...billingSettingsContentMessages.usageRemaining}
                   values={{ remaining: formatBillingUsd(intl, meter.remaining) }}
                 />
-              </span>
+              </Text>
             )}
             {meter.resetAt ? (
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...billingSettingsContentMessages.resetsOn}
                   values={{
@@ -734,7 +740,7 @@ function BillingAiCreditCard({
                     }),
                   }}
                 />
-              </span>
+              </Text>
             ) : null}
           </div>
         </>
@@ -745,7 +751,14 @@ function BillingAiCreditCard({
 
 function BillingPageHeading({ action }: { action?: ReactNode }) {
   return (
-    <Box display="flex" flexWrap="wrap" alignY="center" alignX="spaceBetween" spacing="2u">
+    <Row
+      spacing="2u"
+      alignX="spaceBetween"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+    >
       <Rows spacing="0.5u">
         <h1 className="font-heading text-3xl leading-9 font-semibold tracking-tight text-foreground">
           <FormattedMessage {...billingSettingsContentMessages.pageTitle} />
@@ -755,7 +768,7 @@ function BillingPageHeading({ action }: { action?: ReactNode }) {
         </p>
       </Rows>
       {action}
-    </Box>
+    </Row>
   );
 }
 

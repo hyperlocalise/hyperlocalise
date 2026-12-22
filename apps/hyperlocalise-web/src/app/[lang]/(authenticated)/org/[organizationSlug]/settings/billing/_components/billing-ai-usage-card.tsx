@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { aiGroupLabel } from "@/components/reports/ai-usage-labels";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -90,11 +91,11 @@ export function BillingAiUsageCard({
       </p>
 
       {usageQuery.isLoading ? (
-        <div className="flex flex-col gap-3 border-t border-border pt-3">
+        <Box display="flex" flexDirection="column" spacing="1.5u" border="top" paddingTop="1.5u">
           <Skeleton height={4} width="full" />
           <Skeleton height={4} width="4/5" />
           <Skeleton height={4} width="3/5" />
-        </div>
+        </Box>
       ) : usageQuery.isError || from === null ? (
         <p className="border-t border-border pt-3 text-sm text-muted-foreground">
           <FormattedMessage {...messages.aiCreditByFeatureUnavailable} />

@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -68,7 +69,7 @@ export function SettingsAccessTokenTable({
   const intl = useIntl();
 
   return (
-    <div role="table" className="min-w-0 overflow-hidden rounded-lg border border-border">
+    <Box role="table" minWidth="0" overflow="hidden" borderRadius="medium" border="standard">
       <div
         role="row"
         className={cn("hidden gap-4 bg-muted px-3 py-2.5 md:grid md:items-center", TABLE_GRID)}
@@ -98,7 +99,7 @@ export function SettingsAccessTokenTable({
             TABLE_GRID,
           )}
         >
-          <div role="cell" className="min-w-0">
+          <Box role="cell" minWidth="0">
             <Text
               className="leading-tight"
               lineClamp={1}
@@ -109,8 +110,8 @@ export function SettingsAccessTokenTable({
               {token.name}
             </Text>
             {token.revokedAt ? <Badge variant="outline">{revokedLabel}</Badge> : null}
-          </div>
-          <div role="cell" className="min-w-0">
+          </Box>
+          <Box role="cell" minWidth="0">
             <div className="flex items-center justify-between gap-3 md:block">
               <MobileColumnLabel>
                 <FormattedMessage {...messages.columnPrefix} />
@@ -122,8 +123,8 @@ export function SettingsAccessTokenTable({
                 />
               </span>
             </div>
-          </div>
-          <div role="cell" className="min-w-0">
+          </Box>
+          <Box role="cell" minWidth="0">
             <div className="flex items-start justify-between gap-3 md:block">
               <MobileColumnLabel>
                 <FormattedMessage {...messages.columnPermissions} />
@@ -132,8 +133,8 @@ export function SettingsAccessTokenTable({
                 {token.permissions.join(", ")}
               </p>
             </div>
-          </div>
-          <div role="cell" className="min-w-0">
+          </Box>
+          <Box role="cell" minWidth="0">
             <div className="flex items-center justify-between gap-3 md:block">
               <MobileColumnLabel>
                 <FormattedMessage {...messages.columnLastUsed} />
@@ -147,8 +148,8 @@ export function SettingsAccessTokenTable({
                 {formatAccessTokenDate(intl, token.lastUsedAt, neverUsedLabel)}
               </Text>
             </div>
-          </div>
-          <Box role="cell" display="flex" alignY="center" alignX="end" spacing="0.5u">
+          </Box>
+          <Row role="cell" spacing="0.5u" alignX="end" alignY="center" width="auto">
             {onEdit && !token.revokedAt ? (
               <Button variant="ghost" size="sm" onClick={() => onEdit(token)}>
                 {editLabel}
@@ -165,9 +166,9 @@ export function SettingsAccessTokenTable({
                 {revokeLabel}
               </Button>
             ) : null}
-          </Box>
+          </Row>
         </div>
       ))}
-    </div>
+    </Box>
   );
 }

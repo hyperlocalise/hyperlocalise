@@ -115,9 +115,9 @@ function PermissionSelector({
                   onChange={() => toggle(scope)}
                 />
               ) : (
-                <span key={index} className="text-muted-foreground">
+                <Text tagName="span" key={index} tone="subtle" size="inherit">
                   —
-                </span>
+                </Text>
               ),
             )}
           </div>
@@ -475,12 +475,12 @@ export function ApiKeySettingsPageContent({
           {createdKey ? (
             <Box display="grid" spacing="2u">
               <div className="relative">
-                <Input readOnly value={createdKey} font="mono" className="pr-24" />
+                <Input readOnly value={createdKey} font="mono" className="pe-24" />
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="absolute top-1/2 right-2 -translate-y-1/2"
+                  className="absolute top-1/2 end-2 -translate-y-1/2"
                   onClick={() => handleCopyKey(createdKey)}
                 >
                   {copied ? (

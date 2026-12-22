@@ -35,6 +35,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text } from "@/components/ui/typography";
@@ -102,10 +104,10 @@ function TeamsTableHeader({ showActions }: { showActions: boolean }) {
         <FormattedMessage {...teamsPageViewMessages.columnMembers} />
       </div>
       {showActions ? (
-        <div role="columnheader" className="text-right">
-          <span className="sr-only">
+        <div role="columnheader" className="text-end">
+          <VisuallyHidden>
             <FormattedMessage {...teamsPageViewMessages.columnActions} />
-          </span>
+          </VisuallyHidden>
         </div>
       ) : null}
     </div>
@@ -244,9 +246,10 @@ export function TeamsPageView({
         }
       />
 
-      <section
+      <Box
+        tagName="section"
         aria-label={intl.formatMessage(teamsPageViewMessages.sectionLabel)}
-        className="min-w-0"
+        minWidth="0"
       >
         {isLoading ? (
           <Text className="py-8" size="small" tone="subtle">
@@ -285,7 +288,7 @@ export function TeamsPageView({
             </Text>
           </div>
         ) : (
-          <div role="table" className="min-w-0 border-t border-border">
+          <Box role="table" minWidth="0" border="top">
             <TeamsTableHeader showActions />
             {pageState.teams.map((team) => (
               <div
@@ -296,8 +299,8 @@ export function TeamsPageView({
                   teamsTableColumns,
                 )}
               >
-                <div role="cell" className="min-w-0">
-                  <div className="flex min-w-0 items-center gap-3">
+                <Box role="cell" minWidth="0">
+                  <Row spacing="1.5u" alignY="center">
                     <TeamAvatar team={team} />
                     <Column alignY="center">
                       {renderTeamLink({
@@ -306,7 +309,7 @@ export function TeamsPageView({
                           "block min-w-0 rounded-md transition-colors hover:text-foreground",
                         children: (
                           <>
-                            <div className="flex min-w-0 items-center gap-2">
+                            <Row spacing="1u" alignY="center" width="auto" minWidth="0">
                               <Text lineClamp={1} size="small" weight="medium" tone="content">
                                 {team.name}
                               </Text>
@@ -315,7 +318,7 @@ export function TeamsPageView({
                                   <FormattedMessage {...teamsPageViewMessages.vendorTeam} />
                                 </Badge>
                               ) : null}
-                            </div>
+                            </Row>
                             <p className="mt-0.5 truncate text-sm text-muted-foreground md:hidden">
                               {team.slug}
                             </p>
@@ -323,8 +326,8 @@ export function TeamsPageView({
                         ),
                       })}
                     </Column>
-                  </div>
-                </div>
+                  </Row>
+                </Box>
 
                 <div role="cell" className="hidden min-w-0 md:block">
                   <Text lineClamp={1} size="small" tone="subtle">
@@ -332,7 +335,7 @@ export function TeamsPageView({
                   </Text>
                 </div>
 
-                <div role="cell" className="min-w-0">
+                <Box role="cell" minWidth="0">
                   <div className="flex items-center justify-between gap-3 md:block">
                     <span className="text-xs text-muted-foreground md:hidden">
                       <FormattedMessage {...teamsPageViewMessages.columnYourRole} />
@@ -345,7 +348,7 @@ export function TeamsPageView({
                       )}
                     </Text>
                   </div>
-                </div>
+                </Box>
 
                 <div
                   role="cell"
@@ -359,7 +362,7 @@ export function TeamsPageView({
                   </span>
                 </div>
 
-                <Box role="cell" display="flex" alignY="center" alignX="end">
+                <Row role="cell" spacing="0" alignX="end" alignY="center" width="auto">
                   <TeamRowActions
                     team={team}
                     organizationSlug={organizationSlug}
@@ -368,12 +371,12 @@ export function TeamsPageView({
                     onEditTeam={onEditingTeamChange}
                     onDeleteTeam={onDeletingTeamChange}
                   />
-                </Box>
+                </Row>
               </div>
             ))}
-          </div>
+          </Box>
         )}
-      </section>
+      </Box>
 
       <TeamDialog
         open={isCreateOpen}

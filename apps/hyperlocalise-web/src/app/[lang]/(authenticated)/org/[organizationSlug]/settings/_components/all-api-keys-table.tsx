@@ -15,7 +15,8 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
@@ -66,9 +67,9 @@ export function AllApiKeysTable({
           <FormattedMessage key="used" {...hyperlabKeysMessages.columnLastUsed} />,
           <FormattedMessage key="status" {...hyperlabKeysMessages.columnStatus} />,
           <span key="actions" className="relative">
-            <span className="sr-only">
+            <VisuallyHidden>
               <FormattedMessage {...hyperlabKeysMessages.columnActions} />
-            </span>
+            </VisuallyHidden>
           </span>,
         ]}
       >
@@ -78,7 +79,9 @@ export function AllApiKeysTable({
           return (
             <HyperlabTableRow key={`${row.kind}:${row.item.id}`}>
               <HyperlabTableCell>
-                <span className="font-medium break-words">{row.item.name}</span>
+                <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
+                  {row.item.name}
+                </Text>
               </HyperlabTableCell>
               <HyperlabTableCell>
                 <FormattedMessage
@@ -134,7 +137,7 @@ export function AllApiKeysTable({
           );
         })}
       </HyperlabTable>
-      <Box display="flex" flexWrap="wrap" alignY="center" alignX="spaceBetween" spacing="1u">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         <Text size="small" tone="subtle">
           <FormattedMessage
             {...messages.summary}
@@ -142,7 +145,7 @@ export function AllApiKeysTable({
           />
         </Text>
         <ViewHyperlabFlagsLink organizationSlug={organizationSlug} />
-      </Box>
+      </Row>
     </Rows>
   );
 }

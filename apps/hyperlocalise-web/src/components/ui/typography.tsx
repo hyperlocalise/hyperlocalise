@@ -35,7 +35,7 @@ export const typographyTones = [
 ] as const;
 export type TypographyTone = (typeof typographyTones)[number];
 
-export const typographyWeights = ["regular", "medium", "bold"] as const;
+export const typographyWeights = ["regular", "medium", "semibold", "bold"] as const;
 export type TypographyWeight = (typeof typographyWeights)[number];
 
 export const typographyWrapStyles = ["unset", "balance", "pretty"] as const;
@@ -63,7 +63,8 @@ export const typographySizes = [
   "xxsmall",
 ] as const;
 export type TypographySize = (typeof typographySizes)[number];
-export type TextTypographySize = TypographySize;
+/** `inherit` keeps the size, line height and font of the surrounding text. */
+export type TextTypographySize = TypographySize | "inherit";
 export type TitleTypographySize = Exclude<TypographySize, "xxlarge">;
 
 export type TextTagName = "p" | "div" | "span" | "li" | "blockquote";
@@ -88,6 +89,8 @@ export type SharedTypographyProps = TypographyHtmlProps & {
 };
 
 export type TextProps = SharedTypographyProps & {
+  /** `block` puts a `span` on its own line, which it also needs to truncate. */
+  display?: "block";
   /** `mono` is for code, keys, IDs and file paths. */
   font?: TypographyFont;
   size?: TextTypographySize;
@@ -128,7 +131,8 @@ const textSizeClasses = {
   small: "font-sans text-sm",
   xsmall: "font-sans text-xs",
   xxsmall: "font-sans text-2xs",
-} as const satisfies Record<TextTypographySize, string>;
+  inherit: undefined,
+} as const satisfies Record<TextTypographySize, string | undefined>;
 
 const titleRoleClasses = {
   "page-title": "scroll-m-20 font-sans text-2xl font-semibold",
@@ -156,6 +160,7 @@ const titleSizeClasses = {
 const weightClasses = {
   regular: "font-normal",
   medium: "font-medium",
+  semibold: "font-semibold",
   bold: "font-bold",
 } as const satisfies Record<TypographyWeight, string>;
 
@@ -307,6 +312,7 @@ function Text({
   breakBehavior,
   capitalization = "default",
   className,
+  display,
   font,
   lineClamp,
   numeric,
@@ -326,6 +332,7 @@ function Text({
       data-size={size}
       className={cn(
         textSizeClasses[size],
+        display === "block" ? "block" : undefined,
         font ? fontClasses[font] : undefined,
         weight ? weightClasses[weight] : undefined,
         typographyUtilityClasses({

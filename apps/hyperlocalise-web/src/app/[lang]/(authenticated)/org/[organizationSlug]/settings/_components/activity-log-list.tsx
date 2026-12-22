@@ -36,6 +36,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
@@ -387,7 +389,9 @@ function ActivityLogRow({
         {item.actor.displayName}
       </button>
     ) : (
-      <span className="font-medium text-foreground">{item.actor.displayName}</span>
+      <Text tagName="span" weight="medium" tone="content" size="inherit">
+        {item.actor.displayName}
+      </Text>
     );
 
   const targetNode = displayName ? (
@@ -401,7 +405,9 @@ function ActivityLogRow({
           {displayName}
         </Link>
       ) : (
-        <span className="font-medium text-foreground">{displayName}</span>
+        <Text tagName="span" weight="medium" tone="content" size="inherit">
+          {displayName}
+        </Text>
       )}
     </>
   ) : (
@@ -440,7 +446,7 @@ function ActivityLogRow({
       >
         {createElement(visual.icon, { size: density === "compact" ? 12 : 14 })}
       </div>
-      <div className="min-w-0 flex-1">
+      <Box minWidth="0" flexSize="grow">
         <Row spacing="1.5u" alignY="start">
           <p className="min-w-0 flex-1 text-sm leading-5 break-words text-muted-foreground">
             {intl.formatMessage(messages.eventDescription, {
@@ -463,7 +469,11 @@ function ActivityLogRow({
             density === "compact" ? "mt-0.5" : "mt-1",
           )}
         >
-          {targetLocale ? <span className="font-mono">{targetLocale}</span> : null}
+          {targetLocale ? (
+            <Text tagName="span" font="mono" size="inherit">
+              {targetLocale}
+            </Text>
+          ) : null}
           {modelId ? (
             <span title={modelId}>
               {intl.formatMessage(messages.translationModel, { model: formatModelName(modelId) })}
@@ -578,7 +588,7 @@ function ActivityLogRow({
             ) : null}
           </dl>
         ) : null}
-      </div>
+      </Box>
     </li>
   );
 }

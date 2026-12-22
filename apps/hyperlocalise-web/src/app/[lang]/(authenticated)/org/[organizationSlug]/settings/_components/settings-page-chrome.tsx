@@ -14,6 +14,7 @@
  */
 import type { ReactNode } from "react";
 
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
@@ -27,7 +28,7 @@ export function SettingsPageHeader({
   visible?: boolean;
 }) {
   if (!visible) {
-    return <h1 className="sr-only">{title}</h1>;
+    return <VisuallyHidden tagName="h1">{title}</VisuallyHidden>;
   }
 
   return (

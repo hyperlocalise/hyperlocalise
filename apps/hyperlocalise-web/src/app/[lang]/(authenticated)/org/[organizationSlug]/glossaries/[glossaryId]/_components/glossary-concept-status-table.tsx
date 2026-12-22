@@ -46,6 +46,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -119,13 +121,14 @@ export function GlossaryTermStatusChips({
 }) {
   const intl = useIntl();
   return (
-    <Box
+    <Row
       role="group"
       aria-label={intl.formatMessage(messages.termStatusLabel)}
-      display="flex"
-      flexWrap="wrap"
-      alignY="center"
       spacing="0.75u"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
     >
       {/* `total` counts the concepts the list shows, which a status narrows: it is the
           count of all statuses only while none is picked. */}
@@ -153,7 +156,7 @@ export function GlossaryTermStatusChips({
           <FormattedMessage {...messages.clearFilters} />
         </Button>
       ) : null}
-    </Box>
+    </Row>
   );
 }
 
@@ -262,13 +265,21 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
   }
   const ordered = orderTerms(terms);
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
+    <Rows spacing="0.25u" minWidth="0">
       {ordered.map((term, index) => {
         const status = glossaryTermUsageStatus(term);
         const flagged = status ? flaggedTermClass[status] : undefined;
         if (status && flagged) {
           return (
-            <div key={term.id} className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <Row
+              key={term.id}
+              spacing="0.75u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+              minWidth="0"
+            >
               <span
                 className={cn(
                   "text-sm line-through",
@@ -285,13 +296,13 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
               >
                 {intl.formatMessage(usageStatusMessages[status])}
               </span>
-            </div>
+            </Row>
           );
         }
         // The first usable term is the one to use; alternatives sit quieter below it.
         const lead = index === 0;
         return (
-          <div key={term.id} className="flex min-w-0 items-center gap-1.5">
+          <Row key={term.id} spacing="0.75u" alignY="center" width="auto" minWidth="0">
             {status ? <TermUsageDot status={status} /> : <span className="size-1.5 shrink-0" />}
             <span
               className={cn(
@@ -303,10 +314,10 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
             >
               {term.term}
             </span>
-          </div>
+          </Row>
         );
       })}
-    </div>
+    </Rows>
   );
 }
 
@@ -366,11 +377,11 @@ export function GlossaryConceptStatusTable({
   const intl = useIntl();
   const stop = (event: MouseEvent) => event.stopPropagation();
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
-      <div className="overflow-x-auto">
+    <Box overflow="hidden" borderRadius="panel" border="standard">
+      <Box overflow="scrollX">
         <table
           className={cn(
-            "w-full table-fixed text-left text-sm",
+            "w-full table-fixed text-start text-sm",
             targetLanguages.length > 1 && "min-w-[760px]",
           )}
         >
@@ -431,9 +442,9 @@ export function GlossaryConceptStatusTable({
                     {sourceTerms.length > 0 ? (
                       <TermCell terms={sourceTerms} emphasize />
                     ) : (
-                      <span className="text-sm font-semibold text-foreground">
+                      <Text tagName="span" size="small" weight="semibold" tone="content">
                         {concept.primaryTerm}
-                      </span>
+                      </Text>
                     )}
                     {concept.definition ? (
                       <p
@@ -485,9 +496,9 @@ export function GlossaryConceptStatusTable({
             })}
           </tbody>
         </table>
-      </div>
+      </Box>
       {footer}
-    </div>
+    </Box>
   );
 }
 
@@ -505,10 +516,10 @@ export function GlossaryConceptTableFooter({
   const intl = useIntl();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
-      <span className="tabular-nums">
+      <Text tagName="span" numeric="tabular" size="inherit">
         {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
-      </span>
-      <Box display="flex" flexWrap="wrap" alignY="center" spacing="1.5u">
+      </Text>
+      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <span className="inline-flex items-center gap-1.5">
           <TermUsageDot status="preferred" />
           <FormattedMessage {...messages.statusPreferred} />
@@ -521,7 +532,7 @@ export function GlossaryConceptTableFooter({
           <FormattedMessage {...messages.legendQa} />
         </span>
         {children}
-      </Box>
+      </Row>
     </div>
   );
 }
@@ -550,10 +561,10 @@ export function GlossaryConceptBulkBar({
       aria-label={intl.formatMessage(messages.selectedCount, { count })}
       className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-neutral-solid px-3 py-1.5 text-sm text-neutral-foreground"
     >
-      <Box display="flex" alignY="center" spacing="1u">
-        <span className="font-semibold tabular-nums">
+      <Row spacing="1u" alignY="center" width="auto">
+        <Text tagName="span" weight="semibold" numeric="tabular" size="inherit">
           {intl.formatMessage(messages.selectedCount, { count })}
-        </span>
+        </Text>
         <span aria-hidden="true" className="h-4 w-px bg-neutral-foreground/25" />
         <button
           type="button"
@@ -563,8 +574,8 @@ export function GlossaryConceptBulkBar({
           <FormattedMessage {...messages.clearSelection} />
         </button>
         {busy ? <Spinner className="size-3.5" /> : null}
-      </Box>
-      <Box display="flex" alignY="center" spacing="0.5u">
+      </Row>
+      <Row spacing="0.5u" alignY="center" width="auto">
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={busy || languages.length === 0}
@@ -613,7 +624,7 @@ export function GlossaryConceptBulkBar({
             <FormattedMessage {...messages.deleteSelected} />
           </button>
         ) : null}
-      </Box>
+      </Row>
     </div>
   );
 }

@@ -28,6 +28,7 @@ import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-te
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -176,7 +177,14 @@ export function JobTemplatesPageContent({
 
   return (
     <SettingsPageBody data-testid="page-job-templates">
-      <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="2u">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div>
           <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
           <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
@@ -184,7 +192,7 @@ export function JobTemplatesPageContent({
           </Text>
         </div>
         <Box display="flex" flexSize="fixed" alignY="center" spacing="2u">
-          <Box display="flex" alignY="center" spacing="1u">
+          <Row spacing="1u" alignY="center" width="auto">
             <Switch
               id={showArchivedId}
               checked={showArchived}
@@ -193,7 +201,7 @@ export function JobTemplatesPageContent({
             <Label htmlFor={showArchivedId} className="text-sm font-normal">
               <FormattedMessage {...messages.showArchived} />
             </Label>
-          </Box>
+          </Row>
           {canManage ? (
             <Button type="button" onClick={() => setDialog({ mode: "create" })}>
               <PlusIcon data-icon="inline-start" />
@@ -201,7 +209,7 @@ export function JobTemplatesPageContent({
             </Button>
           ) : null}
         </Box>
-      </Box>
+      </Row>
 
       {templatesQuery.isPending ? (
         <div className="flex justify-center py-10">
@@ -226,15 +234,24 @@ export function JobTemplatesPageContent({
                 key={template.id}
                 className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-border p-4"
               >
-                <div className="grid min-w-0 flex-1 gap-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <p className="truncate font-medium">{template.name}</p>
+                <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
+                  <Row
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                    minWidth="0"
+                  >
+                    <Text lineClamp={1} weight="medium" size="inherit">
+                      {template.name}
+                    </Text>
                     {isArchived ? (
                       <Badge variant="outline">
                         <FormattedMessage {...messages.archivedBadge} />
                       </Badge>
                     ) : null}
-                  </div>
+                  </Row>
                   {template.description ? (
                     <Text size="small" tone="subtle">
                       {template.description}
@@ -254,9 +271,9 @@ export function JobTemplatesPageContent({
                     {template.steps.map((step, index) => (
                       <li key={step.id} className="flex items-center gap-1.5">
                         {index > 0 || template.head === "ai_translate" ? (
-                          <span aria-hidden className="text-muted-foreground">
+                          <Text tagName="span" aria-hidden tone="subtle" size="inherit">
                             →
-                          </span>
+                          </Text>
                         ) : null}
                         <span>
                           {step.title ||
@@ -274,7 +291,7 @@ export function JobTemplatesPageContent({
                   <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.revision, { revision: template.revision })}
                   </Text>
-                </div>
+                </Box>
                 <Box display="flex" flexSize="fixed" spacing="1u">
                   {canManage && !isArchived ? (
                     <Button

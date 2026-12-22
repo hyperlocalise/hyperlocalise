@@ -29,6 +29,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import {
@@ -167,7 +168,15 @@ export function ProjectTemplateDialog({
               <FormattedMessage {...messages.dialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto px-6 py-4">
+          <Box
+            display="grid"
+            minHeight="0"
+            flexSize="grow"
+            spacing="2.5u"
+            overflow="scrollY"
+            paddingX="3u"
+            paddingY="2u"
+          >
             <Field className="gap-1.5">
               <FieldLabel htmlFor={ids.name}>
                 <FormattedMessage {...messages.nameLabel} />
@@ -429,7 +438,7 @@ export function ProjectTemplateDialog({
               placeholderPatternsId={ids.placeholderPatterns}
               onChange={update}
             />
-          </div>
+          </Box>
           <DialogFooter className="shrink-0 border-t border-border px-6 pt-4 pb-6">
             <Button
               type="button"
@@ -477,7 +486,14 @@ function ProjectTemplateQualityFields({
       <legend className="px-1 text-sm font-medium">
         <FormattedMessage {...messages.qualityLegend} />
       </legend>
-      <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="1.5u">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <Box display="grid" spacing="0.5u">
           <Text size="small" weight="medium">
             <FormattedMessage {...messages.qaPolicyLabel} />
@@ -517,7 +533,7 @@ function ProjectTemplateQualityFields({
             <FormattedMessage {...messages.qaPolicyUseDefaults} />
           </Button>
         ) : null}
-      </Box>
+      </Row>
       <Field className="gap-1.5">
         <FieldLabel htmlFor={placeholderPatternsId}>
           <FormattedMessage {...messages.placeholderPatternsLabel} />

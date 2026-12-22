@@ -33,11 +33,25 @@ export type RowProps = LayoutProps & {
   align?: RowAlign;
   alignX?: RowAlign;
   wrap?: "nowrap" | "wrap";
-  width?: "full" | "content";
+  /**
+   * A wrapping Row keeps each child inside its width and lets the child's text wrap. Set to
+   * `false` when children truncate or already handle long text.
+   */
+  constrainChildren?: boolean;
+  /** `auto` sizes the Row like any other element, for a Row inside another flex group. */
+  width?: "full" | "content" | "auto";
+  /** `0` lets a Row with `width="auto"` shrink, so its content can truncate. */
+  minWidth?: "0";
   alignY?: RowAlignY;
   /** Stack the children vertically below this breakpoint. */
   collapseBelow?: LayoutBreakpoint;
 };
+
+const widthClassNames = {
+  full: "w-full min-w-0 max-w-full",
+  content: "w-fit min-w-0 max-w-full",
+  auto: undefined,
+} as const;
 
 function Row({
   spacing,
@@ -45,7 +59,9 @@ function Row({
   alignX,
   alignY = "stretch",
   wrap = "nowrap",
+  constrainChildren = true,
   width = "full",
+  minWidth,
   collapseBelow,
   tagName = "div",
   ...props
@@ -54,11 +70,13 @@ function Row({
     ...withoutLayoutOverrides(props),
     "data-slot": "row",
     className: cn(
-      "flex min-w-0 max-w-full",
-      width === "full" ? "w-full" : "w-fit",
-      wrap === "wrap"
-        ? "flex-wrap [&>*]:min-w-0 [&>*]:max-w-full [&>*]:whitespace-normal [&>*]:[overflow-wrap:anywhere]"
-        : "flex-nowrap",
+      "flex",
+      widthClassNames[width],
+      minWidth === "0" && "min-w-0",
+      wrap === "wrap" ? "flex-wrap" : "flex-nowrap",
+      wrap === "wrap" && constrainChildren
+        ? "[&>*]:min-w-0 [&>*]:max-w-full [&>*]:whitespace-normal [&>*]:[overflow-wrap:anywhere]"
+        : undefined,
       gapClassNames[spacing],
       justifyContentClassNames[alignX ?? align],
       alignItemsClassNames[alignY],
