@@ -359,8 +359,22 @@ func persistMemoryDiagnostics(ctx context.Context, pool *pgxpool.Pool, attemptID
 	if _, err := pool.Exec(ctx, `delete from memory_import_attempt_diagnostics where attempt_id=$1`, attemptID); err != nil {
 		return err
 	}
-	for _, issue := range issues {
-		if _, err := pool.Exec(ctx, `insert into memory_import_attempt_diagnostics (attempt_id, severity, code, message, unit_index, tuid) values ($1,$2,$3,$4,$5,$6)`, attemptID, issue.Severity, issue.Code, issue.Message, issue.UnitIndex, issue.Tuid); err != nil {
+	for start := 0; start < len(issues); start += memoryImportApplyBatchSize {
+		var severities, codes, messages []string
+		var unitIndexes []*int
+		var tuids []*string
+		for _, issue := range issues[start:min(start+memoryImportApplyBatchSize, len(issues))] {
+			severities = append(severities, issue.Severity)
+			codes = append(codes, issue.Code)
+			messages = append(messages, issue.Message)
+			unitIndexes = append(unitIndexes, issue.UnitIndex)
+			tuids = append(tuids, issue.Tuid)
+		}
+		// Reports list diagnostics by created_at, so each one is a microsecond after the last.
+		if _, err := pool.Exec(ctx, `insert into memory_import_attempt_diagnostics (attempt_id, severity, code, message, unit_index, tuid, created_at)
+			select $1::uuid, d.severity, d.code, d.message, d.unit_index, d.tuid, now() + ($2::bigint + d.position) * interval '1 microsecond'
+			from unnest($3::text[], $4::text[], $5::text[], $6::int[], $7::text[]) with ordinality as d(severity, code, message, unit_index, tuid, position)`,
+			attemptID, start, severities, codes, messages, unitIndexes, tuids); err != nil {
 			return err
 		}
 	}

@@ -64,7 +64,10 @@ const upsertTermSQL = `insert into glossary_terms as t (
 		term_type, url, lemma, status, case_sensitive, forbidden, provenance, review_status, include_word_forms,
 		proposal_source, created_by_user_id
 	) values ($1,$2,$3,$4,$4,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,nullif($18,''),nullif($19,'')::uuid)
-	on conflict (concept_id,locale,term) where concept_id is not null and locale is not null and term is not null do update set
+	` + upsertTermConflictSQL
+
+// upsertTermConflictSQL is what upsertTermSQL and upsertTermsSQL do with a term the concept has.
+const upsertTermConflictSQL = `on conflict (concept_id,locale,term) where concept_id is not null and locale is not null and term is not null do update set
 		description = case when $20 and t.archived_at is null then t.description else excluded.description end,
 		note = case when $20 and t.archived_at is null then t.note else excluded.note end,
 		part_of_speech = case when not $21 and t.archived_at is null then t.part_of_speech else excluded.part_of_speech end,

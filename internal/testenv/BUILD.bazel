@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "testenv",
     srcs = [
+        "statements.go",
         "sync-retention.go",
         "testenv.go",
     ],
@@ -12,6 +13,7 @@ go_library(
         "//internal/authz",
         "//internal/valkey",
         "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_stretchr_testify//require",
         "@com_github_workos_workos_go_v11//:workos-go",
@@ -20,6 +22,13 @@ go_library(
 
 go_test(
     name = "testenv_test",
-    srcs = ["deps_test.go"],
+    srcs = [
+        "deps_test.go",
+        "statements_test.go",
+    ],
     embed = [":testenv"],
+    deps = [
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_stretchr_testify//require",
+    ],
 )
