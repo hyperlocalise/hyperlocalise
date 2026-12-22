@@ -317,7 +317,7 @@ describe("fetchEditorGuidelineExplain", () => {
           passageId: "p1",
         },
       ],
-      passages: [],
+      passages: [{ id: "p1", documentId: "d1", text: "Address the reader as vous.\n" }],
       searchAvailable: true,
       model: "openai/gpt-6-luna",
     });
@@ -334,6 +334,7 @@ describe("fetchEditorGuidelineExplain", () => {
         appliesToText: "Peux-tu aider ?",
         appliesToLocale: "fr-FR",
         passageId: "p1",
+        passageText: "Address the reader as vous.",
       },
     ]);
     expect(explain).toHaveBeenCalledWith(

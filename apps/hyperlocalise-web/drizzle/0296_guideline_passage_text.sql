@@ -1,0 +1,1 @@
+ALTER TABLE "translation_qa_findings" ADD COLUMN "passage_text" text;

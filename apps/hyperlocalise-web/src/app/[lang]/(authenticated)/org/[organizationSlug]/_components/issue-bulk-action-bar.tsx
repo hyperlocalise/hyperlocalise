@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { IssueAssigneePicker } from "./issue-detail/issue-assignee-picker";
@@ -124,22 +124,20 @@ export function IssueBulkActionBar({
 
       <div className="flex flex-wrap items-center gap-2">
         {assignDisabled ? (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <span>
-                    <Button type="button" size="sm" variant="outline" disabled>
-                      <FormattedMessage {...messages.assign} />
-                    </Button>
-                  </span>
-                }
-              />
-              <TooltipContent>
-                <FormattedMessage {...messages.assignDisabledMixedProjects} />
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span>
+                  <Button type="button" size="sm" variant="outline" disabled>
+                    <FormattedMessage {...messages.assign} />
+                  </Button>
+                </span>
+              }
+            />
+            <TooltipContent>
+              <FormattedMessage {...messages.assignDisabledMixedProjects} />
+            </TooltipContent>
+          </Tooltip>
         ) : (
           <IssueAssigneePicker
             value={null}

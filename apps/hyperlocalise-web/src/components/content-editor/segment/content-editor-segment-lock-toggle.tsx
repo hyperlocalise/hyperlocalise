@@ -20,7 +20,7 @@ import { toast } from "sonner";
 import { contentEditorLockedStringMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 /**
@@ -60,33 +60,29 @@ export function ContentEditorSegmentLockToggle({
   };
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant={isLocked ? "secondary" : "ghost"}
-              size={showLabel ? "xs" : "icon-sm"}
-              className={cn("shrink-0", className)}
-              disabled={disabled || isPending}
-              aria-pressed={isLocked}
-              aria-label={label}
-              onClick={() => void handleClick()}
-            />
-          }
-        >
-          {isPending ? (
-            <Spinner className="size-3.5" />
-          ) : (
-            <Icon className="size-4" weight={isLocked ? "fill" : "regular"} aria-hidden />
-          )}
-          {showLabel ? (
-            <FormattedMessage {...(isLocked ? messages.unlock : messages.lock)} />
-          ) : null}
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant={isLocked ? "secondary" : "ghost"}
+            size={showLabel ? "xs" : "icon-sm"}
+            className={cn("shrink-0", className)}
+            disabled={disabled || isPending}
+            aria-pressed={isLocked}
+            aria-label={label}
+            onClick={() => void handleClick()}
+          />
+        }
+      >
+        {isPending ? (
+          <Spinner className="size-3.5" />
+        ) : (
+          <Icon className="size-4" weight={isLocked ? "fill" : "regular"} aria-hidden />
+        )}
+        {showLabel ? <FormattedMessage {...(isLocked ? messages.unlock : messages.lock)} /> : null}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

@@ -392,7 +392,7 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
         select
             f.id, f.run_id, f.project_id, p.name, f.translation_key_id, f.key, f.source_path,
             f.target_locale, f.check_type, f.severity, f.category, f.message, f.related_tokens,
-            f.source_text, f.target_text, f.passage_id, f.reasoning_available
+            f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available
         from translation_qa_findings f
         inner join latest_succeeded_qa_run lr on lr.id = f.run_id
         inner join projects p on p.id = f.project_id
@@ -420,14 +420,14 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
 		var (
 			id, runID, projectID, projectName, key, targetLocale, checkType, severity, category, message string
 			sourceText, targetText                                                                       string
-			translationKeyID, sourcePath, passageID                                                      *string
+			translationKeyID, sourcePath, passageID, passageText                                         *string
 			relatedTokensRaw                                                                             []byte
 			reasoningAvailable                                                                           bool
 		)
 		if err := rows.Scan(
 			&id, &runID, &projectID, &projectName, &translationKeyID, &key, &sourcePath,
 			&targetLocale, &checkType, &severity, &category, &message, &relatedTokensRaw,
-			&sourceText, &targetText, &passageID, &reasoningAvailable,
+			&sourceText, &targetText, &passageID, &passageText, &reasoningAvailable,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -453,6 +453,7 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
 			"sourceText":         sourceText,
 			"targetText":         targetText,
 			"passageId":          passageID,
+			"passageText":        passageText,
 			"reasoningAvailable": reasoningAvailable,
 			"editorHref":         editorHref,
 		})

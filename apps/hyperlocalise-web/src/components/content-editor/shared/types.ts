@@ -272,6 +272,8 @@ export interface ContentEditorFormatCheck {
   reasoningAvailable?: boolean;
   /** Guideline passage this finding cites. */
   passageId?: string;
+  /** The cited guideline text, once the finding is explained. */
+  passageText?: string;
   /** A failing check the project marks must fix: the editor offers no way to save past it. */
   mustFix?: boolean;
 }

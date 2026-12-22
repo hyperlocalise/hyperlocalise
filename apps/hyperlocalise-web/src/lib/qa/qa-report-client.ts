@@ -118,6 +118,8 @@ export type WorkspaceQaFinding = {
   targetText: string;
   editorHref: string;
   passageId?: string | null;
+  /** The guideline text the finding cites, once it is explained. */
+  passageText?: string | null;
   reasoningAvailable?: boolean;
   status?: "open" | "ignored" | "resolved";
   ignoreReason?: string | null;
@@ -197,6 +199,8 @@ export type ProjectQaFinding = {
   targetText: string;
   editorHref: string;
   passageId?: string | null;
+  /** The guideline text the finding cites, once it is explained. */
+  passageText?: string | null;
   reasoningAvailable?: boolean;
   status?: "open" | "ignored" | "resolved";
   ignoreReason?: string | null;

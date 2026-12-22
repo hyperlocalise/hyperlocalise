@@ -14,10 +14,10 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
-import { Pipes, WorkOsWidgets } from "@workos-inc/widgets";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { PipesWidget } from "@/components/pipes-widget/pipes-widget";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
@@ -28,9 +28,6 @@ import { IntegrationLogo } from "./integration-logo";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { SimpleBrandIcon } from "./simple-brand-icon";
-
-import "@radix-ui/themes/styles.css";
-import "@workos-inc/widgets/styles.css";
 
 export function usePipesProviderAvailability(
   organizationSlug: string,
@@ -100,7 +97,6 @@ export function PipesConnectionPanel({
   description?: string;
 }) {
   const intl = useIntl();
-  const queryClient = useQueryClient();
   const { getAccessToken, loading: accessTokenLoading } = useAccessToken();
   const [expanded, setExpanded] = useState(false);
   const statusQuery = usePipesStatus(organizationSlug, provider, expanded);
@@ -152,9 +148,7 @@ export function PipesConnectionPanel({
             />
           </p>
         ) : null}
-        <WorkOsWidgets queryClient={queryClient}>
-          <Pipes authToken={resolvePipesAuthToken} filter={{ slugs: [provider] }} />
-        </WorkOsWidgets>
+        <PipesWidget provider={provider} authToken={resolvePipesAuthToken} />
       </div>
     </CollapsibleIntegrationRow>
   );
