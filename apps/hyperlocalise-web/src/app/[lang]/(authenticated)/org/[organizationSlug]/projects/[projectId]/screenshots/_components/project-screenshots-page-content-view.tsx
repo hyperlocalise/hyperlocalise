@@ -302,7 +302,10 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
   );
 
   return (
-    <ProjectPageShell className="gap-5">
+    <ProjectPageShell
+      className="gap-5"
+      data-testid={isLoading || isError ? undefined : "page-project-screenshots"}
+    >
       <PageHeader
         title={intl.formatMessage(messages.title)}
         titleVisibility="visible"
@@ -1100,7 +1103,10 @@ function ScreenshotCard({
   );
 
   return (
-    <li className={cn("group", CARD_CLASS, isSelected && "border-primary ring-1 ring-primary")}>
+    <li
+      data-testid="project-screenshot"
+      className={cn("group", CARD_CLASS, isSelected && "border-primary ring-1 ring-primary")}
+    >
       <div className={CARD_PREVIEW_CLASS}>
         {/* Out of flow: a tall image would otherwise stretch the preview past 16:10. */}
         {/* Signed object-storage URLs; next/image would proxy and cache them past expiry. */}

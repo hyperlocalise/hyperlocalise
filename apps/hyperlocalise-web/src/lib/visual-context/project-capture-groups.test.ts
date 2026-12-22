@@ -51,6 +51,7 @@ function capture(
       nodeCount: 1,
       unresolvedCount,
       thumbnailUrl: null,
+      durationMs: null,
     },
     failure: null,
     ...overrides,
