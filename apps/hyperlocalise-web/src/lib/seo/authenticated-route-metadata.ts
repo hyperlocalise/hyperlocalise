@@ -1066,14 +1066,14 @@ const AUTHENTICATED_ROUTE_COPY = {
   },
   settingsCdn: {
     title: {
-      defaultMessage: "CDN destinations",
-      id: "cdnMetaTitle",
-      description: "Document title for workspace CDN destination settings",
+      defaultMessage: "Storage & delivery",
+      id: "storageMetaTitle",
+      description: "Document title for the workspace's shared S3 destinations",
     },
     description: {
-      defaultMessage: "Customer-owned S3 destinations for OTA releases.",
-      id: "cdnMetaDesc1",
-      description: "Document description for workspace CDN destination settings",
+      defaultMessage: "S3 buckets that your projects can deliver releases from.",
+      id: "storageMetaDesc",
+      description: "Document description for the workspace's shared S3 destinations",
     },
   },
   settingsProjectTemplates: {

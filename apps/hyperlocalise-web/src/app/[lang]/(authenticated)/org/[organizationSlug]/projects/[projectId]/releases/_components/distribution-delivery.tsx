@@ -1,0 +1,556 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useState } from "react";
+import { ArrowsLeftRightIcon, PencilSimpleIcon, WarningIcon } from "@phosphor-icons/react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { TypographyP } from "@/components/ui/typography";
+import { getLocaleLabel } from "@/lib/i18n/locales";
+import type { OtaDelivery } from "@/lib/ota/delivery";
+import {
+  OTA_MAX_DISPLAY_NAME_LENGTH,
+  normalizeOtaLocale,
+  resolveOtaLocale,
+} from "@/lib/ota/locale-delivery";
+
+import {
+  deliveryQueryKey,
+  updateLocale,
+  useDeliveryQuery,
+  type LocaleChangeResult,
+} from "./delivery-api";
+import { AffectedExperiments } from "./distribution-change-dialogs";
+import { distributionDeliveryMessages as messages } from "./distribution-delivery.messages";
+import {
+  DistributionRequestError,
+  useDistributionImpactQuery,
+  type DistributionsScope,
+} from "./distributions-api";
+import type { OtaDistributionView } from "./releases-overview-model";
+
+type DeliveryLocale = OtaDelivery["locales"][number];
+type AvailabilityChange = { locale: string; enabled: boolean };
+
+/** Loading and failure of the delivery settings, shared by both Delivery views. */
+export function DeliveryLoadState({ query }: { query: ReturnType<typeof useDeliveryQuery> }) {
+  if (query.isPending) {
+    return (
+      <div aria-busy="true">
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
+  }
+  return (
+    <Alert announce="urgent" intent="destructive">
+      <WarningIcon />
+      <AlertTitle>
+        <FormattedMessage {...messages.loadFailed} />
+      </AlertTitle>
+      <AlertAction>
+        <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
+          <FormattedMessage {...messages.retry} />
+        </Button>
+      </AlertAction>
+    </Alert>
+  );
+}
+
+/** App locales that get `locale` now, and what each gets once it is off. */
+export function requestsAffectedByTurningOff(delivery: OtaDelivery, locale: string) {
+  const rules =
+    delivery.live && delivery.live.languages.includes(locale) ? delivery.live : delivery.next;
+  const before = { languages: rules.languages, language_mapping: rules.languageMapping };
+  const after = { ...before, languages: before.languages.filter((value) => value !== locale) };
+  const requested = new Set([
+    locale,
+    // Apps often ask for the language alone, such as `fr` for `fr-FR`.
+    normalizeOtaLocale(locale).split("-")[0]!,
+    ...Object.entries(rules.languageMapping)
+      .filter(([, target]) => target === locale)
+      .map(([alias]) => alias),
+  ]);
+  return [...requested]
+    .filter((request) => resolveOtaLocale(before, request).locale === locale)
+    .map((request) => ({ requested: request, locale: resolveOtaLocale(after, request).locale }));
+}
+
+/** Which languages apps may load. A change reaches the live manifest without a release. */
+export function DistributionDelivery({
+  scope,
+  distribution,
+  canEdit,
+  onOpenMapping,
+  onChanged,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  canEdit: boolean;
+  onOpenMapping: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const query = useDeliveryQuery(scope, distribution.id);
+  const [turningOff, setTurningOff] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<DeliveryLocale | null>(null);
+  const param = { ...scope, distributionId: distribution.id };
+
+  const availability = useMutation({
+    mutationFn: ({ locale, enabled }: AvailabilityChange) =>
+      updateLocale(param, locale, { enabled }, intl.formatMessage(messages.saveFailed)),
+    onSuccess: (result, change) => {
+      queryClient.setQueryData(deliveryQueryKey(scope, distribution.id), result.delivery);
+      announce(result, change);
+    },
+    onSettled: () => onChanged().catch(() => undefined),
+  });
+
+  function announce(result: LocaleChangeResult, { locale, enabled }: AvailabilityChange) {
+    const values = { language: getLocaleLabel(locale) };
+    if (!result.appliedToLiveRelease) {
+      toast.success(intl.formatMessage(messages.savedForNextRelease, values));
+      return;
+    }
+    if (result.cachePurge === "failed" || result.cachePurge === "not_configured") {
+      toast.warning(intl.formatMessage(messages.purgeFailed));
+      return;
+    }
+    toast.success(
+      intl.formatMessage(enabled ? messages.turnedOn : messages.turnedOff, values),
+      enabled
+        ? undefined
+        : {
+            action: {
+              label: intl.formatMessage(messages.undo),
+              onClick: () => availability.mutate({ locale, enabled: true }),
+            },
+          },
+    );
+  }
+
+  if (!query.data) {
+    return <DeliveryLoadState query={query} />;
+  }
+  const delivery = query.data;
+  // The switch moves at once and falls back to the saved setting when the change fails.
+  const changing = availability.isPending ? availability.variables : null;
+  const isEnabled = (locale: DeliveryLocale) =>
+    changing?.locale === locale.locale ? changing.enabled : locale.isEnabled;
+  const enabled = delivery.locales.filter(isEnabled);
+  const last = enabled.length === 1 && delivery.locales.length > 1 ? enabled[0] : undefined;
+  const failed = availability.isError
+    ? { change: availability.variables, error: availability.error }
+    : null;
+
+  return (
+    <section className="grid gap-4" aria-label={intl.formatMessage(messages.availabilityTitle)}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-medium">
+            <FormattedMessage {...messages.availabilityTitle} />
+          </h3>
+          <Badge intent="info">
+            <FormattedMessage
+              {...messages.enabledCount}
+              values={{ enabled: enabled.length, total: delivery.locales.length }}
+            />
+          </Badge>
+        </div>
+        <Button type="button" size="sm" variant="outline" onClick={onOpenMapping}>
+          <ArrowsLeftRightIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.openMapping} />
+        </Button>
+      </div>
+      <div className="grid gap-1">
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage
+            {...(delivery.live ? messages.availabilityHelp : messages.unreleasedHelp)}
+          />
+        </TypographyP>
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.displayNameHelp} />
+        </TypographyP>
+      </div>
+
+      {failed ? (
+        <AvailabilityProblem
+          change={failed.change}
+          error={failed.error}
+          onRetry={() => availability.mutate(failed.change)}
+        />
+      ) : last && canEdit ? (
+        <Alert announce="static" intent="warning">
+          <WarningIcon />
+          <AlertTitle>
+            <FormattedMessage
+              {...messages.lastTitle}
+              values={{ language: getLocaleLabel(last.locale) }}
+            />
+          </AlertTitle>
+          <AlertDescription>
+            <FormattedMessage
+              {...messages.lastDescription}
+              values={{ language: getLocaleLabel(last.locale) }}
+            />
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full min-w-xl text-sm">
+          <thead className="bg-muted/50 text-left text-muted-foreground rtl:text-right">
+            <tr>
+              <th scope="col" className="px-4 py-2 font-medium">
+                <FormattedMessage {...messages.columnLanguage} />
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium">
+                <FormattedMessage {...messages.columnDisplayName} />
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium">
+                <FormattedMessage {...messages.columnStrings} />
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium">
+                <FormattedMessage {...messages.columnAvailability} />
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {delivery.locales.map((locale) => {
+              const language = getLocaleLabel(locale.locale);
+              const isOn = isEnabled(locale);
+              const isChanging = changing?.locale === locale.locale;
+              const isLast = last?.locale === locale.locale;
+              return (
+                <tr key={locale.locale}>
+                  <th scope="row" className="px-4 py-2 text-left font-medium rtl:text-right">
+                    <span className="flex flex-wrap items-center gap-2">
+                      {language}
+                      <span className="font-mono text-xs font-normal text-muted-foreground">
+                        {locale.locale}
+                      </span>
+                      {!locale.isInNextRelease ? (
+                        <Badge intent="warning">
+                          <FormattedMessage {...messages.dropped} />
+                        </Badge>
+                      ) : delivery.live && !locale.isInLiveRelease ? (
+                        <Badge intent="info">
+                          <FormattedMessage {...messages.nextRelease} />
+                        </Badge>
+                      ) : null}
+                    </span>
+                  </th>
+                  <td className="px-4 py-2">
+                    <span className="flex items-center gap-1">
+                      <span
+                        className={
+                          locale.displayName ? "min-w-0 break-words" : "text-muted-foreground"
+                        }
+                      >
+                        {locale.displayName ?? intl.formatMessage(messages.noDisplayName)}
+                      </span>
+                      {canEdit && locale.isInNextRelease ? (
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={intl.formatMessage(messages.editDisplayName, { language })}
+                          onClick={() => setRenaming(locale)}
+                        >
+                          <PencilSimpleIcon />
+                        </Button>
+                      ) : null}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2 tabular-nums">
+                    {locale.publishedStrings === null
+                      ? "—"
+                      : intl.formatNumber(locale.publishedStrings)}
+                  </td>
+                  <td className="px-4 py-2">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Switch
+                        checked={isOn}
+                        disabled={!canEdit || isLast || availability.isPending}
+                        aria-label={intl.formatMessage(messages.switchLabel, { language })}
+                        aria-busy={isChanging}
+                        onCheckedChange={(next) =>
+                          next
+                            ? availability.mutate({ locale: locale.locale, enabled: true })
+                            : setTurningOff(locale.locale)
+                        }
+                      />
+                      <span aria-live="polite">
+                        <FormattedMessage
+                          {...(isChanging ? messages.updating : isOn ? messages.on : messages.off)}
+                        />
+                      </span>
+                      {isLast ? (
+                        <Badge intent="warning">
+                          <FormattedMessage {...messages.required} />
+                        </Badge>
+                      ) : null}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {turningOff !== null ? (
+        <TurnOffDialog
+          scope={scope}
+          distribution={distribution}
+          delivery={delivery}
+          locale={turningOff}
+          onClose={() => setTurningOff(null)}
+          onConfirm={() => {
+            availability.mutate({ locale: turningOff, enabled: false });
+            setTurningOff(null);
+          }}
+        />
+      ) : null}
+      {renaming ? (
+        <DisplayNameDialog
+          param={param}
+          distributionName={distribution.name}
+          locale={renaming}
+          onClose={() => setRenaming(null)}
+          onChanged={onChanged}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function AvailabilityProblem({
+  change,
+  error,
+  onRetry,
+}: {
+  change: AvailabilityChange;
+  error: Error;
+  onRetry: () => void;
+}) {
+  // Without an answer the change may have landed, so the title cannot say what is live.
+  const isRefused = error instanceof DistributionRequestError;
+  return (
+    <Alert announce="urgent" intent="destructive">
+      <WarningIcon />
+      <AlertTitle>
+        <FormattedMessage
+          {...(!isRefused
+            ? messages.unconfirmedTitle
+            : change.enabled
+              ? messages.failedOffTitle
+              : messages.failedOnTitle)}
+          values={{ language: getLocaleLabel(change.locale) }}
+        />
+      </AlertTitle>
+      <AlertDescription>
+        {isRefused ? error.message : <FormattedMessage {...messages.unconfirmedDescription} />}
+      </AlertDescription>
+      <AlertAction>
+        <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+          <FormattedMessage {...messages.retry} />
+        </Button>
+      </AlertAction>
+    </Alert>
+  );
+}
+
+function TurnOffDialog({
+  scope,
+  distribution,
+  delivery,
+  locale,
+  onClose,
+  onConfirm,
+}: {
+  scope: DistributionsScope;
+  distribution: OtaDistributionView;
+  delivery: OtaDelivery;
+  locale: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const language = getLocaleLabel(locale);
+  const impact = useDistributionImpactQuery(scope, distribution.id);
+  const live = delivery.locales.find((item) => item.locale === locale);
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            <FormattedMessage {...messages.disableTitle} values={{ language }} />
+          </DialogTitle>
+          <DialogDescription>
+            {delivery.live && live?.isInLiveRelease ? (
+              <FormattedMessage
+                {...messages.disableLive}
+                values={{
+                  distribution: distribution.name,
+                  language,
+                  count: live.publishedStrings ?? 0,
+                  release: delivery.live.sequence,
+                }}
+              />
+            ) : (
+              <FormattedMessage {...messages.disableNotLive} values={{ language }} />
+            )}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 text-sm">
+          <section className="grid gap-1">
+            <h3 className="font-medium">
+              <FormattedMessage {...messages.affectedRequests} />
+            </h3>
+            <ul className="grid gap-1">
+              {requestsAffectedByTurningOff(delivery, locale).map((request) => (
+                <li key={request.requested}>
+                  <FormattedMessage
+                    {...(request.locale ? messages.requestFallsBackTo : messages.requestBundled)}
+                    values={{ requested: request.requested, locale: request.locale }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+          <AffectedExperiments scope={scope} query={impact} />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            <FormattedMessage {...messages.cancel} />
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={!impact.isSuccess}
+            onClick={onConfirm}
+          >
+            <FormattedMessage {...messages.disableConfirm} values={{ language }} />
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DisplayNameDialog({
+  param,
+  distributionName,
+  locale,
+  onClose,
+  onChanged,
+}: {
+  param: DistributionsScope & { distributionId: string };
+  distributionName: string;
+  locale: DeliveryLocale;
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState(locale.displayName ?? "");
+  const save = useMutation({
+    mutationFn: () =>
+      updateLocale(
+        param,
+        locale.locale,
+        { displayName: name.trim() || null },
+        intl.formatMessage(messages.saveFailed),
+      ),
+    onSuccess: (result) => {
+      queryClient.setQueryData(deliveryQueryKey(param, param.distributionId), result.delivery);
+      toast.success(intl.formatMessage(messages.nameSaved));
+      onClose();
+      void onChanged().catch(() => undefined);
+    },
+  });
+  return (
+    <Dialog open onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}>
+      <DialogContent className="sm:max-w-md">
+        <form
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save.mutate();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              <FormattedMessage {...messages.nameTitle} />
+            </DialogTitle>
+            <DialogDescription>
+              <FormattedMessage
+                {...messages.nameDescription}
+                values={{ locale: locale.locale, distribution: distributionName }}
+              />
+            </DialogDescription>
+          </DialogHeader>
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor="locale-display-name">
+              <FormattedMessage {...messages.nameLabel} />
+            </FieldLabel>
+            <Input
+              id="locale-display-name"
+              dir="auto"
+              value={name}
+              maxLength={OTA_MAX_DISPLAY_NAME_LENGTH}
+              aria-describedby="locale-display-name-hint"
+              onChange={(event) => setName(event.target.value)}
+            />
+            <FieldDescription id="locale-display-name-hint">
+              <FormattedMessage {...messages.nameHint} />
+            </FieldDescription>
+            {save.isError ? (
+              <FieldError>
+                {save.error instanceof DistributionRequestError
+                  ? save.error.message
+                  : intl.formatMessage(messages.saveFailed)}
+              </FieldError>
+            ) : null}
+          </Field>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
+              <FormattedMessage {...messages.cancel} />
+            </Button>
+            <Button type="submit" disabled={save.isPending} aria-busy={save.isPending}>
+              <FormattedMessage {...(save.isPending ? messages.saving : messages.save)} />
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

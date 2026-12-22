@@ -151,6 +151,24 @@ export const otaDistributions = pgTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    /**
+     * Locales turned off for apps. Releases still carry them, but the manifest leaves them out of
+     * `languages`, so apps stop loading them after their next manifest refresh.
+     */
+    disabledLocales: jsonb("disabled_locales")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    /** Locale → the name an app's language picker shows. Not in the public manifest yet. */
+    localeDisplayNames: jsonb("locale_display_names")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    /** App locale → distribution locale. Takes priority over the project's export codes. */
+    languageMapping: jsonb("language_mapping")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     format: otaDistributionFormatEnum("format").notNull(),
     /** Native version branch whose files this distribution publishes. */
     branchName: text("branch_name").notNull().default("main"),
@@ -264,7 +282,15 @@ export const OTA_DISTRIBUTION_EVENT_KINDS = [
 ] as const;
 export type OtaDistributionEventKind = (typeof OTA_DISTRIBUTION_EVENT_KINDS)[number];
 
-export type OtaDistributionField = "name" | "format" | "files" | "locales" | "destination";
+export type OtaDistributionField =
+  | "name"
+  | "format"
+  | "files"
+  | "locales"
+  | "destination"
+  | "availability"
+  | "displayNames"
+  | "languageMapping";
 
 export type OtaDistributionEventDetails = {
   /** For `updated`: which settings changed. */

@@ -45,6 +45,8 @@ import {
 } from "./distribution-change-dialogs";
 import { distributionChangeDialogsMessages as changeMessages } from "./distribution-change-dialogs.messages";
 import { distributionDetailMessages as messages } from "./distribution-detail.messages";
+import { DistributionDelivery } from "./distribution-delivery";
+import { distributionDeliveryMessages as deliveryMessages } from "./distribution-delivery.messages";
 import { DistributionHistory } from "./distribution-history";
 import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-settings-dialog";
 import {
@@ -58,6 +60,7 @@ import {
 import { HyperlabStatusBadge } from "../../../../hyperlab/_components/hyperlab-status-badge";
 import { DistributionStatusBadge } from "./distribution-status-badge";
 import { releaseDistributionsTabMessages as tabMessages } from "./release-distributions-tab.messages";
+import { LanguageMapping } from "./language-mapping";
 import { ReleaseComparison } from "./release-comparison";
 import { FIRST_HISTORY_PAGE } from "./release-history-api";
 import { releaseHistoryMessages as historyMessages } from "./release-history.messages";
@@ -192,9 +195,12 @@ export function DistributionDetail({
       </div>
 
       <Tabs
-        value={view}
+        value={view === "mapping" ? "delivery" : view}
         onValueChange={(value) =>
-          onNavigate({ view: value === "history" ? "history" : "overview", releaseId: null })
+          onNavigate({
+            view: value === "history" || value === "delivery" ? value : "overview",
+            releaseId: null,
+          })
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -204,6 +210,9 @@ export function DistributionDetail({
             </TabsTrigger>
             <TabsTrigger value="history">
               <FormattedMessage {...historyMessages.historyTab} />
+            </TabsTrigger>
+            <TabsTrigger value="delivery">
+              <FormattedMessage {...deliveryMessages.tab} />
             </TabsTrigger>
           </TabsList>
           <Link
@@ -226,6 +235,27 @@ export function DistributionDetail({
             onPositionChange={setHistoryPosition}
             onOpenRelease={(id) => onNavigate({ view: "history", releaseId: id })}
           />
+        </TabsContent>
+        <TabsContent value="delivery" className="pt-4">
+          {view === "mapping" ? (
+            <LanguageMapping
+              scope={scope}
+              distribution={distribution}
+              canEdit={isEditable}
+              onBack={() => onNavigate({ view: "delivery", releaseId: null })}
+              onOpenSettings={onOpenSettings}
+              onReview={onReview}
+              onChanged={onChanged}
+            />
+          ) : (
+            <DistributionDelivery
+              scope={scope}
+              distribution={distribution}
+              canEdit={isEditable}
+              onOpenMapping={() => onNavigate({ view: "mapping", releaseId: null })}
+              onChanged={onChanged}
+            />
+          )}
         </TabsContent>
         <TabsContent value="overview" className="flex flex-col gap-6 pt-4">
           {isRevoked ? (

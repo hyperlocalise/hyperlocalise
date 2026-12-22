@@ -15,12 +15,14 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 const mocks = vi.hoisted(() => ({
   createCdnDestination: vi.fn(),
   updateCdnDestination: vi.fn(),
+  testCdnDestination: vi.fn(),
   enqueueConfigurationActivity: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/lib/ota/destinations", () => ({
   createCdnDestination: mocks.createCdnDestination,
   updateCdnDestination: mocks.updateCdnDestination,
+  testCdnDestination: mocks.testCdnDestination,
 }));
 
 vi.mock("@/lib/activity-log/configuration-events", async (importOriginal) => ({
@@ -114,7 +116,7 @@ describe("runGoSvcCdnDestinationAction", () => {
 
   it("maps writer errors to the Hono route's status and message", async () => {
     mocks.updateCdnDestination.mockResolvedValue(
-      err({ code: "destination_probe_failed", message: "denied" }),
+      err({ code: "destination_probe_failed", message: "denied", reason: "access_denied" }),
     );
     const result = await runGoSvcCdnDestinationAction("update_cdn_destination", {
       organizationId: ORG,
@@ -127,6 +129,7 @@ describe("runGoSvcCdnDestinationAction", () => {
       body: {
         error: "destination_probe_failed",
         message: "Could not access the S3 bucket with these credentials.",
+        details: { reason: "access_denied" },
       },
     });
     expect(mocks.enqueueConfigurationActivity).not.toHaveBeenCalled();
@@ -147,6 +150,21 @@ describe("runGoSvcCdnDestinationAction", () => {
         payload: { changedFields: ["name", "usePathStyle"], name: "Prod", resourceId: DESTINATION },
       }),
     );
+  });
+
+  it("tests a saved destination without logging a change", async () => {
+    mocks.testCdnDestination.mockResolvedValue(ok(summary));
+    const result = await runGoSvcCdnDestinationAction("test_cdn_destination", {
+      organizationId: ORG,
+      userId: USER,
+      destinationId: DESTINATION,
+    });
+    expect(result.status).toBe(200);
+    expect(mocks.testCdnDestination).toHaveBeenCalledWith({
+      organizationId: ORG,
+      destinationId: DESTINATION,
+    });
+    expect(mocks.enqueueConfigurationActivity).not.toHaveBeenCalled();
   });
 
   it("treats a malformed destination id as not found", async () => {

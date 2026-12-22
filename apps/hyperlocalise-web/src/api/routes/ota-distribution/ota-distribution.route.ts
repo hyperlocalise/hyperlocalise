@@ -31,9 +31,21 @@ import {
 } from "@/api/routes/project/project.shared";
 import { db, schema } from "@/lib/database/client";
 import type { OtaDistribution, OtaRelease } from "@/lib/database/types";
+import {
+  deleteOtaLocaleAlias,
+  loadOtaDelivery,
+  saveOtaLocaleAlias,
+  setOtaLocaleDisplayName,
+  type OtaDeliveryError,
+} from "@/lib/ota/delivery";
 import { getCdnDestination, listCdnDestinations } from "@/lib/ota/destinations";
 import { exportPathFromSourcePath } from "@/lib/ota/export-path";
 import { toOtaPublicFormat } from "@/lib/ota/formats";
+import {
+  buildOtaLanguageMapping,
+  releaseLocales,
+  sameLanguageMapping,
+} from "@/lib/ota/locale-delivery";
 import { compareOtaPacks } from "@/lib/ota/pack-comparison";
 import {
   cleanUpOtaLocations,
@@ -44,6 +56,7 @@ import {
   publishOtaDistributionRelease,
   revokeOtaDistributionAndPurge,
   rotateOtaDistributionHash,
+  setOtaLocaleAvailability,
   type OtaPublishError,
 } from "@/lib/ota/release";
 import {
@@ -53,7 +66,7 @@ import {
   listOtaReleaseHistory,
 } from "@/lib/ota/release-history";
 import { prepareOtaRelease } from "@/lib/ota/release-review";
-import { findOtaResourceNameCollisions } from "@/lib/ota/snapshot";
+import { findOtaResourceNameCollisions, loadOtaLanguageMapping } from "@/lib/ota/snapshot";
 import {
   loadRetiredOtaLocations,
   toRetiredLocationView,
@@ -68,6 +81,8 @@ import {
 } from "@/lib/activity-log/configuration-events";
 import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { workspaceHyperlabFlag } from "@/lib/flags/workspace-flags";
+import { normalizeLocaleCodeMapping } from "@/lib/i18n/locale-code-mapping";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 
@@ -77,18 +92,22 @@ import {
   moveOtaDistributionBodySchema,
   otaActivityQuerySchema,
   otaDistributionCompareParamsSchema,
+  otaDistributionLocaleParamsSchema,
   otaDistributionLocationParamsSchema,
   otaDistributionParamsSchema,
   otaDistributionProjectParamsSchema,
   otaDistributionReleaseParamsSchema,
+  otaLocaleAliasParamsSchema,
   otaReleaseHistoryQuerySchema,
   releaseOtaDistributionBodySchema,
   rotateOtaDistributionBodySchema,
+  saveOtaLocaleAliasBodySchema,
   updateOtaDistributionBodySchema,
+  updateOtaLocaleBodySchema,
 } from "./ota-distribution.schema";
 
 /** Settings that change what the next release delivers, compared with the live release. */
-type OtaUnreleasedChange = "format" | "locales" | "files";
+type OtaUnreleasedChange = "format" | "locales" | "files" | "languageMapping";
 
 type OtaDistributionView = {
   id: string;
@@ -150,9 +169,10 @@ function sameMembers(left: readonly string[], right: readonly string[]) {
  * change because the next release cannot deliver it.
  */
 function unreleasedChangesFor(
-  distribution: Pick<OtaDistribution, "format" | "locales" | "fileIds">,
+  distribution: Pick<OtaDistribution, "format" | "locales" | "fileIds" | "languageMapping">,
   latestRelease: Pick<OtaReleaseSummary, "status" | "manifest"> | null,
   sourcePathById: ReadonlyMap<string, string>,
+  exportCodes: Readonly<Record<string, string>>,
 ): OtaUnreleasedChange[] {
   if (!latestRelease || latestRelease.status !== "success") {
     return [];
@@ -162,8 +182,18 @@ function unreleasedChangesFor(
   if (manifest.format !== toOtaPublicFormat(distribution.format)) {
     changes.push("format");
   }
-  if (!sameMembers(manifest.languages, distribution.locales)) {
+  // A locale that is turned off is still in the release, so it is not a change.
+  const publishedLocales = releaseLocales(manifest);
+  if (!sameMembers(publishedLocales, distribution.locales)) {
     changes.push("locales");
+  }
+  const nextMapping = buildOtaLanguageMapping({
+    locales: publishedLocales,
+    exportCodes,
+    aliases: distribution.languageMapping,
+  });
+  if (!sameLanguageMapping(manifest.language_mapping, nextMapping)) {
+    changes.push("languageMapping");
   }
   const savedPaths = distribution.fileIds.map((fileId) => sourcePathById.get(fileId));
   if (
@@ -398,6 +428,8 @@ type OtaDistributionExtras = {
   publicBaseUrl: string | null;
   latestRelease: OtaReleaseSummary | null;
   sourcePathById: ReadonlyMap<string, string>;
+  /** The project's export codes by locale. */
+  exportCodes: Readonly<Record<string, string>>;
   retiredLocations: OtaRetiredLocation[];
 };
 
@@ -427,21 +459,24 @@ function shownDestination(
 }
 
 async function extrasFor(distribution: OtaDistribution): Promise<OtaDistributionExtras> {
-  const [sourcePathById, latestReleases, retiredLocations, destination] = await Promise.all([
-    loadSourcePaths(distribution.fileIds),
-    loadLatestReleases([distribution.id]),
-    loadRetiredOtaLocations([distribution.id]),
-    distribution.destinationId
-      ? getCdnDestination({
-          organizationId: distribution.organizationId,
-          destinationId: distribution.destinationId,
-        })
-      : null,
-  ]);
+  const [sourcePathById, latestReleases, retiredLocations, destination, exportCodes] =
+    await Promise.all([
+      loadSourcePaths(distribution.fileIds),
+      loadLatestReleases([distribution.id]),
+      loadRetiredOtaLocations([distribution.id]),
+      distribution.destinationId
+        ? getCdnDestination({
+            organizationId: distribution.organizationId,
+            destinationId: distribution.destinationId,
+          })
+        : null,
+      loadOtaLanguageMapping(distribution.projectId, db),
+    ]);
   return {
     ...shownDestination(distribution, destination, retiredLocations),
     latestRelease: latestReleases.get(distribution.id) ?? null,
     sourcePathById,
+    exportCodes,
     retiredLocations,
   };
 }
@@ -475,7 +510,7 @@ function toView(distribution: OtaDistribution, extras: OtaDistributionExtras): O
           timestamp: extras.latestRelease.manifest.timestamp,
           published: {
             format: PUBLIC_FORMAT_TO_DISTRIBUTION_FORMAT[extras.latestRelease.manifest.format],
-            locales: [...extras.latestRelease.manifest.languages],
+            locales: releaseLocales(extras.latestRelease.manifest),
             files: [...extras.latestRelease.manifest.files],
           },
         }
@@ -484,6 +519,7 @@ function toView(distribution: OtaDistribution, extras: OtaDistributionExtras): O
       distribution,
       extras.latestRelease,
       extras.sourcePathById,
+      extras.exportCodes,
     ),
     retiredLocations: extras.retiredLocations.map(toRetiredLocationView),
   };
@@ -658,6 +694,32 @@ function publishErrorResponse(c: JsonContext, error: OtaPublishError) {
         error.code,
         "Nothing in this release is approved yet. Approve translations before releasing.",
       );
+    case "no_enabled_locales":
+      return conflictResponse(
+        c,
+        error.code,
+        "Every locale in this release is turned off. Turn one on in Delivery before releasing.",
+      );
+    case "mapping_target_removed":
+      return conflictResponse(
+        c,
+        error.code,
+        "A language mapping points to a locale this distribution no longer has. Change or remove it before releasing.",
+      );
+    case "locale_not_found":
+      return notFoundResponse(c, error.code, "This locale is not in the distribution.");
+    case "last_enabled_locale":
+      return conflictResponse(
+        c,
+        error.code,
+        "Apps need at least one locale. Turn on another one first.",
+      );
+    case "availability_not_applied":
+      return serviceUnavailableResponse(
+        c,
+        error.code,
+        "Could not update the live files. Apps still get the locales they had.",
+      );
     case "no_changes":
       return conflictResponse(c, error.code, "The live release already has this content.");
     case "preview_stale":
@@ -690,6 +752,97 @@ function publishErrorResponse(c: JsonContext, error: OtaPublishError) {
     default:
       return writerErrorResponse(c, error);
   }
+}
+
+function deliveryErrorResponse(c: JsonContext, error: OtaDeliveryError) {
+  switch (error.code) {
+    case "distribution_not_found":
+      return notFoundResponse(c, error.code);
+    case "locale_not_found":
+      return notFoundResponse(c, error.code, "This locale is not in the distribution.");
+    case "mapping_not_found":
+      return notFoundResponse(c, error.code, "This mapping was changed or deleted. Reload it.");
+    case "revoked":
+      return conflictResponse(c, error.code, "This distribution has been revoked.");
+    case "duplicate_alias":
+      return conflictResponse(c, error.code, `${error.alias} already maps this locale.`, {
+        alias: error.alias,
+      });
+    case "invalid_display_name":
+      return badRequestResponse(c, error.code, "Enter a shorter display name.");
+    case "invalid_alias":
+      return badRequestResponse(c, error.code, "Enter a locale code, such as pt-AO.");
+    case "invalid_alias_target":
+      return badRequestResponse(c, error.code, "Choose a locale of this distribution.");
+    case "alias_matches_target":
+      return badRequestResponse(
+        c,
+        error.code,
+        "Apps already match these two codes, so no mapping is needed.",
+      );
+    case "too_many_aliases":
+      return badRequestResponse(c, error.code, "This distribution has the most mappings allowed.");
+    default:
+      return assertNever(error);
+  }
+}
+
+const validateLocaleParams = validator("param", (value, c) => {
+  const parsed = otaDistributionLocaleParamsSchema.safeParse(value);
+  return parsed.success ? parsed.data : notFoundResponse(c, "locale_not_found");
+});
+
+const validateLocaleBody = validator("json", (value, c) => {
+  const parsed = updateOtaLocaleBodySchema.safeParse(value);
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_ota_locale_payload",
+      "Invalid locale settings",
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+});
+
+const validateAliasBody = validator("json", (value, c) => {
+  const parsed = saveOtaLocaleAliasBodySchema.safeParse(value);
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_ota_language_mapping_payload",
+      "Invalid language mapping",
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+});
+
+const validateAliasParams = validator("param", (value, c) => {
+  const parsed = otaLocaleAliasParamsSchema.safeParse(value);
+  return parsed.success ? parsed.data : notFoundResponse(c, "mapping_not_found");
+});
+
+/** Records a delivery change and answers with the settings as they are now. */
+async function recordDeliveryChange(
+  c: { var: AuthVariables; json: JsonContext["json"] },
+  distribution: OtaDistribution,
+  changedField: "availability" | "displayNames" | "languageMapping",
+) {
+  await enqueueConfigurationActivity({
+    ...sessionActivityActor(c.var.auth.user.localUserId),
+    eventType: "ota_distribution_updated",
+    organizationId: c.var.auth.organization.localOrganizationId,
+    payload: {
+      changedFields: [changedField],
+      name: distribution.name,
+      projectId: distribution.projectId,
+      resourceId: distribution.id,
+    },
+    targetId: distribution.id,
+    targetKind: "ota_distribution",
+  });
+  return loadOtaDelivery(distribution);
 }
 
 export function createOtaDistributionRoutes() {
@@ -746,6 +899,7 @@ export function createOtaDistributionRoutes() {
           destinations.map((destination) => [destination.id, destination]),
         );
         const sourcePathById = new Map(files.map((file) => [file.id, file.sourcePath]));
+        const exportCodes = normalizeLocaleCodeMapping(resolved.project.localeCodeMapping);
         const views: OtaDistributionView[] = distributions.map((distribution) => {
           const destination = distribution.destinationId
             ? destinationById.get(distribution.destinationId)
@@ -755,6 +909,7 @@ export function createOtaDistributionRoutes() {
             ...shownDestination(distribution, destination ?? null, retired),
             latestRelease: latestReleases.get(distribution.id) ?? null,
             sourcePathById,
+            exportCodes,
             retiredLocations: retired,
           });
         });
@@ -986,6 +1141,129 @@ export function createOtaDistributionRoutes() {
           return c.json({ liveRelease: null }, 200);
         }
         return c.json({ liveRelease: await loadOtaLiveReleaseReceipt(existing) }, 200);
+      })
+      // Which locales apps may load, their names, and the rules that map app locales to them.
+      .get("/:distributionId/delivery", validateDistributionParams, async (c) => {
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        if (!existing) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        return c.json({ delivery: await loadOtaDelivery(existing) }, 200);
+      })
+      // Turning a locale on or off changes the live manifest at once, without a release.
+      .patch(
+        "/:distributionId/locales/:locale",
+        validateLocaleParams,
+        validateLocaleBody,
+        async (c) => {
+          if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+            return projectForbiddenResponse(c);
+          }
+          const resolved = await requireNativeProject(c);
+          if ("error" in resolved) {
+            return resolved.error;
+          }
+          const { distributionId, locale } = c.req.valid("param");
+          const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+          if (!existing) {
+            return notFoundResponse(c, "distribution_not_found");
+          }
+          const body = c.req.valid("json");
+          const change = {
+            distributionId: existing.id,
+            locale,
+            actorUserId: c.var.auth.user.localUserId,
+          };
+          if ("enabled" in body) {
+            const changed = await setOtaLocaleAvailability({ ...change, enabled: body.enabled });
+            if (isErr(changed)) {
+              return publishErrorResponse(c, changed.error);
+            }
+            const { distribution, appliedToLiveRelease, cachePurge } = changed.value;
+            const delivery = changed.value.changed
+              ? await recordDeliveryChange(c, distribution, "availability")
+              : await loadOtaDelivery(distribution);
+            return c.json({ delivery, appliedToLiveRelease, cachePurge }, 200);
+          }
+          const renamed = await setOtaLocaleDisplayName({
+            ...change,
+            displayName: body.displayName,
+          });
+          if (isErr(renamed)) {
+            return deliveryErrorResponse(c, renamed.error);
+          }
+          return c.json(
+            {
+              delivery: await recordDeliveryChange(c, renamed.value, "displayNames"),
+              appliedToLiveRelease: false,
+              cachePurge: null,
+            },
+            200,
+          );
+        },
+      )
+      // Apps follow mapping rules after the next release.
+      .post(
+        "/:distributionId/language-mapping",
+        validateDistributionParams,
+        validateAliasBody,
+        async (c) => {
+          if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+            return projectForbiddenResponse(c);
+          }
+          const resolved = await requireNativeProject(c);
+          if ("error" in resolved) {
+            return resolved.error;
+          }
+          const { distributionId } = c.req.valid("param");
+          const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+          if (!existing) {
+            return notFoundResponse(c, "distribution_not_found");
+          }
+          const saved = await saveOtaLocaleAlias({
+            distributionId: existing.id,
+            actorUserId: c.var.auth.user.localUserId,
+            ...c.req.valid("json"),
+          });
+          if (isErr(saved)) {
+            return deliveryErrorResponse(c, saved.error);
+          }
+          return c.json(
+            { delivery: await recordDeliveryChange(c, saved.value, "languageMapping") },
+            200,
+          );
+        },
+      )
+      .delete("/:distributionId/language-mapping/:alias", validateAliasParams, async (c) => {
+        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+        const resolved = await requireNativeProject(c);
+        if ("error" in resolved) {
+          return resolved.error;
+        }
+        const { distributionId, alias } = c.req.valid("param");
+        const existing = await loadOwnedDistribution(resolved.project.id, distributionId);
+        if (!existing) {
+          return notFoundResponse(c, "distribution_not_found");
+        }
+        const deleted = await deleteOtaLocaleAlias({
+          distributionId: existing.id,
+          alias,
+          actorUserId: c.var.auth.user.localUserId,
+        });
+        if (isErr(deleted)) {
+          return deliveryErrorResponse(c, deleted.error);
+        }
+        return c.json(
+          { delivery: await recordDeliveryChange(c, deleted.value, "languageMapping") },
+          200,
+        );
       })
       // Who a move, rotation or revoke would reach: the live release and its experiments.
       .get("/:distributionId/impact", validateDistributionParams, async (c) => {

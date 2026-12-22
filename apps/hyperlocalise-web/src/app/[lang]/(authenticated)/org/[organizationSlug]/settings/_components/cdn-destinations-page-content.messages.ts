@@ -16,56 +16,233 @@ import { defineMessages } from "react-intl";
 
 export const cdnDestinationsPageContentMessages = defineMessages({
   pageTitle: {
-    defaultMessage: "CDN destinations",
-    id: "LMl88MMoE7",
-    description: "Workspace settings page title for custom CDN destinations",
+    defaultMessage: "Storage & delivery",
+    id: "LGT/ttxt0z",
+    description: "Title of the page with the workspace's shared S3 destinations",
   },
   pageDescription: {
     defaultMessage:
-      "Publish OTA snapshots to a customer-owned S3 bucket instead of the Hyperlocalise CDN. We probe the bucket before saving credentials.",
-    id: "k/Dt8aRTtb",
-    description: "Workspace settings page description for custom CDN destinations",
+      "Deliver releases from your own S3 buckets. Every project in this workspace can use these destinations.",
+    id: "ryv0zDIRrz",
+    description: "Description of the page with the workspace's shared S3 destinations",
+  },
+  integrations: {
+    defaultMessage: "Integrations",
+    id: "EPiPtQX9Xc",
+    description: "Breadcrumb link from storage back to the Integrations page",
+  },
+  breadcrumbLabel: {
+    defaultMessage: "Breadcrumb",
+    id: "gj+v6V5dE5",
+    description: "Accessible label of the links above a storage page title",
+  },
+  selectOnly: {
+    defaultMessage:
+      "You can use these destinations in distributions. To connect another bucket, ask a workspace admin, localization manager or developer.",
+    id: "ddI5Mr6mL8",
+    description: "Shown to members who cannot change S3 destinations",
+  },
+  verificationNote: {
+    defaultMessage:
+      "Verification checks the bucket. Open a published manifest to check the public URL.",
+    id: "aLkrCe+Zta",
+    description: "Note under the list of S3 destinations",
+  },
+  sectionAriaLabel: {
+    defaultMessage: "S3 destinations",
+    id: "KHBoRLGwuB",
+    description: "Accessible label for the list of S3 destinations",
+  },
+  emptyTitle: {
+    defaultMessage: "No buckets connected",
+    id: "9f00lLSfLM",
+    description: "Empty-state title for S3 destinations",
+  },
+  emptyDescription: {
+    defaultMessage:
+      "Distributions use the Hyperlocalise CDN, with no setup. Connect a bucket to deliver releases from your own infrastructure.",
+    id: "FQfSxcWvmb",
+    description: "Empty-state description for S3 destinations",
+  },
+  loadFailed: {
+    defaultMessage: "Could not load storage destinations.",
+    id: "JwQaveI/jh",
+    description: "Error when S3 destinations fail to load",
+  },
+  created: {
+    defaultMessage: "Bucket verified. You can now select {name} for a distribution.",
+    id: "C9sLRkLlpY",
+    description: "Success toast after saving an S3 destination",
+  },
+  credentialsReplaced: {
+    defaultMessage: "Credentials replaced.",
+    id: "lOQTBJQ12X",
+    description: "Success toast after replacing the access keys of an S3 destination",
+  },
+  notFoundTitle: {
+    defaultMessage: "This destination is no longer here",
+    id: "eecRM0EApU",
+    description: "Title shown when a linked S3 destination was removed",
+  },
+  backToList: {
+    defaultMessage: "View all destinations",
+    id: "pgHHJdeKV5",
+    description: "Link from a missing S3 destination back to the list",
+  },
+  statusValid: {
+    defaultMessage: "Bucket verified",
+    id: "52YsCKw2jo",
+    description: "Status of an S3 destination whose last check passed",
+  },
+  statusInvalid: {
+    defaultMessage: "Check failed",
+    id: "RRvsbf4xkA",
+    description: "Status of an S3 destination whose last check failed",
+  },
+  statusUnvalidated: {
+    defaultMessage: "Not checked",
+    id: "PCDQBkf9nX",
+    description: "Status of an S3 destination that was never checked",
+  },
+  lastChecked: {
+    defaultMessage: "Last checked {date}",
+    id: "xGERP/xrwk",
+    description: "When an S3 destination was last checked",
+  },
+  editDestination: {
+    defaultMessage: "Edit destination",
+    id: "XVLMUhwg0p",
+    description: "Button that edits a saved S3 destination",
+  },
+  testConnection: {
+    defaultMessage: "Test connection",
+    id: "kaJ9dDgxw8",
+    description: "Button that checks the bucket with the saved access keys",
+  },
+  removeDestination: {
+    defaultMessage: "Remove destination",
+    id: "3rZxxoT+Un",
+    description: "Button that removes a saved S3 destination",
+  },
+  viewUsage: {
+    defaultMessage: "See what uses it",
+    id: "zdtn/CeuWy",
+    description: "Button that shows which distributions block the removal of an S3 destination",
+  },
+  detailBucket: {
+    defaultMessage: "Bucket",
+    id: "abpjD0rFbr",
+    description: "Label of the bucket name of an S3 destination",
+  },
+  detailProvider: {
+    defaultMessage: "Provider",
+    id: "j4cqeJ9WBJ",
+    description: "Label of the storage provider and region of an S3 destination",
+  },
+  detailEndpoint: {
+    defaultMessage: "S3 endpoint",
+    id: "KmQ+jby/HM",
+    description: "Label of the custom S3 endpoint of a destination",
+  },
+  detailPublicBaseUrl: {
+    defaultMessage: "Public base URL",
+    id: "+kULZyA1X+",
+    description: "Label of the public address of an S3 destination",
+  },
+  detailCredentials: {
+    defaultMessage: "Credentials",
+    id: "4tTCINIgrO",
+    description: "Label of the masked access key of an S3 destination",
+  },
+  pathStyle: {
+    defaultMessage: "Path-style URLs",
+    id: "5FiEAIy+KV",
+    description: "Shown when an S3 destination uses path-style addressing",
+  },
+  usedByHeading: {
+    defaultMessage: "Used by",
+    id: "qNfWdPDLYs",
+    description: "Heading over the distributions that use an S3 destination",
+  },
+  testRunningTitle: {
+    defaultMessage: "Testing connection",
+    id: "zuDlPAqsDq",
+    description: "Title of the connection test while it runs",
+  },
+  testPassedTitle: {
+    defaultMessage: "Bucket verified",
+    id: "0tBX/4VDkT",
+    description: "Title of the connection test when it passed",
+  },
+  testFailedTitle: {
+    defaultMessage: "Connection test failed",
+    id: "mboMx0nPTt",
+    description: "Title of the connection test when it failed",
+  },
+  checkListed: {
+    defaultMessage: "Bucket accessible",
+    id: "cucN6lDFOy",
+    description: "Passed step of the connection test",
+  },
+  checkWritten: {
+    defaultMessage: "Temporary object written",
+    id: "A4fs3DQmne",
+    description: "Passed step of the connection test",
+  },
+  checkDeleted: {
+    defaultMessage: "Temporary object deleted",
+    id: "8rDNHp3Vs0",
+    description: "Passed step of the connection test",
+  },
+  publicUrlNotTested: {
+    defaultMessage: "The public URL was not tested. Open a published manifest to check delivery.",
+    id: "aV0bBIY6QC",
+    description: "Explains what the connection test does not cover",
+  },
+  sectionTitle: {
+    defaultMessage: "Storage & delivery",
+    id: "cKsyFbINit",
+    description: "Integrations page section heading for storage and CDN delivery",
+  },
+  hostedName: {
+    defaultMessage: "Hyperlocalise CDN",
+    id: "fwZjSMpgc2",
+    description: "Name of the built-in delivery network on the Integrations page",
+  },
+  hostedDetail: {
+    defaultMessage: "We store and serve your releases. No setup needed.",
+    id: "8I/VBpsaC4",
+    description: "Describes the built-in delivery network on the Integrations page",
+  },
+  awsDetail: {
+    defaultMessage: "Use your own AWS buckets and public delivery URLs.",
+    id: "JBsE46oirl",
+    description: "Describes Amazon S3 storage on the Integrations page",
+  },
+  compatibleDetail: {
+    defaultMessage: "Connect a bucket with a custom HTTPS endpoint.",
+    id: "0qdvtw2w/b",
+    description: "Describes S3-compatible storage on the Integrations page",
+  },
+  connectedCount: {
+    defaultMessage: "{count, plural, one {# connected} other {# connected}}",
+    id: "Mwald3udzu",
+    description: "How many buckets of a storage provider are saved",
   },
   addButton: {
     defaultMessage: "Add destination",
     id: "LN67F8WFRm",
     description: "Button to add a custom S3 CDN destination",
   },
-  sectionAriaLabel: {
-    defaultMessage: "CDN destinations",
-    id: "CivmESJtKy",
-    description: "Accessible label for the CDN destinations list",
-  },
   loading: {
     defaultMessage: "Loading destinations…",
     id: "EbQJKSIxSL",
     description: "Loading state for CDN destinations",
   },
-  loadFailed: {
-    defaultMessage: "Could not load CDN destinations.",
-    id: "2Lzygvm5rp",
-    description: "Error when CDN destinations fail to load",
-  },
-  emptyTitle: {
-    defaultMessage: "No custom buckets yet",
-    id: "3bMyg1I54K",
-    description: "Empty-state title for CDN destinations",
-  },
-  emptyDescription: {
-    defaultMessage:
-      "Projects can keep using the hosted Hyperlocalise CDN. Add a destination here when a customer wants releases written to their own infrastructure.",
-    id: "WDkSeBnfPB",
-    description: "Empty-state description for CDN destinations",
-  },
   actionFailed: {
     defaultMessage: "That action did not complete.",
     id: "wiIJ9SjGaR",
     description: "Generic error for CDN destination actions",
-  },
-  created: {
-    defaultMessage: "Destination saved. Projects can select it on a distribution.",
-    id: "f1fSWAH3FD",
-    description: "Success toast after creating a CDN destination",
   },
   deleted: {
     defaultMessage: "Destination removed.",
@@ -76,97 +253,6 @@ export const cdnDestinationsPageContentMessages = defineMessages({
     defaultMessage: "Cancel",
     id: "3LmU5oq/9O",
     description: "Cancel button for CDN destination dialogs",
-  },
-  create: {
-    defaultMessage: "Save destination",
-    id: "EQxLGsmJrt",
-    description: "Submit button for creating a CDN destination",
-  },
-  dialogTitle: {
-    defaultMessage: "Add S3 destination",
-    id: "EfYAxoL2i5",
-    description: "Title of the create CDN destination dialog",
-  },
-  dialogDescription: {
-    defaultMessage:
-      "Use an IAM user that can HeadBucket, PutObject, GetObject, ListBucket, and DeleteObject on this bucket. Credentials are encrypted at rest.",
-    id: "7qkPxRy9iz",
-    description: "Description of the create CDN destination dialog",
-  },
-  nameLabel: {
-    defaultMessage: "Name",
-    id: "kQwkQeqjNV",
-    description: "Label for the CDN destination name",
-  },
-  bucketLabel: {
-    defaultMessage: "Bucket",
-    id: "ixzg3e0iqs",
-    description: "Label for the S3 bucket name",
-  },
-  regionLabel: {
-    defaultMessage: "Region",
-    id: "k/sxw/4XSD",
-    description: "Label for the S3 region",
-  },
-  endpointLabel: {
-    defaultMessage: "Endpoint (optional)",
-    id: "3G08bynPIU",
-    description: "Label for an S3-compatible endpoint URL",
-  },
-  publicBaseUrlLabel: {
-    defaultMessage: "Public base URL",
-    id: "xopG8+/q56",
-    description: "Label for the public CDN base URL",
-  },
-  accessKeyLabel: {
-    defaultMessage: "Access key ID",
-    id: "uVC3GqC453",
-    description: "Label for the AWS access key ID",
-  },
-  secretKeyLabel: {
-    defaultMessage: "Secret access key",
-    id: "rfMHcX6Nm+",
-    description: "Label for the AWS secret access key",
-  },
-  pathStyleLabel: {
-    defaultMessage: "Use path-style URLs",
-    id: "Y59kDSR+P+",
-    description: "Checkbox label for S3 path-style addressing",
-  },
-  editTitle: {
-    defaultMessage: "Edit S3 destination",
-    id: "0mK7Y3/Zub",
-    description: "Title of the dialog that edits a saved S3 destination",
-  },
-  editDescription: {
-    defaultMessage: "We check the bucket and its public URL before saving.",
-    id: "ahLKonrZzY",
-    description: "Description of the dialog that edits a saved S3 destination",
-  },
-  keepKeysHint: {
-    defaultMessage: "Leave both key fields empty to keep the saved keys.",
-    id: "lfOQimXoxD",
-    description: "Hint under the key fields when editing a saved S3 destination",
-  },
-  saveFailedTitle: {
-    defaultMessage: "Not saved",
-    id: "3Tan9GyvXn",
-    description: "Title of the error when a saved S3 destination is refused",
-  },
-  blockedDistributions: {
-    defaultMessage: "Affected distributions: {names}",
-    id: "je8mERLPGO",
-    description: "Names the distributions that kept a destination edit from being saved",
-  },
-  verifying: {
-    defaultMessage: "Checking the bucket…",
-    id: "kJ2QlAiWNm",
-    description: "Button label while a saved S3 destination is checked",
-  },
-  verifyAndSave: {
-    defaultMessage: "Verify and save",
-    id: "tByzFWXZNo",
-    description: "Button that checks and saves an edited S3 destination",
   },
   edit: {
     defaultMessage: "Edit",
@@ -197,11 +283,6 @@ export const cdnDestinationsPageContentMessages = defineMessages({
     defaultMessage: "{count, plural, one {# revoked distribution} other {# revoked distributions}}",
     id: "oYJ6gupSWU",
     description: "How many revoked distributions still reference a saved S3 destination",
-  },
-  usage: {
-    defaultMessage: "View usage",
-    id: "CLw7XwjW2n",
-    description: "Button that shows which distributions use a saved S3 destination",
   },
   usageLoadFailed: {
     defaultMessage: "Could not load which distributions use this destination.",

@@ -78,6 +78,7 @@ const CHANGE_MESSAGES = {
   format: messages.changeFormat,
   locales: messages.changeLocales,
   files: messages.changeFiles,
+  languageMapping: messages.changeLanguageMapping,
 } as const satisfies Record<OtaUnreleasedChange, MessageDescriptor>;
 
 type FileOption = { id: string; sourcePath: string; branchName: string };

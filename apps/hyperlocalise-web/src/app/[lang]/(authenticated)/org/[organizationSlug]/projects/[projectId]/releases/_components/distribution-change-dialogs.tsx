@@ -200,7 +200,7 @@ function ChangeProblem({
   return null;
 }
 
-function AffectedExperiments({
+export function AffectedExperiments({
   scope,
   query,
 }: {

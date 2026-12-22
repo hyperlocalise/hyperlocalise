@@ -12,76 +12,132 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
+import { useState, type ReactNode } from "react";
+import { CaretRightIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import type { CdnDestination } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { CdnDestinationFormDialog } from "./cdn-destination-form-dialog";
+import {
+  ReplaceCredentialsDialog,
+  TestConnectionDialog,
+} from "./cdn-destination-credential-dialogs";
+import { CdnDestinationFormSheet } from "./cdn-destination-form-sheet";
+import { cdnDestinationFormMessages as formMessages } from "./cdn-destination-form.messages";
+import { probeReasonMessage, storageProvider } from "./cdn-destination-form-model";
+import { cdnDestinationsQueryKey, storageSettingsPath } from "./cdn-destination-paths";
 import {
   CdnDestinationEditImpact,
+  CdnDestinationUsageOverview,
   RemoveCdnDestinationDialog,
 } from "./cdn-destination-usage-dialogs";
 import { cdnDestinationsPageContentMessages as messages } from "./cdn-destinations-page-content.messages";
 import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
 
-function queryKey(organizationSlug: string) {
-  return ["cdn-destinations", organizationSlug];
+const STATUSES: Partial<
+  Record<string, { label: MessageDescriptor; variant: "success" | "warning" }>
+> = {
+  valid: { label: messages.statusValid, variant: "success" },
+  invalid: { label: messages.statusInvalid, variant: "warning" },
+};
+
+function providerMessage(destination: CdnDestination) {
+  return storageProvider(destination.endpoint) === "aws"
+    ? formMessages.providerAws
+    : formMessages.providerCompatible;
 }
 
-export function CdnDestinationsPageContent({ organizationSlug }: { organizationSlug: string }) {
+/** The workspace's shared S3 destinations: the list, or the one the URL names. */
+export function CdnDestinationsPageContent({
+  organizationSlug,
+  canManage,
+}: {
+  organizationSlug: string;
+  /** Matches what the server allows: `projects:write`. Others can only select destinations. */
+  canManage: boolean;
+}) {
   const intl = useIntl();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [removing, setRemoving] = useState<CdnDestination | null>(null);
-  const [editing, setEditing] = useState<CdnDestination | null>(null);
+  const requestedProvider = searchParams.get("add");
+  const [isCreateOpen, setIsCreateOpen] = useState(canManage && requestedProvider !== null);
 
   const listQuery = useQuery({
-    queryKey: queryKey(organizationSlug),
+    queryKey: cdnDestinationsQueryKey(organizationSlug),
     enabled: !sessionLoading,
     queryFn: ({ signal }) => client.settings.listCdnDestinations(organizationSlug, { signal }),
   });
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: cdnDestinationsQueryKey(organizationSlug) });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKey(organizationSlug) });
+  const selectedId = searchParams.get("destination");
+  const selected = listQuery.data?.find((destination) => destination.id === selectedId);
+  const listPath = storageSettingsPath(organizationSlug);
 
-  const destinations = listQuery.data ?? [];
+  function closeCreate() {
+    setIsCreateOpen(false);
+    if (requestedProvider !== null) {
+      // Otherwise a reload opens the form again.
+      router.replace(listPath);
+    }
+  }
 
   return (
     <SettingsPageBody width="wide">
       <Rows spacing="4u">
-        <Row spacing="2u" align="spaceBetween" alignY="start">
-          <div className="min-w-0 flex-1">
-            <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-            <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
-              <FormattedMessage {...messages.pageDescription} />
-            </TypographyP>
-          </div>
-          <Button type="button" className="shrink-0" onClick={() => setIsCreateOpen(true)}>
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.addButton} />
-          </Button>
-        </Row>
+        <nav aria-label={intl.formatMessage(messages.breadcrumbLabel)}>
+          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+            <li>
+              <Link
+                className="underline-offset-4 hover:text-foreground hover:underline"
+                href={`/org/${organizationSlug}/settings/integrations`}
+              >
+                <FormattedMessage {...messages.integrations} />
+              </Link>
+            </li>
+            <li aria-hidden>/</li>
+            <li>
+              {selectedId ? (
+                <Link
+                  className="underline-offset-4 hover:text-foreground hover:underline"
+                  href={listPath}
+                >
+                  <FormattedMessage {...messages.pageTitle} />
+                </Link>
+              ) : (
+                <span aria-current="page" className="text-foreground">
+                  <FormattedMessage {...messages.pageTitle} />
+                </span>
+              )}
+            </li>
+          </ol>
+        </nav>
 
-        <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
-          {listQuery.isPending ? (
-            <TypographyP size="small" tone="subtle">
+        {listQuery.isPending ? (
+          <div className="grid gap-3" aria-busy="true">
+            <span className="sr-only" role="status">
               <FormattedMessage {...messages.loading} />
-            </TypographyP>
-          ) : listQuery.isError ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <TypographyP size="small" weight="medium" tone="critical">
-                <FormattedMessage {...messages.loadFailed} />
-              </TypographyP>
+            </span>
+            <Skeleton className="h-9 w-64" />
+            <Skeleton className="h-40 w-full" />
+          </div>
+        ) : listQuery.isError ? (
+          <Alert announce="urgent" intent="destructive">
+            <AlertDescription className="flex flex-wrap items-center gap-3">
+              <FormattedMessage {...messages.loadFailed} />
               <Button
                 type="button"
                 size="sm"
@@ -90,116 +146,330 @@ export function CdnDestinationsPageContent({ organizationSlug }: { organizationS
               >
                 <FormattedMessage {...messages.retry} />
               </Button>
+            </AlertDescription>
+          </Alert>
+        ) : selected ? (
+          <DestinationDetail
+            key={selected.id}
+            organizationSlug={organizationSlug}
+            destination={selected}
+            canManage={canManage}
+            onChanged={invalidate}
+            onRemoved={async () => {
+              router.replace(listPath);
+              await invalidate();
+            }}
+          />
+        ) : selectedId ? (
+          <div className="grid justify-items-start gap-3">
+            <SettingsPageHeader visible title={intl.formatMessage(messages.notFoundTitle)} />
+            <Button nativeButton={false} variant="outline" render={<Link href={listPath} />}>
+              <FormattedMessage {...messages.backToList} />
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 flex-1 basis-72">
+                <SettingsPageHeader
+                  visible
+                  title={intl.formatMessage(messages.pageTitle)}
+                  description={intl.formatMessage(messages.pageDescription)}
+                />
+              </div>
+              {canManage ? (
+                <Button type="button" className="shrink-0" onClick={() => setIsCreateOpen(true)}>
+                  <PlusIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.addButton} />
+                </Button>
+              ) : null}
             </div>
-          ) : destinations.length === 0 ? (
-            <Rows spacing="1u">
-              <TypographyP size="small" weight="medium" tone="content">
-                <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
-            </Rows>
-          ) : (
-            <ul className="divide-y rounded-lg border">
-              {destinations.map((destination) => (
-                <li key={destination.id} className="grid gap-2 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="grid min-w-0 gap-1">
-                      <TypographyP size="small" weight="medium">
-                        {destination.name}
-                      </TypographyP>
-                      <TypographyP size="xsmall" tone="subtle">
-                        {destination.bucket} · {destination.region}
-                        {destination.usePathStyle ? " · path-style" : ""}
-                      </TypographyP>
-                      <code className="truncate font-mono text-xs">
-                        {destination.publicBaseUrl}
-                      </code>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="outline">…{destination.maskedSecretSuffix}</Badge>
-                        <Badge variant="outline">{destination.validationStatus}</Badge>
-                        <DestinationUsageBadges destination={destination} />
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setEditing(destination)}
-                      >
-                        <PencilSimpleIcon data-icon="inline-start" />
-                        <FormattedMessage {...messages.edit} />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={destination.activeDistributionCount ? "outline" : "destructive"}
-                        onClick={() => setRemoving(destination)}
-                      >
-                        <FormattedMessage
-                          {...(destination.activeDistributionCount
-                            ? messages.usage
-                            : messages.remove)}
-                        />
-                      </Button>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+            {canManage ? null : (
+              <Alert announce="static" intent="info">
+                <AlertDescription>
+                  <FormattedMessage {...messages.selectOnly} />
+                </AlertDescription>
+              </Alert>
+            )}
+            <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
+              {listQuery.data.length === 0 ? (
+                <div className="grid gap-1 rounded-lg border border-dashed p-6">
+                  <TypographyP size="small" weight="medium" tone="content">
+                    <FormattedMessage {...messages.emptyTitle} />
+                  </TypographyP>
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.emptyDescription} />
+                  </TypographyP>
+                </div>
+              ) : (
+                <div className="grid gap-3">
+                  <ul className="divide-y rounded-lg border">
+                    {listQuery.data.map((destination) => (
+                      <DestinationRow
+                        key={destination.id}
+                        organizationSlug={organizationSlug}
+                        destination={destination}
+                      />
+                    ))}
+                  </ul>
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.verificationNote} />
+                  </TypographyP>
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </Rows>
 
       {isCreateOpen ? (
-        <CdnDestinationFormDialog
-          onClose={() => setIsCreateOpen(false)}
+        <CdnDestinationFormSheet
+          provider={requestedProvider === "compatible" ? "compatible" : "aws"}
+          onClose={closeCreate}
           onSubmit={async (input) => {
-            await client.settings.createCdnDestination(organizationSlug, input);
-            toast.success(intl.formatMessage(messages.created));
-            setIsCreateOpen(false);
-            await invalidate();
-          }}
-        />
-      ) : null}
-
-      {editing ? (
-        <CdnDestinationFormDialog
-          key={editing.id}
-          destination={editing}
-          onClose={() => setEditing(null)}
-          renderImpact={(change) => (
-            <CdnDestinationEditImpact
-              organizationSlug={organizationSlug}
-              destination={editing}
-              change={change}
-            />
-          )}
-          onSubmit={async (input) => {
-            await client.settings.updateCdnDestination(organizationSlug, editing.id, input);
-            toast.success(intl.formatMessage(messages.updated));
-            setEditing(null);
-            await invalidate();
-          }}
-        />
-      ) : null}
-
-      {removing ? (
-        <RemoveCdnDestinationDialog
-          key={removing.id}
-          organizationSlug={organizationSlug}
-          destination={removing}
-          onClose={() => setRemoving(null)}
-          onRemoved={async () => {
-            setRemoving(null);
-            toast.success(intl.formatMessage(messages.deleted));
+            const created = await client.settings.createCdnDestination(organizationSlug, input);
+            toast.success(intl.formatMessage(messages.created, { name: created.name }));
+            closeCreate();
             await invalidate();
           }}
         />
       ) : null}
     </SettingsPageBody>
+  );
+}
+
+function DestinationRow({
+  organizationSlug,
+  destination,
+}: {
+  organizationSlug: string;
+  destination: CdnDestination;
+}) {
+  return (
+    <li className="relative flex items-center gap-3 p-4 hover:bg-gray-alpha-100">
+      <div className="grid min-w-0 flex-1 gap-1">
+        <Link
+          className="text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+          href={storageSettingsPath(organizationSlug, { destination: destination.id })}
+        >
+          {destination.name}
+        </Link>
+        <TypographyP size="xsmall" tone="subtle" className="break-words">
+          <FormattedMessage {...providerMessage(destination)} /> · {destination.bucket} ·{" "}
+          {destination.region}
+        </TypographyP>
+        <code className="truncate font-mono text-xs">{destination.publicBaseUrl}</code>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DestinationStatus destination={destination} />
+          <DestinationUsageBadges destination={destination} />
+        </div>
+      </div>
+      <CaretRightIcon
+        aria-hidden
+        className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+      />
+    </li>
+  );
+}
+
+function DestinationStatus({ destination }: { destination: CdnDestination }) {
+  const intl = useIntl();
+  const status = STATUSES[destination.validationStatus];
+  return (
+    <>
+      <Badge variant={status?.variant ?? "outline"}>
+        <FormattedMessage {...(status?.label ?? messages.statusUnvalidated)} />
+      </Badge>
+      {destination.lastValidatedAt ? (
+        <span className="text-xs text-muted-foreground">
+          <FormattedMessage
+            {...messages.lastChecked}
+            values={{
+              date: intl.formatDate(destination.lastValidatedAt, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              }),
+            }}
+          />
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function DestinationDetail({
+  organizationSlug,
+  destination,
+  canManage,
+  onChanged,
+  onRemoved,
+}: {
+  organizationSlug: string;
+  destination: CdnDestination;
+  canManage: boolean;
+  onChanged: () => Promise<void>;
+  onRemoved: () => Promise<void>;
+}) {
+  const intl = useIntl();
+  const { client } = useGoSvcClient();
+  const [open, setOpen] = useState<"edit" | "test" | "replace" | "remove" | null>(null);
+  const close = () => setOpen(null);
+  const isInUse = (destination.activeDistributionCount ?? 0) > 0;
+
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="grid min-w-0 flex-1 basis-72 gap-2">
+          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] break-words">
+            {destination.name}
+          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <DestinationStatus destination={destination} />
+          </div>
+        </div>
+        {canManage ? (
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => setOpen("test")}>
+              <FormattedMessage {...messages.testConnection} />
+            </Button>
+            <Button type="button" onClick={() => setOpen("edit")}>
+              <PencilSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.editDestination} />
+            </Button>
+          </div>
+        ) : null}
+      </div>
+
+      {destination.validationStatus === "invalid" ? (
+        <Alert announce="static" intent="warning">
+          <AlertDescription>
+            {intl.formatMessage(probeReasonMessage(destination.validationMessage))}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <dl className="grid gap-x-6 gap-y-3 rounded-lg border p-4 text-sm sm:grid-cols-[max-content_1fr]">
+        <DetailRow label={messages.detailBucket}>
+          <span className="font-mono break-all">{destination.bucket}</span>
+        </DetailRow>
+        <DetailRow label={messages.detailProvider}>
+          <FormattedMessage {...providerMessage(destination)} /> · {destination.region}
+        </DetailRow>
+        {destination.endpoint ? (
+          <DetailRow label={messages.detailEndpoint}>
+            <span className="font-mono break-all">{destination.endpoint}</span>
+          </DetailRow>
+        ) : null}
+        {destination.usePathStyle ? (
+          <DetailRow label={formMessages.advanced}>
+            <FormattedMessage {...messages.pathStyle} />
+          </DetailRow>
+        ) : null}
+        <DetailRow label={messages.detailPublicBaseUrl}>
+          <span className="font-mono break-all">{destination.publicBaseUrl}</span>
+        </DetailRow>
+        <DetailRow label={messages.detailCredentials}>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono">{destination.maskedSecretSuffix}</span>
+            {canManage ? (
+              <Button type="button" size="sm" variant="outline" onClick={() => setOpen("replace")}>
+                <FormattedMessage {...formMessages.replaceCredentials} />
+              </Button>
+            ) : null}
+          </div>
+        </DetailRow>
+      </dl>
+
+      <section className="grid gap-3" aria-label={intl.formatMessage(messages.usedByHeading)}>
+        <h2 className="text-base font-semibold">
+          <FormattedMessage {...messages.usedByHeading} />
+        </h2>
+        <div className="flex flex-wrap gap-1.5">
+          <DestinationUsageBadges destination={destination} />
+        </div>
+        {/* The server lists the distributions only for members who can change destinations. */}
+        {canManage ? (
+          <CdnDestinationUsageOverview
+            organizationSlug={organizationSlug}
+            destination={destination}
+          />
+        ) : null}
+      </section>
+
+      {canManage ? (
+        <Button
+          type="button"
+          className="justify-self-start"
+          variant={isInUse ? "outline" : "destructive"}
+          onClick={() => setOpen("remove")}
+        >
+          {isInUse ? null : <TrashIcon data-icon="inline-start" />}
+          <FormattedMessage {...(isInUse ? messages.viewUsage : messages.removeDestination)} />
+        </Button>
+      ) : null}
+
+      {open === "edit" ? (
+        <CdnDestinationFormSheet
+          destination={destination}
+          onClose={close}
+          renderImpact={(change) => (
+            <CdnDestinationEditImpact
+              organizationSlug={organizationSlug}
+              destination={destination}
+              change={change}
+            />
+          )}
+          onSubmit={async (input) => {
+            await client.settings.updateCdnDestination(organizationSlug, destination.id, input);
+            toast.success(intl.formatMessage(messages.updated));
+            close();
+            await onChanged();
+          }}
+        />
+      ) : null}
+      {open === "test" ? (
+        <TestConnectionDialog
+          organizationSlug={organizationSlug}
+          destination={destination}
+          onClose={close}
+          onTested={onChanged}
+        />
+      ) : null}
+      {open === "replace" ? (
+        <ReplaceCredentialsDialog
+          organizationSlug={organizationSlug}
+          destination={destination}
+          onClose={close}
+          onReplaced={async () => {
+            toast.success(intl.formatMessage(messages.credentialsReplaced));
+            close();
+            await onChanged();
+          }}
+        />
+      ) : null}
+      {open === "remove" ? (
+        <RemoveCdnDestinationDialog
+          organizationSlug={organizationSlug}
+          destination={destination}
+          onClose={close}
+          onRemoved={async () => {
+            toast.success(intl.formatMessage(messages.deleted));
+            await onRemoved();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function DetailRow({ label, children }: { label: MessageDescriptor; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-muted-foreground">
+        <FormattedMessage {...label} />
+      </dt>
+      <dd className="min-w-0">{children}</dd>
+    </>
   );
 }
 
