@@ -27,6 +27,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -171,14 +172,16 @@ export function WorkspaceAutomationIterableSettings({
             </SelectContent>
           </Select>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...workspaceAutomationFormMessages.chooseProjectForIterableSourceLocale}
             />
-          </p>
+          </Text>
         )}
         {hasProject && errors.iterableSourceLocale ? (
-          <p className="text-sm text-destructive">{errors.iterableSourceLocale}</p>
+          <Text size="small" tone="critical">
+            {errors.iterableSourceLocale}
+          </Text>
         ) : null}
       </div>
 
@@ -250,10 +253,10 @@ export function WorkspaceAutomationIterableSettings({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           When a locale-suffixed Iterable copy already exists, import it into the project. The
           default never overwrites work already in Hyperlocalise.
-        </p>
+        </Text>
       </div>
     </div>
   );
@@ -297,7 +300,9 @@ function LibraryPicker({
           Loading library…
         </div>
       ) : error ? (
-        <p className="text-sm text-destructive">Failed to load Iterable library.</p>
+        <Text size="small" tone="critical">
+          Failed to load Iterable library.
+        </Text>
       ) : (
         <Popover open={open} onOpenChange={onOpenChange}>
           <PopoverTrigger
@@ -313,7 +318,7 @@ function LibraryPicker({
               />
             }
           >
-            <span className="truncate text-left">
+            <span className="truncate text-start">
               {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
             </span>
           </PopoverTrigger>
@@ -335,7 +340,9 @@ function LibraryPicker({
                           checked={checked}
                           onSelect={() => onToggle(item.id)}
                         >
-                          <span className="truncate">{item.name}</span>
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {item.name}
+                          </Text>
                         </CommandItem>
                       );
                     }}
@@ -347,7 +354,9 @@ function LibraryPicker({
           </PopoverContent>
         </Popover>
       )}
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <Text size="xsmall" tone="subtle">
+        {hint}
+      </Text>
     </div>
   );
 }

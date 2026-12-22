@@ -24,6 +24,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 const api = createApiClient();
 
@@ -297,34 +300,45 @@ function ContentTypePicker({
 
   if (requiresCredentials) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...contentfulConnectionPanelMessages.enterCredentialsForContentTypes} />
-      </p>
+      </Text>
     );
   }
 
   if (isLoading) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...contentfulConnectionPanelMessages.loadingContentTypes} />
-      </p>
+      </Text>
     );
   }
 
   if (loadError) {
-    return <p className="text-sm text-destructive">{loadError}</p>;
+    return (
+      <Text size="small" tone="critical">
+        {loadError}
+      </Text>
+    );
   }
 
   if (contentTypes.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...contentfulConnectionPanelMessages.noContentTypesFound} />
-      </p>
+      </Text>
     );
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={labelledBy}>
+    <Row
+      spacing="0.75u"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+      role="group"
+      aria-labelledby={labelledBy}
+    >
       {contentTypes.map((contentType) => {
         const isSelected = selected.has(contentType.id);
         return (
@@ -340,7 +354,7 @@ function ContentTypePicker({
           </Button>
         );
       })}
-    </div>
+    </Row>
   );
 }
 
@@ -407,7 +421,7 @@ export function ContentfulConnectionPanel({
   }, [discoveryQuery.data]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <Rows spacing="2.5u">
       {connection ? (
         <div className="flex flex-wrap gap-2 text-xs">
           <Badge variant="outline">
@@ -467,7 +481,7 @@ export function ContentfulConnectionPanel({
               {intl.formatMessage(contentfulConnectionPanelMessages.cmaTokenLabel)}
             </FieldLabel>
             <ContentfulTokenGuidance />
-            <div className="flex gap-2">
+            <Row spacing="1u" width="auto">
               <Input
                 type="password"
                 value={form.accessToken}
@@ -488,7 +502,7 @@ export function ContentfulConnectionPanel({
                   {intl.formatMessage(contentfulConnectionPanelMessages.cancel)}
                 </Button>
               ) : null}
-            </div>
+            </Row>
           </Field>
         ) : (
           <Field className="gap-2 lg:col-span-2">
@@ -525,7 +539,7 @@ export function ContentfulConnectionPanel({
       </div>
 
       {connection?.webhook ? (
-        <div className="text-sm">
+        <Text tagName="div" size="small">
           <h4 className="font-medium">
             <FormattedMessage {...contentfulConnectionPanelMessages.webhookHeading} />
           </h4>
@@ -544,29 +558,31 @@ export function ContentfulConnectionPanel({
                 ),
               })}
             </span>
-            <span className="font-mono break-all">
+            <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
               {intl.formatMessage(contentfulConnectionPanelMessages.webhookUrl, {
                 url:
                   connection.webhook.url ??
                   intl.formatMessage(contentfulConnectionPanelMessages.webhookUrlUnset),
               })}
-            </span>
+            </Text>
             {connection.webhook.providerWebhookId ? (
-              <span className="font-mono break-all">
+              <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
                 {intl.formatMessage(contentfulConnectionPanelMessages.contentfulWebhookId, {
                   webhookId: connection.webhook.providerWebhookId,
                 })}
-              </span>
+              </Text>
             ) : null}
             {lastWebhookSecret ? (
-              <span className="font-mono break-all">
+              <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
                 {intl.formatMessage(contentfulConnectionPanelMessages.webhookSecret, {
                   secret: lastWebhookSecret,
                 })}
-              </span>
+              </Text>
             ) : null}
             {connection.webhook.lastError ? (
-              <span className="text-destructive">{connection.webhook.lastError}</span>
+              <Text tagName="span" tone="critical" size="inherit">
+                {connection.webhook.lastError}
+              </Text>
             ) : null}
             <span>
               {connection.webhook.lastDeliveredAt
@@ -576,10 +592,10 @@ export function ContentfulConnectionPanel({
                 : intl.formatMessage(contentfulConnectionPanelMessages.lastDeliveryNone)}
             </span>
           </div>
-        </div>
+        </Text>
       ) : null}
 
-      <div className="flex justify-end">
+      <Row spacing="0" alignX="end">
         <Button
           type="button"
           disabled={disabled || isSaving || !canSaveContentfulConnection}
@@ -592,7 +608,7 @@ export function ContentfulConnectionPanel({
               ? intl.formatMessage(contentfulConnectionPanelMessages.updateConnection)
               : intl.formatMessage(contentfulConnectionPanelMessages.saveConnection)}
         </Button>
-      </div>
-    </div>
+      </Row>
+    </Rows>
   );
 }

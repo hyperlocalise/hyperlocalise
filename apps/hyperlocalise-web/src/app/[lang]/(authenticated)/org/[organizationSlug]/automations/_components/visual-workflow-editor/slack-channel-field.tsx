@@ -26,6 +26,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 
@@ -94,7 +96,7 @@ export function SlackChannelField({
   const canList = !port.source && channels.length > 0;
   if (!canList || typed) {
     return (
-      <div className="grid gap-1">
+      <Box display="grid" spacing="0.5u">
         <WorkflowBoundField
           id={id}
           label={label}
@@ -118,7 +120,7 @@ export function SlackChannelField({
             <FormattedMessage {...messages.pickInstead} />
           </Button>
         ) : null}
-      </div>
+      </Box>
     );
   }
 
@@ -130,12 +132,12 @@ export function SlackChannelField({
 
   return (
     <div className="grid gap-1.5" data-slot="slack-channel-field">
-      <div className="flex items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" width="auto">
         <PortMark type={port.type} filled={false} />
         <Label id={labelId} htmlFor={id}>
           <FormattedMessage {...messages.channelLabel} />
         </Label>
-      </div>
+      </Row>
       <Popover
         open={open}
         onOpenChange={(next) => {

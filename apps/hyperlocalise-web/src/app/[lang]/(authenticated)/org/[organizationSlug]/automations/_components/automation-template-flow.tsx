@@ -40,6 +40,7 @@ import {
   type WorkspaceAutomationTemplateFlowNode,
 } from "@/lib/agents/workspace-automation-templates";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 import { SimpleBrandIcon } from "../../integrations/_components/simple-brand-icon";
 
 type IconBucket =
@@ -290,9 +291,9 @@ export function AutomationTemplateFlow({
       {steps.map((step, index) => (
         <Fragment key={`${step.id}-${index}`}>
           {index > 0 ? (
-            <span aria-hidden className="text-xs">
+            <Text tagName="span" aria-hidden size="xsmall">
               →
-            </span>
+            </Text>
           ) : null}
           <span className="flex items-center gap-1.5">
             <FlowIcon bucket={iconBucketForNode(step)} />

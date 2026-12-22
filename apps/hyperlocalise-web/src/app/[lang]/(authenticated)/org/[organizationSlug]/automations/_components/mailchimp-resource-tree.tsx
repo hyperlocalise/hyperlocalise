@@ -17,8 +17,9 @@ import { useEffect, useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
@@ -115,20 +116,22 @@ function MailchimpTreeGroup({
   const rowCount = items.length + (unsupportedItems?.length ?? 0);
 
   return (
-    <div className="py-1">
+    <Box paddingY="0.5u">
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm font-medium hover:bg-muted/50"
+        className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm font-medium hover:bg-muted/50"
         onClick={() => setOpen((value) => !value)}
         disabled={!connected}
       >
         <CaretRightIcon className={cn(TREE_ICON_CLASS, open ? "rotate-90" : "")} />
         <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
         <span>{group.label}</span>
-        <span className="text-muted-foreground">({rowCount})</span>
+        <Text tagName="span" tone="subtle" size="inherit">
+          ({rowCount})
+        </Text>
       </button>
       {open ? (
-        <div className="ml-6 border-l pl-2">
+        <div className="ms-6 border-s ps-2">
           {visible.length === 0 && rowCount === 0 ? (
             <TypographyP size="small" tone="subtle" className="px-2 py-1">
               No importable {group.label.toLowerCase()} found.
@@ -137,7 +140,14 @@ function MailchimpTreeGroup({
             visible.map((resource) => {
               const checked = selectedIds.includes(resource.id);
               return (
-                <div key={resource.id} className="flex items-center gap-2 px-2 py-1">
+                <Box
+                  key={resource.id}
+                  display="flex"
+                  alignY="center"
+                  spacing="1u"
+                  paddingX="1u"
+                  paddingY="0.5u"
+                >
                   <Checkbox
                     checked={checked}
                     disabled={disabled || !connected}
@@ -146,7 +156,7 @@ function MailchimpTreeGroup({
                   />
                   <FileIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
                   <span className="min-w-0 truncate text-sm">{resource.name}</span>
-                </div>
+                </Box>
               );
             })
           )}
@@ -159,14 +169,16 @@ function MailchimpTreeGroup({
               <Checkbox checked={false} disabled aria-label={resource.name} />
               <FileIcon className={cn(TREE_ICON_CLASS, "opacity-50")} />
               <span className="min-w-0 text-sm">
-                <span className="block truncate">{resource.name}</span>
+                <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                  {resource.name}
+                </Text>
                 <span className="block text-xs leading-snug">Drag-and-drop</span>
               </span>
             </div>
           ))}
         </div>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -237,7 +249,7 @@ export function MailchimpResourceTree({
     <div className="space-y-2">
       <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
         {GROUPS.map((group) => (
-          <div key={group.kind} className="pl-4">
+          <div key={group.kind} className="ps-4">
             <MailchimpTreeGroup
               group={group}
               items={library[group.itemsKey]}

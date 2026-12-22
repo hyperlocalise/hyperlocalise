@@ -18,6 +18,8 @@ import { ReactFlow, Background } from "@xyflow/react";
 import { Button } from "@/components/ui/button";
 import type { VisualWorkflowRunRecord } from "@/lib/visual-workflows/visual-workflow-run-types";
 import { parseVisualWorkflowV3Definition } from "@/lib/visual-workflows/schema/definition-migration";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 
 function parseDefinitionSnapshot(value: unknown) {
@@ -101,7 +103,7 @@ export function WorkflowRunDetails({
           </ReactFlow>
         </div>
       ) : null}
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         {["running", "queued"].includes(run.status) ? (
           <Button variant="outline" disabled={pending} onClick={() => void act("cancel")}>
             {intl.formatMessage({
@@ -120,15 +122,15 @@ export function WorkflowRunDetails({
             })}
           </Button>
         ) : null}
-      </div>
+      </Row>
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
+        <Text role="alert" size="small" tone="critical">
           {intl.formatMessage({
             defaultMessage: "Could not update this run. Try again.",
             id: "78EzqzfFIN",
             description: "Workflow run action error",
           })}
-        </p>
+        </Text>
       ) : null}
       <ConfirmDialog
         open={confirm}

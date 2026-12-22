@@ -29,12 +29,14 @@ import { RepositoryAutomationSettingsAction } from "./repository-automation-sett
 import { SimpleBrandIcon } from "./simple-brand-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createApiClient } from "@/lib/api-client";
 import { cn } from "@/lib/primitives/cn";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 const api = createApiClient();
 
@@ -412,7 +414,7 @@ export function GitHubIntegrationRow({
         </Rows>
       ) : connected ? (
         <Rows spacing="2u">
-          <Box display="flex" flexWrap="wrap" gap="1u">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {installationSettingsUrl ? (
               <Button
                 variant="outline"
@@ -454,12 +456,12 @@ export function GitHubIntegrationRow({
                 <FormattedMessage {...githubIntegrationRowMessages.disconnect} />
               )}
             </Button>
-          </Box>
+          </Row>
 
           <Rows spacing="1.5u">
-            <div className="flex flex-col gap-2 md:flex-row">
+            <Row spacing="1u" collapseBelow="medium">
               <div className="relative min-w-0 flex-1">
-                <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -497,28 +499,28 @@ export function GitHubIntegrationRow({
               >
                 <FormattedMessage {...githubIntegrationRowMessages.enableAll} />
               </Button>
-            </div>
-            <div className="overflow-hidden rounded-lg border border-border bg-card">
+            </Row>
+            <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
               <div className="grid grid-cols-[48px_minmax(0,1fr)_120px_260px] border-b border-border bg-muted/40 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                <div className="px-4 py-3">
-                  <span className="sr-only">
+                <Box paddingX="2u" paddingY="1.5u">
+                  <VisuallyHidden>
                     <FormattedMessage {...githubIntegrationRowMessages.enabledColumnSrOnly} />
-                  </span>
-                </div>
-                <div className="px-4 py-3">
+                  </VisuallyHidden>
+                </Box>
+                <Box paddingX="2u" paddingY="1.5u">
                   <FormattedMessage {...githubIntegrationRowMessages.repositoriesColumn} />
-                </div>
-                <div className="px-4 py-3">
+                </Box>
+                <Box paddingX="2u" paddingY="1.5u">
                   <FormattedMessage {...githubIntegrationRowMessages.branchColumn} />
-                </div>
-                <div className="px-4 py-3 text-right">
+                </Box>
+                <div className="px-4 py-3 text-end">
                   <FormattedMessage {...githubIntegrationRowMessages.actionColumn} />
                 </div>
               </div>
               {isLoadingRepositories ? (
-                <div className="p-4">
+                <Box padding="2u">
                   <Skeleton shape="control" height={10} />
-                </div>
+                </Box>
               ) : filteredRepositories.length > 0 ? (
                 filteredRepositories.map((repository) => {
                   const checked = effectiveSelection.has(repository.githubRepositoryId);
@@ -530,7 +532,7 @@ export function GitHubIntegrationRow({
                         checked && "bg-muted/30",
                       )}
                     >
-                      <div className="px-4">
+                      <Box paddingX="2u">
                         <input
                           type="checkbox"
                           checked={checked}
@@ -541,15 +543,17 @@ export function GitHubIntegrationRow({
                             { repositoryFullName: repository.fullName },
                           )}
                         />
-                      </div>
-                      <div className="min-w-0 px-4">
-                        <div className="flex min-w-0 items-center gap-2">
+                      </Box>
+                      <Box minWidth="0" paddingX="2u">
+                        <Row spacing="1u" alignY="center">
                           <SimpleBrandIcon
                             icon={siGithub}
                             colored={checked}
                             className="size-4 shrink-0"
                           />
-                          <span className="truncate">{repository.fullName}</span>
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {repository.fullName}
+                          </Text>
                           {repository.private ? (
                             <Badge
                               variant="outline"
@@ -566,7 +570,7 @@ export function GitHubIntegrationRow({
                               <FormattedMessage {...githubIntegrationRowMessages.archivedBadge} />
                             </Badge>
                           ) : null}
-                        </div>
+                        </Row>
                         {repository.linkedProjects && repository.linkedProjects.length > 0 ? (
                           <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 ps-6 text-xs text-muted-foreground">
                             <FormattedMessage {...githubIntegrationRowMessages.usedByProjects} />
@@ -591,20 +595,26 @@ export function GitHubIntegrationRow({
                             ) : null}
                           </p>
                         ) : null}
-                      </div>
+                      </Box>
                       <div className="flex min-w-0 items-center gap-2 px-4 text-muted-foreground">
                         <GitBranchIcon className="size-4" />
-                        <span className="truncate">
+                        <Text tagName="span" lineClamp={1} size="inherit">
                           {repository.defaultBranch ??
                             intl.formatMessage(githubIntegrationRowMessages.defaultBranchFallback)}
-                        </span>
+                        </Text>
                       </div>
-                      <div
-                        className="px-4"
+                      <Box
+                        paddingX="2u"
                         onClick={(event) => event.preventDefault()}
                         onKeyDown={(event) => event.stopPropagation()}
                       >
-                        <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Row
+                          spacing="1u"
+                          alignX="end"
+                          alignY="center"
+                          wrap="wrap"
+                          constrainChildren={false}
+                        >
                           <RepositoryAutomationSettingsAction
                             organizationSlug={organizationSlug}
                             githubRepositoryId={repository.githubRepositoryId}
@@ -613,8 +623,8 @@ export function GitHubIntegrationRow({
                             archived={repository.archived}
                             userCanManage={userCanManage}
                           />
-                        </div>
-                      </div>
+                        </Row>
+                      </Box>
                     </label>
                   );
                 })
@@ -627,7 +637,7 @@ export function GitHubIntegrationRow({
                   )}
                 </div>
               )}
-            </div>
+            </Box>
           </Rows>
         </Rows>
       ) : null}

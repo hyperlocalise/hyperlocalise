@@ -18,6 +18,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
@@ -180,21 +183,21 @@ export function IterableConnectionPanel({
       isLoading={statusQuery.isLoading}
       isLast={isLast}
     >
-      <div className="grid gap-3">
+      <Box display="grid" spacing="1.5u">
         {needsReauthorization ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}
             />
-          </p>
+          </Text>
         ) : null}
         {isConnected && apiKeyLast4 ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             {intl.formatMessage(iterableConnectionPanelMessages.tokenSuffix, {
               suffix: apiKeyLast4,
             })}
-          </p>
+          </Text>
         ) : (
           <p className="text-sm leading-6 text-muted-foreground">
             <FormattedMessage {...iterableConnectionPanelMessages.connectIntro} />
@@ -219,7 +222,7 @@ export function IterableConnectionPanel({
               size="icon-xs"
               onClick={() => setShowApiKey((current) => !current)}
               disabled={!userCanManage || saveConnection.isPending}
-              className="absolute inset-y-0 right-2 my-auto"
+              className="absolute inset-y-0 end-2 my-auto"
               aria-label={intl.formatMessage(
                 showApiKey
                   ? iterableConnectionPanelMessages.hideApiKeyAriaLabel
@@ -229,13 +232,13 @@ export function IterableConnectionPanel({
               {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected
                 ? iterableConnectionPanelMessages.apiKeyRotateHint
                 : iterableConnectionPanelMessages.apiKeyHint)}
             />
-          </p>
+          </Text>
         </Field>
         <Field>
           <FieldTitle id={regionFieldId}>
@@ -254,12 +257,12 @@ export function IterableConnectionPanel({
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...iterableConnectionPanelMessages.regionHint} />
-          </p>
+          </Text>
         </Field>
         {userCanManage ? (
-          <div className="flex flex-wrap justify-end gap-2">
+          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
             {isConnected ? (
               <Button
                 type="button"
@@ -294,9 +297,9 @@ export function IterableConnectionPanel({
                 <FormattedMessage {...iterableConnectionPanelMessages.save} />
               )}
             </Button>
-          </div>
+          </Row>
         ) : null}
-      </div>
+      </Box>
     </CollapsibleIntegrationRow>
   );
 }

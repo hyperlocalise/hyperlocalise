@@ -58,6 +58,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
@@ -539,14 +542,14 @@ export function AutomationDetailPageContent({
     return (
       <WorkspacePageShell>
         <div className="grid justify-items-start gap-3">
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...(notFound
                 ? automationDetailPageContentMessages.loadFailedNotFound
                 : automationDetailPageContentMessages.loadFailed)}
             />
-          </p>
-          <div className="flex gap-2">
+          </Text>
+          <Row spacing="1u" width="auto">
             {notFound ? null : (
               <Button
                 variant="outline"
@@ -563,7 +566,7 @@ export function AutomationDetailPageContent({
             >
               <FormattedMessage {...automationDetailPageContentMessages.backToAutomations} />
             </Button>
-          </div>
+          </Row>
         </div>
       </WorkspacePageShell>
     );
@@ -572,9 +575,9 @@ export function AutomationDetailPageContent({
   if (automationQuery.isLoading || !form || !automation) {
     return (
       <WorkspacePageShell>
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...automationDetailPageContentMessages.loading} />
-        </p>
+        </Text>
       </WorkspacePageShell>
     );
   }
@@ -772,7 +775,7 @@ export function AutomationDetailPageContent({
           assistantEnabled={assistantEnabled}
           assistantHasUnsavedChanges={hasChanges}
           footer={
-            <div className="pt-4">
+            <Box paddingTop="2u">
               <Button
                 variant="outline"
                 nativeButton={false}
@@ -780,7 +783,7 @@ export function AutomationDetailPageContent({
               >
                 <FormattedMessage {...automationDetailPageContentMessages.backToAutomations} />
               </Button>
-            </div>
+            </Box>
           }
           onAssistantChange={applyAssistantChange}
           onAssistantWorkingChange={setAssistantWorking}
@@ -828,7 +831,13 @@ export function AutomationDetailPageContent({
                 automationDetailPageContentMessages.searchSourceFilesLabel,
               )}
             />
-            <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border">
+            <Box
+              minHeight="0"
+              flexSize="grow"
+              overflow="scrollY"
+              borderRadius="medium"
+              border="standard"
+            >
               {sourceFilesQuery.isLoading ? (
                 <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
                   <Spinner />
@@ -868,7 +877,7 @@ export function AutomationDetailPageContent({
                     );
                   })}
                   {sourceFilesQuery.hasNextPage ? (
-                    <div className="p-2">
+                    <Box padding="1u">
                       <Button
                         type="button"
                         variant="ghost"
@@ -892,11 +901,11 @@ export function AutomationDetailPageContent({
                           />
                         )}
                       </Button>
-                    </div>
+                    </Box>
                   ) : null}
                 </div>
               )}
-            </div>
+            </Box>
             <DialogFooter>
               <Button
                 variant="outline"
