@@ -102,7 +102,7 @@ export function SettingsNav({
   return (
     <nav
       aria-label={intl.formatMessage(messages.navAriaLabel)}
-      className="w-full border-b border-border bg-sidebar md:h-full md:w-[14.5rem] md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0"
+      className="w-full border-b border-border bg-sidebar md:h-full md:w-[14.5rem] md:shrink-0 md:overflow-y-auto md:border-e md:border-b-0"
     >
       <Box
         display="flex"

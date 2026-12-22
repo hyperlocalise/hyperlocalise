@@ -17,6 +17,8 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import {
@@ -91,14 +93,22 @@ export function MemberProjectAccessSheet({
                   {identityInitials(member.displayName)}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex min-w-0 flex-col gap-1">
+              <Rows spacing="0.5u" minWidth="0">
                 <SheetTitle className="text-lg font-semibold">{member.displayName}</SheetTitle>
                 <SheetDescription>
                   {member.email} · {getRoleLabel(member.role, intl)}
                 </SheetDescription>
-              </div>
+              </Rows>
             </SheetHeader>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
+            <Box
+              display="flex"
+              minHeight="0"
+              flexSize="grow"
+              flexDirection="column"
+              spacing="2u"
+              overflow="scrollY"
+              padding="3u"
+            >
               <MemberProjectAccessBody
                 organizationSlug={organizationSlug}
                 member={member}
@@ -106,7 +116,7 @@ export function MemberProjectAccessSheet({
                 error={query.isError ? query.error.message : null}
                 data={query.data}
               />
-            </div>
+            </Box>
           </>
         ) : null}
       </SheetContent>
@@ -155,7 +165,7 @@ export function MemberProjectAccessBody({
 
   return (
     <>
-      <Box display="flex" alignY="center" spacing="1u">
+      <Row spacing="1u" alignY="center" width="auto">
         <h3 className="flex-1 text-sm font-semibold">
           <FormattedMessage {...messages.title} />
         </h3>
@@ -165,7 +175,7 @@ export function MemberProjectAccessBody({
             values={{ count: data.projects.length, total: data.totalProjects }}
           />
         </Text>
-      </Box>
+      </Row>
       <Text size="small" tone="subtle">
         <FormattedMessage {...messages.explanation} />
       </Text>

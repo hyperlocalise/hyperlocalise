@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
@@ -192,7 +193,14 @@ export function ProjectTemplatesPageContent({
 
   return (
     <SettingsPageBody data-testid="page-project-templates">
-      <Box display="flex" flexWrap="wrap" alignY="start" alignX="spaceBetween" spacing="2u">
+      <Row
+        spacing="2u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div>
           <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
           <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
@@ -205,7 +213,7 @@ export function ProjectTemplatesPageContent({
             <FormattedMessage {...messages.addButton} />
           </Button>
         ) : null}
-      </Box>
+      </Row>
 
       {canManage && resourcesQuery.isError ? (
         <Text size="small" tone="subtle">
@@ -234,22 +242,24 @@ export function ProjectTemplatesPageContent({
               key={template.id}
               className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-border p-4"
             >
-              <div className="grid min-w-0 flex-1 gap-2">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{template.name}</p>
+              <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
+                <Box minWidth="0">
+                  <Text lineClamp={1} weight="medium" size="inherit">
+                    {template.name}
+                  </Text>
                   {template.description ? (
                     <Text size="small" tone="subtle">
                       {template.description}
                     </Text>
                   ) : null}
-                </div>
+                </Box>
                 <Text size="small">
                   {intl.formatMessage(messages.locales, {
                     source: template.sourceLocale,
                     targets: intl.formatList(template.targetLocales, { type: "conjunction" }),
                   })}
                 </Text>
-                <Box display="flex" flexWrap="wrap" spacing="0.75u">
+                <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
                   {template.memoryIds.map((id) => (
                     <Badge key={id} variant="secondary">
                       {intl.formatMessage(messages.memoryBadge, {
@@ -264,8 +274,8 @@ export function ProjectTemplatesPageContent({
                       })}
                     </Badge>
                   ))}
-                </Box>
-              </div>
+                </Row>
+              </Box>
               {canManage ? (
                 <Box display="flex" flexSize="fixed" spacing="1u">
                   <Button

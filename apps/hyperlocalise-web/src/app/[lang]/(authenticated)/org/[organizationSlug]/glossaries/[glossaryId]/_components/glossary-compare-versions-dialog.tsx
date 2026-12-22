@@ -24,6 +24,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -104,7 +106,7 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
     before?.data && after?.data ? compareGlossaryVersions(before.data, after.data, intl) : null;
 
   return (
-    <div className="grid min-h-0 gap-4 overflow-y-auto">
+    <Box display="grid" minHeight="0" spacing="2u" overflow="scrollY">
       <div className="grid gap-3 px-0.5 sm:grid-cols-2">
         <VersionSelect
           id={`${id}-before`}
@@ -137,7 +139,7 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
               <FormattedMessage {...messages.compareSame} />
             </Text>
           ) : null}
-          <div className="overflow-x-auto rounded-lg border border-border">
+          <Box overflow="scrollX" borderRadius="medium" border="standard">
             <table className="w-full min-w-[34rem] table-fixed text-start text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
@@ -161,10 +163,10 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
                     >
                       {row.label}
                       {row.changed ? (
-                        <span className="sr-only">
+                        <VisuallyHidden>
                           {" "}
                           <FormattedMessage {...messages.compareChanged} />
-                        </span>
+                        </VisuallyHidden>
                       ) : null}
                     </th>
                     <VersionCell
@@ -179,10 +181,10 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
                 ))}
               </tbody>
             </table>
-          </div>
+          </Box>
         </>
       )}
-    </div>
+    </Box>
   );
 }
 

@@ -27,6 +27,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -107,7 +108,7 @@ export function GlossarySettingsTab({
         />
       </SettingsSection>
       <SettingsSection title={messages.requiredTitle} description={messages.requiredDescription}>
-        <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.75u">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           {settings.requiredLocales.length === 0 ? (
             <Text tagName="span" size="small" tone="subtle">
               <FormattedMessage {...messages.requiredEmpty} />
@@ -159,7 +160,7 @@ export function GlossarySettingsTab({
               }
             />
           ) : null}
-        </Box>
+        </Row>
         {missingRequiredLocaleCount > 0 ? (
           <p className="flex items-center gap-2 text-sm text-warning">
             <WarningIcon aria-hidden weight="duotone" className="size-4 shrink-0" />
@@ -251,7 +252,7 @@ function SettingSwitch({
 }) {
   const id = useId();
   return (
-    <Box display="flex" alignY="start" alignX="spaceBetween" spacing="3u">
+    <Row spacing="3u" alignX="spaceBetween" alignY="start" width="auto">
       <Box display="grid" spacing="0.25u">
         <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
           <FormattedMessage {...label} />
@@ -268,7 +269,7 @@ function SettingSwitch({
         disabled={disabled}
         onCheckedChange={onChange}
       />
-    </Box>
+    </Row>
   );
 }
 
@@ -311,7 +312,9 @@ function AddLanguageMenu({
                       onAdd(locale);
                     }}
                   >
-                    <span className="truncate">{name}</span>
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {name}
+                    </Text>
                     <span className="ms-auto text-xs text-muted-foreground">{locale}</span>
                   </CommandItem>
                 );

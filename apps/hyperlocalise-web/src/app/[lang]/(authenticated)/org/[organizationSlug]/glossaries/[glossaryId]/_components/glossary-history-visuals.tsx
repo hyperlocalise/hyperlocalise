@@ -17,6 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import {
   CATEGORY_BADGES,
@@ -76,7 +77,7 @@ export function GlossaryChangeList({ changes }: { changes: GlossaryHistoryChange
           <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 wrap-anywhere">
             {isBlank(before) ? null : (
               <del className="text-muted-foreground decoration-muted-foreground/60">
-                <span className="sr-only">{intl.formatMessage(messages.changeBefore)} </span>
+                <VisuallyHidden>{intl.formatMessage(messages.changeBefore)} </VisuallyHidden>
                 {glossaryFieldValue(field, before, intl)}
               </del>
             )}
@@ -88,7 +89,7 @@ export function GlossaryChangeList({ changes }: { changes: GlossaryHistoryChange
             )}
             {isBlank(after) ? null : (
               <ins className="text-foreground no-underline">
-                <span className="sr-only">{intl.formatMessage(messages.changeAfter)} </span>
+                <VisuallyHidden>{intl.formatMessage(messages.changeAfter)} </VisuallyHidden>
                 {glossaryFieldValue(field, after, intl)}
               </ins>
             )}

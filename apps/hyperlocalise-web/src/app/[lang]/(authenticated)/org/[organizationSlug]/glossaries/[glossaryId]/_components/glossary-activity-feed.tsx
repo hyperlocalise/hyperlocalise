@@ -380,8 +380,12 @@ function ActivityRow({
           avatarUrl={event.actorAvatarUrl}
         />
         <p className="min-w-0 flex-1 basis-64 text-pretty wrap-anywhere">
-          <span className="font-medium">{event.actorDisplayName}</span>{" "}
-          <span className="text-muted-foreground">{summary}</span>
+          <Text tagName="span" weight="medium" size="inherit">
+            {event.actorDisplayName}
+          </Text>{" "}
+          <Text tagName="span" tone="subtle" size="inherit">
+            {summary}
+          </Text>
         </p>
         <GlossaryCategoryBadge category={event.category} />
         <div className="flex shrink-0 items-center justify-end gap-1 sm:min-w-32">

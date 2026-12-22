@@ -43,6 +43,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -98,10 +100,10 @@ function MembersTableHeader({ showActions }: { showActions: boolean }) {
         <FormattedMessage {...teamDetailPageViewMessages.columnRole} />
       </div>
       {showActions ? (
-        <div role="columnheader" className="text-right">
-          <span className="sr-only">
+        <div role="columnheader" className="text-end">
+          <VisuallyHidden>
             <FormattedMessage {...teamDetailPageViewMessages.columnActions} />
-          </span>
+          </VisuallyHidden>
         </div>
       ) : null}
     </div>
@@ -391,9 +393,10 @@ export function TeamDetailPageView({
         />
       </Rows>
 
-      <section
+      <Box
+        tagName="section"
         aria-label={intl.formatMessage(teamDetailPageViewMessages.sectionLabel)}
-        className="min-w-0"
+        minWidth="0"
       >
         <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Rows spacing="0.5u">
@@ -456,7 +459,7 @@ export function TeamDetailPageView({
             </Text>
           </div>
         ) : (
-          <div role="table" className="min-w-0 overflow-hidden rounded-xl border border-border">
+          <Box role="table" minWidth="0" overflow="hidden" borderRadius="panel" border="standard">
             <MembersTableHeader showActions={pageState.canManageMembers} />
             {pageState.members.map((member) => {
               const isCurrentUser = member.workosUserId === currentUserWorkosId;
@@ -482,8 +485,8 @@ export function TeamDetailPageView({
                     pageState.canManageMembers ? TEAM_MEMBERS_GRID_WITH_ACTIONS : TEAM_MEMBERS_GRID,
                   )}
                 >
-                  <div role="cell" className="min-w-0">
-                    <div className="flex min-w-0 items-center gap-3">
+                  <Box role="cell" minWidth="0">
+                    <Row spacing="1.5u" alignY="center">
                       <Avatar
                         size="sm"
                         aria-hidden
@@ -507,10 +510,10 @@ export function TeamDetailPageView({
                           </>
                         ) : null}
                       </p>
-                    </div>
-                  </div>
+                    </Row>
+                  </Box>
 
-                  <div role="cell" className="min-w-0">
+                  <Box role="cell" minWidth="0">
                     <div className="flex items-center justify-between gap-3 md:block">
                       <span className="text-xs text-muted-foreground md:hidden">
                         <FormattedMessage {...teamDetailPageViewMessages.columnRole} />
@@ -528,9 +531,9 @@ export function TeamDetailPageView({
                         </TooltipContent>
                       </Tooltip>
                     </div>
-                  </div>
+                  </Box>
 
-                  <Box role="cell" display="flex" alignY="center" alignX="end">
+                  <Row role="cell" spacing="0" alignX="end" alignY="center" width="auto">
                     {pageState.canManageMembers ? (
                       <MemberRowActions
                         member={member}
@@ -541,18 +544,20 @@ export function TeamDetailPageView({
                         onRemoveMember={onRemovingMemberChange}
                       />
                     ) : null}
-                  </Box>
+                  </Row>
                 </div>
               );
             })}
-          </div>
+          </Box>
         )}
-      </section>
+      </Box>
 
       {sharedProjects.length > 0 ? (
-        <section
+        <Rows
+          tagName="section"
           aria-label={intl.formatMessage(teamDetailPageViewMessages.sharedProjectsHeading)}
-          className="flex min-w-0 flex-col gap-3"
+          spacing="1.5u"
+          minWidth="0"
         >
           <Title tagName="h2" typographyRole="section-title" tone="content">
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsHeading} />
@@ -580,7 +585,7 @@ export function TeamDetailPageView({
               </li>
             ))}
           </ul>
-        </section>
+        </Rows>
       ) : null}
 
       {team ? (
