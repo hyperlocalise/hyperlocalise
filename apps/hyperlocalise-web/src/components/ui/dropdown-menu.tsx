@@ -26,14 +26,14 @@ type SlotProps<T extends React.ElementType> = Omit<React.ComponentProps<T>, "cla
   className?: string;
 };
 
-const surfaceClassName = cn(
+const SURFACE_CLASS_NAME = cn(
   "group/dropdown-menu max-h-(--available-height) overflow-x-hidden overflow-y-auto rounded-2xl bg-popover/95 p-1 text-popover-foreground shadow-floating ring-1 ring-border outline-none backdrop-blur-xl",
   "transition-opacity duration-100 ease-out-quint data-starting-style:opacity-0 data-ending-style:opacity-0 data-[modality=keyboard]:transition-none",
   // A sheet on small touch screens, with `presentation="auto"`.
   "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-auto data-[presentation=sheet]:max-w-none data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:p-3",
 );
 
-const itemClassName =
+const ITEM_CLASS_NAME =
   "group/dropdown-menu-item relative flex cursor-default items-center gap-2.5 rounded-xl px-3 py-2 text-sm outline-hidden select-none group-data-[presentation=sheet]/dropdown-menu:py-3 data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 data-pending:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 /** Opens from a trigger. `presentation="auto"` shows a sheet on small touch screens. */
@@ -69,7 +69,7 @@ function DropdownMenuContent<Payload = unknown>({
       sideOffset={sideOffset}
       container={container ?? defaultContainer}
       className={cn(
-        surfaceClassName,
+        SURFACE_CLASS_NAME,
         "max-w-[min(20rem,var(--available-width))] min-w-48",
         className,
       )}
@@ -107,7 +107,7 @@ function DropdownMenuItem({
       // A disabled item keeps focus, so Enter would still reach a plain click handler.
       onClick={disabled ? undefined : onClick}
       className={cn(
-        itemClassName,
+        ITEM_CLASS_NAME,
         "data-destructive:text-destructive data-destructive:data-highlighted:bg-destructive/10 data-destructive:data-highlighted:text-destructive dark:data-destructive:data-highlighted:bg-destructive/20",
         className,
       )}
@@ -147,7 +147,7 @@ function DropdownMenuSubTrigger({
   return (
     <SDK.MenuSubTrigger
       className={cn(
-        itemClassName,
+        ITEM_CLASS_NAME,
         "data-open:bg-accent data-open:text-accent-foreground",
         className,
       )}
@@ -172,7 +172,7 @@ function DropdownMenuSubContent({
       align={align}
       alignOffset={alignOffset}
       className={cn(
-        surfaceClassName,
+        SURFACE_CLASS_NAME,
         "max-w-[min(20rem,var(--available-width))] min-w-36",
         className,
       )}
@@ -187,7 +187,7 @@ type ChoiceItemProps = {
   indicator?: "start" | "end" | "none";
 };
 
-const choicePaddingClassName = { start: "", end: "pe-9", none: "" };
+const CHOICE_PADDING_CLASS_NAME = { start: "", end: "pe-9", none: "" };
 
 function ChoiceIndicator({ position }: { position: "start" | "end" | "none" }) {
   if (position === "none") return null;
@@ -216,7 +216,7 @@ function DropdownMenuCheckboxItem({
   return (
     <SDK.MenuCheckboxItem
       value={value ?? id}
-      className={cn(itemClassName, choicePaddingClassName[indicator], className)}
+      className={cn(ITEM_CLASS_NAME, CHOICE_PADDING_CLASS_NAME[indicator], className)}
       {...props}
     >
       <ChoiceIndicator position={indicator} />
@@ -239,7 +239,7 @@ function DropdownMenuRadioItem({
 }: Omit<SlotProps<typeof SDK.MenuRadioItem>, "children"> & ChoiceItemProps) {
   return (
     <SDK.MenuRadioItem
-      className={cn(itemClassName, choicePaddingClassName[indicator], className)}
+      className={cn(ITEM_CLASS_NAME, CHOICE_PADDING_CLASS_NAME[indicator], className)}
       {...props}
     >
       <ChoiceIndicator position={indicator} />

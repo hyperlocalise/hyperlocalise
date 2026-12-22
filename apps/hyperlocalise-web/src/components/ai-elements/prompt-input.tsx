@@ -79,6 +79,7 @@ import {
   useState,
 } from "react";
 import { useIntl } from "react-intl";
+import { toast } from "sonner";
 
 import { promptInputMessages } from "./prompt-input.messages";
 import { TypographyH3 } from "@/components/ui/typography";
@@ -467,9 +468,9 @@ export const PromptInputActionAddScreenshot = ({
       ) {
         return;
       }
-      throw error;
+      toast.error(intl.formatMessage(promptInputMessages.screenshotFailed));
     }
-  }, [attachments]);
+  }, [attachments, intl]);
 
   const handleSelect: DropdownMenuItemSelectHandler = (event, details) => {
     onSelect?.(event, details);
