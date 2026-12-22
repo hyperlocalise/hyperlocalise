@@ -671,6 +671,12 @@ func TestProjectBranchMergeKeepsLockedSegmentsAndSendsApprovedToReview(t *testin
 		update project_translation_keys set source_text = 'Hello there', normalized_source_text = 'hello there'
 		where project_id = $1 and branch_name = 'feature'`, scope.ProjectID)
 	require.NoError(t, err)
+	// As every source writer does. es stays approved for the old text.
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translations t set source_outdated = true
+		from project_translation_keys k
+		where k.id = t.translation_key_id and k.project_id = $1 and k.branch_name = 'feature'`, scope.ProjectID)
+	require.NoError(t, err)
 	_, err = scope.Pool.Exec(ctx, `
 		update project_translations t set text = t.text || ' (new)', status = 'draft'
 		from project_translation_keys k
@@ -719,4 +725,120 @@ func TestProjectBranchMergeKeepsLockedSegmentsAndSendsApprovedToReview(t *testin
 		join project_translations t on t.id = r.translation_id
 		where t.translation_key_id = $1 and t.target_locale = 'es'`, mainKey).Scan(&esRevisions))
 	require.Equal(t, 2, esRevisions, "a baseline and the move to review")
+}
+
+// A sync brings the parent's work into the branch, and neither the sync nor the merge after it
+// undoes work on either side.
+func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
+	testenv.Require(t)
+
+	type fixture struct {
+		scope   *testenv.Scope
+		mainKey string
+		branch  string
+		post    func(action string)
+		exec    func(sql string, args ...any)
+	}
+	setup := func(t *testing.T) fixture {
+		scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+		api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+		branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+		f := fixture{scope: scope}
+		f.exec = func(sql string, args ...any) {
+			t.Helper()
+			_, err := scope.Pool.Exec(t.Context(), sql, args...)
+			require.NoError(t, err)
+		}
+		f.post = func(action string) {
+			t.Helper()
+			rec := projectMutationRequest(api, scope, http.MethodPost, branches+"/feature/"+action, map[string]any{
+				"strategy": "use_base",
+			})
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		}
+		f.exec(`update projects set approved_translations_on_source_change = 'needs_review' where id = $1`, scope.ProjectID)
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+			insert into project_translation_keys (
+				organization_id, project_id, key, branch_name, source_text, normalized_source_text
+			) values ($1, $2, 'total', 'main', 'Total', 'total') returning id::text`,
+			scope.OrganizationID, scope.ProjectID).Scan(&f.mainKey))
+		f.exec(`
+			insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, reviewed_at)
+			values ($1, $2, $3, 'fr', 'Total fr', 'approved', now())`,
+			scope.OrganizationID, scope.ProjectID, f.mainKey)
+		created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{
+			"name": "feature", "baseBranchName": "main",
+		})
+		require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+			select id::text from project_translation_keys where project_id = $1 and branch_name = 'feature'`,
+			scope.ProjectID).Scan(&f.branch))
+		return f
+	}
+	reword := func(f fixture) {
+		f.exec(`
+			update project_translation_keys set source_text = 'Order total', normalized_source_text = 'order total', updated_at = now()
+			where id = $1`, f.mainKey)
+	}
+	french := func(t *testing.T, f fixture, keyID string) (text, status string, outdated bool) {
+		t.Helper()
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select text, status::text, source_outdated from project_translations
+			where translation_key_id = $1 and target_locale = 'fr'`, keyID).Scan(&text, &status, &outdated))
+		return text, status, outdated
+	}
+
+	t.Run("a string the branch hid stays hidden when the parent rewords it", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`update project_translation_keys set is_hidden = true, hidden_by_sync_at = now() where id = $1`, f.branch)
+		reword(f)
+		f.post("sync")
+		var hidden bool
+		var source string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select is_hidden, source_text from project_translation_keys where id = $1`, f.branch).Scan(&hidden, &source))
+		require.True(t, hidden)
+		require.Equal(t, "Order total", source)
+	})
+
+	t.Run("the last string removed after a sync does not come back", func(t *testing.T) {
+		f := setup(t)
+		f.post("sync")
+		f.exec(`delete from project_translation_keys where id = $1`, f.branch)
+		f.post("sync")
+		var count int
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select count(*) from project_translation_keys where project_id = $1 and branch_name = 'feature'`,
+			f.scope.ProjectID).Scan(&count))
+		require.Zero(t, count)
+	})
+
+	t.Run("a translation the parent approved again stays approved on both sides", func(t *testing.T) {
+		f := setup(t)
+		reword(f)
+		// The parent's reviewer kept the text: only the outdated flag and the review moved.
+		f.exec(`update project_translations set reviewed_at = now(), updated_at = now() where translation_key_id = $1`, f.mainKey)
+		f.post("sync")
+		text, status, outdated := french(t, f, f.branch)
+		require.Equal(t, "Total fr", text)
+		require.Equal(t, "approved", status)
+		require.False(t, outdated)
+		f.post("merge")
+		_, status, _ = french(t, f, f.mainKey)
+		require.Equal(t, "approved", status)
+	})
+
+	t.Run("a locked translation the sync skipped does not merge over the parent's newer one", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`
+			insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id)
+			values ($1, $2, 'fr', $3)`, f.scope.OrganizationID, f.scope.ProjectID, f.branch)
+		f.exec(`update project_translations set text = 'Montant total', updated_at = now() where translation_key_id = $1`, f.mainKey)
+		f.post("sync")
+		text, _, _ := french(t, f, f.branch)
+		require.Equal(t, "Total fr", text)
+		f.post("merge")
+		text, _, _ = french(t, f, f.mainKey)
+		require.Equal(t, "Montant total", text)
+	})
 }
