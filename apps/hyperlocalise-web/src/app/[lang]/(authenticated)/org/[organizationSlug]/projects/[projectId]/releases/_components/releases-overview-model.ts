@@ -172,7 +172,7 @@ export function truncateHash(hash: string, head = 6, tail = 4) {
 /** What the Distributions tab has open. In the URL, so other pages can link to a release. */
 export type DistributionLocation = {
   distributionId: string | null;
-  view: "overview" | "history" | "delivery" | "mapping";
+  view: "overview" | "history" | "delivery" | "mapping" | "integration";
   /** The release compared with the one before it; only within `history`. */
   releaseId: string | null;
 };
@@ -193,7 +193,7 @@ export function readDistributionLocation(params: URLSearchParams): DistributionL
   if (distributionId && view === "history") {
     return { distributionId, view, releaseId };
   }
-  if (distributionId && (view === "delivery" || view === "mapping")) {
+  if (distributionId && (view === "delivery" || view === "mapping" || view === "integration")) {
     return { distributionId, view, releaseId: null };
   }
   return { distributionId, view: "overview", releaseId: null };

@@ -63,6 +63,16 @@ Use a Hyperlab client key (`hlk_...`), not a PAT. Concatenate the public origin,
 
 When the distribution is on your own S3 destination, `metadata.ota` also has `baseUrl`, the destination's public base URL. Read the manifest from `{baseUrl}/{hash}/manifest.json`. Without `baseUrl`, use the Hyperlocalise origin.
 
+## Connect an app
+
+Open a published distribution and select **Integration**. It shows the manifest URL, the hash, and the base URL when the files are on your own storage, with code for that distribution's format:
+
+- **JavaScript SDK**: for web and Node apps.
+- **HTTP**: `curl` commands, then code that reads JSON, Android XML, or iOS strings. There is no native Android or iOS SDK.
+- **Hyperlab**: how an app in an experiment finds the distribution to load.
+
+Choose a **Preview locale** to open its live files. **Test access** reads the manifest and up to 20 files of that locale from their public URLs. It says which file apps can't read and why, and whether web apps on other domains can read them. On your own storage, allow public reads and cross-origin requests.
+
 ## Manifest
 
 ```json

@@ -151,9 +151,9 @@ export function ReleasesOverviewPageContent({
             ) : item === "experiments" ? (
               <ReleasesExperimentsTab {...workspaceProps} projectId={projectId} />
             ) : item === "audiences" ? (
-              <ReleasesAudiencesTab {...workspaceProps} />
+              <ReleasesAudiencesTab {...workspaceProps} projectId={projectId} />
             ) : item === "flags" ? (
-              <ReleasesFlagsTab {...workspaceProps} />
+              <ReleasesFlagsTab {...workspaceProps} projectId={projectId} />
             ) : (
               <ReleasesActivityTab organizationSlug={organizationSlug} projectId={projectId} />
             )}

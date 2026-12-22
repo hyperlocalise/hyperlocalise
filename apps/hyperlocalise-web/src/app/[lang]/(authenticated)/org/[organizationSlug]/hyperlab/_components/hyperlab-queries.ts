@@ -19,9 +19,9 @@ import {
   hyperlabQueryKeys,
   readHyperlabJson,
   useHyperlabClient,
-  type HyperlabAudience,
+  type HyperlabAudienceListItem,
   type HyperlabExperimentListItem,
-  type HyperlabFlag,
+  type HyperlabFlagListItem,
   type HyperlabOtaDistribution,
   type HyperlabReadiness,
 } from "./hyperlab-api";
@@ -53,7 +53,7 @@ export function useHyperlabFlagsQuery(organizationSlug: string) {
     queryKey: hyperlabQueryKeys.flags(organizationSlug),
     queryFn: async () => {
       const response = await client.flags.$get({ param: { organizationSlug } });
-      const body = await readHyperlabJson<{ flags: HyperlabFlag[] }>(
+      const body = await readHyperlabJson<{ flags: HyperlabFlagListItem[] }>(
         response,
         intl.formatMessage(messages.loadError),
       );
@@ -106,7 +106,7 @@ export function useHyperlabAudiencesQuery(organizationSlug: string) {
     queryKey: hyperlabQueryKeys.audiences(organizationSlug),
     queryFn: async () => {
       const response = await client.audiences.$get({ param: { organizationSlug } });
-      const body = await readHyperlabJson<{ audiences: HyperlabAudience[] }>(
+      const body = await readHyperlabJson<{ audiences: HyperlabAudienceListItem[] }>(
         response,
         intl.formatMessage(messages.loadError),
       );

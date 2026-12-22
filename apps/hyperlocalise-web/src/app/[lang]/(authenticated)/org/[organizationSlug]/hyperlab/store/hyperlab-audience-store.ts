@@ -15,21 +15,34 @@ import { makeAutoObservable } from "mobx";
 import type { HyperlabAudience } from "../_components/hyperlab-api";
 import {
   criterionToRuleGroup,
+  emptyAttributeRule,
   emptyRuleGroup,
   type HyperlabRuleGroup,
 } from "../_components/hyperlab-criterion";
 
-type SavedAudienceDraft = {
+export type AudienceDraft = {
   name: string;
   description: string;
   group: HyperlabRuleGroup;
 };
 
-function cloneRuleGroup(group: HyperlabRuleGroup): HyperlabRuleGroup {
-  return JSON.parse(JSON.stringify(group)) as HyperlabRuleGroup;
+function emptyDraft(): AudienceDraft {
+  return { name: "", description: "", group: emptyRuleGroup() };
 }
 
-function audienceDraftEqual(left: SavedAudienceDraft, right: SavedAudienceDraft) {
+function draftOf(audience: HyperlabAudience): AudienceDraft {
+  return {
+    name: audience.name,
+    description: audience.description ?? "",
+    group: criterionToRuleGroup(audience.criterion),
+  };
+}
+
+function cloneDraft(draft: AudienceDraft): AudienceDraft {
+  return JSON.parse(JSON.stringify(draft)) as AudienceDraft;
+}
+
+function draftsEqual(left: AudienceDraft, right: AudienceDraft) {
   return (
     left.name === right.name &&
     left.description === right.description &&
@@ -41,26 +54,22 @@ export class HyperlabAudienceStore {
   name = "";
   description = "";
   group: HyperlabRuleGroup = emptyRuleGroup();
-  saved: SavedAudienceDraft = {
-    name: "",
-    description: "",
-    group: emptyRuleGroup(),
-  };
+  saved: AudienceDraft = emptyDraft();
+  /** The saved version the draft was started from. A save refuses to replace a newer one. */
+  base: HyperlabAudience | null = null;
+  /** A newer version someone else saved while this draft had changes. */
+  newer: HyperlabAudience | null = null;
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
   get isDirty() {
-    return !audienceDraftEqual(this.currentDraft, this.saved);
+    return !draftsEqual(this.currentDraft, this.saved);
   }
 
-  get currentDraft(): SavedAudienceDraft {
-    return {
-      name: this.name,
-      description: this.description,
-      group: this.group,
-    };
+  get currentDraft(): AudienceDraft {
+    return { name: this.name, description: this.description, group: this.group };
   }
 
   setName(value: string) {
@@ -75,47 +84,64 @@ export class HyperlabAudienceStore {
     this.group = value;
   }
 
-  applyServer(audience: HyperlabAudience) {
-    const nextGroup = criterionToRuleGroup(audience.criterion);
-    const nextDraft: SavedAudienceDraft = {
-      name: audience.name,
-      description: audience.description ?? "",
-      group: nextGroup,
-    };
-
-    if (
-      audienceDraftEqual(this.currentDraft, nextDraft) &&
-      audienceDraftEqual(this.saved, nextDraft)
-    ) {
-      return;
-    }
-
-    this.name = nextDraft.name;
-    this.description = nextDraft.description;
-    this.group = cloneRuleGroup(nextDraft.group);
-    this.saved = {
-      name: nextDraft.name,
-      description: nextDraft.description,
-      group: cloneRuleGroup(nextDraft.group),
-    };
+  /** A new audience starts with one rule to fill in, which is not yet a change. */
+  startNew() {
+    this.load({
+      ...emptyDraft(),
+      group: { type: "and", rules: [emptyAttributeRule()], nested: [] },
+    });
+    this.base = null;
+    this.newer = null;
   }
 
-  markSaved() {
-    this.saved = {
-      name: this.name,
-      description: this.description,
-      group: cloneRuleGroup(this.group),
-    };
+  applyServer(audience: HyperlabAudience) {
+    if (audience.updatedAt === this.base?.updatedAt && audience.id === this.base.id) {
+      return;
+    }
+    if (this.base?.id === audience.id && this.isDirty) {
+      this.newer = audience;
+      return;
+    }
+    this.base = audience;
+    this.newer = null;
+    this.load(draftOf(audience));
+  }
+
+  /** Drops the draft for the version someone else saved. */
+  useNewer() {
+    if (this.newer) {
+      this.base = this.newer;
+      this.load(draftOf(this.newer));
+      this.newer = null;
+    }
+  }
+
+  /** Keeps the draft. Saving it will replace the version someone else saved. */
+  keepDraft() {
+    if (this.newer) {
+      this.base = this.newer;
+      this.saved = draftOf(this.newer);
+      this.newer = null;
+    }
+  }
+
+  /** Keeps what was typed while the save was running. */
+  markSaved(sent: AudienceDraft, audience: HyperlabAudience) {
+    this.saved = cloneDraft(sent);
+    this.base = audience;
+    this.newer = null;
   }
 
   clear() {
-    this.name = "";
-    this.description = "";
-    this.group = emptyRuleGroup();
-    this.saved = {
-      name: "",
-      description: "",
-      group: emptyRuleGroup(),
-    };
+    this.load(emptyDraft());
+    this.base = null;
+    this.newer = null;
+  }
+
+  private load(draft: AudienceDraft) {
+    this.name = draft.name;
+    this.description = draft.description;
+    this.group = cloneDraft(draft).group;
+    this.saved = cloneDraft(draft);
   }
 }

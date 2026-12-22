@@ -38,7 +38,7 @@ async function HyperlabAudienceDetailRouteLoader({
   return (
     <HyperlabAudienceDetail
       organizationSlug={organizationSlug}
-      audienceId={audienceId}
+      audienceId={audienceId === "new" ? null : audienceId}
       canWrite={hasCapability(auth.membership.role, "experiments:write")}
     />
   );

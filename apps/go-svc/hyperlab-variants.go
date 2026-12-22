@@ -72,6 +72,11 @@ func parseVariantInputs(raw json.RawMessage) ([]variantInput, error) {
 				(byKey && (len(*flag.NewFlagKey) > 255 || !experimentFlagKeyPattern.MatchString(*flag.NewFlagKey))) {
 				return nil, errInvalidVariants
 			}
+			if len(flag.Payload) > 0 {
+				if err := jsonValueFailure(flag.Payload, "invalid_experiment_payload"); err != nil {
+					return nil, err
+				}
+			}
 		}
 	}
 	if controls != 1 {
@@ -130,16 +135,7 @@ func (h *handler) insertVariants(ctx context.Context, tx pgx.Tx, actor workspace
 func resolveVariantFlag(ctx context.Context, tx pgx.Tx, organizationID string, flag variantFlagInput, created map[string]string) (string, error) {
 	var id string
 	if flag.FlagID != nil {
-		var kind string
-		err := tx.QueryRow(ctx, `select id::text, kind::text from experiment_flags where id=$1 and organization_id=$2`,
-			*flag.FlagID, organizationID).Scan(&id, &kind)
-		if isNoRows(err) {
-			return "", workspaceFailure(404, "flag_not_found", "Flag was not found.")
-		}
-		if err == nil && kind == "config" {
-			return "", workspaceFailure(400, "flag_is_config", "An always-on setting cannot be used in an experiment")
-		}
-		return id, err
+		return lockExperimentFlag(ctx, tx, organizationID, *flag.FlagID)
 	}
 	// Two variants can use the same new flag with different values.
 	if known, ok := created[*flag.NewFlagKey]; ok {
@@ -189,12 +185,14 @@ func bindPack(ctx context.Context, tx pgx.Tx, actor workspaceActor, variantID, d
 	return pack, err
 }
 
-func assertAudienceIn(ctx context.Context, db hyperlabQueryer, organizationID string, audienceID *string) error {
+// assertAudienceIn also keeps the audience from being deleted, or its rules from being saved
+// against an outdated list of experiments, until the link is committed.
+func assertAudienceIn(ctx context.Context, tx pgx.Tx, organizationID string, audienceID *string) error {
 	if audienceID == nil {
 		return nil
 	}
 	var id string
-	err := db.QueryRow(ctx, `select id::text from experiment_audiences where id=$1 and organization_id=$2`,
+	err := tx.QueryRow(ctx, `select id::text from experiment_audiences where id=$1 and organization_id=$2 for key share`,
 		*audienceID, organizationID).Scan(&id)
 	if isNoRows(err) {
 		return workspaceFailure(http.StatusNotFound, "audience_not_found", "Audience was not found.")

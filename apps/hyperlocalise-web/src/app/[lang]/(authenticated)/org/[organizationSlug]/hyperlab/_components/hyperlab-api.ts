@@ -84,6 +84,57 @@ export type HyperlabFlag = {
   updatedAt: string;
 };
 
+/** One variant that uses a shared audience or flag. */
+export type HyperlabUsageVariant = {
+  id: string;
+  key: string;
+  rolloutPercentage: number;
+  isControl: boolean;
+  /** Set for a flag: the link between the flag and this variant. */
+  assignmentId: string | null;
+  enabled: boolean | null;
+  payload: unknown;
+  distribution: {
+    id: string;
+    name: string;
+    branchName: string;
+    projectId: string;
+    releaseSequence: number | null;
+  } | null;
+  /** The variant links a distribution of a project this member cannot open. */
+  distributionHidden: boolean;
+};
+
+export type HyperlabUsageExperiment = {
+  id: string;
+  name: string;
+  status: HyperlabExperiment["status"];
+  startAt: string;
+  endAt: string;
+  audienceName: string | null;
+  /** The experiment itself uses the audience, not only some of its variants. */
+  wholeExperiment: boolean;
+  variants: HyperlabUsageVariant[];
+  projects: { id: string; name: string }[];
+  /** Projects this member cannot open. The API does not say which. */
+  hiddenProjectCount: number;
+};
+
+/** What uses a shared audience or flag, drafts and archived experiments included. */
+export type HyperlabUsage = {
+  /** Changes with the experiments that use the item, so a save can tell its review is outdated. */
+  revision: string;
+  experiments: HyperlabUsageExperiment[];
+};
+
+/** `usage` is missing only from an API older than this page. */
+export type HyperlabAudienceListItem = HyperlabAudience & { usage?: HyperlabUsage };
+export type HyperlabFlagListItem = HyperlabFlag & {
+  usage?: HyperlabUsage;
+  /** The start of an always-on setting's JSON value. */
+  configPreview?: string | null;
+};
+
 export type HyperlabFlagConfig = {
   flagId: string;
   value: unknown;

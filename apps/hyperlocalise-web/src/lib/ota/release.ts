@@ -228,7 +228,7 @@ export async function lockDistribution(
 }
 
 /** The release apps get now: the latest successful one. */
-async function loadLiveRelease(
+export async function loadLiveRelease(
   distributionId: string,
   client: DatabaseClient = db,
 ): Promise<OtaRelease | null> {
@@ -1372,7 +1372,7 @@ type OtaResolvedSource = {
 };
 
 /** Where a distribution is read from now. Needs no credentials, so bad keys do not block a move. */
-async function resolveOtaSource(
+export async function resolveOtaSource(
   distribution: Pick<OtaDistribution, "organizationId" | "destinationId">,
   client: DatabaseClient,
 ): Promise<OtaResolvedSource> {

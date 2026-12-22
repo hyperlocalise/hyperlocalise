@@ -33,11 +33,13 @@ import {
 import {
   hyperlabQueryKeys,
   useHyperlabClient,
-  type HyperlabAudience,
   type HyperlabExperiment,
   type HyperlabExperimentListItem,
-  type HyperlabFlag,
 } from "../../../../hyperlab/_components/hyperlab-api";
+import {
+  HyperlabAudienceLibrary,
+  HyperlabFlagLibrary,
+} from "../../../../hyperlab/_components/hyperlab-library";
 import { rolloutToPercent } from "../../../../hyperlab/_components/hyperlab-schedule";
 import { HyperlabStatusBadge } from "../../../../hyperlab/_components/hyperlab-status-badge";
 import {
@@ -45,6 +47,7 @@ import {
   HyperlabTableCell,
   HyperlabTableRow,
 } from "../../../../hyperlab/_components/hyperlab-ui";
+import { HyperlabWorkspaceProvider } from "../../../../hyperlab/store/hyperlab-workspace-context";
 import { ReleasesLoadFailure, isReleasesAccessDenied } from "./distributions-api";
 import type { ReleasesHyperlabAccess } from "./releases-access";
 import { releasesOverviewMessages as messages } from "./releases-overview.messages";
@@ -64,11 +67,6 @@ const EXPERIMENT_KIND_MESSAGES = {
   toggle: messages.experimentKindToggle,
   ab: messages.experimentKindAb,
 } as const satisfies Record<HyperlabExperiment["kind"], MessageDescriptor>;
-
-const FLAG_KIND_MESSAGES = {
-  experiment: messages.flagKindExperiment,
-  config: messages.flagKindConfig,
-} as const satisfies Record<HyperlabFlag["kind"], MessageDescriptor>;
 
 function useWorkspaceResourceQuery<T>(
   organizationSlug: string,
@@ -91,6 +89,32 @@ function useWorkspaceResourceQuery<T>(
       return Array.isArray(items) ? (items as T[]) : [];
     },
   });
+}
+
+export function HyperlabDisabled({
+  organizationSlug,
+  icon,
+}: {
+  organizationSlug: string;
+  icon: Icon;
+}) {
+  return (
+    <ReleasesEmpty
+      icon={icon}
+      title={<FormattedMessage {...messages.featureDisabledTitle} />}
+      description={<FormattedMessage {...messages.featureDisabledDescription} />}
+      action={
+        <Button
+          size="sm"
+          variant="outline"
+          nativeButton={false}
+          render={<Link href={buildHyperlabPath(organizationSlug)} />}
+        >
+          <FormattedMessage {...messages.learnMore} />
+        </Button>
+      }
+    />
+  );
 }
 
 /** Search, paginate and render the loading, error, first-use and no-match states. */
@@ -135,23 +159,7 @@ function WorkspaceResourceList<T extends { id: string }>({
     return <ReleasesAccessDenied />;
   }
   if (access === "feature_disabled") {
-    return (
-      <ReleasesEmpty
-        icon={icon}
-        title={<FormattedMessage {...messages.featureDisabledTitle} />}
-        description={<FormattedMessage {...messages.featureDisabledDescription} />}
-        action={
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={buildHyperlabPath(organizationSlug)} />}
-          >
-            <FormattedMessage {...messages.learnMore} />
-          </Button>
-        }
-      />
-    );
+    return <HyperlabDisabled organizationSlug={organizationSlug} icon={icon} />;
   }
   if (listQuery.isPending) {
     return <ReleasesLoadingRows />;
@@ -342,87 +350,57 @@ export function ReleasesExperimentsTab({
   );
 }
 
-export function ReleasesAudiencesTab({ organizationSlug, access, canCreate }: WorkspaceTabProps) {
-  const intl = useIntl();
+/** The shared library itself, once this member can open Hyperlab in this workspace. */
+function WorkspaceLibraryTab({
+  organizationSlug,
+  access,
+  icon,
+  children,
+}: {
+  organizationSlug: string;
+  access: ReleasesHyperlabAccess;
+  icon: Icon;
+  children: ReactNode;
+}) {
+  if (access === "access_denied") {
+    return <ReleasesAccessDenied />;
+  }
+  if (access === "feature_disabled") {
+    return <HyperlabDisabled organizationSlug={organizationSlug} icon={icon} />;
+  }
+  return <HyperlabWorkspaceProvider>{children}</HyperlabWorkspaceProvider>;
+}
+
+export function ReleasesAudiencesTab({
+  organizationSlug,
+  projectId,
+  access,
+  canCreate,
+}: WorkspaceTabProps & { projectId: string }) {
   return (
-    <WorkspaceResourceList<HyperlabAudience>
-      organizationSlug={organizationSlug}
-      resource="audiences"
-      access={access}
-      icon={UsersIcon}
-      canCreate={canCreate}
-      searchLabel={messages.searchAudiences}
-      emptyTitle={messages.audiencesEmptyTitle}
-      emptyDescription={messages.audiencesEmptyDescription}
-      matches={(audience, query) =>
-        `${audience.name} ${audience.description ?? ""}`.toLocaleLowerCase().includes(query)
-      }
-      headers={[
-        <FormattedMessage key="name" {...messages.columnName} />,
-        <FormattedMessage key="description" {...messages.columnDescription} />,
-        <FormattedMessage key="updated" {...messages.columnUpdated} />,
-      ]}
-      renderRow={(audience) => (
-        <HyperlabTableRow key={audience.id}>
-          <HyperlabTableCell>
-            <NameLink
-              href={buildHyperlabPath(
-                organizationSlug,
-                `audiences/${encodeURIComponent(audience.id)}`,
-              )}
-            >
-              {audience.name}
-            </NameLink>
-          </HyperlabTableCell>
-          <HyperlabTableCell>
-            {audience.description || intl.formatMessage(messages.noDescription)}
-          </HyperlabTableCell>
-          <UpdatedCell value={audience.updatedAt} />
-        </HyperlabTableRow>
-      )}
-    />
+    <WorkspaceLibraryTab organizationSlug={organizationSlug} access={access} icon={UsersIcon}>
+      <HyperlabAudienceLibrary
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canWrite={canCreate}
+      />
+    </WorkspaceLibraryTab>
   );
 }
 
-export function ReleasesFlagsTab({ organizationSlug, access, canCreate }: WorkspaceTabProps) {
-  const intl = useIntl();
+export function ReleasesFlagsTab({
+  organizationSlug,
+  projectId,
+  access,
+  canCreate,
+}: WorkspaceTabProps & { projectId: string }) {
   return (
-    <WorkspaceResourceList<HyperlabFlag>
-      organizationSlug={organizationSlug}
-      resource="flags"
-      access={access}
-      icon={FlagIcon}
-      canCreate={canCreate}
-      searchLabel={messages.searchFlags}
-      emptyTitle={messages.flagsEmptyTitle}
-      emptyDescription={messages.flagsEmptyDescription}
-      matches={(flag, query) =>
-        `${flag.key} ${flag.description ?? ""}`.toLocaleLowerCase().includes(query)
-      }
-      headers={[
-        <FormattedMessage key="key" {...messages.columnKey} />,
-        <FormattedMessage key="kind" {...messages.columnKind} />,
-        <FormattedMessage key="description" {...messages.columnDescription} />,
-        <FormattedMessage key="updated" {...messages.columnUpdated} />,
-      ]}
-      renderRow={(flag) => (
-        <HyperlabTableRow key={flag.id}>
-          <HyperlabTableCell>
-            <NameLink
-              href={buildHyperlabPath(organizationSlug, `flags/${encodeURIComponent(flag.id)}`)}
-            >
-              <code className="font-mono text-xs">{flag.key}</code>
-            </NameLink>
-          </HyperlabTableCell>
-          <HyperlabTableCell>
-            <FormattedMessage {...FLAG_KIND_MESSAGES[flag.kind]} />
-          </HyperlabTableCell>
-          <HyperlabTableCell>
-            {flag.description || intl.formatMessage(messages.noDescription)}
-          </HyperlabTableCell>
-          <UpdatedCell value={flag.updatedAt} />
-        </HyperlabTableRow>
-      )}
-    />
+    <WorkspaceLibraryTab organizationSlug={organizationSlug} access={access} icon={FlagIcon}>
+      <HyperlabFlagLibrary
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canWrite={canCreate}
+      />
+    </WorkspaceLibraryTab>
   );
 }

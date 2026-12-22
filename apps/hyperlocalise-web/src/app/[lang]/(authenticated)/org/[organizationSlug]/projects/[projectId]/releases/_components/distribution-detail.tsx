@@ -48,6 +48,8 @@ import { distributionDetailMessages as messages } from "./distribution-detail.me
 import { DistributionDelivery } from "./distribution-delivery";
 import { distributionDeliveryMessages as deliveryMessages } from "./distribution-delivery.messages";
 import { DistributionHistory } from "./distribution-history";
+import { DistributionIntegration } from "./distribution-integration";
+import { distributionIntegrationMessages as integrationMessages } from "./distribution-integration.messages";
 import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-settings-dialog";
 import {
   distributionsApi,
@@ -198,7 +200,10 @@ export function DistributionDetail({
         value={view === "mapping" ? "delivery" : view}
         onValueChange={(value) =>
           onNavigate({
-            view: value === "history" || value === "delivery" ? value : "overview",
+            view:
+              value === "history" || value === "delivery" || value === "integration"
+                ? value
+                : "overview",
             releaseId: null,
           })
         }
@@ -213,6 +218,9 @@ export function DistributionDetail({
             </TabsTrigger>
             <TabsTrigger value="delivery">
               <FormattedMessage {...deliveryMessages.tab} />
+            </TabsTrigger>
+            <TabsTrigger value="integration">
+              <FormattedMessage {...integrationMessages.tab} />
             </TabsTrigger>
           </TabsList>
           <Link
@@ -256,6 +264,9 @@ export function DistributionDetail({
               onChanged={onChanged}
             />
           )}
+        </TabsContent>
+        <TabsContent value="integration" className="pt-4">
+          <DistributionIntegration scope={scope} distribution={distribution} onReview={onReview} />
         </TabsContent>
         <TabsContent value="overview" className="flex flex-col gap-6 pt-4">
           {isRevoked ? (

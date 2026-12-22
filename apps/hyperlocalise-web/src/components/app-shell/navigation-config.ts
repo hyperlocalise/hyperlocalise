@@ -104,6 +104,11 @@ export function buildHyperlabPath(organizationSlug: string, section?: string) {
   return section ? `${base}/${section}` : base;
 }
 
+/** Hyperlab keys sit with the workspace's other API keys. */
+export function buildHyperlabKeysPath(organizationSlug: string) {
+  return `/org/${organizationSlug}/settings/api-keys?view=hyperlab`;
+}
+
 export function buildTeamPath(organizationSlug: string, teamId: string) {
   return `/org/${organizationSlug}/settings/teams/${encodeURIComponent(teamId)}`;
 }

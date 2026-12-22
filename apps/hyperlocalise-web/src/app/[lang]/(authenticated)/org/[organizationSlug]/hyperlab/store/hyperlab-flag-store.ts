@@ -13,20 +13,33 @@
 import { makeAutoObservable } from "mobx";
 
 import type { HyperlabFlag, HyperlabFlagConfig } from "../_components/hyperlab-api";
+import { parseJsonText } from "../_components/hyperlab-json";
 
 export class HyperlabFlagStore {
   description = "";
   configText = "{}";
   savedDescription = "";
   savedConfigText = "{}";
-  flagKind: HyperlabFlag["kind"] | null = null;
+  flagId: string | null = null;
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
+  get descriptionDirty() {
+    return this.description !== this.savedDescription;
+  }
+
+  get configDirty() {
+    return this.configText !== this.savedConfigText;
+  }
+
   get isDirty() {
-    return this.description !== this.savedDescription || this.configText !== this.savedConfigText;
+    return this.descriptionDirty || this.configDirty;
+  }
+
+  get config() {
+    return parseJsonText(this.configText);
   }
 
   setDescription(value: string) {
@@ -37,33 +50,43 @@ export class HyperlabFlagStore {
     this.configText = value;
   }
 
-  applyServer(flag: HyperlabFlag, config: HyperlabFlagConfig) {
-    const nextDescription = flag.description ?? "";
-    const nextConfigText =
-      flag.kind === "config" && config.value !== null && config.value !== undefined
-        ? JSON.stringify(config.value, null, 2)
-        : "{}";
-
-    if (
-      this.description === nextDescription &&
-      this.configText === nextConfigText &&
-      this.savedDescription === nextDescription &&
-      this.savedConfigText === nextConfigText &&
-      this.flagKind === flag.kind
-    ) {
-      return;
+  /** Lays the value out again. Text that is not valid JSON stays as it is. */
+  formatConfig() {
+    if (this.config.ok) {
+      this.configText = JSON.stringify(this.config.value, null, 2);
     }
-
-    this.description = nextDescription;
-    this.configText = nextConfigText;
-    this.savedDescription = nextDescription;
-    this.savedConfigText = nextConfigText;
-    this.flagKind = flag.kind;
   }
 
-  markSaved() {
-    this.savedDescription = this.description;
-    this.savedConfigText = this.configText;
+  /** A field with unsaved changes keeps them; the other one follows the server. */
+  applyServer(flag: HyperlabFlag, config: HyperlabFlagConfig) {
+    const description = flag.description ?? "";
+    // Apps get null from an always-on setting with no value yet, so that is what the editor shows.
+    const configText =
+      flag.kind === "config" ? JSON.stringify(config.value ?? null, null, 2) : "{}";
+    const isNewFlag = this.flagId !== flag.id;
+    if (isNewFlag || !this.descriptionDirty) {
+      this.description = description;
+    }
+    if (isNewFlag || !this.configDirty) {
+      this.configText = configText;
+    }
+    this.flagId = flag.id;
+    this.savedDescription = description;
+    this.savedConfigText = configText;
+  }
+
+  /** Each field is saved on its own request, so one can be saved while the other fails. */
+  markDescriptionSaved(sent: string) {
+    this.savedDescription = sent;
+  }
+
+  markConfigSaved(sent: string) {
+    this.savedConfigText = sent;
+  }
+
+  discard() {
+    this.description = this.savedDescription;
+    this.configText = this.savedConfigText;
   }
 
   clear() {
@@ -71,6 +94,6 @@ export class HyperlabFlagStore {
     this.configText = "{}";
     this.savedDescription = "";
     this.savedConfigText = "{}";
-    this.flagKind = null;
+    this.flagId = null;
   }
 }

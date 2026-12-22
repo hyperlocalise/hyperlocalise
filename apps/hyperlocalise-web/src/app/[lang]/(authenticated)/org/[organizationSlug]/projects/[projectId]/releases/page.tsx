@@ -14,7 +14,7 @@ import { getWorkspaceFeatureFlagEnabled, workspaceHyperlabFlag } from "@/lib/fla
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
-import { resolveReleasesAccess } from "./_components/releases-access";
+import { decodeProjectId, resolveReleasesAccess } from "./_components/releases-access";
 import { ReleasesOverviewPageContent } from "./_components/releases-overview-page-content";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -50,13 +50,4 @@ async function ProjectReleasesLoader({
       })}
     />
   );
-}
-
-/** Encoded external TMS ids (`ext:provider:id`) may still be percent-encoded in the segment. */
-function decodeProjectId(value: string) {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
 }

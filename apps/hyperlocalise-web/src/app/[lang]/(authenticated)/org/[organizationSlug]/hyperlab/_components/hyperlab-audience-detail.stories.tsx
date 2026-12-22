@@ -47,13 +47,16 @@ export const Default: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Visitors in Japan" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("Who is in this group")).toBeInTheDocument();
+    await expect(await canvas.findByText("Test a visitor")).toBeInTheDocument();
     await expect(canvas.getByDisplayValue("Visitors in Japan")).toBeInTheDocument();
     await expect(canvas.getByDisplayValue("People browsing from Japan")).toBeInTheDocument();
     await expect(canvas.getByText("Visitor detail")).toBeInTheDocument();
     await expect(canvas.getByText("Match")).toBeInTheDocument();
     await expect(canvas.getByDisplayValue("JP")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Add rule" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.getByRole("link", { name: "Japan checkout headline" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Review changes" })).toBeDisabled();
   },
 };
+
+export const New: Story = { args: { audienceId: null } };

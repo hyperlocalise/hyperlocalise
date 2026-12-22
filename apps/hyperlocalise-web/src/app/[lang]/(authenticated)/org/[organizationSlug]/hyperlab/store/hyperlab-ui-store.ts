@@ -20,37 +20,19 @@ export type HyperlabCreateFlagDraft = {
   description: string;
 };
 
-export type HyperlabCreateAudienceDraft = {
-  name: string;
-  description: string;
-};
-
 export function emptyHyperlabCreateFlagDraft(): HyperlabCreateFlagDraft {
   return { key: "", kind: "experiment", description: "" };
 }
 
-export function emptyHyperlabCreateAudienceDraft(): HyperlabCreateAudienceDraft {
-  return { name: "", description: "" };
-}
-
 export class HyperlabUiStore {
-  createdSecret: string | null = null;
   addVariantOpen = false;
   variantKey = "";
   variantSheetOpen = new Map<string, boolean>();
   createFlagOpen = false;
   createFlagDraft: HyperlabCreateFlagDraft = emptyHyperlabCreateFlagDraft();
-  createAudienceOpen = false;
-  createAudienceDraft: HyperlabCreateAudienceDraft = emptyHyperlabCreateAudienceDraft();
-  createKeyOpen = false;
-  createKeyName = "";
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
-  }
-
-  setCreatedSecret(value: string | null) {
-    this.createdSecret = value;
   }
 
   setAddVariantOpen(value: boolean) {
@@ -90,45 +72,10 @@ export class HyperlabUiStore {
     this.createFlagDraft = emptyHyperlabCreateFlagDraft();
   }
 
-  setCreateAudienceOpen(open: boolean) {
-    this.createAudienceOpen = open;
-    if (!open) {
-      this.createAudienceDraft = emptyHyperlabCreateAudienceDraft();
-    }
-  }
-
-  patchCreateAudienceDraft(patch: Partial<HyperlabCreateAudienceDraft>) {
-    this.createAudienceDraft = { ...this.createAudienceDraft, ...patch };
-  }
-
-  resetCreateAudienceDialog() {
-    this.createAudienceOpen = false;
-    this.createAudienceDraft = emptyHyperlabCreateAudienceDraft();
-  }
-
-  setCreateKeyOpen(open: boolean) {
-    this.createKeyOpen = open;
-    if (!open) {
-      this.createKeyName = "";
-    }
-  }
-
-  setCreateKeyName(name: string) {
-    this.createKeyName = name;
-  }
-
-  resetCreateKeyDialog() {
-    this.createKeyOpen = false;
-    this.createKeyName = "";
-  }
-
   clear() {
-    this.createdSecret = null;
     this.addVariantOpen = false;
     this.variantKey = "";
     this.variantSheetOpen.clear();
     this.resetCreateFlagDialog();
-    this.resetCreateAudienceDialog();
-    this.resetCreateKeyDialog();
   }
 }

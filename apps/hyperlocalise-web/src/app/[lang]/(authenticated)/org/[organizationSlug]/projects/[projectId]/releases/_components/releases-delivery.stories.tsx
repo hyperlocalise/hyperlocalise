@@ -12,7 +12,11 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
+import { expect } from "storybook/test";
 
+import type { OtaAccessCheck, OtaIntegration } from "@/lib/ota/integration";
+
+import { hyperlabPopulatedMswHandlers } from "../../../../hyperlab/_components/hyperlab-msw-handlers";
 import { deliveryDistribution, deliveryFixture } from "./distribution-delivery.fixture";
 import { ReleasesOverviewPageContent } from "./releases-overview-page-content";
 
@@ -90,3 +94,57 @@ export const LastLanguage: Story = {
 };
 
 export const Mapping: Story = { parameters: at("mapping") };
+
+function integrationHandlers(status: OtaAccessCheck["results"][number]["status"]) {
+  const base = `https://cdn.example.com/strings/${deliveryDistribution.publicHash}`;
+  const integration: OtaIntegration = {
+    baseUrl: "https://cdn.example.com/strings",
+    hosted: false,
+    publicHash: deliveryDistribution.publicHash,
+    manifestUrl: `${base}/manifest.json`,
+    sequence: 24,
+    releasedAt: "2026-11-24T09:30:00.000Z",
+    timestamp: 1_795_512_600,
+    format: "json",
+    locales: ["fr-FR", "es-ES"].map((locale) => ({
+      locale,
+      files: ["checkout.json", "common.json"].map((name) => ({
+        path: `/content/${locale}/${name}`,
+        url: `${base}/content/${locale}/${name}`,
+      })),
+    })),
+  };
+  return [
+    http.get(`${API}/dist_1/integration`, () => HttpResponse.json({ integration })),
+    http.get(`${API}/dist_1/access-check/:locale`, () =>
+      HttpResponse.json({
+        check: { results: [{ url: integration.manifestUrl, status, allowsBrowsers: true }] },
+      }),
+    ),
+    ...handlers(),
+  ];
+}
+
+export const Integration: Story = {
+  parameters: { ...at("integration"), msw: { handlers: integrationHandlers("ok") } },
+};
+
+export const IntegrationNoAccess: Story = {
+  parameters: { ...at("integration"), msw: { handlers: integrationHandlers("denied") } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test access" }));
+    await expect(await canvas.findByText("Access denied")).toBeInTheDocument();
+  },
+};
+
+const library = (tab: string) => ({
+  msw: { handlers: hyperlabPopulatedMswHandlers },
+  nextjs: {
+    appDirectory: true,
+    navigation: { pathname: "/org/acme/projects/project_1/releases", query: { tab } },
+  },
+});
+
+export const AudienceLibrary: Story = { parameters: library("audiences") };
+
+export const FlagLibrary: Story = { parameters: library("flags") };

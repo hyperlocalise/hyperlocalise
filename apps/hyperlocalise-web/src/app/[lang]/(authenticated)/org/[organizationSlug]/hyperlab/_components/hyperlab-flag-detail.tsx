@@ -12,31 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
-import { observer } from "mobx-react-lite";
+import { useRef } from "react";
+import { CopyIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Rows } from "@/components/ui/layout/rows";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
+import { TypographyH4, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
 import { HyperlabFlagQueryBridge } from "../store/hyperlab-query-bridge";
@@ -44,38 +33,38 @@ import {
   HyperlabWorkspaceProvider,
   useHyperlabWorkspace,
 } from "../store/hyperlab-workspace-context";
-import { hyperlabMessages as messages } from "./hyperlab.messages";
+import { hyperlabMessages } from "./hyperlab.messages";
 import {
-  type HyperlabGoSvcClient,
   useHyperlabClient,
   hyperlabQueryKeys,
   readHyperlabJson,
-  type HyperlabAssignment,
-  type HyperlabExperiment,
   type HyperlabFlag,
   type HyperlabFlagConfig,
-  type HyperlabVariant,
+  type HyperlabUsage,
 } from "./hyperlab-api";
+import { HyperlabFlagAssignments } from "./hyperlab-flag-assignments";
+import { HyperlabJsonEditor, useCopyText } from "./hyperlab-json-editor";
+import { FLAG_KIND_BADGES } from "./hyperlab-library";
+import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
-import { HyperlabLoadError } from "./hyperlab-ui";
-import { TrashIcon } from "@phosphor-icons/react";
+import { HyperlabLoadError, HyperlabLoadingRows } from "./hyperlab-ui";
+import { libraryPaths, usageOf } from "./hyperlab-usage";
+import { DeleteSharedItem, SaveErrorAlert } from "./hyperlab-usage-ui";
 
-export function HyperlabFlagDetail({
-  organizationSlug,
-  flagId,
-  canWrite,
-}: {
+type FlagDetailData = { flag: HyperlabFlag; config: HyperlabFlagConfig; usage?: HyperlabUsage };
+
+type FlagDetailProps = {
   organizationSlug: string;
   flagId: string;
+  /** Set inside a project's Releases, for the way back. The flag itself is the workspace's. */
+  projectId?: string;
   canWrite: boolean;
-}) {
+};
+
+export function HyperlabFlagDetail(props: FlagDetailProps) {
   return (
     <HyperlabWorkspaceProvider>
-      <HyperlabFlagDetailConnected
-        organizationSlug={organizationSlug}
-        flagId={flagId}
-        canWrite={canWrite}
-      />
+      <HyperlabFlagDetailConnected {...props} />
     </HyperlabWorkspaceProvider>
   );
 }
@@ -83,313 +72,223 @@ export function HyperlabFlagDetail({
 const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnected({
   organizationSlug,
   flagId,
+  projectId,
   canWrite,
-}: {
-  organizationSlug: string;
-  flagId: string;
-  canWrite: boolean;
-}) {
+}: FlagDetailProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const client = useHyperlabClient();
-  const store = useHyperlabWorkspace();
-  const { flag: flagStore } = store;
-  const { leaveGuardDialog, leaveTo } = useUnsavedChangesLeaveGuard(flagStore.isDirty);
+  const copy = useCopyText();
+  const { flag: store } = useHyperlabWorkspace();
+  const { leaveGuardDialog, leaveTo } = useUnsavedChangesLeaveGuard(store.isDirty);
+  const assignments = useRef<HTMLDivElement>(null);
+  const paths = libraryPaths(organizationSlug, "flags", projectId);
+  const queryKey = hyperlabQueryKeys.flag(organizationSlug, flagId);
+  const param = { organizationSlug, flagId };
 
   const detailQuery = useQuery({
-    queryKey: hyperlabQueryKeys.flag(organizationSlug, flagId),
+    queryKey,
     queryFn: async () => {
-      const response = await client.flags[":flagId"].$get({
-        param: { organizationSlug, flagId },
-      });
-      return readHyperlabJson<{ flag: HyperlabFlag; config: HyperlabFlagConfig }>(
+      const response = await client.flags[":flagId"].$get({ param });
+      return readHyperlabJson<FlagDetailData>(
         response,
-        intl.formatMessage(messages.loadError),
+        intl.formatMessage(hyperlabMessages.loadError),
       );
     },
   });
-  const assignmentsQuery = useQuery({
-    queryKey: hyperlabQueryKeys.assignments(organizationSlug),
-    queryFn: async () => {
-      const response = await client.assignments.$get({ param: { organizationSlug } });
-      const body = await readHyperlabJson<{ assignments: HyperlabAssignment[] }>(
-        response,
-        intl.formatMessage(messages.loadError),
-      );
-      return body.assignments.filter((assignment) => assignment.flagId === flagId);
-    },
-  });
-  const experimentsQuery = useQuery({
-    queryKey: hyperlabQueryKeys.experiments(organizationSlug),
-    queryFn: async () => {
-      const response = await client.experiments.$get({ param: { organizationSlug } });
-      const body = await readHyperlabJson<{ experiments: HyperlabExperiment[] }>(
-        response,
-        intl.formatMessage(messages.loadError),
-      );
-      return body.experiments;
-    },
-  });
+  const flag = detailQuery.data?.flag;
+  const usage = usageOf(detailQuery.data);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const response = await client.flags[":flagId"].$put({
-        param: { organizationSlug, flagId },
-        json: { description: flagStore.description },
-      });
-      await readHyperlabJson(response, intl.formatMessage(messages.loadError));
-      if (detailQuery.data?.flag.kind === "config") {
-        const parsed = JSON.parse(flagStore.configText) as unknown;
-        const configResponse = await client.flags[":flagId"].config.$put({
-          param: { organizationSlug, flagId },
-          json: { value: parsed },
-        });
-        await readHyperlabJson(configResponse, intl.formatMessage(messages.loadError));
-      }
-    },
-    onSuccess: async () => {
-      flagStore.markSaved();
-      toast.success(intl.formatMessage(messages.saveSuccess));
-      await queryClient.invalidateQueries({
-        queryKey: hyperlabQueryKeys.flag(organizationSlug, flagId),
-      });
-    },
-    onError: (error) => {
-      const message =
-        error instanceof SyntaxError
-          ? intl.formatMessage(messages.invalidJson)
-          : error instanceof Error
-            ? error.message
-            : intl.formatMessage(messages.loadError);
-      toast.error(message);
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async () => {
-      const response = await client.flags[":flagId"].$delete({
-        param: { organizationSlug, flagId },
-      });
-      if (!response.ok) {
-        await readHyperlabJson(response, intl.formatMessage(messages.loadError));
+      const saveError = intl.formatMessage(messages.saveFailed);
+      const { description, configText, config } = store;
+      // Separate requests: whichever succeeds is no longer unsaved, so a retry sends only the rest.
+      const results = await Promise.allSettled([
+        store.descriptionDirty
+          ? client.flags[":flagId"]
+              .$put({ param, json: { description } })
+              .then((response) => readHyperlabJson(response, saveError))
+              .then(() => store.markDescriptionSaved(description))
+          : undefined,
+        store.configDirty && config.ok
+          ? client.flags[":flagId"].config
+              .$put({ param, json: { value: config.value } })
+              .then((response) => readHyperlabJson(response, saveError))
+              .then(() => store.markConfigSaved(configText))
+          : undefined,
+      ]);
+      const failed = results.find((result) => result.status === "rejected");
+      if (failed) {
+        throw failed.reason;
       }
     },
     onSuccess: () => {
-      toast.success(intl.formatMessage(messages.deleteSuccess));
-      leaveTo(`/org/${organizationSlug}/hyperlab/flags`);
+      toast.success(intl.formatMessage(messages.flagSaved));
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.loadError));
-    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.flags(organizationSlug) }),
+      ]),
   });
 
-  const flag = detailQuery.data?.flag;
-  const assignments = assignmentsQuery.data ?? [];
+  const isInvalid = flag?.kind === "config" && store.configDirty && !store.config.ok;
 
   return (
     <>
       <HyperlabFlagQueryBridge flag={flag} config={detailQuery.data?.config} />
       {leaveGuardDialog}
       <HyperlabPageShell
-        title={flag?.key ?? intl.formatMessage(messages.flagsTitle)}
-        backHref={`/org/${organizationSlug}/hyperlab/flags`}
+        title={flag?.key ?? intl.formatMessage(hyperlabMessages.flagsTitle)}
+        backHref={paths.list}
         actions={
-          canWrite ? (
-            <AlertDialog>
-              <AlertDialogTrigger render={<Button variant="outline" />}>
-                <FormattedMessage {...messages.delete} />
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    <FormattedMessage {...messages.deleteFlagTitle} />
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    <FormattedMessage
-                      {...messages.deleteFlagBody}
-                      values={{ name: flag?.key ?? "" }}
-                    />
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>
-                    <FormattedMessage {...messages.cancel} />
-                  </AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    onClick={() => deleteMutation.mutate()}
-                    disabled={deleteMutation.isPending}
-                  >
-                    <TrashIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.delete} />
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          ) : null
+          <>
+            <Badge variant="outline">
+              <FormattedMessage {...messages.workspaceBadge} />
+            </Badge>
+            {canWrite && flag ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!store.isDirty || saveMutation.isPending}
+                  onClick={() => {
+                    store.discard();
+                    saveMutation.reset();
+                  }}
+                >
+                  <FormattedMessage {...messages.cancel} />
+                </Button>
+                <Button
+                  type="button"
+                  disabled={!store.isDirty || isInvalid || saveMutation.isPending}
+                  onClick={() => saveMutation.mutate()}
+                >
+                  {saveMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
+                  <FormattedMessage
+                    {...(saveMutation.isPending ? messages.saving : messages.saveChanges)}
+                  />
+                </Button>
+              </>
+            ) : null}
+          </>
         }
       >
-        <Rows spacing="2u">
-          {detailQuery.isError ? (
-            <HyperlabLoadError
-              error={detailQuery.error}
-              onRetry={() => void detailQuery.refetch()}
-            />
-          ) : null}
-          {flag ? (
-            <>
-              <Card>
-                <CardHeader>
-                  <CardTitle tagName="h2">
-                    <FormattedMessage {...messages.generalCardTitle} />
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <FieldGroup>
-                    <Field>
-                      <FieldLabel htmlFor="hyperlab-flag-key">
-                        <FormattedMessage {...messages.flagKeyLabel} />
-                      </FieldLabel>
-                      <Input id="hyperlab-flag-key" value={flag.key} disabled />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="hyperlab-flag-description">
-                        <FormattedMessage {...messages.flagDescriptionLabel} />
-                      </FieldLabel>
-                      <Input
-                        id="hyperlab-flag-description"
-                        value={flagStore.description}
-                        onChange={(event) => flagStore.setDescription(event.target.value)}
-                        disabled={!canWrite}
-                      />
-                    </Field>
-                    {flag.kind === "config" ? (
-                      <Field>
-                        <FieldLabel htmlFor="hyperlab-flag-config">
-                          <FormattedMessage {...messages.configJsonLabel} />
-                        </FieldLabel>
-                        <Textarea
-                          id="hyperlab-flag-config"
-                          value={flagStore.configText}
-                          onChange={(event) => flagStore.setConfigText(event.target.value)}
-                          rows={8}
-                          disabled={!canWrite}
-                        />
-                        <FieldDescription>
-                          <FormattedMessage {...messages.configJsonHint} />
-                        </FieldDescription>
-                      </Field>
-                    ) : null}
-                  </FieldGroup>
-                </CardContent>
-                {canWrite ? (
-                  <CardFooter>
-                    <Button
-                      type="button"
-                      onClick={() => saveMutation.mutate()}
-                      disabled={saveMutation.isPending || !flagStore.isDirty}
-                    >
-                      {saveMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
-                      <FormattedMessage
-                        {...(saveMutation.isPending ? messages.saving : messages.save)}
-                      />
-                    </Button>
-                  </CardFooter>
-                ) : null}
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle tagName="h2">
-                    <FormattedMessage {...messages.assignmentsTitle} />
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {assignments.length === 0 ? (
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.noAssignments} />
-                    </TypographyP>
-                  ) : (
-                    <FlagAssignmentList
-                      organizationSlug={organizationSlug}
-                      assignments={assignments}
-                      experiments={experimentsQuery.data ?? []}
-                      client={client}
-                      loadError={intl.formatMessage(messages.loadError)}
+        {detailQuery.isError ? (
+          <HyperlabLoadError error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />
+        ) : null}
+        {detailQuery.isPending ? <HyperlabLoadingRows /> : null}
+        {flag ? (
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">
+                <FormattedMessage {...FLAG_KIND_BADGES[flag.kind]} />
+              </Badge>
+              <code className="font-mono text-xs break-all">{flag.key}</code>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={intl.formatMessage(messages.copyKey)}
+                onClick={() => void copy(flag.key)}
+              >
+                <CopyIcon />
+              </Button>
+              {store.isDirty ? (
+                <Badge variant="secondary">
+                  <FormattedMessage {...messages.unsaved} />
+                </Badge>
+              ) : null}
+            </div>
+            {saveMutation.error ? <SaveErrorAlert error={saveMutation.error} /> : null}
+            <Field className="max-w-2xl">
+              <FieldLabel htmlFor="hyperlab-flag-description">
+                <FormattedMessage {...messages.description} />
+              </FieldLabel>
+              <Input
+                id="hyperlab-flag-description"
+                value={store.description}
+                onChange={(event) => store.setDescription(event.target.value)}
+                disabled={!canWrite}
+              />
+            </Field>
+            {flag.kind === "config" ? (
+              <section className="flex flex-col gap-3">
+                <TypographyH4 id="hyperlab-flag-config-label" className="pb-0">
+                  <FormattedMessage {...messages.jsonTitle} />
+                </TypographyH4>
+                <Alert intent="warning" announce="static">
+                  <AlertDescription>
+                    <FormattedMessage {...messages.configNotice} />
+                  </AlertDescription>
+                </Alert>
+                <HyperlabJsonEditor
+                  id="hyperlab-flag-config"
+                  labelledBy="hyperlab-flag-config-label"
+                  value={store.configText}
+                  result={store.config}
+                  disabled={!canWrite}
+                  onChange={(text) => store.setConfigText(text)}
+                  onFormat={() => store.formatConfig()}
+                />
+                {store.configDirty ? (
+                  <TypographyP size="xsmall" tone="subtle" className="break-all">
+                    <FormattedMessage
+                      {...messages.currentValue}
+                      values={{
+                        value: (
+                          <code className="font-mono">
+                            {JSON.stringify(detailQuery.data?.config.value ?? null)}
+                          </code>
+                        ),
+                      }}
                     />
-                  )}
-                </CardContent>
-              </Card>
-            </>
-          ) : null}
-        </Rows>
+                  </TypographyP>
+                ) : null}
+              </section>
+            ) : (
+              <div ref={assignments} tabIndex={-1} className="scroll-mt-4 outline-none">
+                <HyperlabFlagAssignments
+                  organizationSlug={organizationSlug}
+                  flag={flag}
+                  usage={usage}
+                  canWrite={canWrite}
+                />
+              </div>
+            )}
+            {canWrite ? (
+              <DeleteSharedItem
+                organizationSlug={organizationSlug}
+                kind={flag.kind === "config" ? "config" : "flag"}
+                name={flag.key}
+                usage={usage}
+                onUsage={(next) =>
+                  queryClient.setQueryData<FlagDetailData>(queryKey, (current) =>
+                    current ? { ...current, usage: next } : current,
+                  )
+                }
+                onReview={() => {
+                  assignments.current?.scrollIntoView({ block: "start" });
+                  assignments.current?.focus({ preventScroll: true });
+                }}
+                request={async () => {
+                  const response = await client.flags[":flagId"].$delete({ param });
+                  if (!response.ok) {
+                    await readHyperlabJson(response, intl.formatMessage(messages.deleteFailed));
+                  }
+                }}
+                onDeleted={() => {
+                  void queryClient.invalidateQueries({
+                    queryKey: hyperlabQueryKeys.flags(organizationSlug),
+                  });
+                  leaveTo(paths.list);
+                }}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </HyperlabPageShell>
     </>
   );
 });
-
-function FlagAssignmentList({
-  organizationSlug,
-  assignments,
-  experiments,
-  client,
-  loadError,
-}: {
-  organizationSlug: string;
-  assignments: HyperlabAssignment[];
-  experiments: HyperlabExperiment[];
-  client: HyperlabGoSvcClient;
-  loadError: string;
-}) {
-  const variantsQuery = useQuery({
-    queryKey: [
-      "hyperlab-assignment-variants",
-      organizationSlug,
-      assignments.map((item) => item.variantId),
-    ],
-    queryFn: async () => {
-      const details = await Promise.all(
-        experiments.map(async (experiment) => {
-          const response = await client.experiments[":experimentId"].$get({
-            param: { organizationSlug, experimentId: experiment.id },
-          });
-          const body = await readHyperlabJson<{ variants: HyperlabVariant[] }>(response, loadError);
-          return { experiment, variants: body.variants };
-        }),
-      );
-      return details;
-    },
-    enabled: experiments.length > 0 && assignments.length > 0,
-  });
-
-  const rows = assignments.flatMap((assignment) => {
-    for (const detail of variantsQuery.data ?? []) {
-      const variant = detail.variants.find((item) => item.id === assignment.variantId);
-      if (variant) {
-        return [{ assignment, experiment: detail.experiment, variant }];
-      }
-    }
-    return [];
-  });
-
-  if (rows.length === 0) {
-    return (
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.noAssignments} />
-      </TypographyP>
-    );
-  }
-
-  return (
-    <Rows spacing="1u">
-      {rows.map((row) => (
-        <Link
-          key={row.assignment.id}
-          href={`/org/${organizationSlug}/hyperlab/experiments/${row.experiment.id}`}
-          className="text-sm font-medium underline-offset-4 hover:underline"
-        >
-          {row.experiment.name} · {row.variant.key}
-        </Link>
-      ))}
-    </Rows>
-  );
-}

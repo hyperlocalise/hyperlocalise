@@ -159,6 +159,7 @@ describe("distribution location", () => {
     { distributionId: "a", view: "history", releaseId: "r1" },
     { distributionId: "a", view: "delivery", releaseId: null },
     { distributionId: "a", view: "mapping", releaseId: null },
+    { distributionId: "a", view: "integration", releaseId: null },
   ] as const)("survives the URL: %o", (location) => {
     expect(
       readDistributionLocation(new URLSearchParams(distributionLocationSearch(location))),
