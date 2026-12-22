@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { billableAutumnTokenUsage } from "@/lib/billing/managed-ai-credit";
+import { billableAutumnTokenUsage, chargedAiCreditUsd } from "@/lib/billing/managed-ai-credit";
 
 describe("managed AI credit", () => {
   it("sends model input/output tokens and zeroes BYOK usage", () => {
@@ -38,5 +38,40 @@ describe("managed AI credit", () => {
       inputTokens: 0,
       outputTokens: 0,
     });
+  });
+
+  it.each([
+    {
+      name: "covered in full",
+      result: {
+        value: 0.5,
+        deductions: [
+          { featureId: "ai_tokens", value: 0.25 },
+          { featureId: "ai_tokens", value: 0.25 },
+        ],
+      },
+      charged: 0.5,
+    },
+    {
+      name: "balance ran out",
+      result: {
+        value: 0.5,
+        balance: { unlimited: false },
+        deductions: [
+          { featureId: "ai_tokens", value: 0.125 },
+          { featureId: "other_credits", value: 375 },
+        ],
+      },
+      charged: 0.125,
+    },
+    { name: "nothing left", result: { value: 0.5, deductions: [] }, charged: 0 },
+    {
+      name: "unlimited balance",
+      result: { value: 0.5, balance: { unlimited: true }, deductions: [] },
+      charged: 0.5,
+    },
+    { name: "queued", result: { value: 0.5, balance: null }, charged: 0.5 },
+  ])("reads the AI credit taken: $name", ({ result, charged }) => {
+    expect(chargedAiCreditUsd(result)).toBe(charged);
   });
 });
