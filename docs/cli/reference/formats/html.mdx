@@ -96,6 +96,9 @@ configured target path and updates the lockfile.
 
 - In Hyperlocalise Cloud file jobs, strings with no letters, such as `2026`,
   `© 2026`, or `+12.5%`, are copied from the source without calling the model.
+  So are strings that hold only tokens your sending tool fills in, such as
+  `${name}`, `<%link%>`, `{{user.name}}`, `%name%`, or `*|FNAME|*`, and strings
+  that hold only the file's custom placeholders.
   A string that comes back the same as its source, such as `BTC/USDT`, counts
   as translated when it is a single word with no inline tags.
 

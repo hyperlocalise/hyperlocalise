@@ -54,12 +54,13 @@ const EMAIL_STRINGS = [
   "24.50",
   "Free delivery on orders ≥ 60 EUR",
   "3",
-  "${MOCK_AI_KEEP_voucher}",
+  "${voucher}",
+  "<%expiry%>",
   "‹0›Shop the bags‹1›",
   "You get this email because you signed up in our shop.‹0›‹1›Unsubscribe‹2›",
 ];
-/** The strings that stay as they are: a name, numbers and a token that the shop fills in. */
-const UNCHANGED = ["MOCK_AI_KEEP_Norrvale", "24.50", "3", "${MOCK_AI_KEEP_voucher}"];
+/** The strings that stay as they are: a name, numbers and tokens that the shop fills in. */
+const UNCHANGED = ["MOCK_AI_KEEP_Norrvale", "24.50", "3", "${voucher}", "<%expiry%>"];
 
 const translated = (source: string) =>
   UNCHANGED.includes(source) ? source : `${TRANSLATED}${source}`;
@@ -127,7 +128,8 @@ describe("translating an HTML email with a job", () => {
 
       const jobs = await translateFileAndWait(email.page, email.project, EMAIL_FILE);
 
-      // A name that comes back unchanged and cells without words do not fail the job.
+      // A name that comes back unchanged and cells without words do not fail the job. The AI mock
+      // would put the language in front of a token: cells with only tokens never reach it.
       expect(jobs.map(({ status }) => status)).toEqual(["succeeded"]);
       expect(await readFrench(projectId, EMAIL_FILE)).toEqual(
         EMAIL_STRINGS.map((source) => ({
@@ -152,7 +154,8 @@ describe("translating an HTML email with a job", () => {
         `<td>${TRANSLATED}Free delivery on orders ≥ 60 EUR</td>`,
         '<td align="right">24.50</td>',
         '<td align="center">—</td>',
-        '<td colspan="3">${MOCK_AI_KEEP_voucher}</td>',
+        "<td>${voucher}</td>",
+        '<td colspan="2"><%expiry%></td>',
         '<a href="<%link%>" target="_blank"',
       ]) {
         expect(output).toContain(html);

@@ -107,7 +107,7 @@ For HTML (`.html`, `.htm`), `run` translates visible text nodes and keeps tags a
 - Keys are dotted tag paths (`html.body.h1`, `html.p`, `html.p.strong`, `html.p.strong.2`)
 - Inline tags (`<strong>`, `<em>`, `<a>`, and others) start a new path segment; the markup stays in the file
 - Punctuation-only text and entity-only cells such as `&nbsp;` are skipped
-- Text with no letters, such as `2026`, `$9.99`, or `© 2026`, is written as its own translation and not sent to a provider
+- Text with no letters, such as `2026`, `$9.99`, or `© 2026`, is written as its own translation and not sent to a provider. The same goes for text that is only tokens, such as `${name}`, `<%link%>`, or `{{user.name}}`
 - `<script>`, `<style>`, `<pre>`, and `<head>` content is never translated and is preserved verbatim, including `<title>`
 - `<img alt="...">` — the `alt` attribute value is extracted as `html.*.img.alt`; the rest of the tag is preserved verbatim
 - HTML entities (`&amp;`, `&lt;`, etc.) are preserved as-is through the translation round-trip
