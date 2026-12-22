@@ -34,9 +34,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
 import type { AudienceDraft } from "../store/hyperlab-audience-store";
@@ -298,7 +299,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
         ) : null}
         {!isReady && detailQuery.isPending ? <HyperlabLoadingRows /> : null}
         {isReady ? (
-          <div className="flex flex-col gap-6">
+          <Rows spacing="3u">
             {isNew ? (
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.newAudienceIntro} />
@@ -400,7 +401,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 />
               </Field>
             </div>
-            <section className="flex flex-col gap-3">
+            <Rows tagName="section" spacing="1.5u">
               <TypographyH4 className="pb-0">
                 <FormattedMessage {...hyperlabMessages.audienceRulesTitle} />
               </TypographyH4>
@@ -420,7 +421,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                   <FormattedMessage {...messages.everyoneNote} />
                 </TypographyP>
               ) : null}
-            </section>
+            </Rows>
             <HyperlabAudienceTest group={store.group} />
             {isNew ? null : (
               <section ref={dependencies} className="flex scroll-mt-4 flex-col gap-3">
@@ -460,7 +461,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 }}
               />
             ) : null}
-          </div>
+          </Rows>
         ) : null}
       </HyperlabPageShell>
       {isReviewing && audience ? (
@@ -534,24 +535,24 @@ function AudienceReviewDialog({
               [messages.proposedRules, proposed],
             ] as const
           ).map(([label, criterion]) => (
-            <div key={label.defaultMessage} className="flex min-w-0 flex-col gap-1">
+            <Rows key={label.defaultMessage} spacing="0.5u" minWidth="0">
               <dt className="text-xs text-muted-foreground">
                 <FormattedMessage {...label} />
               </dt>
               <dd className="break-words">
                 {summarizeCriterion(criterion) || <FormattedMessage {...messages.everyone} />}
               </dd>
-            </div>
+            </Rows>
           ))}
         </dl>
         <ScrollArea maxHeight="medium">
           <div className="flex flex-col gap-3 text-sm">
             {groups.map((group) =>
               group.experiments.length > 0 ? (
-                <div key={group.title.defaultMessage as string} className="flex flex-col gap-1">
-                  <p className="text-xs font-medium text-muted-foreground">
+                <Rows key={group.title.defaultMessage as string} spacing="0.5u">
+                  <Text size="xsmall" weight="medium" tone="subtle">
                     <FormattedMessage {...group.title} />
-                  </p>
+                  </Text>
                   <ul className="flex flex-col gap-1">
                     {group.experiments.map((experiment) => (
                       <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
@@ -559,16 +560,16 @@ function AudienceReviewDialog({
                           organizationSlug={organizationSlug}
                           experiment={experiment}
                         />
-                        <span className="text-xs text-subtle-foreground">
+                        <Text tagName="span" size="xsmall" tone="subtlest">
                           {experiment.wholeExperiment
                             ? null
                             : `${experiment.variants.map((variant) => variant.key).join(", ")} · `}
                           <ExperimentProjects experiment={experiment} />
-                        </span>
+                        </Text>
                       </li>
                     ))}
                   </ul>
-                </div>
+                </Rows>
               ) : null,
             )}
           </div>

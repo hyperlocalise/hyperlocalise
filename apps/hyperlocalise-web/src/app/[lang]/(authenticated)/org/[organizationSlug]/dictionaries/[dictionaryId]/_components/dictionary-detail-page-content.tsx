@@ -52,9 +52,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Title, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -509,7 +512,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       className="mx-auto flex w-full max-w-7xl flex-col gap-6"
       data-testid={dictionary ? "page-dictionary" : undefined}
     >
-      <section className="flex flex-col gap-3">
+      <Rows tagName="section" spacing="1.5u">
         <Button
           nativeButton={false}
           render={<OrgNavLink href={dictionariesHref} />}
@@ -521,9 +524,22 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           <ArrowLeftIcon data-icon="inline-start" />
           <FormattedMessage {...messages.backToDictionaries} />
         </Button>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+        >
           {dictionary ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <Row
+              spacing="1.5u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+              minWidth="0"
+            >
               <Title tagName="h1" typographyRole="page-title">
                 {dictionary.name}
               </Title>
@@ -533,7 +549,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 pending={updateDictionary.isPending}
                 onChange={(next) => updateDictionary.mutate({ status: next })}
               />
-            </div>
+            </Row>
           ) : dictionaryQuery.isLoading ? (
             <Skeleton height={10} width={64} />
           ) : null}
@@ -610,7 +626,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               </DropdownMenuContent>
             </DropdownMenu>
           ) : null}
-        </div>
+        </Row>
         {dictionaryQuery.isError ? (
           <TypographyP tone="critical" size="small">
             {dictionaryQuery.error.message}
@@ -620,12 +636,12 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           {dictionary?.description || intl.formatMessage(messages.descriptionFallback)}
         </TypographyP>
         {dictionary ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+            <Text tagName="span" size="xsmall" tone="subtle">
               {intl.formatMessage(messages.headerWordCount, { count: dictionary.wordCount })}
               {" · "}
               {intl.formatMessage(messages.headerLocaleCount, { count: localeCounts.length })}
-            </span>
+            </Text>
             {headerLocales.map((entry) => (
               <Badge
                 key={entry.locale}
@@ -646,13 +662,13 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               </Badge>
             ))}
             {hiddenLocales > 0 ? (
-              <span className="text-xs text-muted-foreground">
+              <Text tagName="span" size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.moreLocales} values={{ count: hiddenLocales }} />
-              </span>
+              </Text>
             ) : null}
-          </div>
+          </Row>
         ) : null}
-      </section>
+      </Rows>
 
       {dictionary && status !== "active" ? (
         <DictionaryStatusBanner
@@ -667,7 +683,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
 
       <div className="grid min-w-0 gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(15rem,17.5rem)]">
         <section className="grid min-w-0 content-start gap-4">
-          <div className="grid gap-1">
+          <Box display="grid" spacing="0.5u">
             <Title tagName="h2" typographyRole="section-title" tone="content">
               <FormattedMessage {...messages.wordsTitle} />
             </Title>
@@ -676,8 +692,19 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 {...(canEdit ? messages.localeHelp : messages.readOnlyLocaleHelp)}
               />
             </TypographyP>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
+          </Box>
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            alignY="center"
+            alignX="spaceBetween"
+            spacing="1.5u"
+            borderRadius="panel"
+            border="standard"
+            background="muted"
+            paddingX="2u"
+            paddingY="1.5u"
+          >
             <DictionaryLocalePicker
               locale={locale}
               localeCounts={localeCounts}
@@ -687,7 +714,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 store.setDetailQuery("");
               }}
             />
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               {canEdit ? (
                 <>
                   <Button
@@ -712,8 +739,8 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 <DownloadSimpleIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.exportWords} />
               </Button>
-            </div>
-          </div>
+            </Row>
+          </Box>
 
           {canEdit ? (
             <form
@@ -730,7 +757,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               <Label htmlFor={wordInputId}>
                 <FormattedMessage {...messages.wordLabel} />
               </Label>
-              <div className="flex flex-wrap items-center gap-2">
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
                 <Input
                   id={wordInputId}
                   value={store.detailWord}
@@ -748,13 +775,15 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   )}
                   <FormattedMessage {...messages.addWord} />
                 </Button>
-              </div>
+              </Row>
               <div
                 id={wordHelpId}
                 className="flex items-start justify-between gap-3 text-xs"
                 aria-live="polite"
               >
-                <span className="text-destructive">{wordError}</span>
+                <Text tagName="span" tone="critical" size="inherit">
+                  {wordError}
+                </Text>
                 {store.detailWord ? (
                   <span
                     className={cn(

@@ -22,6 +22,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { SelectTrigger } from "@/components/ui/select";
@@ -79,7 +80,7 @@ export function WorkspaceResourceIdentity({
       >
         <ResourceIcon className="size-4" />
       </span>
-      <div className="min-w-0">
+      <Box minWidth="0">
         <Rows spacing="0">
           <div className="truncate font-medium text-foreground [&_a]:underline-offset-2 [&_a:hover]:underline">
             {name}
@@ -91,7 +92,7 @@ export function WorkspaceResourceIdentity({
           ) : null}
           {children}
         </Rows>
-      </div>
+      </Box>
     </Row>
   );
 }
@@ -118,18 +119,18 @@ export function WorkspaceResourceSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-sm font-medium text-foreground">
+    <Rows tagName="section" aria-label={title} spacing="1u" minWidth="0">
+      <Row spacing="1u" alignY="center" alignX="spaceBetween" collapseBelow="small">
+        <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
           {title}
           {count === undefined ? null : (
-            <span className="ml-2 font-normal tabular-nums text-muted-foreground">{count}</span>
+            <span className="ms-2 font-normal tabular-nums text-muted-foreground">{count}</span>
           )}
-        </h2>
+        </Title>
         {headerActions ? <div className="min-w-0 sm:max-w-sm">{headerActions}</div> : null}
-      </div>
+      </Row>
       {children}
-    </section>
+    </Rows>
   );
 }
 
@@ -155,7 +156,14 @@ export function WorkspaceResourceEmpty({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 px-4 py-8">
+    <Box
+      display="flex"
+      flexDirection="column"
+      alignY="start"
+      spacing="1.5u"
+      paddingX="2u"
+      paddingY="4u"
+    >
       <div className="space-y-1">
         <TypographyP size="small" weight="medium" tone="content">
           {title}
@@ -167,7 +175,7 @@ export function WorkspaceResourceEmpty({
         ) : null}
       </div>
       {action}
-    </div>
+    </Box>
   );
 }
 
@@ -299,7 +307,11 @@ export function PageHeader(props: PageHeaderProps) {
               children ? "sm:justify-between" : "sm:justify-end",
             )}
           >
-            {children ? <div className="min-w-0 flex-1">{children}</div> : null}
+            {children ? (
+              <Box minWidth="0" flexSize="grow">
+                {children}
+              </Box>
+            ) : null}
             <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
           </div>
         ) : null}
@@ -309,24 +321,24 @@ export function PageHeader(props: PageHeaderProps) {
 
   return (
     <header data-slot="page-header" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-1 items-start gap-2">
+      <Row spacing="1.5u" alignY="start" alignX="spaceBetween" collapseBelow="small">
+        <Box display="flex" minWidth="0" flexSize="grow" alignY="start" spacing="1u">
           {props.icon
             ? createElement(props.icon, {
                 "aria-hidden": true,
                 className: "mt-1 size-5 shrink-0 text-muted-foreground",
               })
             : null}
-          <div className="flex min-w-0 flex-col gap-1">
+          <Rows spacing="0.5u" minWidth="0">
             <PageHeaderTitle visibility="visible">{title}</PageHeaderTitle>
             {props.description ? (
               <PageHeaderDescription>{props.description}</PageHeaderDescription>
             ) : null}
-          </div>
-        </div>
+          </Rows>
+        </Box>
         <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
-      </div>
-      {children ? <div className="min-w-0">{children}</div> : null}
+      </Row>
+      {children ? <Box minWidth="0">{children}</Box> : null}
     </header>
   );
 }
@@ -468,13 +480,13 @@ export function ResourceCard({
   return (
     <Card className="rounded-lg border border-border bg-muted py-0 text-foreground ring-0">
       <CardHeader className="px-5 py-5">
-        <div className="flex items-start justify-between gap-4">
+        <Row spacing="2u" alignX="spaceBetween" alignY="start" width="auto">
           <div>
             <CardTitle className="text-xl text-foreground">{title}</CardTitle>
             <CardDescription className="mt-1 text-muted-foreground">{description}</CardDescription>
           </div>
           {createElement(icon, { className: "mt-1 size-5 text-muted-foreground" })}
-        </div>
+        </Row>
       </CardHeader>
       <Separator className="bg-skeleton" />
       <CardContent className="px-0 pb-3">{children}</CardContent>

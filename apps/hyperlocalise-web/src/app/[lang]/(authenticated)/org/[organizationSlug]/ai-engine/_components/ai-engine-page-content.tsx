@@ -19,6 +19,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
@@ -90,8 +92,12 @@ export function AiEnginePageContent({
       data-testid={settings || !canManageAiEngine ? "page-ai-engine" : undefined}
     >
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{t(m.title)}</h1>
-        <p className="text-sm text-muted-foreground">{t(m.intro)}</p>
+        <Title tagName="h1" typographyRole="page-title">
+          {t(m.title)}
+        </Title>
+        <Text size="small" tone="subtle">
+          {t(m.intro)}
+        </Text>
       </header>
       {!canManageAiEngine ? (
         <p>{t(m.noAccess)}</p>
@@ -135,17 +141,23 @@ export function AiEnginePageContent({
                 const connection = settings.connections.find((k) => k.provider === p);
                 const name = catalog[p].label;
                 return (
-                  <div
+                  <Box
                     key={p}
-                    className="flex items-center gap-3 px-4 py-3"
+                    display="flex"
+                    alignY="center"
+                    spacing="1.5u"
+                    paddingX="2u"
+                    paddingY="1.5u"
                     data-testid={`ai-provider-${p}`}
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
                       <ProviderLogo provider={p} large />
                     </span>
                     <div className="min-w-0 flex-1 text-sm">
-                      <div className="font-medium">{name}</div>
-                      <p className="text-muted-foreground">
+                      <Text tagName="div" weight="medium" size="inherit">
+                        {name}
+                      </Text>
+                      <Text tone="subtle" size="inherit">
                         {connection
                           ? [
                               connection.maskedApiKeySuffix,
@@ -156,7 +168,7 @@ export function AiEnginePageContent({
                               .filter(Boolean)
                               .join(" · ")
                           : t(m.keyHint, { provider: name })}
-                      </p>
+                      </Text>
                     </div>
                     <span
                       className={
@@ -179,7 +191,7 @@ export function AiEnginePageContent({
                         {t(connection ? m.manage : m.connect)}
                       </Button>
                     )}
-                  </div>
+                  </Box>
                 );
               })}
             </div>
@@ -206,9 +218,9 @@ export function AiEnginePageContent({
                   label={t(includedNames[id])}
                   className="max-sm:flex-col max-sm:items-start max-sm:gap-2"
                 >
-                  <span className="text-sm text-muted-foreground">
+                  <Text tagName="span" size="small" tone="subtle">
                     {getIncludedAgentCapabilityModel(id)}
-                  </span>
+                  </Text>
                 </SettingsItem>
               ))}
           </section>

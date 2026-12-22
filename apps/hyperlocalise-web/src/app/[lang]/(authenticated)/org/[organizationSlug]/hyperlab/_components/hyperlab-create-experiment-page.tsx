@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
@@ -218,7 +218,9 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    <span className="tabular-nums">{intl.formatNumber(index + 1)}</span>
+                    <Text tagName="span" numeric="tabular" size="inherit">
+                      {intl.formatNumber(index + 1)}
+                    </Text>
                     <FormattedMessage {...STEP_MESSAGES[step]} />
                   </button>
                 </li>
@@ -265,7 +267,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
             ) : (
               <span />
             )}
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <Button
                 type="button"
                 variant="secondary"
@@ -289,7 +291,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
                   <FormattedMessage {...(startsLater ? messages.schedule : messages.start)} />
                 </Button>
               )}
-            </div>
+            </Row>
           </Row>
         </Rows>
       </HyperlabPageShell>
@@ -442,16 +444,16 @@ const VariantDraftCard = observer(function VariantDraftCard({
     <Card role="group" aria-label={variant.key}>
       <CardHeader>
         <Row spacing="1u" align="spaceBetween" alignY="center">
-          <div className="flex flex-wrap items-center gap-2">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <CardTitle tagName="h2">{variant.key}</CardTitle>
             {variant.isControl ? (
               <Badge variant="outline">
                 <FormattedMessage {...messages.controlBadge} />
               </Badge>
             ) : null}
-          </div>
+          </Row>
           {isAb ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               {variant.isControl ? null : (
                 <Button
                   type="button"
@@ -473,7 +475,7 @@ const VariantDraftCard = observer(function VariantDraftCard({
                   <FormattedMessage {...sharedMessages.deleteVariant} />
                 </Button>
               ) : null}
-            </div>
+            </Row>
           ) : null}
         </Row>
       </CardHeader>
@@ -787,15 +789,17 @@ const ReviewStep = observer(function ReviewStep({
                 const pack = distributions.find((item) => item.id === variant.distributionId);
                 return (
                   <li key={variant.id} className="flex flex-col gap-1 py-2 text-sm">
-                    <span className="font-medium">{variant.key}</span>
-                    <span className="text-muted-foreground">
+                    <Text tagName="span" weight="medium" size="inherit">
+                      {variant.key}
+                    </Text>
+                    <Text tagName="span" tone="subtle" size="inherit">
                       {pack ? (
                         `${pack.name} · ${pack.projectName}`
                       ) : (
                         <FormattedMessage {...messages.flagOnly} />
                       )}
                       {hasOwnAudiences ? ` · ${audienceName(variant.audienceId)}` : null}
-                    </span>
+                    </Text>
                     {variant.flags.map((flag) => (
                       <code key={flag.id} className="text-xs break-all">
                         {flag.isNew

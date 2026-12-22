@@ -22,6 +22,9 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -224,8 +227,8 @@ export function TmEntryListToolbar({
   }));
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <Rows spacing="1u">
+      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
         <SegmentedControl
           aria-label={intl.formatMessage(messages.reviewTabsLabel)}
           variant="pill"
@@ -531,10 +534,10 @@ export function TmEntryListToolbar({
             </PopoverContent>
           </Popover>
         </div>
-      </div>
+      </Row>
 
       {chips.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => {
             const label = formatChipLabel(intl, chip);
             return (
@@ -542,7 +545,9 @@ export function TmEntryListToolbar({
                 key={chip.key}
                 className="inline-flex h-6 max-w-72 items-center gap-1.5 rounded-md bg-muted ps-2 pe-0.5 text-xs text-foreground"
               >
-                <span className="truncate">{label}</span>
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {label}
+                </Text>
                 <Button
                   type="button"
                   variant="quiet"
@@ -573,8 +578,8 @@ export function TmEntryListToolbar({
           >
             <FormattedMessage {...messages.clearFilters} />
           </Button>
-        </div>
+        </Row>
       ) : null}
-    </div>
+    </Rows>
   );
 }

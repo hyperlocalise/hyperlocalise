@@ -20,7 +20,9 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import type { BrandEngine, BrandSentiment } from "@/lib/domains/research-prototype";
 import { useDomainResearchCatalog } from "./domain-research-context";
 import { cn } from "@/lib/primitives/cn";
@@ -60,15 +62,15 @@ export const DomainBrandView = observer(function DomainBrandView({
   }
 
   return (
-    <div className="grid gap-6">
-      <div className="flex justify-end">
+    <Box display="grid" spacing="3u">
+      <Row spacing="0" alignX="end" width="auto">
         <Button size="sm" variant="outline" onClick={() => ui.setBrandAddOpen(true)}>
           <PlusIcon />
           <FormattedMessage {...messages.addCta} />
         </Button>
-      </div>
+      </Row>
 
-      <section className="grid gap-3">
+      <Box tagName="section" display="grid" spacing="1.5u">
         <TypographyH2 className="pb-0" size="xlarge">
           <FormattedMessage {...messages.enginesHeading} />
         </TypographyH2>
@@ -92,7 +94,7 @@ export const DomainBrandView = observer(function DomainBrandView({
             </Card>
           ))}
         </div>
-      </section>
+      </Box>
 
       {catalog.competitors.length === 0 ? (
         <DomainResearchEmpty
@@ -105,7 +107,7 @@ export const DomainBrandView = observer(function DomainBrandView({
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <Box overflow="scrollX" borderRadius="medium" border="standard">
           <div
             className={cn(
               COMPETITOR_GRID,
@@ -115,9 +117,9 @@ export const DomainBrandView = observer(function DomainBrandView({
             <span>
               <FormattedMessage {...messages.columnCompetitor} />
             </span>
-            <span className="text-end">
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnMentions} />
-            </span>
+            </Text>
             <span>
               <FormattedMessage {...messages.columnSentiment} />
             </span>
@@ -125,10 +127,12 @@ export const DomainBrandView = observer(function DomainBrandView({
           <div className="divide-y divide-border">
             {catalog.competitors.map((row) => (
               <div key={row.id} className={COMPETITOR_GRID}>
-                <span className="font-medium">{row.name}</span>
-                <span className="text-end tabular-nums text-sm text-muted-foreground">
+                <Text tagName="span" weight="medium" size="inherit">
+                  {row.name}
+                </Text>
+                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                   {intl.formatNumber(row.mentions)}
-                </span>
+                </Text>
                 <Badge
                   variant={
                     row.sentiment === "positive"
@@ -143,7 +147,7 @@ export const DomainBrandView = observer(function DomainBrandView({
               </div>
             ))}
           </div>
-        </div>
+        </Box>
       )}
 
       <DomainResearchTextareaDialog
@@ -158,6 +162,6 @@ export const DomainBrandView = observer(function DomainBrandView({
           toast.success(intl.formatMessage(messages.addSuccess));
         }}
       />
-    </div>
+    </Box>
   );
 });

@@ -27,8 +27,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import type { DictionaryWord, DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
@@ -125,7 +126,7 @@ export function DictionaryWordsPanel({
 
   if (loading) {
     return (
-      <div className="overflow-hidden rounded-xl border border-border">
+      <Box overflow="hidden" borderRadius="panel" border="standard">
         <div className="border-b border-border bg-muted px-3.5 py-2.5">
           <Skeleton height={4} width={28} />
         </div>
@@ -136,16 +137,16 @@ export function DictionaryWordsPanel({
             </div>
           ))}
         </div>
-      </div>
+      </Box>
     );
   }
 
   if (localeTotal === 0 && !searching) {
     return (
       <div className="grid gap-1 rounded-xl border border-border bg-muted px-4 py-7 text-center">
-        <p className="text-sm font-semibold">
+        <Text size="small" weight="semibold">
           <FormattedMessage {...messages.emptyWords} values={{ locale }} />
-        </p>
+        </Text>
         {canEdit ? (
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.emptyWordsHelp} />
@@ -207,7 +208,7 @@ export function DictionaryWordsPanel({
 
   if (!showTable) {
     return (
-      <div className="overflow-hidden rounded-xl border border-border">
+      <Box overflow="hidden" borderRadius="panel" border="standard">
         <p className="border-b border-border bg-muted px-3.5 py-2 text-sm font-semibold">
           <FormattedMessage {...messages.localeWordCount} values={{ count: localeTotal, locale }} />
         </p>
@@ -223,13 +224,21 @@ export function DictionaryWordsPanel({
           ))}
         </ul>
         {footer}
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5">
+    <Box overflow="hidden" borderRadius="panel" border="standard">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1.25u"
+      >
         <div className="relative min-w-48 flex-1">
           <MagnifyingGlassIcon
             aria-hidden
@@ -246,10 +255,12 @@ export function DictionaryWordsPanel({
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
-            <span className="text-muted-foreground">
+            <Text tagName="span" tone="subtle" size="inherit">
               <FormattedMessage {...messages.sortLabel} />
-            </span>
-            <span className="font-semibold">{intl.formatMessage(SORT_LABELS[sort])}</span>
+            </Text>
+            <Text tagName="span" weight="semibold" size="inherit">
+              {intl.formatMessage(SORT_LABELS[sort])}
+            </Text>
             <CaretDownIcon data-icon="inline-end" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -265,12 +276,12 @@ export function DictionaryWordsPanel({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           {searching
             ? intl.formatMessage(messages.matchCount, { count: total })
             : intl.formatMessage(messages.localeWordCount, { count: localeTotal, locale })}
-        </span>
-      </div>
+        </Text>
+      </Box>
 
       {canEdit && selectedIds.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 border-b border-border bg-primary-muted px-3 py-1.5">
@@ -404,6 +415,6 @@ export function DictionaryWordsPanel({
       )}
 
       {footer}
-    </div>
+    </Box>
   );
 }

@@ -33,6 +33,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -196,7 +200,14 @@ export function JobRowActions({
   const openEditorLabel = intl.formatMessage(jobsKanbanBoardMessages.openEditor);
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <Row
+      spacing="1u"
+      alignX="end"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+    >
       {detailHref ? (
         renderJobLink({ href: detailHref, kind: "details", children: detailsLabel })
       ) : (
@@ -211,7 +222,7 @@ export function JobRowActions({
             children: openEditorLabel,
           })
         : null}
-    </div>
+    </Row>
   );
 }
 
@@ -371,7 +382,7 @@ function JobBoardCard({
           })
         : null}
 
-      <div className="flex items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" width="auto">
         <span title={providerName} className="shrink-0">
           <TmsProviderBrandMark
             providerKind={job.externalProviderKind}
@@ -395,10 +406,10 @@ function JobBoardCard({
               ariaLabel: openEditorLabel,
               className:
                 "relative z-10 -my-1 size-7 shrink-0 px-0 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
-              children: <span className="sr-only">{openEditorLabel}</span>,
+              children: <VisuallyHidden>{openEditorLabel}</VisuallyHidden>,
             })
           : null}
-      </div>
+      </Row>
 
       <p
         className="mt-1.5 line-clamp-2 text-sm leading-snug font-medium text-foreground"
@@ -413,7 +424,9 @@ function JobBoardCard({
           title={failureSummary}
         >
           <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
-          <span className="line-clamp-2">{failureSummary}</span>
+          <Text tagName="span" lineClamp={2} size="inherit">
+            {failureSummary}
+          </Text>
         </p>
       ) : null}
 
@@ -514,9 +527,19 @@ function BoardColumn({
         style.surfaceClassName,
       )}
     >
-      <header className="flex items-center gap-2 px-3 pt-2.5 pb-2">
+      <Box
+        tagName="header"
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        paddingX="1.5u"
+        paddingTop="1.25u"
+        paddingBottom="1u"
+      >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <h3 className="truncate text-sm font-medium text-foreground">{label}</h3>
+        <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+          {label}
+        </Title>
         <span
           className={cn(
             "rounded-full px-1.5 py-0.5 text-xs leading-none font-medium tabular-nums",
@@ -535,8 +558,17 @@ function BoardColumn({
         >
           <ArrowsInLineHorizontalIcon />
         </Button>
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+      </Box>
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="1u"
+        overflow="scrollY"
+        paddingX="1u"
+        paddingBottom="1u"
+      >
         {column.jobs.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
             <FormattedMessage {...jobsKanbanBoardMessages.noJobs} />
@@ -558,7 +590,7 @@ function BoardColumn({
             />
           </Button>
         ) : null}
-      </div>
+      </Box>
     </section>
   );
 }
@@ -591,12 +623,21 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
         style.surfaceClassName,
       )}
     >
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-2">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        paddingX="1.5u"
+        paddingTop="1.25u"
+        paddingBottom="1u"
+      >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <span className="text-sm font-medium text-foreground">{label}</span>
+        <Text tagName="span" size="small" weight="medium" tone="content">
+          {label}
+        </Text>
         <Skeleton shape="round" height={4} width={5} />
-      </div>
-      <div className="flex flex-col gap-2 px-2 pb-2">
+      </Box>
+      <Box display="flex" flexDirection="column" spacing="1u" paddingX="1u" paddingBottom="1u">
         {Array.from({ length: 2 }, (_, index) => (
           <div
             key={index}
@@ -604,14 +645,14 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
           >
             <Skeleton height={3} width="2/5" />
             <Skeleton height={4} width="4/5" />
-            <div className="flex gap-1">
+            <Row spacing="0.5u">
               <Skeleton height={4} width={10} />
               <Skeleton height={4} width={10} />
               <Skeleton shape="round" size={5} align="end" />
-            </div>
+            </Row>
           </div>
         ))}
-      </div>
+      </Box>
     </div>
   );
 }

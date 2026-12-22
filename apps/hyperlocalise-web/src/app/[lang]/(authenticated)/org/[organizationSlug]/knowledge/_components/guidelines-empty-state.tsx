@@ -24,6 +24,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import {
   WorkspaceEmptyState,
@@ -43,10 +44,10 @@ const GUIDELINE_SKETCH = [
 function GuidelinePreview() {
   return (
     <WorkspaceEmptyStateSheet className="px-4 py-3.5">
-      <div className="flex items-center gap-2 px-2">
+      <Box display="flex" alignY="center" spacing="1u" paddingX="1u">
         <BookOpenTextIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="h-2 w-20 rounded-full bg-foreground/60" />
-      </div>
+      </Box>
       <WorkspaceEmptyStateRows
         rows={GUIDELINE_SKETCH}
         renderRow={({ width, checked }, delay) => (

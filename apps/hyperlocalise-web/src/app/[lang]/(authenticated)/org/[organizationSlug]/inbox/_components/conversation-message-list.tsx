@@ -47,6 +47,9 @@ import { groupToolActivityBlocks } from "@/components/ai-elements/tool-activity"
 import { fetchFullToolOutput } from "@/components/app-shell/chat-dock/chat-run-api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
 import {
@@ -58,7 +61,7 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyMuted, TypographyP, TypographySmall } from "@/components/ui/typography";
+import { Text, TypographyMuted, TypographyP, TypographySmall } from "@/components/ui/typography";
 import type {
   InboxChatClarificationData,
   InboxChatStatusData,
@@ -261,17 +264,17 @@ function getMessageItemKey(
 
 function MessageListSkeleton() {
   return (
-    <div className="flex flex-col gap-4">
+    <Rows spacing="2u">
       {Array.from({ length: 3 }).map((_, index) => (
-        <div key={index} className="flex gap-3">
+        <Row key={index} spacing="1.5u">
           <Skeleton shape="round" size={8} fixed />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
             <Skeleton height={4} width={24} />
             <Skeleton height={3} width="full" />
-          </div>
-        </div>
+          </Box>
+        </Row>
       ))}
-    </div>
+    </Rows>
   );
 }
 
@@ -302,7 +305,7 @@ const PersistedMessage = memo(function PersistedMessage({
       avatarLabel={userAvatar?.label}
       createdAt={message.createdAt}
     >
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         {message.senderType === "user" ? (
           <TypographyP className="whitespace-pre-wrap leading-6" tone="inherit" wrapStyle="pretty">
             {message.text}
@@ -327,7 +330,7 @@ const PersistedMessage = memo(function PersistedMessage({
           attachments={message.attachments}
           inverted={message.senderType === "user"}
         />
-      </div>
+      </Rows>
     </MessageFrame>
   );
 });
@@ -422,14 +425,14 @@ function AssistantStreamMessage({
   return (
     <MessageFrame role="assistant" createdAt={createdAt}>
       {aiCreditExhausted ? (
-        <div className="flex flex-col items-start gap-2">
-          <p role="alert" className="text-sm text-destructive">
+        <Rows spacing="1u" alignX="start">
+          <Text role="alert" size="small" tone="critical">
             <FormattedMessage {...aiCreditExhaustedMessages.exhausted} />
-          </p>
+          </Text>
           {organizationSlug ? (
             <UpgradePlanButton organizationSlug={organizationSlug} variant="outline" size="xs" />
           ) : null}
-        </div>
+        </Rows>
       ) : (
         <AssistantMessageParts message={message} isStreaming={isStreaming} />
       )}
@@ -684,10 +687,13 @@ function ClarificationOptions({
   const intl = useIntl();
 
   return (
-    <div
+    <Row
       role="group"
       aria-label={intl.formatMessage(conversationMessageListMessages.clarificationOptions)}
-      className="flex flex-wrap gap-2"
+      spacing="1u"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
     >
       {options.map((option) => (
         <Button
@@ -701,7 +707,7 @@ function ClarificationOptions({
           {option}
         </Button>
       ))}
-    </div>
+    </Row>
   );
 }
 
@@ -756,7 +762,14 @@ function AssistantToolPart({
           </>
         )}
         {fullOutputSource && fullOutput.output === undefined ? (
-          <div className="flex flex-col items-start gap-1 px-4 pb-3">
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignY="start"
+            spacing="0.5u"
+            paddingX="2u"
+            paddingBottom="1.5u"
+          >
             <Button
               type="button"
               size="xs"
@@ -775,7 +788,7 @@ function AssistantToolPart({
                 <FormattedMessage {...conversationMessageListMessages.fullOutputFailed} />
               </TypographyMuted>
             ) : null}
-          </div>
+          </Box>
         ) : null}
       </ToolContent>
     </Tool>
@@ -822,7 +835,9 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
               <TypographySmall size="xsmall">
                 {part.title || part.filename || documentFallback}
               </TypographySmall>
-              <span className="text-muted-foreground">{part.mediaType}</span>
+              <Text tagName="span" tone="subtle" size="inherit">
+                {part.mediaType}
+              </Text>
             </div>
           ),
         )}

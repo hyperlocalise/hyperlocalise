@@ -28,8 +28,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH1, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -192,7 +193,7 @@ export function TmImportDiagnosticList({
     <ul className="divide-y divide-border rounded-xl border border-border">
       {diagnostics.map((diagnostic, index) => (
         <li key={`${diagnostic.code}-${diagnostic.unitIndex ?? index}`} className="space-y-1 p-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Badge variant={diagnostic.severity === "error" ? "destructive" : "warning"}>
               {diagnostic.severity}
             </Badge>
@@ -208,7 +209,7 @@ export function TmImportDiagnosticList({
             {diagnostic.tuid ? (
               <code className="text-xs text-muted-foreground">TUID {diagnostic.tuid}</code>
             ) : null}
-          </div>
+          </Row>
           <TypographyP size="small">{diagnostic.message}</TypographyP>
         </li>
       ))}
@@ -389,7 +390,7 @@ export function TmImportAttemptDetail({
       className="mx-auto flex w-full max-w-5xl flex-col gap-6"
       data-testid="page-translation-memory-import"
     >
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <Row tagName="header" spacing="2u" alignY="start" alignX="spaceBetween" collapseBelow="small">
         <div className="space-y-1">
           <OrgNavLink
             href={`/org/${organizationSlug}/translation-memories/${memoryId}`}
@@ -397,21 +398,21 @@ export function TmImportAttemptDetail({
           >
             <FormattedMessage {...messages.back} />
           </OrgNavLink>
-          <div className="flex flex-wrap items-center gap-2">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <TypographyH1 className="text-2xl" weight="medium">
               <FormattedMessage
                 {...(attempt.operation === "export" ? messages.exportTitle : messages.title)}
               />
             </TypographyH1>
             <StatusBadge status={attempt.status} />
-          </div>
+          </Row>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage
               {...(attempt.operation === "export" ? messages.exportSubtitle : messages.subtitle)}
             />
           </TypographyP>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           {attempt.operation === "import" ? (
             <>
               <Button
@@ -433,8 +434,8 @@ export function TmImportAttemptDetail({
               <FormattedMessage {...messages.downloadExport} />
             </Button>
           ) : null}
-        </div>
-      </header>
+        </Row>
+      </Row>
 
       {attempt.operation === "import" &&
       (attempt.status === "failed" || attempt.status === "partially_successful") ? (
@@ -600,18 +601,22 @@ export function TmImportAttemptDetail({
                   key={`${sample.sourceLocale}-${sample.targetLocale}-${index}`}
                   className="space-y-1 p-3"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
+                  <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     {sample.sourceLocale ? (
                       <Badge variant="secondary">{sample.sourceLocale}</Badge>
                     ) : null}
-                    <span className="text-sm text-foreground">{sample.sourceText}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                    <Text tagName="span" size="small" tone="content">
+                      {sample.sourceText}
+                    </Text>
+                  </Row>
+                  <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     {sample.targetLocale ? (
                       <Badge variant="secondary">{sample.targetLocale}</Badge>
                     ) : null}
-                    <span className="text-sm text-muted-foreground">{sample.targetText}</span>
-                  </div>
+                    <Text tagName="span" size="small" tone="subtle">
+                      {sample.targetText}
+                    </Text>
+                  </Row>
                 </li>
               ))}
             </ul>

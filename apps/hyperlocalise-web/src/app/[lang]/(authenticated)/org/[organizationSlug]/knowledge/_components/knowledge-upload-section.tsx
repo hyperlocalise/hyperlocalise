@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Title } from "@/components/ui/typography";
 
 import {
   KNOWLEDGE_EXTERNAL_IMPORT_SOURCES_ENABLED,
@@ -107,9 +108,9 @@ export function KnowledgeUploadSection({
   return (
     <section className={cn("space-y-5", className)}>
       {showTitle ? (
-        <h2 className="text-base font-medium text-foreground">
+        <Title tagName="h2" typographyRole="card-title" weight="medium" tone="content">
           <FormattedMessage {...knowledgeUploadSectionMessages.title} />
-        </h2>
+        </Title>
       ) : null}
 
       {canUploadFiles && selectedFile ? (

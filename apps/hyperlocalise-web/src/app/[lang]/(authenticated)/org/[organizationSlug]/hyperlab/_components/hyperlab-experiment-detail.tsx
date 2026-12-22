@@ -185,7 +185,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
         backHref={`/org/${organizationSlug}/hyperlab/experiments`}
         actions={
           experiment ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <HyperlabStatusBadge experiment={experiment} />
               <HyperlabTestVisitorDialog
                 organizationSlug={organizationSlug}
@@ -205,7 +205,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                   onDeleted={() => leaveTo(`/org/${organizationSlug}/hyperlab/experiments`)}
                 />
               ) : null}
-            </div>
+            </Row>
           ) : null
         }
       >

@@ -29,6 +29,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { SimpleBrandIcon } from "../integrations/_components/simple-brand-icon";
@@ -206,7 +207,9 @@ export function RepositorySelector({
         disabled
       >
         <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
-        <span className="truncate">{repositories[0]?.fullName}</span>
+        <Text tagName="span" lineClamp={1} size="inherit">
+          {repositories[0]?.fullName}
+        </Text>
       </RepositorySelectorTrigger>
     );
   }

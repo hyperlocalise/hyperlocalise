@@ -23,6 +23,10 @@ import {
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -74,8 +78,12 @@ function ScopePill({
         />
       }
     >
-      <span className="text-muted-foreground">{icon}</span>
-      <span className="text-muted-foreground">{label}</span>
+      <Text tagName="span" tone="subtle" size="inherit">
+        {icon}
+      </Text>
+      <Text tagName="span" tone="subtle" size="inherit">
+        {label}
+      </Text>
       <span className="min-w-0 truncate font-medium text-foreground">{value}</span>
       <CaretDownIcon className="size-3.5 text-muted-foreground" />
     </PopoverTrigger>
@@ -199,7 +207,9 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
                 </span>
               ) : null}
               <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              <span className="text-xs text-muted-foreground">{option.id}</span>
+              <Text tagName="span" size="xsmall" tone="subtle">
+                {option.id}
+              </Text>
             </CheckRow>
           ))}
           {customLocale ? (
@@ -279,7 +289,7 @@ const ProjectsPill = observer(function ProjectsPill({
         </RadioGroup>
 
         {scope === "selected" ? (
-          <div className="flex flex-col gap-2 border-t border-border pt-2">
+          <Box display="flex" flexDirection="column" spacing="1u" border="top" paddingTop="1u">
             {loadingProjects ? (
               <Skeleton height={20} width="full" />
             ) : projects.length === 0 ? (
@@ -311,7 +321,7 @@ const ProjectsPill = observer(function ProjectsPill({
                 </div>
               </>
             )}
-          </div>
+          </Box>
         ) : null}
       </PopoverContent>
     </Popover>
@@ -334,19 +344,19 @@ export const GuidelineScopeToolbar = observer(function GuidelineScopeToolbar({
 }) {
   const store = useGuidelineUploadPageStore();
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2">
+    <Rows spacing="0.75u">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <span className="me-1 text-sm text-muted-foreground">
           <FormattedMessage {...messages.appliesToHeading} />
         </span>
         <LocalesPill suggestions={localeSuggestions} />
         <ProjectsPill projects={projects} loadingProjects={loadingProjects} />
-      </div>
+      </Row>
       {store.showProjectRequiredError ? (
-        <p className="text-sm text-destructive" role="alert">
+        <Text size="small" tone="critical" role="alert">
           <FormattedMessage {...messages.projectRequired} />
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 });

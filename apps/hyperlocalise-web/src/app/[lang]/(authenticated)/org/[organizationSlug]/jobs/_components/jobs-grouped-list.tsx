@@ -17,8 +17,9 @@ import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/reac
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -92,12 +93,12 @@ function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
 
 function JobRowSkeleton() {
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5">
+    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1.25u">
       <Skeleton height={4} width={64} maxWidth="1/2" />
       <Skeleton height={4} width={16} align="end" />
       <Skeleton height={4} width={20} />
       <Skeleton height={4} width={10} />
-    </div>
+    </Box>
   );
 }
 
@@ -149,7 +150,7 @@ function DateGroupHeader({
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-muted/40"
+      className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-medium text-foreground hover:bg-muted/40"
       aria-expanded={!collapsed}
       aria-label={intl.formatMessage(
         collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
@@ -190,7 +191,16 @@ function JobListItemTitle({ job }: { job: JobRow }) {
 
   return (
     <span className="min-w-0">
-      <span className="block truncate font-medium text-foreground">{getJobName(job, intl)}</span>
+      <Text
+        tagName="span"
+        display="block"
+        lineClamp={1}
+        weight="medium"
+        tone="content"
+        size="inherit"
+      >
+        {getJobName(job, intl)}
+      </Text>
       <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
         <FormattedMessage
           {...jobsPageViewMessages.kindWithTaskId}
@@ -207,7 +217,9 @@ function JobListItemTitle({ job }: { job: JobRow }) {
           title={failureSummary}
         >
           <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
-          <span className="truncate">{failureSummary}</span>
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {failureSummary}
+          </Text>
         </span>
       ) : null}
     </span>
@@ -269,9 +281,9 @@ function JobListRow({
             children: <JobListItemTitle job={job} />,
           })
         ) : (
-          <div className="min-w-0 px-0 py-1">
+          <Box minWidth="0" paddingX="0" paddingY="0.5u">
             <JobListItemTitle job={job} />
-          </div>
+          </Box>
         )}
       </div>
       <span
@@ -371,19 +383,29 @@ export function JobsGroupedList({
 
   if (isLoading) {
     return (
-      <div
-        className="overflow-hidden rounded-xl border bg-card"
+      <Box
+        overflow="hidden"
+        borderRadius="panel"
+        border="standard"
+        background="surface"
         aria-busy="true"
         aria-label={intl.formatMessage(messages.loadingAria)}
       >
-        <div className="flex items-center gap-2 border-b px-3 py-2">
+        <Box
+          display="flex"
+          alignY="center"
+          spacing="1u"
+          border="bottom"
+          paddingX="1.5u"
+          paddingY="1u"
+        >
           <Skeleton shape="round" size={4} />
           <Skeleton height={4} width={24} />
-        </div>
+        </Box>
         {Array.from({ length: 5 }).map((_, index) => (
           <JobRowSkeleton key={index} />
         ))}
-      </div>
+      </Box>
     );
   }
 

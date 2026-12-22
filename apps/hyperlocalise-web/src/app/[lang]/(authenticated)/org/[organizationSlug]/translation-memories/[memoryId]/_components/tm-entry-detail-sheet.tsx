@@ -26,6 +26,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -113,19 +115,19 @@ function ProvenanceRow({
 }) {
   if (!actor.at && !actor.displayName && !actor.userId) {
     return (
-      <div className="grid gap-0.5">
+      <Box display="grid" spacing="0.25u">
         <TypographyP size="xsmall" weight="medium" tone="subtle">
           {label}
         </TypographyP>
         <TypographyP size="small" tone="subtle">
           {empty}
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="grid gap-0.5">
+    <Box display="grid" spacing="0.25u">
       <TypographyP size="xsmall" weight="medium" tone="subtle">
         {label}
       </TypographyP>
@@ -145,7 +147,7 @@ function ProvenanceRow({
           </>
         ) : null}
       </TypographyP>
-    </div>
+    </Box>
   );
 }
 
@@ -295,7 +297,7 @@ export function TmEntryDetailSheet({
         </SheetHeader>
 
         <SheetBody>
-          <div className="grid gap-6">
+          <Box display="grid" spacing="3u">
             {detailQuery.isLoading ? (
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.loading} />
@@ -303,14 +305,14 @@ export function TmEntryDetailSheet({
             ) : null}
 
             {detailQuery.isError ? (
-              <div className="grid gap-3">
+              <Box display="grid" spacing="1.5u">
                 <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...messages.error} />
                 </TypographyP>
                 <Button type="button" variant="outline" onClick={() => detailQuery.refetch()}>
                   <FormattedMessage {...messages.retry} />
                 </Button>
-              </div>
+              </Box>
             ) : null}
 
             {detail && form ? (
@@ -340,16 +342,16 @@ export function TmEntryDetailSheet({
                   </TypographyP>
                 ) : null}
 
-                <div className="flex flex-wrap gap-2">
+                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                   <Badge variant="outline">{detail.memoryEntry.reviewStatus}</Badge>
                   <Badge variant="outline">{detail.provenance.origin}</Badge>
                   {detail.provenance.provider ? (
                     <Badge variant="outline">{detail.provenance.provider}</Badge>
                   ) : null}
-                </div>
+                </Row>
 
                 {isEditing && canEdit ? (
-                  <div className="grid gap-3">
+                  <Box display="grid" spacing="1.5u">
                     <TmEntryLocaleField
                       label={intl.formatMessage(messages.sourceLocaleLabel)}
                       value={form.sourceLocale}
@@ -435,9 +437,9 @@ export function TmEntryDetailSheet({
                         }
                       />
                     </Field>
-                  </div>
+                  </Box>
                 ) : (
-                  <div className="grid gap-3">
+                  <Box display="grid" spacing="1.5u">
                     <div>
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.sourceTextLabel} />
@@ -464,35 +466,35 @@ export function TmEntryDetailSheet({
                         {detail.provenance.context ?? intl.formatMessage(messages.contextEmpty)}
                       </TypographyP>
                     </div>
-                  </div>
+                  </Box>
                 )}
 
-                <section className="grid gap-3">
+                <Box tagName="section" display="grid" spacing="1.5u">
                   <TypographyP size="small" weight="medium">
                     <FormattedMessage {...messages.provenanceTitle} />
                   </TypographyP>
-                  <div className="grid gap-3">
-                    <div className="grid gap-0.5">
+                  <Box display="grid" spacing="1.5u">
+                    <Box display="grid" spacing="0.25u">
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.originLabel} />
                       </TypographyP>
                       <TypographyP size="small">{detail.provenance.origin}</TypographyP>
-                    </div>
+                    </Box>
                     {detail.provenance.provider ? (
-                      <div className="grid gap-0.5">
+                      <Box display="grid" spacing="0.25u">
                         <TypographyP size="xsmall" weight="medium" tone="subtle">
                           <FormattedMessage {...messages.providerLabel} />
                         </TypographyP>
                         <TypographyP size="small">{detail.provenance.provider}</TypographyP>
-                      </div>
+                      </Box>
                     ) : null}
                     {detail.provenance.importBatchId ? (
-                      <div className="grid gap-0.5">
+                      <Box display="grid" spacing="0.25u">
                         <TypographyP size="xsmall" weight="medium" tone="subtle">
                           <FormattedMessage {...messages.importBatchLabel} />
                         </TypographyP>
                         <TypographyP size="small">{detail.provenance.importBatchId}</TypographyP>
-                      </div>
+                      </Box>
                     ) : null}
                     <ProvenanceRow
                       label={<FormattedMessage {...messages.createdLabel} />}
@@ -519,28 +521,28 @@ export function TmEntryDetailSheet({
                       actor={detail.provenance.providerSupplied}
                       empty={intl.formatMessage(messages.unknownActor)}
                     />
-                  </div>
-                </section>
+                  </Box>
+                </Box>
 
                 {metadataEntries.length > 0 ? (
-                  <section className="grid gap-2">
+                  <Box tagName="section" display="grid" spacing="1u">
                     <TypographyP size="small" weight="medium">
                       <FormattedMessage {...messages.metadataTitle} />
                     </TypographyP>
                     {metadataEntries.map(([key, value]) => (
-                      <div key={key} className="grid gap-0.5">
+                      <Box key={key} display="grid" spacing="0.25u">
                         <TypographyP size="xsmall" weight="medium" tone="subtle">
                           {key}
                         </TypographyP>
                         <TypographyP size="small">
                           {typeof value === "string" ? value : JSON.stringify(value)}
                         </TypographyP>
-                      </div>
+                      </Box>
                     ))}
-                  </section>
+                  </Box>
                 ) : null}
 
-                <section className="grid gap-2">
+                <Box tagName="section" display="grid" spacing="1u">
                   <TypographyP size="small" weight="medium">
                     <FormattedMessage {...messages.variantsTitle} />
                   </TypographyP>
@@ -553,7 +555,7 @@ export function TmEntryDetailSheet({
                       <button
                         key={variant.id}
                         type="button"
-                        className="rounded-lg border border-border px-3 py-2 text-left"
+                        className="rounded-lg border border-border px-3 py-2 text-start"
                         onClick={() => onOpenVariant(variant.id)}
                       >
                         <TypographyP size="small" weight="medium">
@@ -571,9 +573,9 @@ export function TmEntryDetailSheet({
                       </button>
                     ))
                   )}
-                </section>
+                </Box>
 
-                <section className="grid gap-2">
+                <Box tagName="section" display="grid" spacing="1u">
                   <TypographyP size="small" weight="medium">
                     <FormattedMessage {...messages.auditTitle} />
                   </TypographyP>
@@ -604,16 +606,16 @@ export function TmEntryDetailSheet({
                       ))}
                     </ol>
                   )}
-                </section>
+                </Box>
               </>
             ) : null}
-          </div>
+          </Box>
         </SheetBody>
 
         <SheetFooter>
           {canEdit && detail && form ? (
             isEditing ? (
-              <div className="flex gap-2">
+              <Row spacing="1u" width="auto">
                 <Button
                   type="button"
                   disabled={
@@ -638,7 +640,7 @@ export function TmEntryDetailSheet({
                 >
                   <FormattedMessage {...messages.cancel} />
                 </Button>
-              </div>
+              </Row>
             ) : (
               <Button type="button" onClick={() => setIsEditing(true)}>
                 <PencilSimpleIcon data-icon="inline-start" />

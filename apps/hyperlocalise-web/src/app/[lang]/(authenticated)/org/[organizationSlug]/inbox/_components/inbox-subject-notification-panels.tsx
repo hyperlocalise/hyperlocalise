@@ -21,6 +21,10 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 
 import { jobDetailLayoutHelpersMessages as jobKindMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-detail-layout-helpers.messages";
 
@@ -42,7 +46,7 @@ function PanelHeader({
   const intl = useIntl();
   const visual = getNotificationListItemVisual(notification.type, intl);
   return (
-    <div className="flex items-start gap-3">
+    <Row spacing="1.5u" alignY="start" width="auto">
       <span
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-lg",
@@ -51,17 +55,23 @@ function PanelHeader({
       >
         {icon}
       </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="text-base font-medium text-pretty text-foreground">
+      <Rows spacing="0.25u" minWidth="0">
+        <Title
+          tagName="h2"
+          typographyRole="card-title"
+          weight="medium"
+          wrapStyle="pretty"
+          tone="content"
+        >
           {notification.payload.issueTitle}
-        </h2>
-        <p className="text-xs text-muted-foreground">
+        </Title>
+        <Text size="xsmall" tone="subtle">
           {visual.typeIconLabel}
           {" · "}
           {formatRelativeTime(notification.createdAt, intl)}
-        </p>
-      </div>
-    </div>
+        </Text>
+      </Rows>
+    </Row>
   );
 }
 
@@ -153,12 +163,20 @@ export function InboxJobNotificationPanel({
     : null;
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-label={intl.formatMessage(messages.jobPanelLabel)}
-      className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5"
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2.5u"
     >
-      <div className="flex max-w-xl flex-col gap-5">
-        <div className="flex items-start gap-3">
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2.5u">
+        <Row spacing="1.5u" alignY="start">
           <span
             className={cn(
               "flex size-10 shrink-0 items-center justify-center rounded-lg",
@@ -167,8 +185,16 @@ export function InboxJobNotificationPanel({
           >
             {createElement(visual.typeIcon, { size: 20, weight: "bold" })}
           </span>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <h2 className="text-base font-medium text-pretty text-foreground">{title}</h2>
+          <Rows spacing="0.75u" minWidth="0">
+            <Title
+              tagName="h2"
+              typographyRole="card-title"
+              weight="medium"
+              wrapStyle="pretty"
+              tone="content"
+            >
+              {title}
+            </Title>
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span
                 className={cn(
@@ -182,12 +208,12 @@ export function InboxJobNotificationPanel({
               {locales.map((locale) => (
                 <InboxLocaleChip key={locale} locale={locale} className="px-2 py-0.5 text-xs" />
               ))}
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 {formatRelativeTime(notification.createdAt, intl)}
-              </span>
+              </Text>
             </div>
-          </div>
-        </div>
+          </Rows>
+        </Row>
 
         <dl className="flex flex-col">
           {notification.payload.jobKind ? (
@@ -253,17 +279,17 @@ export function InboxJobNotificationPanel({
                     >
                       {entryVisual.typeIconLabel}
                     </span>
-                    <span className="text-muted-foreground">
+                    <Text tagName="span" tone="subtle" size="inherit">
                       {formatRelativeTime(entry.createdAt, intl)}
-                    </span>
+                    </Text>
                   </li>
                 );
               })}
             </ol>
           </div>
         ) : null}
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }
 
@@ -291,11 +317,19 @@ export function InboxStringCommentNotificationPanel({
     : null;
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-label={intl.formatMessage(messages.stringPanelLabel)}
-      className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5"
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2.5u"
     >
-      <div className="flex max-w-xl flex-col gap-4">
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
         <PanelHeader notification={notification} icon={<ChatTextIcon className="size-4" />} />
         <div className="flex flex-col gap-2 text-sm leading-6 text-pretty text-foreground">
           <p>{summary}</p>
@@ -305,9 +339,9 @@ export function InboxStringCommentNotificationPanel({
             </blockquote>
           ) : null}
           {targetLocale ? (
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               {intl.formatMessage(messages.stringLocale, { locale: targetLocale })}
-            </p>
+            </Text>
           ) : null}
         </div>
         {editorHref ? (
@@ -321,7 +355,7 @@ export function InboxStringCommentNotificationPanel({
             {intl.formatMessage(messages.openString)}
           </Button>
         ) : null}
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }

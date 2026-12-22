@@ -31,6 +31,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -39,7 +41,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { VendorTeamMember, VendorTeamRole } from "@/lib/go-svc/go-svc-member-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -143,9 +145,17 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
         <ul className="divide-y divide-border rounded-lg border border-border">
           {data.members.map((member) => (
             <li key={member.workosUserId} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="grid min-w-0 flex-1 gap-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-sm font-medium">{member.displayName}</span>
+              <Box display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
+                <Row
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
+                  <Text tagName="span" lineClamp={1} size="small" weight="medium">
+                    {member.displayName}
+                  </Text>
                   {member.isCurrentUser ? (
                     <Badge variant="secondary">
                       <FormattedMessage {...messages.you} />
@@ -161,11 +171,11 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
                       <FormattedMessage {...messages.invited} />
                     </Badge>
                   ) : null}
-                </div>
-                <span className="truncate text-xs text-muted-foreground">
+                </Row>
+                <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
                   {member.email} · {intl.formatMessage(roleLabel(member.role))}
-                </span>
-              </div>
+                </Text>
+              </Box>
               {member.canRemove ? (
                 <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving(member)}>
                   <TrashIcon />

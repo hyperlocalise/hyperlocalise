@@ -40,10 +40,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
@@ -527,9 +530,16 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     });
 
   return (
-    <section className="grid gap-4" aria-labelledby="tm-entries-heading">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid gap-0.5">
+    <Box tagName="section" display="grid" spacing="2u" aria-labelledby="tm-entries-heading">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
+        <Box display="grid" spacing="0.25u">
           <h2 id="tm-entries-heading" className="text-lg font-semibold tracking-tight">
             <FormattedMessage {...messages.sectionTitle} />
           </h2>
@@ -544,8 +554,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <FormattedMessage {...messages.statusLoading} />
             )}
           </TypographyP>
-        </div>
-      </div>
+        </Box>
+      </Row>
 
       <TmEntryListToolbar
         state={state}
@@ -672,9 +682,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         </div>
       ) : null}
 
-      <div className="sr-only" role="status" aria-live="polite">
+      <VisuallyHidden tagName="div" role="status" aria-live="polite">
         {statusMessage}
-      </div>
+      </VisuallyHidden>
       {cursorNotice ? (
         <TypographyP size="small" tone="subtle">
           {cursorNotice}
@@ -682,8 +692,10 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       ) : null}
 
       {entriesQuery.isLoading ? (
-        <div
-          className="overflow-hidden rounded-lg border border-border"
+        <Box
+          overflow="hidden"
+          borderRadius="medium"
+          border="standard"
           aria-busy="true"
           aria-label={intl.formatMessage(messages.loadingAria)}
         >
@@ -697,7 +709,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <Skeleton height={8} width={24} />
             </div>
           ))}
-        </div>
+        </Box>
       ) : null}
 
       {entriesQuery.isError && !isInvalidCursorError(entriesQuery.error) ? (
@@ -721,7 +733,16 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             <FormattedMessage {...(hasFilters ? messages.empty : messages.emptyNoFilters)} />
           </TypographyP>
           {!hasFilters && emptyActions ? (
-            <div className="flex flex-wrap items-center justify-center gap-2">{emptyActions}</div>
+            <Row
+              spacing="1u"
+              alignX="center"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+            >
+              {emptyActions}
+            </Row>
           ) : null}
         </div>
       ) : null}
@@ -773,9 +794,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             <span>
               <FormattedMessage {...messages.reviewColumn} />
             </span>
-            <span className="sr-only">
+            <VisuallyHidden>
               <FormattedMessage {...messages.actionsColumn} />
-            </span>
+            </VisuallyHidden>
           </div>
           {canSelectEntries ? (
             <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:hidden">
@@ -841,7 +862,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                     />
                   </div>
                 ) : null}
-                <div className="min-w-0">
+                <Box minWidth="0">
                   <TypographyP size="small" weight="medium" breakBehavior="word">
                     {entry.sourceText}
                   </TypographyP>
@@ -856,7 +877,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                       />
                     </TypographyP>
                   )}
-                </div>
+                </Box>
                 <TypographyP
                   size="small"
                   className={cn(
@@ -920,7 +941,14 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       ) : null}
 
       {entriesQuery.isSuccess && entries.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <TypographyP size="xsmall" tone="subtle">
             {entriesQuery.isFetching ? (
               statusMessage
@@ -932,7 +960,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             )}
           </TypographyP>
           {hasMore || Boolean(state.cursor) ? (
-            <div className="flex gap-2">
+            <Row spacing="1u" width="auto">
               <Button
                 type="button"
                 size="sm"
@@ -951,9 +979,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               >
                 <FormattedMessage {...messages.nextPage} />
               </Button>
-            </div>
+            </Row>
           ) : null}
-        </div>
+        </Row>
       ) : null}
 
       <ConfirmDialog
@@ -1023,7 +1051,11 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   <FormattedMessage
                     {...messages.deletePreviewPair}
                     values={{
-                      sourceText: <span className="font-medium">{entry.sourceText}</span>,
+                      sourceText: (
+                        <Text tagName="span" weight="medium" size="inherit">
+                          {entry.sourceText}
+                        </Text>
+                      ),
                       targetText: entry.targetText,
                     }}
                   />
@@ -1040,7 +1072,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             </div>
           ) : null}
           {bulkDelete.isPending && bulkDeleteBatched ? (
-            <div className="grid gap-2">
+            <Box display="grid" spacing="1u">
               <OperationProgress
                 label={intl.formatMessage(messages.bulkDeletingLabel)}
                 completed={bulkDone}
@@ -1051,7 +1083,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.bulkDeletingHint} />
               </TypographyP>
-            </div>
+            </Box>
           ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={bulkDelete.isPending}>
@@ -1112,7 +1144,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       />
 
       {selectedEntry && (selectedEntry.createdByUserId || selectedEntry.importBatchId) ? (
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           {selectedEntry.createdByUserId ? (
             <Button
               type="button"
@@ -1137,8 +1169,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <FormattedMessage {...messages.filterByBatch} />
             </Button>
           ) : null}
-        </div>
+        </Row>
       ) : null}
-    </section>
+    </Box>
   );
 });

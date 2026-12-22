@@ -19,6 +19,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { formatRelativeTimestamp } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-files-shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 
@@ -71,14 +73,14 @@ export function AiEngineCurrentSetupPanel({
 
   return (
     <div className="rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <Row spacing="2u" alignX="spaceBetween" alignY="start" wrap="wrap" constrainChildren={false}>
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">
+          <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...aiEnginePageContentMessages.currentSetupTitle} />
-          </p>
-          <p className="text-sm text-muted-foreground">
+          </Text>
+          <Text size="small" tone="subtle">
             <FormattedMessage {...aiEnginePageContentMessages.currentSetupDescription} />
-          </p>
+          </Text>
         </div>
         {!isIncluded && onManageProvider ? (
           <Button
@@ -92,7 +94,7 @@ export function AiEngineCurrentSetupPanel({
             <FormattedMessage {...aiEnginePageContentMessages.manageProviderAction} />
           </Button>
         ) : null}
-      </div>
+      </Row>
 
       <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <SetupField
@@ -118,7 +120,7 @@ export function AiEngineCurrentSetupPanel({
               label={<FormattedMessage {...aiEnginePageContentMessages.currentSetupApiKeyLabel} />}
               value={
                 maskedApiKeySuffix ? (
-                  <span className="font-mono text-sm">{`••••${maskedApiKeySuffix}`}</span>
+                  <Text tagName="span" font="mono" size="small">{`••••${maskedApiKeySuffix}`}</Text>
                 ) : (
                   "—"
                 )

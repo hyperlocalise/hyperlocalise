@@ -29,6 +29,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -294,7 +296,14 @@ export function GuidelineTextDocumentDialog({
             />
           </DialogDescription>
         </DialogHeader>
-        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-2">
+        <Box
+          display="grid"
+          minHeight="0"
+          flexSize="grow"
+          spacing="2u"
+          overflow="scrollY"
+          paddingX="1u"
+        >
           <Field className="gap-1.5">
             <FieldLabel htmlFor="guideline-text-title">
               <FormattedMessage {...messages.titleLabel} />
@@ -319,7 +328,7 @@ export function GuidelineTextDocumentDialog({
           ) : null}
           {contentEditable ? (
             <Field className="min-h-0 gap-1.5">
-              <div className="flex items-center justify-between gap-2">
+              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                 <FieldLabel htmlFor="guideline-text-content">
                   <FormattedMessage {...messages.contentLabel} />
                 </FieldLabel>
@@ -334,7 +343,7 @@ export function GuidelineTextDocumentDialog({
                     <FormattedMessage {...messages.useTemplate} />
                   </Button>
                 ) : null}
-              </div>
+              </Row>
               {loadingContent ? (
                 <Skeleton height={48} width="full" />
               ) : (
@@ -360,7 +369,7 @@ export function GuidelineTextDocumentDialog({
               {contentError ? <FieldError>{contentError}</FieldError> : null}
             </Field>
           ) : null}
-        </div>
+        </Box>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />

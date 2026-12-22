@@ -17,6 +17,9 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Sheet,
   SheetContent,
@@ -89,8 +92,16 @@ function describe(item: ActivityLogItem, intl: IntlShape): ReactNode {
   const actorName = text(item.actor.displayName);
   const payload = item.payload;
   const rich = {
-    actor: () => <span className="font-semibold text-foreground">{actorName}</span>,
-    b: (chunks: ReactNode[]) => <span className="font-semibold text-foreground">{chunks}</span>,
+    actor: () => (
+      <Text tagName="span" weight="semibold" tone="content" size="inherit">
+        {actorName}
+      </Text>
+    ),
+    b: (chunks: ReactNode[]) => (
+      <Text tagName="span" weight="semibold" tone="content" size="inherit">
+        {chunks}
+      </Text>
+    ),
   };
   const project = text(item.target.displayName) || intl.formatMessage(messages.aProject);
   switch (item.eventType) {
@@ -260,10 +271,14 @@ export function DictionaryActivitySheet({
             <FormattedMessage {...messages.description} values={{ name: dictionaryName }} />
           </SheetDescription>
         </SheetHeader>
-        <div
+        <Box
           role="group"
           aria-label={intl.formatMessage(messages.filterLabel)}
-          className="flex flex-wrap gap-2 px-4 py-3"
+          display="flex"
+          flexWrap="wrap"
+          spacing="1u"
+          paddingX="2u"
+          paddingY="1.5u"
         >
           {(Object.keys(FILTERS) as ActivityFilter[]).map((option) => (
             <Button
@@ -278,20 +293,20 @@ export function DictionaryActivitySheet({
               {intl.formatMessage(FILTER_LABELS[option])}
             </Button>
           ))}
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+        </Box>
+        <Box minHeight="0" flexSize="grow" overflow="scrollY" paddingX="2u" paddingBottom="3u">
           {activity.isLoading ? (
-            <div className="grid gap-4 pt-2">
+            <Box display="grid" spacing="2u" paddingTop="1u">
               {[0, 1, 2, 3].map((index) => (
-                <div key={index} className="flex gap-3">
+                <Row key={index} spacing="1.5u" width="auto">
                   <Skeleton shape="round" size={7} />
-                  <div className="grid flex-1 gap-1.5">
+                  <Box display="grid" flexSize="grow" spacing="0.75u">
                     <Skeleton height={3.5} width="4/5" />
                     <Skeleton height={3} width={24} />
-                  </div>
-                </div>
+                  </Box>
+                </Row>
               ))}
-            </div>
+            </Box>
           ) : activity.isError ? (
             <p className="pt-2 text-sm text-destructive">{activity.error.message}</p>
           ) : groups.length === 0 ? (
@@ -299,9 +314,9 @@ export function DictionaryActivitySheet({
               <FormattedMessage {...messages.empty} />
             </p>
           ) : (
-            <div className="grid gap-5">
+            <Box display="grid" spacing="2.5u">
               {groups.map((group) => (
-                <section key={group.key} className="grid gap-3">
+                <Box tagName="section" key={group.key} display="grid" spacing="1.5u">
                   <h3 className="text-xs font-semibold text-muted-foreground">{group.label}</h3>
                   <ol className="grid gap-4">
                     {group.entries.map(({ item, sentence }) => {
@@ -318,8 +333,10 @@ export function DictionaryActivitySheet({
                           >
                             {identityInitials(actorName)}
                           </span>
-                          <div className="grid min-w-0 flex-1 gap-1">
-                            <p className="text-sm text-muted-foreground">{sentence}</p>
+                          <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
+                            <Text size="small" tone="subtle">
+                              {sentence}
+                            </Text>
                             {imported ? (
                               <p className="w-fit rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
                                 {intl.formatMessage(
@@ -328,9 +345,14 @@ export function DictionaryActivitySheet({
                                     : messages.importSummary,
                                   {
                                     b: (chunks: ReactNode[]) => (
-                                      <span className="font-semibold text-foreground">
+                                      <Text
+                                        tagName="span"
+                                        weight="semibold"
+                                        tone="content"
+                                        size="inherit"
+                                      >
                                         {chunks}
-                                      </span>
+                                      </Text>
                                     ),
                                     added: intl.formatNumber(number(item.payload.itemCount)),
                                     skipped: intl.formatNumber(number(item.payload.skippedCount)),
@@ -339,13 +361,15 @@ export function DictionaryActivitySheet({
                                 )}
                               </p>
                             ) : null}
-                            <p className="text-xs text-muted-foreground">{when(item.createdAt)}</p>
-                          </div>
+                            <Text size="xsmall" tone="subtle">
+                              {when(item.createdAt)}
+                            </Text>
+                          </Box>
                         </li>
                       );
                     })}
                   </ol>
-                </section>
+                </Box>
               ))}
               {activity.hasNextPage ? (
                 <Button
@@ -359,9 +383,9 @@ export function DictionaryActivitySheet({
                   <FormattedMessage {...messages.loadMore} />
                 </Button>
               ) : null}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </SheetContent>
     </Sheet>
   );

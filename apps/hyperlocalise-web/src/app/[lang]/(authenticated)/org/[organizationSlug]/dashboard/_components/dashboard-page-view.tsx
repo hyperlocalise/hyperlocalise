@@ -30,13 +30,14 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
@@ -229,7 +230,9 @@ function Sparkline({ label, series }: { label: string; series: readonly number[]
               }
             />
             <TooltipContent>
-              <span className="tabular-nums">{tooltip}</span>
+              <Text tagName="span" numeric="tabular" size="inherit">
+                {tooltip}
+              </Text>
             </TooltipContent>
           </Tooltip>
         );
@@ -670,9 +673,17 @@ function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): Rea
 
 function OverviewLoadFailure({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div
+    <Box
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3"
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="spaceBetween"
+      spacing="1.5u"
+      borderRadius="panel"
+      border="standard"
+      paddingX="2u"
+      paddingY="1.5u"
     >
       <TypographyP size="small" tone="subtle">
         {message}
@@ -680,7 +691,7 @@ function OverviewLoadFailure({ message, onRetry }: { message: string; onRetry: (
       <Button type="button" size="sm" variant="outline" onClick={onRetry}>
         <FormattedMessage {...stateMessages.retry} />
       </Button>
-    </div>
+    </Box>
   );
 }
 
@@ -758,7 +769,14 @@ export function DashboardPageView({
   );
 
   const projectsSection = (
-    <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
+    <Box
+      display="flex"
+      width="full"
+      minWidth="0"
+      flexSize="grow"
+      flexDirection="column"
+      spacing="1.5u"
+    >
       <OverviewSectionHeader
         label={intl.formatMessage(dashboardPageViewMessages.projectsLabel)}
         href={`${orgHref}/projects`}
@@ -788,12 +806,19 @@ export function DashboardPageView({
           ))}
         </ItemGroup>
       </OverviewFeed>
-    </div>
+    </Box>
   );
 
   const queriesSection =
     queriesEnabled && mode.kind !== "caught_up" ? (
-      <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
+      <Box
+        display="flex"
+        width="full"
+        minWidth="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="1.5u"
+      >
         <OverviewSectionHeader
           label={intl.formatMessage(dashboardPageViewMessages.boardLabel)}
           href={`${orgHref}/issues`}
@@ -808,11 +833,18 @@ export function DashboardPageView({
             <OverviewBoardRow key={issue.id} issue={issue} renderLink={renderLink} />
           ))}
         </OverviewFeed>
-      </div>
+      </Box>
     ) : null;
 
   const automationsSection = automationsEnabled ? (
-    <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
+    <Box
+      display="flex"
+      width="full"
+      minWidth="0"
+      flexSize="grow"
+      flexDirection="column"
+      spacing="1.5u"
+    >
       <OverviewSectionHeader
         label={intl.formatMessage(dashboardPageViewMessages.automationsLabel)}
         href={`${orgHref}/automations`}
@@ -829,7 +861,7 @@ export function DashboardPageView({
           ))}
         </ItemGroup>
       </OverviewFeed>
-    </div>
+    </Box>
   ) : null;
 
   const waitingSection =
@@ -905,8 +937,9 @@ export function DashboardPageView({
 
       {mode.kind === "setup" ? (
         <>
-          <section
-            className="flex flex-col gap-3"
+          <Rows
+            tagName="section"
+            spacing="1.5u"
             aria-label={intl.formatMessage(stateMessages.setupLabel)}
           >
             <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
@@ -929,7 +962,7 @@ export function DashboardPageView({
               firstProjectId={mode.firstProjectId}
               renderLink={renderLink}
             />
-          </section>
+          </Rows>
           <section className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
             <OverviewConnectAgentCard compact className="min-w-0 flex-1" />
             {slackConnectCard}
@@ -939,8 +972,9 @@ export function DashboardPageView({
       ) : null}
 
       {mode.kind === "attention" || (mode.kind === "default" && mode.attentionFailed) ? (
-        <section
-          className="flex flex-col gap-3"
+        <Rows
+          tagName="section"
+          spacing="1.5u"
           aria-label={intl.formatMessage(stateMessages.attentionLabel)}
         >
           <OverviewSectionHeader
@@ -962,12 +996,13 @@ export function DashboardPageView({
               onRetry={adaptive.retryAttention}
             />
           )}
-        </section>
+        </Rows>
       ) : null}
 
       {isPersonal ? (
-        <section
-          className="flex flex-col gap-3"
+        <Rows
+          tagName="section"
+          spacing="1.5u"
           aria-label={intl.formatMessage(stateMessages.assignedLabel)}
         >
           <OverviewSectionHeader
@@ -998,11 +1033,11 @@ export function DashboardPageView({
             />
           ) : null}
           {mode.isCapped ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               {intl.formatMessage(stateMessages.assignmentsCapped)}
-            </p>
+            </Text>
           ) : null}
-        </section>
+        </Rows>
       ) : null}
 
       {isSetup ? null : (
@@ -1247,13 +1282,15 @@ function OverviewBoardRow({
         >
           {issue.identifier}
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="truncate text-sm font-medium text-foreground">{issue.title}</p>
+        <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
+          <Text lineClamp={1} size="small" weight="medium" tone="content">
+            {issue.title}
+          </Text>
           <p className="truncate text-xs leading-4 text-muted-foreground">
             {[issue.projectName, issue.locale, asked].filter(Boolean).join(" · ")}
           </p>
-        </div>
-        <span className="flex w-8 shrink-0 justify-end text-right text-xs leading-4 text-muted-foreground">
+        </Box>
+        <span className="flex w-8 shrink-0 justify-end text-end text-xs leading-4 text-muted-foreground">
           {formatCompactRelativeTimestamp(issue.updatedAt, intl)}
         </span>
       </>

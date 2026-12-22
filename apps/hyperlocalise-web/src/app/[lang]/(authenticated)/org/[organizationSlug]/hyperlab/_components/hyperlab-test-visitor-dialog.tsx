@@ -30,8 +30,9 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 import {
   readHyperlabJson,
@@ -195,7 +196,7 @@ function VisitorForm({
           <FormattedMessage {...messages.visitorDetailsLabel} />
         </legend>
         {details.map((detail) => (
-          <div key={detail.id} className="flex items-center gap-2">
+          <Row key={detail.id} spacing="1u" alignY="center" width="auto">
             <Input
               value={detail.name}
               onChange={(event) => patchDetail(detail.id, { name: event.target.value })}
@@ -216,7 +217,7 @@ function VisitorForm({
             >
               <XIcon aria-hidden />
             </Button>
-          </div>
+          </Row>
         ))}
         <Button
           type="button"
@@ -329,9 +330,9 @@ function PackResult({
         />
       </span>
       {pack.status === "served" && pack.baseUrl ? (
-        <span className="break-all">
+        <Text tagName="span" breakBehavior="all" size="inherit">
           <FormattedMessage {...messages.packLocation} values={{ url: pack.baseUrl }} />
-        </span>
+        </Text>
       ) : null}
     </>
   );

@@ -31,8 +31,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 import {
   HyperlabRequestError,
@@ -101,12 +102,12 @@ export function AudienceUsageTable({
             {experiment.wholeExperiment ? (
               <FormattedMessage {...messages.wholeExperiment} />
             ) : (
-              <span className="break-words">
+              <Text tagName="span" breakBehavior="word" size="inherit">
                 {intl.formatList(
                   experiment.variants.map((variant) => variant.key),
                   { type: "unit" },
                 )}
-              </span>
+              </Text>
             )}
           </HyperlabTableCell>
           <HyperlabTableCell>
@@ -186,7 +187,16 @@ export function DeleteSharedItem({
   );
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+    <Box
+      tagName="section"
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="spaceBetween"
+      spacing="1.5u"
+      border="top"
+      paddingTop="2u"
+    >
       <TypographyP size="small" tone="subtle">
         <FormattedMessage
           {...(kind === "config"
@@ -302,6 +312,6 @@ export function DeleteSharedItem({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </Box>
   );
 }

@@ -16,6 +16,7 @@ import { PlugsConnectedIcon, BookOpenIcon, RobotIcon, type Icon } from "@phospho
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import { developerResourcesDocUrls } from "./overview-developer-resource-urls";
 import { overviewDeveloperResourcesMessages as messages } from "./overview-developer-resources.messages";
@@ -70,7 +71,7 @@ export function OverviewDeveloperResources({ className }: { className?: string }
         <FormattedMessage {...messages.title} />
       </h2>
 
-      <div aria-hidden className="border-b border-border" />
+      <Box aria-hidden border="bottom" />
 
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {DEVELOPER_RESOURCE_ITEMS.map((item) => (

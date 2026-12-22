@@ -19,8 +19,9 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -598,15 +599,15 @@ function JobsResourceSection({
       {viewMode === "kanban" ? (
         <JobsSectionHeader title={title} description={description} />
       ) : (
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">
+        <Row spacing="0" alignX="spaceBetween" alignY="center">
+          <Title tagName="h2" typographyRole="card-title">
             <FormattedMessage {...listMessages.allJobs} />
-          </h2>
+          </Title>
           <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <ArrowDownIcon aria-hidden className="size-4" />
             <FormattedMessage {...listMessages.lastUpdated} />
           </span>
-        </div>
+        </Row>
       )}
       {toolbar}
       {error ? (

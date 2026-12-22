@@ -28,6 +28,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import type { MemoryInterchangeAttemptStatus } from "@/lib/go-svc/go-svc-client.types";
@@ -150,11 +152,11 @@ export function TmImportHistory({
         </DialogHeader>
 
         {loading || attemptsQuery.isPending ? (
-          <div className="grid gap-3" aria-label={intl.formatMessage(messages.loading)}>
+          <Box display="grid" spacing="1.5u" aria-label={intl.formatMessage(messages.loading)}>
             {Array.from({ length: 3 }, (_, index) => (
               <Skeleton key={index} height={24} width="full" />
             ))}
-          </div>
+          </Box>
         ) : attemptsQuery.isError ? (
           <Alert announce="urgent" variant={isUnauthorized ? "default" : "destructive"}>
             <AlertTitle>
@@ -198,7 +200,7 @@ export function TmImportHistory({
                   className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                       <TypographyP className="truncate" weight="medium">
                         {filename ||
                           (attempt.operation === "export"
@@ -215,7 +217,7 @@ export function TmImportHistory({
                         />
                       </Badge>
                       <ImportStatusBadge status={attempt.status} />
-                    </div>
+                    </Row>
                     <TypographyP size="xsmall" tone="subtle">
                       <FormattedMessage
                         {...messages.attemptMeta}
@@ -254,7 +256,7 @@ export function TmImportHistory({
               );
             })}
             {attemptsQuery.hasNextPage ? (
-              <div className="flex justify-center pt-1">
+              <Box display="flex" alignX="center" paddingTop="0.5u">
                 <Button
                   type="button"
                   variant="outline"
@@ -263,7 +265,7 @@ export function TmImportHistory({
                 >
                   <FormattedMessage {...messages.loadMore} />
                 </Button>
-              </div>
+              </Box>
             ) : null}
           </div>
         )}

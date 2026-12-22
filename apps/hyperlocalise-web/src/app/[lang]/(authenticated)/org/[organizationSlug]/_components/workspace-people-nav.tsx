@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { stripAppLocalePrefix } from "@/components/app-shell/navigation-config";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 
 import { workspacePeopleNavMessages as messages } from "./workspace-people-nav.messages";
 
@@ -61,8 +63,8 @@ export function WorkspacePeopleNav({ organizationSlug }: { organizationSlug: str
   const activeSection = resolveActiveSection(pathname, organizationSlug);
 
   return (
-    <nav aria-label={intl.formatMessage(messages.navAriaLabel)} className="border-b border-border">
-      <div className="flex flex-wrap gap-4">
+    <Box tagName="nav" aria-label={intl.formatMessage(messages.navAriaLabel)} border="bottom">
+      <Row spacing="2u" wrap="wrap" constrainChildren={false}>
         {peopleSections.map((section) => {
           const href = `/org/${organizationSlug}/settings/${section.id}`;
           const isActive = activeSection === section.id;
@@ -84,7 +86,7 @@ export function WorkspacePeopleNav({ organizationSlug }: { organizationSlug: str
             </Link>
           );
         })}
-      </div>
-    </nav>
+      </Row>
+    </Box>
   );
 }

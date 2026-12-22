@@ -23,6 +23,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -95,7 +97,7 @@ export function IssueBulkActionBar({
       aria-busy={isPending}
       aria-live="polite"
     >
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         <Checkbox
           checked={allLoadedSelected}
           onCheckedChange={(checked) => {
@@ -108,21 +110,21 @@ export function IssueBulkActionBar({
           aria-label={intl.formatMessage(messages.selectAllLoadedAria)}
           disabled={isPending}
         />
-        <span className="text-sm font-medium tabular-nums">
+        <Text tagName="span" size="small" weight="medium" numeric="tabular">
           <FormattedMessage {...messages.selectedCount} values={{ count: selectedCount }} />
-        </span>
-      </div>
+        </Text>
+      </Row>
 
       {selectionLimitReached ? (
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage
             {...messages.selectionLimitReached}
             values={{ max: ISSUE_BULK_ACTION_MAX_ITEMS }}
           />
-        </span>
+        </Text>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {assignDisabled ? (
           <Tooltip>
             <TooltipTrigger
@@ -218,7 +220,7 @@ export function IssueBulkActionBar({
         >
           <FormattedMessage {...messages.clearSelection} />
         </Button>
-      </div>
+      </Row>
 
       {isPending ? (
         <OperationProgress

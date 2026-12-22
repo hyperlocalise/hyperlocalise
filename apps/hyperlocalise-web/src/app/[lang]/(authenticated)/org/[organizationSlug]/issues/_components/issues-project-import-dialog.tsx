@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -110,9 +111,9 @@ export function IssuesProjectImportDialog({
             </DialogDescription>
           </DialogHeader>
           {projects.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...issuesProjectImportDialogMessages.emptyProjects} />
-            </p>
+            </Text>
           ) : (
             <Select
               value={selectedProjectId || null}

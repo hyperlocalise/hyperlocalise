@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectContent,
@@ -26,7 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -144,19 +145,30 @@ export function GuidelineProjectDocumentPicker({
     >
       {showSectionHeader ? (
         <div>
-          <p className="text-sm font-medium text-foreground">
+          <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.sectionTitle} />
-          </p>
+          </Text>
           <TypographyP size="small" tone="subtle" className="mt-1 max-w-2xl leading-6">
             <FormattedMessage {...messages.sectionDescription} />
           </TypographyP>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border px-4 py-3">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="1u"
+        borderRadius="panel"
+        border="standard"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Select value={selected} onValueChange={(value) => setSelected(value ?? "")}>
           <SelectTrigger width="full" className="min-w-56 sm:w-72">
             {selectedTitle ? (
-              <span className="truncate">{selectedTitle}</span>
+              <Text tagName="span" lineClamp={1} size="inherit">
+                {selectedTitle}
+              </Text>
             ) : (
               <SelectValue placeholder={intl.formatMessage(messages.selectGuideline)} />
             )}
@@ -177,7 +189,7 @@ export function GuidelineProjectDocumentPicker({
         >
           <FormattedMessage {...messages.assign} />
         </Button>
-      </div>
+      </Box>
     </div>
   );
 }
