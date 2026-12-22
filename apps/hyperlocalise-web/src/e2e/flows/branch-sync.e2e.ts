@@ -33,9 +33,11 @@ import {
   branchRow,
   confirmMerge,
   createBranch,
+  hideRemovedSwitch,
   holdImport,
   openBranchesPage,
   openMergeDialog,
+  readHiddenKeys,
   readLastSyncedAt,
   readStringRows,
   readStrings,
@@ -195,6 +197,91 @@ describe("syncing a version branch from its parent", () => {
       await syncBranch(page, project, BRANCH);
       expect(await readStrings(projectId, BRANCH)).toEqual(own);
       expect(await readStrings(projectId, "main")).toEqual(BASE);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "leaves out a string the parent removed, and brings it in once the parent restores it",
+    async () => {
+      const page = getE2ePage();
+      const { projectId } = project;
+      const promo = { sourceText: "Add a code", text: null, status: null };
+      const reworded: Strings = {
+        ...BASE,
+        pay: { ...BASE.pay, sourceText: "Pay for the order" },
+      };
+      await uploadSource(page, project, "main", { ...BASE, promo });
+      await uploadSource(page, project, "main", reworded);
+      expect(await readHiddenKeys(projectId, "main")).toEqual(["promo"]);
+
+      await syncBranch(page, project, BRANCH);
+      expect(await readStrings(projectId, BRANCH)).toEqual(reworded);
+
+      const restored: Strings = { ...reworded, promo };
+      await uploadSource(page, project, "main", restored);
+      await syncBranch(page, project, BRANCH);
+      expect(await readStrings(projectId, BRANCH)).toEqual(restored);
+      expect(await readHiddenKeys(projectId, BRANCH)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "keeps a string the parent removed on the branch, and does not merge it back",
+    async () => {
+      const page = getE2ePage();
+      const { projectId } = project;
+      const { help, ...kept } = BASE;
+      const shown = { ...kept, pay: { ...BASE.pay, sourceText: "Pay for the order" } };
+      await uploadSource(page, project, "main", shown);
+      expect(await readHiddenKeys(projectId, "main")).toEqual(["help"]);
+
+      await syncBranch(page, project, BRANCH);
+      expect(await readStrings(projectId, BRANCH)).toEqual({ ...shown, help });
+      expect(await readHiddenKeys(projectId, BRANCH)).toEqual([]);
+
+      const branchesPage = await openBranchesPage(page, project);
+      const dialog = await openMergeDialog(page, branchesPage, BRANCH, NO_CHANGES);
+      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+      expect(await readStrings(projectId, "main")).toEqual({ ...shown, help });
+      expect(await readHiddenKeys(projectId, "main")).toEqual(["help"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "merges the removals the branch made before and after a sync",
+    async () => {
+      const page = getE2ePage();
+      const { projectId } = project;
+      const { help, ...kept } = BASE;
+      await uploadSource(page, project, BRANCH, kept);
+      const onMain: Strings = {
+        ...BASE,
+        help: { ...help, sourceText: "Any questions?" },
+        promo: { sourceText: "Add a code", text: null, status: null },
+      };
+      await uploadSource(page, project, "main", onMain);
+      await syncBranch(page, project, BRANCH);
+      expect(await readStrings(projectId, BRANCH)).toEqual(onMain);
+      expect(await readHiddenKeys(projectId, BRANCH)).toEqual(["help"]);
+
+      // Without `promo`, which only the sync brought to the branch.
+      const pay = { ...BASE.pay, sourceText: "Pay for the order" };
+      await uploadSource(page, project, BRANCH, { ...kept, pay });
+      expect(await readHiddenKeys(projectId, BRANCH)).toEqual(["help", "promo"]);
+
+      const branchesPage = await openBranchesPage(page, project);
+      const dialog = await openMergeDialog(page, branchesPage, BRANCH, {
+        ...NO_CHANGES,
+        changed: 1,
+        removed: 2,
+      });
+      await hideRemovedSwitch(dialog).click();
+      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+      expect(await readStrings(projectId, "main")).toEqual({ ...onMain, pay });
+      expect(await readHiddenKeys(projectId, "main")).toEqual(["help", "promo"]);
     },
     TEST_TIMEOUT_MS,
   );
