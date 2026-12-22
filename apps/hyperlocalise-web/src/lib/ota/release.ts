@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isDeepStrictEqual } from "node:util";
+
 import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
@@ -46,7 +48,7 @@ import {
   type OtaCachePurgeStatus,
   type OtaS3Location,
 } from "./s3-store";
-import { releaseLocales, setManifestLocaleEnabled, withEnabledLocales } from "./locale-delivery";
+import { setManifestLocaleEnabled, withEnabledLocales } from "./locale-delivery";
 import {
   otaContentIdentity,
   otaDestinationFingerprint,
@@ -254,10 +256,16 @@ function firstContentPath(manifest: OtaRelease["manifest"]): string | null {
   return null;
 }
 
+/** The settings a release is built from. Availability is not one: the locked row decides it. */
+function releaseSettings(distribution: OtaDistribution) {
+  const { fileIds, locales, format, branchName, languageMapping } = distribution;
+  return { fileIds, locales, format, branchName, languageMapping };
+}
+
 /** The review id a release delivers at the destination as it is set up now. */
 function releasePreviewId(release: OtaRelease, destinationFingerprint: string): string {
   return otaReleasePreviewId(
-    otaContentIdentity(release.manifest, release.contents),
+    otaContentIdentity(release.manifest, release.contents, release.locales),
     destinationFingerprint,
   );
 }
@@ -511,6 +519,10 @@ export async function publishOtaDistributionRelease(input: {
           return err({ code: "live_release_changed" });
         }
       }
+      // Settings saved while the files were staged are not in this snapshot.
+      if (!isDeepStrictEqual(releaseSettings(locked), releaseSettings(distribution))) {
+        return err({ code: "live_release_changed" });
+      }
       // From the locked row: a locale turned off after the review must not come back.
       const manifest = withEnabledLocales(snapshot.manifest, locked.disabledLocales);
       if (manifest.languages.length === 0) {
@@ -545,6 +557,7 @@ export async function publishOtaDistributionRelease(input: {
         artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
         manifest,
         contents: otaSnapshotContents(snapshot),
+        locales: snapshot.manifest.languages,
         changeSummary: otaReleaseChangeSummary(review),
         expectedDestinationId: distribution.destinationId,
         expectedLiveReleaseId: previous?.id ?? null,
@@ -572,13 +585,15 @@ export async function publishOtaDistributionRelease(input: {
 
   if (!released.ok) {
     if (released.error.code === "live_release_changed") {
-      // Another publish went live, or the hash or destination changed, between the review and
+      // Another publish went live, or the settings, hash or destination changed, between the review and
       // the switch. When the live release is this review, report it; otherwise review again.
       const live = await loadLiveRelease(distribution.id);
       if (live && releasePreviewId(live, fingerprint) === review.previewId) {
         return ok(alreadyLive(live));
       }
-      const fresh = await prepareOtaRelease(distribution);
+      const fresh = await prepareOtaRelease(
+        (await loadDistribution(distribution.id)) ?? distribution,
+      );
       return err({
         code: "preview_stale",
         previewId: fresh.ok ? fresh.value.review.previewId : review.previewId,
@@ -639,7 +654,8 @@ export async function setOtaLocaleAvailability(input: {
         return err({ code: "revoked" });
       }
       const live = await loadLiveRelease(locked.id, tx);
-      const isInLiveRelease = live !== null && releaseLocales(live.manifest).includes(locale);
+      const liveLocales = live ? (live.locales ?? live.manifest.languages) : [];
+      const isInLiveRelease = liveLocales.includes(locale);
       if (!isInLiveRelease && !locked.locales.includes(locale)) {
         return err({ code: "locale_not_found" });
       }
@@ -650,7 +666,7 @@ export async function setOtaLocaleAvailability(input: {
       }
       const manifest =
         live && isInLiveRelease
-          ? setManifestLocaleEnabled(live.manifest, locale, enabled, locked.locales)
+          ? setManifestLocaleEnabled(live.manifest, locale, enabled, liveLocales)
           : null;
       const isLastSaved =
         locked.locales.includes(locale) &&
@@ -686,7 +702,7 @@ export async function setOtaLocaleAvailability(input: {
         }
         await tx
           .update(schema.otaReleases)
-          .set({ manifest })
+          .set({ manifest, locales: liveLocales })
           .where(eq(schema.otaReleases.id, live.id));
       }
 
@@ -1278,6 +1294,7 @@ export async function moveOtaDistribution(input: {
           publicHash: locked.publicHash,
           reason: "moved",
           hasFiles: true,
+          served: release,
         },
         tx,
       );

@@ -194,6 +194,34 @@ describe("DistributionDelivery", () => {
     expect(frenchSwitch()).toHaveAttribute("aria-disabled", "true");
   });
 
+  it("keeps the only live language on until another one is released", async () => {
+    showDelivery({
+      delivery: {
+        ...deliveryFixture,
+        locales: deliveryFixture.locales
+          .filter((item) => item.locale === "fr-FR" || item.locale === "es-ES")
+          .map((item) => ({ ...item, isInLiveRelease: item.locale === "fr-FR" })),
+      },
+    });
+    expect(await screen.findByText(/Release another language before/)).toBeInTheDocument();
+    expect(frenchSwitch()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("switch", { name: /Spanish/ })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("keeps the language of a distribution that has only one", async () => {
+    showDelivery({
+      delivery: {
+        ...deliveryFixture,
+        locales: deliveryFixture.locales.filter((item) => item.locale === "fr-FR"),
+      },
+    });
+    expect(await screen.findByText("Required")).toBeInTheDocument();
+    expect(frenchSwitch()).toHaveAttribute("aria-disabled", "true");
+  });
+
   it("saves a display name and says apps do not get it yet", async () => {
     const user = showDelivery();
     mocks.patchLocale.mockResolvedValue(

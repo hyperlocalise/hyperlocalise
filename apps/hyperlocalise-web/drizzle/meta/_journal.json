@@ -2003,6 +2003,13 @@
       "when": 1797897337442,
       "tag": "0285_aromatic_scrambler",
       "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1797898792121,
+      "tag": "0286_typical_micromacro",
+      "breakpoints": true
     }
   ]
 }

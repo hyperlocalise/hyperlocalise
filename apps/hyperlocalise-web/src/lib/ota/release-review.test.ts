@@ -491,5 +491,13 @@ describe("otaContentIdentity", () => {
     expect(otaContentIdentity(manifest, { ...first, "fr-FR": { "a.json": '{"a":"b"}' } })).not.toBe(
       otaContentIdentity(manifest, first),
     );
+    // The same release with German turned off, and the same locales in another order.
+    const germanOff = { ...manifest, languages: ["fr-FR"] };
+    expect(otaContentIdentity(germanOff, first, ["fr-FR", "de-DE"])).toBe(
+      otaContentIdentity(manifest, first),
+    );
+    expect(otaContentIdentity({ ...manifest, languages: ["de-DE", "fr-FR"] }, first)).not.toBe(
+      otaContentIdentity(manifest, first),
+    );
   });
 });

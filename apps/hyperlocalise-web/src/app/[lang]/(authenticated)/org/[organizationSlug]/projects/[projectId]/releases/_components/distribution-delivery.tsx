@@ -166,7 +166,20 @@ export function DistributionDelivery({
   const isEnabled = (locale: DeliveryLocale) =>
     changing?.locale === locale.locale ? changing.enabled : locale.isEnabled;
   const enabled = delivery.locales.filter(isEnabled);
-  const last = enabled.length === 1 && delivery.locales.length > 1 ? enabled[0] : undefined;
+  // The server's rule: apps must keep a language now, and after the next release.
+  const enabledLive = enabled.filter((locale) => locale.isInLiveRelease);
+  const enabledNext = enabled.filter((locale) => locale.isInNextRelease);
+  const required = enabled.filter(
+    (locale) =>
+      (locale.isInLiveRelease && enabledLive.length === 1) ||
+      (locale.isInNextRelease && enabledNext.length === 1),
+  );
+  const last = delivery.locales.length > 1 ? required[0] : undefined;
+  // Turning on another language helps only when it is live too.
+  const needsRelease =
+    last?.isInLiveRelease &&
+    enabledLive.length === 1 &&
+    !delivery.locales.some((locale) => locale.isInLiveRelease && !isEnabled(locale));
   const failed = availability.isError
     ? { change: availability.variables, error: availability.error }
     : null;
@@ -218,7 +231,7 @@ export function DistributionDelivery({
           </AlertTitle>
           <AlertDescription>
             <FormattedMessage
-              {...messages.lastDescription}
+              {...(needsRelease ? messages.lastLiveDescription : messages.lastDescription)}
               values={{ language: getLocaleLabel(last.locale) }}
             />
           </AlertDescription>
@@ -248,7 +261,7 @@ export function DistributionDelivery({
               const language = getLocaleLabel(locale.locale);
               const isOn = isEnabled(locale);
               const isChanging = changing?.locale === locale.locale;
-              const isLast = last?.locale === locale.locale;
+              const isLast = required.includes(locale);
               return (
                 <tr key={locale.locale}>
                   <th scope="row" className="px-4 py-2 text-left font-medium rtl:text-right">

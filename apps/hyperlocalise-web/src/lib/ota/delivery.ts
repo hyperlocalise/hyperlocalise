@@ -164,11 +164,14 @@ export type OtaDeliveryError =
 
 type DeliveryPatch = Partial<Pick<OtaDistribution, "localeDisplayNames" | "languageMapping">>;
 
+/** `changed` is false when the settings were already saved like this. */
+export type OtaDeliveryChange = { distribution: OtaDistribution; changed: boolean };
+
 /** Changes saved settings under the distribution's lock. No live file changes. */
 async function updateDelivery(
   input: { distributionId: string; actorUserId: string; field: OtaDistributionField },
   change: (distribution: OtaDistribution) => Result<DeliveryPatch | null, OtaDeliveryError>,
-): Promise<Result<OtaDistribution, OtaDeliveryError>> {
+): Promise<Result<OtaDeliveryChange, OtaDeliveryError>> {
   return db.transaction(async (tx) => {
     const locked = await lockDistribution(input.distributionId, tx);
     if (!locked) {
@@ -183,7 +186,7 @@ async function updateDelivery(
     }
     // Saving the settings as they were is not a change worth listing.
     if (patch.value === null) {
-      return ok(locked);
+      return ok({ distribution: locked, changed: false });
     }
     const [updated] = await tx
       .update(schema.otaDistributions)
@@ -199,7 +202,7 @@ async function updateDelivery(
       actorUserId: input.actorUserId,
       details: { changedFields: [input.field] },
     });
-    return ok(updated);
+    return ok({ distribution: updated, changed: true });
   });
 }
 
@@ -209,7 +212,7 @@ export async function setOtaLocaleDisplayName(input: {
   locale: string;
   displayName: string | null;
   actorUserId: string;
-}): Promise<Result<OtaDistribution, OtaDeliveryError>> {
+}): Promise<Result<OtaDeliveryChange, OtaDeliveryError>> {
   const displayName = input.displayName?.trim() || null;
   if (displayName && displayName.length > OTA_MAX_DISPLAY_NAME_LENGTH) {
     return err({ code: "invalid_display_name" });
@@ -236,7 +239,7 @@ export async function saveOtaLocaleAlias(input: {
   target: string;
   replaces?: string;
   actorUserId: string;
-}): Promise<Result<OtaDistribution, OtaDeliveryError>> {
+}): Promise<Result<OtaDeliveryChange, OtaDeliveryError>> {
   const alias = input.alias.trim();
   return updateDelivery({ ...input, field: "languageMapping" }, (distribution) => {
     const languageMapping = { ...distribution.languageMapping };
@@ -267,7 +270,7 @@ export async function deleteOtaLocaleAlias(input: {
   distributionId: string;
   alias: string;
   actorUserId: string;
-}): Promise<Result<OtaDistribution, OtaDeliveryError>> {
+}): Promise<Result<OtaDeliveryChange, OtaDeliveryError>> {
   return updateDelivery({ ...input, field: "languageMapping" }, (distribution) => {
     if (!Object.hasOwn(distribution.languageMapping, input.alias)) {
       return err({ code: "mapping_not_found" });

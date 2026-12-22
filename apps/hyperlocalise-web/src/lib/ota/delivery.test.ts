@@ -1,20 +1,42 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
 import "dotenv/config";
 
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
+import { createApp } from "@/api/app";
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import type { OtaManifestSnapshot } from "@/lib/database/schema/ota";
 import { isOk, type Result } from "@/lib/primitives/result/results";
 
-import { deleteOtaLocaleAlias, loadOtaDelivery, saveOtaLocaleAlias } from "./delivery";
+import {
+  deleteOtaLocaleAlias,
+  loadOtaDelivery,
+  saveOtaLocaleAlias,
+  setOtaLocaleDisplayName,
+} from "./delivery";
+import { createCdnDestination } from "./destinations";
 import { createMemoryOtaObjectStore } from "./memory-store";
 import {
+  moveOtaDistribution,
   publishOtaDistributionRelease,
   setHostedOtaObjectStoreForTests,
   setOtaLocaleAvailability,
+  setOtaObjectStoreFactoryForTests,
 } from "./release";
+import { setOtaPublicReaderForTests } from "./public-check";
 import { compareOtaReleaseWithPrevious } from "./release-history";
 import { prepareOtaRelease } from "./release-review";
 import { otaDistributionWriter } from "./writer";
@@ -87,6 +109,8 @@ beforeAll(async () => {
 
 afterEach(async () => {
   setHostedOtaObjectStoreForTests(null);
+  setOtaObjectStoreFactoryForTests(null);
+  setOtaPublicReaderForTests(null);
   await fixture.cleanup();
 });
 
@@ -166,6 +190,72 @@ describe("setOtaLocaleAvailability", () => {
     expect(JSON.parse(restored!.body.toString())).toEqual(JSON.parse(live!.body.toString()));
   });
 
+  it("leaves the old hosted address as it was when the distribution moved", async () => {
+    const { actor, row } = await seed();
+    setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
+    const bucket = createMemoryOtaObjectStore();
+    setOtaObjectStoreFactoryForTests(() => bucket);
+    setOtaPublicReaderForTests(
+      async (url) => (await bucket.get(new URL(url).pathname.slice(1)))?.body ?? null,
+    );
+    value(await publishOtaDistributionRelease(actor));
+    const { publicHash, organizationId } = await row();
+    const hosted = async (path: string) => {
+      const response = await createApp().request(`http://localhost/api/ota/${publicHash}/${path}`);
+      return response.json();
+    };
+    const before = await hosted("manifest.json");
+
+    const destination = value(
+      await createCdnDestination({
+        organizationId,
+        actorUserId: actor.actorUserId,
+        name: "Own bucket",
+        bucket: "own-bucket",
+        region: "eu-west-1",
+        publicBaseUrl: "https://own-bucket.test",
+        accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+        secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+        probe: async () => undefined,
+      }),
+    );
+    value(await moveOtaDistribution({ ...actor, destinationId: destination.id }));
+    value(await setOtaLocaleAvailability({ ...actor, locale: "de-DE", enabled: false }));
+    const moved = await bucket.get(`${publicHash}/manifest.json`);
+    expect(JSON.parse(moved!.body.toString()).languages).toEqual(["fr-FR"]);
+    expect(await hosted("manifest.json")).toEqual(before);
+
+    // A later release goes to the new address only, files included.
+    await db
+      .update(schema.projectTranslations)
+      .set({ text: "Salut" })
+      .where(eq(schema.projectTranslations.targetLocale, "fr-FR"));
+    value(await publishOtaDistributionRelease(actor));
+    expect(await hosted("manifest.json")).toEqual(before);
+    expect(await hosted("content/fr-FR/messages.json")).toEqual({ greeting: "Hello fr-FR" });
+
+    // Moving back makes the hosted address current again.
+    value(await moveOtaDistribution({ ...actor, destinationId: null }));
+    expect(await hosted("content/fr-FR/messages.json")).toEqual({ greeting: "Salut" });
+    expect(await hosted("manifest.json")).toMatchObject({ languages: ["fr-FR"] });
+  });
+
+  it("can release a new locale order, also while a locale is off", async () => {
+    const { actor, row } = await seed();
+    setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
+    value(await publishOtaDistributionRelease(actor));
+    value(await setOtaLocaleAvailability({ ...actor, locale: "de-DE", enabled: false }));
+    expect(value(await prepareOtaRelease(await row())).review.blockers).toEqual(["no_changes"]);
+
+    value(await otaDistributionWriter.update({ ...actor, locales: ["de-DE", "fr-FR"] }));
+    expect(value(await prepareOtaRelease(await row())).review.blockers).toEqual([]);
+    // Turning it on again follows the live release's order, not the one saved since.
+    value(await setOtaLocaleAvailability({ ...actor, locale: "de-DE", enabled: true }));
+    expect((await loadOtaDelivery(await row())).live?.languages).toEqual(["fr-FR", "de-DE"]);
+    const released = value(await publishOtaDistributionRelease(actor));
+    expect(released.release.manifest.languages).toEqual(["de-DE", "fr-FR"]);
+  });
+
   it("saves the setting for the first release", async () => {
     const { actor } = await seed();
     setHostedOtaObjectStoreForTests(createMemoryOtaObjectStore());
@@ -214,6 +304,43 @@ describe("language mapping", () => {
     // The export code takes over again, so the live rule changes instead of going away.
     expect(removed.next.languageMapping).toEqual({ de_AT: "de-DE" });
     expect(removed.exportCodes).toEqual([{ code: "de_AT", locale: "de-DE" }]);
+  });
+
+  it("refuses a release when a rule is saved while its files are staged", async () => {
+    const { actor, row } = await seed();
+    const store = createMemoryOtaObjectStore();
+    let isSaved = false;
+    setHostedOtaObjectStoreForTests({
+      ...store,
+      put: async (object) => {
+        if (!isSaved) {
+          isSaved = true;
+          value(await saveOtaLocaleAlias({ ...actor, alias: "nl", target: "de-DE" }));
+        }
+        await store.put(object);
+      },
+    });
+    const { previewId } = value(await prepareOtaRelease(await row())).review;
+    const refused = await publishOtaDistributionRelease({ ...actor, expectedPreviewId: previewId });
+    // The new id is the review that has the rule, so publishing it works.
+    const next = value(await prepareOtaRelease(await row())).review.previewId;
+    expect(next).not.toBe(previewId);
+    expect(refused).toMatchObject({ error: { code: "preview_stale", previewId: next } });
+    expect(await store.get(`${(await row()).publicHash}/manifest.json`)).toBeNull();
+    const published = value(
+      await publishOtaDistributionRelease({ ...actor, expectedPreviewId: next }),
+    );
+    expect(published.release.manifest.language_mapping).toMatchObject({ nl: "de-DE" });
+  });
+
+  it("does not report a save that changes nothing", async () => {
+    const { actor } = await seed();
+    const rule = { ...actor, alias: "nl", target: "de-DE" };
+    expect(value(await saveOtaLocaleAlias(rule)).changed).toBe(true);
+    expect(value(await saveOtaLocaleAlias({ ...rule, replaces: "nl" })).changed).toBe(false);
+    const name = { ...actor, locale: "de-DE", displayName: "Deutsch" };
+    expect(value(await setOtaLocaleDisplayName(name)).changed).toBe(true);
+    expect(value(await setOtaLocaleDisplayName(name)).changed).toBe(false);
   });
 
   it("blocks a release while a rule points to a removed locale", async () => {

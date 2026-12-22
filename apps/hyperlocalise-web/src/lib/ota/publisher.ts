@@ -102,7 +102,7 @@ export async function deleteOtaStaging(store: OtaObjectStore, prefix: string): P
   await store.deletePrefix(`${prefix}/`);
 }
 
-const PUBLIC_TO_DISTRIBUTION_FORMAT = {
+export const PUBLIC_TO_DISTRIBUTION_FORMAT = {
   json: "json",
   "android-xml": "android_xml",
   "ios-strings": "ios_strings",

@@ -34,6 +34,7 @@ import type { OtaDistribution, OtaRelease } from "@/lib/database/types";
 import {
   deleteOtaLocaleAlias,
   loadOtaDelivery,
+  type OtaDeliveryChange,
   saveOtaLocaleAlias,
   setOtaLocaleDisplayName,
   type OtaDeliveryError,
@@ -187,14 +188,6 @@ function unreleasedChangesFor(
   if (!sameMembers(publishedLocales, distribution.locales)) {
     changes.push("locales");
   }
-  const nextMapping = buildOtaLanguageMapping({
-    locales: publishedLocales,
-    exportCodes,
-    aliases: distribution.languageMapping,
-  });
-  if (!sameLanguageMapping(manifest.language_mapping, nextMapping)) {
-    changes.push("languageMapping");
-  }
   const savedPaths = distribution.fileIds.map((fileId) => sourcePathById.get(fileId));
   if (
     savedPaths.some((path) => path === undefined) ||
@@ -204,6 +197,14 @@ function unreleasedChangesFor(
     )
   ) {
     changes.push("files");
+  }
+  const nextMapping = buildOtaLanguageMapping({
+    locales: distribution.locales,
+    exportCodes,
+    aliases: distribution.languageMapping,
+  });
+  if (!sameLanguageMapping(manifest.language_mapping, nextMapping)) {
+    changes.push("languageMapping");
   }
   return changes;
 }
@@ -826,9 +827,12 @@ const validateAliasParams = validator("param", (value, c) => {
 /** Records a delivery change and answers with the settings as they are now. */
 async function recordDeliveryChange(
   c: { var: AuthVariables; json: JsonContext["json"] },
-  distribution: OtaDistribution,
+  { distribution, changed }: OtaDeliveryChange,
   changedField: "availability" | "displayNames" | "languageMapping",
 ) {
+  if (!changed) {
+    return loadOtaDelivery(distribution);
+  }
   await enqueueConfigurationActivity({
     ...sessionActivityActor(c.var.auth.user.localUserId),
     eventType: "ota_distribution_updated",
@@ -1184,10 +1188,8 @@ export function createOtaDistributionRoutes() {
             if (isErr(changed)) {
               return publishErrorResponse(c, changed.error);
             }
-            const { distribution, appliedToLiveRelease, cachePurge } = changed.value;
-            const delivery = changed.value.changed
-              ? await recordDeliveryChange(c, distribution, "availability")
-              : await loadOtaDelivery(distribution);
+            const { appliedToLiveRelease, cachePurge } = changed.value;
+            const delivery = await recordDeliveryChange(c, changed.value, "availability");
             return c.json({ delivery, appliedToLiveRelease, cachePurge }, 200);
           }
           const renamed = await setOtaLocaleDisplayName({

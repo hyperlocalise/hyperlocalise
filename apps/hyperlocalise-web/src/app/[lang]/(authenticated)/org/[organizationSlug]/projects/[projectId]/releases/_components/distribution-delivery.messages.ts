@@ -126,6 +126,12 @@ export const distributionDeliveryMessages = defineMessages({
     id: "ia4Yh54VWh",
     description: "Text of the notice about the only language turned on",
   },
+  lastLiveDescription: {
+    defaultMessage:
+      "Apps have no other language yet. Release another language before you turn off {language}.",
+    id: "DlHvwBH/gs",
+    description: "Text of the notice when no other language is in the live release",
+  },
   failedOnTitle: {
     defaultMessage: "{language} is still on",
     id: "irCadbb0Z/",

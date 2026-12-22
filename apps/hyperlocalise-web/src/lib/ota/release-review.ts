@@ -28,7 +28,6 @@ import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
 
 import { getCdnDestination } from "./destinations";
 import { androidResourceName } from "./formats";
-import { releaseLocales } from "./locale-delivery";
 import {
   buildOtaReleaseSnapshot,
   otaSnapshotContents,
@@ -153,6 +152,8 @@ export type OtaReviewBaseline = {
   releasedAt: Date;
   manifest: OtaManifestSnapshot;
   contents: OtaReleaseContents;
+  /** See `ota_releases.locales`. */
+  locales?: string[] | null;
 };
 
 function withLeadingSlash(path: string) {
@@ -217,13 +218,14 @@ export function otaWireKey(format: OtaPublicFormat, key: string): string {
 /**
  * A stable identity for what a release delivers: format, files, locales, export codes and every
  * file body. The manifest timestamp is left out, so the same content always has the same id. So is
- * which locales are turned off: that changes for the live release without a new one.
+ * which locales are turned off: that changes for the live release without a new one. The order of
+ * `locales` counts, because the SDKs fall back to the first locale of the same language.
  */
 export function otaContentIdentity(
-  manifest: Pick<OtaManifestSnapshot, "format" | "files" | "languages" | "language_mapping"> & {
-    content?: OtaManifestSnapshot["content"];
-  },
+  manifest: Pick<OtaManifestSnapshot, "format" | "files" | "languages" | "language_mapping">,
   contents: OtaReleaseContents,
+  /** Every locale of the release, turned off or not. Left out when none is turned off. */
+  locales?: readonly string[] | null,
 ): string {
   const sortedContents = Object.keys(contents)
     .sort()
@@ -242,7 +244,7 @@ export function otaContentIdentity(
   const canonical = JSON.stringify([
     manifest.format,
     manifest.files,
-    releaseLocales(manifest).sort(),
+    locales ?? manifest.languages,
     languageMapping,
     sortedContents,
   ]);
@@ -557,7 +559,10 @@ export function diffOtaRelease(input: {
     blockers.push("no_enabled_locales");
   } else if (Object.values(input.aliases ?? {}).some((target) => !proposedLocales.has(target))) {
     blockers.push("mapping_target_removed");
-  } else if (baseline && otaContentIdentity(baseline.manifest, baseline.contents) === previewId) {
+  } else if (
+    baseline &&
+    otaContentIdentity(baseline.manifest, baseline.contents, baseline.locales) === previewId
+  ) {
     blockers.push("no_changes");
   }
 
@@ -622,6 +627,7 @@ export async function loadOtaReviewBaseline(
       releasedAt: schema.otaReleases.releasedAt,
       manifest: schema.otaReleases.manifest,
       contents: schema.otaReleases.contents,
+      locales: schema.otaReleases.locales,
     })
     .from(schema.otaReleases)
     .where(
@@ -639,6 +645,7 @@ export async function loadOtaReviewBaseline(
         releasedAt: row.releasedAt,
         manifest: row.manifest,
         contents: row.contents,
+        locales: row.locales,
       }
     : null;
 }

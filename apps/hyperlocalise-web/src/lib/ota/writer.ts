@@ -94,6 +94,8 @@ export type ReleaseOtaDistributionInput = {
   artifactPointer?: string | null;
   manifest?: OtaManifestSnapshotOverride;
   contents?: OtaReleaseContents;
+  /** Every locale of the release in fallback order, including the ones turned off. */
+  locales?: string[];
   /** What the release changes for apps, for release lists. */
   changeSummary?: OtaReleaseChangeSummary;
   /**
@@ -858,6 +860,7 @@ export async function releaseOtaDistribution(
         sequence,
         artifactPointer,
         manifest,
+        locales: input.locales ?? input.manifest?.languages ?? distribution.locales,
         contents: input.contents ?? {},
         changeSummary: input.changeSummary ?? null,
         releasedByUserId: input.actorUserId,

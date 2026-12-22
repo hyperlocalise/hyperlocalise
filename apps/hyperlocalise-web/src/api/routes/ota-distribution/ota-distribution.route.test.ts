@@ -469,6 +469,16 @@ describe("otaDistributionRoutes", () => {
     expect(patchedBody.distribution.name).toBe("Web app");
     expect(patchedBody.distribution.format).toBe("android_xml");
     expect(patchedBody.distribution.unreleasedChanges).toEqual(["format", "locales", "files"]);
+
+    // A rule for a locale that is not live yet is part of the next release too.
+    const rule = { param: distributionParam, json: { alias: "de-AT", target: "de-DE" } };
+    const mapping = distributionsApi[":distributionId"]["language-mapping"];
+    expect((await mapping.$post(rule, auth)).status).toBe(200);
+    const mapped = await distributionsApi.$get({ param: routeParam }, auth);
+    expect(await mapped.json()).toMatchObject({
+      distributions: [{ unreleasedChanges: ["format", "locales", "files", "languageMapping"] }],
+    });
+    await mapping[":alias"].$delete({ param: { ...distributionParam, alias: "de-AT" } }, auth);
     expect(patchedBody.distribution.latestRelease?.published).toEqual({
       format: "json",
       locales: ["fr-FR"],
@@ -556,6 +566,18 @@ describe("otaDistributionRoutes", () => {
       auth,
     );
     expect(named.status).toBe(200);
+    // Saving the same name or rule again is not an edit.
+    const logged = enqueueConfigurationActivityMock.mock.calls.length;
+    await api.locales[":locale"].$patch(
+      { param: { ...target, locale: "fr-FR" }, json: { displayName: "Français" } },
+      auth,
+    );
+    const unchanged = await api["language-mapping"].$post(
+      { param: target, json: { alias: "fr-CA", target: "fr-FR", replaces: "fr-CA" } },
+      auth,
+    );
+    expect(unchanged.status).toBe(200);
+    expect(enqueueConfigurationActivityMock.mock.calls).toHaveLength(logged);
     const last = await api.locales[":locale"].$patch(
       { param: { ...target, locale: "fr-FR" }, json: { enabled: false } },
       auth,
