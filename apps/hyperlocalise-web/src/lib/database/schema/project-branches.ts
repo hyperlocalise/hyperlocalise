@@ -17,6 +17,7 @@ import {
   check,
   index,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -24,6 +25,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { organizations, users } from "./organizations";
+import { projectTranslationKeys } from "./project-strings";
 import { projects } from "./projects";
 
 /**
@@ -53,6 +55,11 @@ export const projectBranches = pgTable(
       .notNull()
       .default("active"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    /**
+     * Whether `project_branch_synced_keys` lists every parent key this branch received. False on
+     * branches made before that table, until their next sync.
+     */
+    tracksSyncedKeys: boolean("tracks_synced_keys").notNull().default(false),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -81,5 +88,27 @@ export const projectBranches = pgTable(
       "project_branches_name_check",
       sql`char_length(${table.name}) between 1 and 128 and ${table.name} !~ '[^A-Za-z0-9._/-]' and ${table.name} !~ '^[./-]' and ${table.name} !~ '[./-]$' and ${table.name} !~ '//'`,
     ),
+  ],
+);
+
+/**
+ * The parent's keys a branch has received, by its clone or a sync. One the branch no longer has was
+ * removed there, so a sync leaves it out; one not listed is new to the branch. Creation times
+ * cannot tell: an import's keys carry the time it started, which can be before a sync that ran
+ * while it was not committed yet.
+ */
+export const projectBranchSyncedKeys = pgTable(
+  "project_branch_synced_keys",
+  {
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => projectBranches.id, { onDelete: "cascade" }),
+    parentKeyId: uuid("parent_key_id")
+      .notNull()
+      .references(() => projectTranslationKeys.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.branchId, table.parentKeyId] }),
+    index("idx_project_branch_synced_keys_parent_key").on(table.parentKeyId),
   ],
 );

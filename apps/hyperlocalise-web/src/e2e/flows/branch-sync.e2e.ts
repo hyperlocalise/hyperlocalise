@@ -33,17 +33,20 @@ import {
   branchRow,
   confirmMerge,
   createBranch,
+  holdImport,
   openBranchesPage,
   openMergeDialog,
   readLastSyncedAt,
   readStringRows,
   readStrings,
   SOURCE_FILE_NAME,
+  startSourceUpload,
   type Strings,
   syncBranch,
   syncButton,
   translateInEditor,
   uploadSource,
+  waitForSourceImport,
 } from "../helpers/project-branches";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 
@@ -192,6 +195,33 @@ describe("syncing a version branch from its parent", () => {
       await syncBranch(page, project, BRANCH);
       expect(await readStrings(projectId, BRANCH)).toEqual(own);
       expect(await readStrings(projectId, "main")).toEqual(BASE);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "brings in on the next sync what an import on the parent saved after this one",
+    async () => {
+      const page = getE2ePage();
+      const { projectId } = project;
+      const onMain: Strings = {
+        ...BASE,
+        help: { ...BASE.help, sourceText: "Any questions?" },
+        promo: { sourceText: "Add a code", text: null, status: null },
+      };
+      await holdImport(projectId, "main", "help", {
+        upload: () => startSourceUpload(page, project, "main", onMain),
+        meanwhile: async () => {
+          await syncBranch(page, project, BRANCH);
+          expect(await readStrings(projectId, "main")).toEqual(BASE);
+          expect(await readStrings(projectId, BRANCH)).toEqual(BASE);
+        },
+      });
+      await waitForSourceImport(projectId, "main", onMain);
+
+      await syncBranch(page, project, BRANCH);
+      expect(await readStrings(projectId, BRANCH)).toEqual(onMain);
+      expect(await readStrings(projectId, "main")).toEqual(onMain);
     },
     TEST_TIMEOUT_MS,
   );

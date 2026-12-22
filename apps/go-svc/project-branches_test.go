@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -840,5 +842,61 @@ func TestProjectBranchSyncKeepsWorkOnBothSides(t *testing.T) {
 		f.post("merge")
 		text, _, _ = french(t, f, f.mainKey)
 		require.Equal(t, "Montant total", text)
+	})
+
+	branchKeys := func(t *testing.T, f fixture) []string {
+		t.Helper()
+		rows, err := f.scope.Pool.Query(t.Context(), `
+			select key from project_translation_keys
+			where project_id = $1 and branch_name = 'feature' order by key`, f.scope.ProjectID)
+		require.NoError(t, err)
+		keys, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		require.NoError(t, err)
+		return keys
+	}
+
+	t.Run("a string of an import that commits after a sync comes with the next one", func(t *testing.T) {
+		f := setup(t)
+		f.post("sync")
+		// The import's strings carry the time its transaction started, before the next sync.
+		tx, err := f.scope.Pool.Begin(t.Context())
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(context.Background()) }()
+		_, err = tx.Exec(t.Context(), `
+			insert into project_translation_keys (
+				organization_id, project_id, key, branch_name, source_text, normalized_source_text
+			) values ($1, $2, 'promo', 'main', 'Add a code', 'add a code')`, f.scope.OrganizationID, f.scope.ProjectID)
+		require.NoError(t, err)
+		f.post("sync")
+		require.Equal(t, []string{"total"}, branchKeys(t, f))
+		require.NoError(t, tx.Commit(t.Context()))
+		f.post("sync")
+		require.Equal(t, []string{"promo", "total"}, branchKeys(t, f))
+		// Received now, so removing it on the branch lasts.
+		f.exec(`delete from project_translation_keys where project_id = $1 and branch_name = 'feature' and key = 'promo'`,
+			f.scope.ProjectID)
+		f.post("sync")
+		require.Equal(t, []string{"total"}, branchKeys(t, f))
+	})
+
+	t.Run("the last string removed before the first sync does not come back", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`delete from project_translation_keys where id = $1`, f.branch)
+		f.post("sync")
+		require.Empty(t, branchKeys(t, f))
+	})
+
+	t.Run("a branch from before received strings were recorded keeps its removals", func(t *testing.T) {
+		f := setup(t)
+		f.exec(`delete from project_branch_synced_keys k using project_branches b
+			where b.id = k.branch_id and b.project_id = $1`, f.scope.ProjectID)
+		f.exec(`update project_branches set tracks_synced_keys = false, last_synced_at = now()
+			where project_id = $1 and name = 'feature'`, f.scope.ProjectID)
+		f.exec(`delete from project_translation_keys where id = $1`, f.branch)
+		f.post("sync")
+		require.Empty(t, branchKeys(t, f))
+		// That sync recorded them, so the removal still holds.
+		f.post("sync")
+		require.Empty(t, branchKeys(t, f))
 	})
 }

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 /** Version branches as a person manages them on a project's Branches page. */
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
@@ -96,27 +96,29 @@ export async function readLastSyncedAt(projectId: string, branchName: string) {
   return branch.lastSyncedAt;
 }
 
-/**
- * Uploads the source file with these strings to a branch, and waits until its import has changed
- * them. Strings the file no longer has are hidden, or deleted with `deleteMissing`.
- */
-export async function uploadSource(
+type UploadOptions = { deleteMissing?: boolean };
+
+function readSourceTexts(strings: Strings) {
+  return Object.fromEntries(
+    Object.entries(strings).map(([key, { sourceText }]) => [key, sourceText]),
+  );
+}
+
+/** Uploads the source file with these strings to a branch, without waiting for its import. */
+export async function startSourceUpload(
   page: Page,
   project: NativeProjectFixture,
   branchName: string,
   strings: Strings,
-  { deleteMissing = false }: { deleteMissing?: boolean } = {},
+  { deleteMissing = false }: UploadOptions = {},
 ) {
-  const sourceTexts = Object.fromEntries(
-    Object.entries(strings).map(([key, { sourceText }]) => [key, sourceText]),
-  );
   await pickUploadFileInBrowser(
     page,
     project,
     {
       name: SOURCE_FILE_NAME,
       mimeType: "application/json",
-      content: `${JSON.stringify(sourceTexts, null, 2)}\n`,
+      content: `${JSON.stringify(readSourceTexts(strings), null, 2)}\n`,
     },
     branchName,
   );
@@ -126,14 +128,64 @@ export async function uploadSource(
       .check();
   }
   await uploadPickedFile(page, SOURCE_FILE_NAME);
+}
+
+/** Waits until an upload's import has left exactly these strings shown on a branch. */
+export async function waitForSourceImport(projectId: string, branchName: string, strings: Strings) {
   await vi.waitFor(async () => {
-    const shown = (await readStringRows(project.projectId, branchName)).filter(
-      ({ isHidden }) => !isHidden,
-    );
+    const shown = (await readStringRows(projectId, branchName)).filter(({ isHidden }) => !isHidden);
     expect(Object.fromEntries(shown.map(({ key, sourceText }) => [key, sourceText]))).toEqual(
-      sourceTexts,
+      readSourceTexts(strings),
     );
   }, BACKGROUND_WORK);
+}
+
+/**
+ * Uploads the source file with these strings to a branch, and waits until its import has changed
+ * them. Strings the file no longer has are hidden, or deleted with `deleteMissing`.
+ */
+export async function uploadSource(
+  page: Page,
+  project: NativeProjectFixture,
+  branchName: string,
+  strings: Strings,
+  options?: UploadOptions,
+) {
+  await startSourceUpload(page, project, branchName, strings, options);
+  await waitForSourceImport(project.projectId, branchName, strings);
+}
+
+/**
+ * Holds up an import on a branch: runs `upload`, and once its import waits to change the string
+ * with this key, runs `meanwhile` and only then lets the import finish. The upload must change
+ * that string. Nothing the import wrote shows before this returns.
+ */
+export async function holdImport(
+  projectId: string,
+  branchName: string,
+  key: string,
+  { upload, meanwhile }: { upload: () => Promise<void>; meanwhile: () => Promise<void> },
+) {
+  const { projectTranslationKeys: keys } = schema;
+  await db.transaction(async (tx) => {
+    // The lock any update of the row takes, so reading it still works.
+    const held = await tx
+      .select({ id: keys.id })
+      .from(keys)
+      .where(and(eq(keys.projectId, projectId), eq(keys.branchName, branchName), eq(keys.key, key)))
+      .for("no key update");
+    expect(held).toHaveLength(1);
+    const self = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`);
+    const { pid } = self.rows[0]!;
+    await upload();
+    await vi.waitFor(async () => {
+      const waiting = await db.execute(
+        sql`select pid from pg_stat_activity where ${pid}::int = any(pg_blocking_pids(pid))`,
+      );
+      expect(waiting.rows).not.toHaveLength(0);
+    }, BACKGROUND_WORK);
+    await meanwhile();
+  });
 }
 
 /** Saves these translations in the editor on one branch, and approves those that say approved. */
