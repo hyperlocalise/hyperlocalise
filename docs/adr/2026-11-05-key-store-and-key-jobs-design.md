@@ -48,10 +48,10 @@ Screenshots are attached one string at a time in the content editor, as before. 
 
 ## Alternatives considered
 
-- **The API first, the editor later.** WEEX's automation calls Phrase's API for this work today, but every platform compared offers it in the editor too, and people without scripts could not tag or link at all.
+- **The API first, the editor later.** One customer's automation calls Phrase's API for this work today, but every platform compared offers it in the editor too, and people without scripts could not tag or link at all.
 - **An "every string matching the filter" choice in the task dialog.** Built first, then dropped: it was the only action in the selection menu to reach past the ticked strings, and a status filter is judged in one language while the task covers several, so it was unclear which strings it meant.
 - **Keys in the job's JSON input.** Would need JSON containment for the editor filter and for progress, and could not cascade when a key is deleted.
 - **Tags and design links in key `metadata`.** No migration, but several services rewrite `metadata` without locking, so a tag write could be lost.
-- **Many design links per key (like Phrase's Figma attachments).** WEEX attaches one link per request, so one link per key covers it. A link table can replace the column later.
+- **Many design links per key (like Phrase's Figma attachments).** Customers attach one link per request, so one link per key covers it. A link table can replace the column later.
 - **A separate "verified" state.** Approved already records who reviewed it and when, per key and language.
 - **Running AI translation inside key jobs.** It needs its own workflow, batching and billing, which is larger than the rest of this change. It can be added later as kind `translation`.

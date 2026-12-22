@@ -25,7 +25,7 @@ import {
 } from "./image-translation-context";
 
 const context: SandboxTranslationContext = {
-  projectName: "WEEX app",
+  projectName: "Acme app",
   projectTranslationContext: "Crypto exchange marketing copy.",
   jobContext: "Spring campaign banner.",
   knowledgeMemory: "Use formal address.",
@@ -50,7 +50,7 @@ describe("buildImageTranslationContextLines", () => {
       instructions: "Keep the CTA short.",
     }).join("\n");
 
-    expect(lines).toContain("Project: WEEX app");
+    expect(lines).toContain("Project: Acme app");
     expect(lines).toContain("Project translation context: Crypto exchange marketing copy.");
     expect(lines).toContain("Job context: Spring campaign banner.");
     expect(lines).toContain("Workspace guidelines (style guide): Use formal address.");
