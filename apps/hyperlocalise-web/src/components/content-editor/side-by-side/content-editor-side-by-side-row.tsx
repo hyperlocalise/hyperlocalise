@@ -44,7 +44,7 @@ import { useHasGroupTranslationVariants } from "../groups/use-content-editor-gro
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -465,31 +465,27 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     </Box>
   );
   const statusCell = isCompact ? (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
-        >
-          <QueueStatusDot status={segment.status} />
-        </TooltipTrigger>
-        {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
-        <TooltipContent>
-          {[
-            isTargetLoading ? null : getSegmentStatusMessage(segment.status),
-            hasTranslationVariants ? groupMessages.differentTranslations : null,
-            segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
-            segment.isLocked ? contentEditorLockedStringMessages.locked : null,
-            segment.outsideTask && !segment.isLocked
-              ? contentEditorOutsideTaskMessages.badge
-              : null,
-            segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
-          ]
-            .filter((message) => message !== null)
-            .map((message) => intl.formatMessage(message))
-            .join(" · ")}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger
+        render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
+      >
+        <QueueStatusDot status={segment.status} />
+      </TooltipTrigger>
+      {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
+      <TooltipContent>
+        {[
+          isTargetLoading ? null : getSegmentStatusMessage(segment.status),
+          hasTranslationVariants ? groupMessages.differentTranslations : null,
+          segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
+          segment.isLocked ? contentEditorLockedStringMessages.locked : null,
+          segment.outsideTask && !segment.isLocked ? contentEditorOutsideTaskMessages.badge : null,
+          segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
+        ]
+          .filter((message) => message !== null)
+          .map((message) => intl.formatMessage(message))
+          .join(" · ")}
+      </TooltipContent>
+    </Tooltip>
   ) : (
     statusBadges
   );
@@ -552,17 +548,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // Compact rows show these in the floating row toolbar instead.
   const copyClearActions =
     copyClearButtons && !isCompact ? (
-      <TooltipProvider>
-        <div
-          className={cn(
-            "flex shrink-0 items-center transition-opacity",
-            !isFocused &&
-              "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100",
-          )}
-        >
-          {copyClearButtons}
-        </div>
-      </TooltipProvider>
+      <div
+        className={cn(
+          "flex shrink-0 items-center transition-opacity",
+          !isFocused && "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+        )}
+      >
+        {copyClearButtons}
+      </div>
     ) : null;
   const occurrenceBadge =
     contentEditorRepeatCount(segment) > 0 ? (
@@ -698,19 +691,17 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     }
 
     return (
-      <TooltipProvider>
-        <div
-          data-slot="target-toolbar"
-          className={cn("flex flex-wrap items-center", isCompact ? "gap-1" : "gap-1.5")}
-        >
-          {primaryActions}
-          <div className="ms-auto flex items-center gap-0.5">
-            {trigger}
-            {toolbarLockToggle}
-            {secondaryActions}
-          </div>
+      <div
+        data-slot="target-toolbar"
+        className={cn("flex flex-wrap items-center", isCompact ? "gap-1" : "gap-1.5")}
+      >
+        {primaryActions}
+        <div className="ms-auto flex items-center gap-0.5">
+          {trigger}
+          {toolbarLockToggle}
+          {secondaryActions}
         </div>
-      </TooltipProvider>
+      </div>
     );
   };
   const reviewActions = renderTargetToolbar(null);
@@ -718,14 +709,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // translation cell so the row keeps its height.
   const hasRowToolbar = isCompact && !isFocused && Boolean(copyClearButtons);
   const rowToolbar = hasRowToolbar ? (
-    <TooltipProvider>
-      <div
-        data-slot="row-toolbar"
-        className="pointer-events-none absolute end-0 top-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background opacity-0 shadow-resting transition-opacity group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100"
-      >
-        {copyClearButtons}
-      </div>
-    </TooltipProvider>
+    <div
+      data-slot="row-toolbar"
+      className="pointer-events-none absolute end-0 top-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background opacity-0 shadow-resting transition-opacity group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100"
+    >
+      {copyClearButtons}
+    </div>
   ) : null;
   // Compact edits in the cell: Approve and a menu sit at the end of the row, and the rest of
   // the string's edits move into that menu, so the row you are on keeps its height.
@@ -816,54 +805,52 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     showToolbarLockToggle ||
     Boolean(compactAiItem);
   const compactEditActions = (
-    <TooltipProvider>
-      <div
-        data-slot="cell-actions"
-        className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
-      >
-        {showReviewActions && onApprove ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="default"
-                  size="icon-xs"
-                  className="size-5"
-                  onClick={onApprove}
-                  disabled={!canTriggerApprove}
-                  aria-label={resolvedPrimaryActionLabel}
-                />
-              }
-            >
-              {isApproving ? (
-                <Spinner className="size-3 text-primary-foreground" />
-              ) : (
-                <CheckIcon className="size-3" weight="bold" aria-hidden />
-              )}
-            </TooltipTrigger>
-            <TooltipContent>
-              {resolvedPrimaryActionLabel}
-              <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} />
-            </TooltipContent>
-          </Tooltip>
-        ) : null}
-        <ContentEditorSegmentActionsMenu
-          className="size-5"
-          segment={segment}
-          segmentShareUrl={segmentShareUrl}
-          onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
-          isAddToIssueSheetDisabled={isActionBlocked}
-          activity={{
-            segmentId: segment.id,
-            sourcePath: segment.sourcePath,
-            targetLocale: segment.targetLocale,
-            label: segment.key,
-          }}
-          leadingItems={hasCompactMenuItems ? compactMenuItems : undefined}
-        />
-      </div>
-    </TooltipProvider>
+    <div
+      data-slot="cell-actions"
+      className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
+    >
+      {showReviewActions && onApprove ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="default"
+                size="icon-xs"
+                className="size-5"
+                onClick={onApprove}
+                disabled={!canTriggerApprove}
+                aria-label={resolvedPrimaryActionLabel}
+              />
+            }
+          >
+            {isApproving ? (
+              <Spinner className="size-3 text-primary-foreground" />
+            ) : (
+              <CheckIcon className="size-3" weight="bold" aria-hidden />
+            )}
+          </TooltipTrigger>
+          <TooltipContent>
+            {resolvedPrimaryActionLabel}
+            <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} />
+          </TooltipContent>
+        </Tooltip>
+      ) : null}
+      <ContentEditorSegmentActionsMenu
+        className="size-5"
+        segment={segment}
+        segmentShareUrl={segmentShareUrl}
+        onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
+        isAddToIssueSheetDisabled={isActionBlocked}
+        activity={{
+          segmentId: segment.id,
+          sourcePath: segment.sourcePath,
+          targetLocale: segment.targetLocale,
+          label: segment.key,
+        }}
+        leadingItems={hasCompactMenuItems ? compactMenuItems : undefined}
+      />
+    </div>
   );
   const showCompactEditActions =
     isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget;

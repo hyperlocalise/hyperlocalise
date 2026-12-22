@@ -129,7 +129,7 @@ export const AccountMenu: Story = {
     await userEvent.click(canvas.getByRole("button", { name: /Account/i }));
 
     const menu = within(document.body);
-    await expect(menu.getByText(appShellStoryUser.email)).toBeInTheDocument();
+    await expect(await menu.findByText(appShellStoryUser.email)).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: "Members" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: "Billing" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: "Log out" })).toBeInTheDocument();
@@ -158,7 +158,7 @@ export const MemberMenu: Story = {
     await userEvent.click(canvas.getByRole("button", { name: /Account/i }));
 
     const menu = within(document.body);
-    await expect(menu.getByRole("menuitem", { name: "Account" })).toBeInTheDocument();
+    await expect(await menu.findByRole("menuitem", { name: "Account" })).toBeInTheDocument();
     await expect(menu.queryByRole("menuitem", { name: "Members" })).not.toBeInTheDocument();
     await expect(menu.queryByRole("menuitem", { name: "Billing" })).not.toBeInTheDocument();
   },
