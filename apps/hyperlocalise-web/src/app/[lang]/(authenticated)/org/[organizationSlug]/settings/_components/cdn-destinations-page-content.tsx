@@ -96,7 +96,7 @@ export function CdnDestinationsPageContent({
   }
 
   return (
-    <SettingsPageBody width="wide">
+    <SettingsPageBody width="wide" data-testid="page-storage-settings">
       <Rows spacing="4u">
         <nav aria-label={intl.formatMessage(messages.breadcrumbLabel)}>
           <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">

@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Agent } from "node:https";
+
 import { CreateInvalidationCommand, CloudFrontClient } from "@aws-sdk/client-cloudfront";
 import {
   DeleteObjectsCommand,
@@ -22,10 +24,14 @@ import {
 
 import { env } from "@/lib/env";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
+import { publicHostLookup } from "@/lib/security/ssrf-guard-dns";
 
 import type { OtaObjectStore, OtaStoredObject } from "./store";
 
 const logger = createLogger("ota-s3");
+
+/** The SDK's own limit, which a custom agent has to repeat. */
+const MAX_SOCKETS = 50;
 
 export type OtaS3Credentials = {
   accessKeyId: string;
@@ -49,6 +55,17 @@ function createS3Client(location: OtaS3Location): S3Client {
   };
   if (location.endpoint) {
     config.endpoint = location.endpoint;
+  }
+  // Only a customer's location has its own keys. Its endpoint is a name they control, which can lead
+  // to a private address now or later, so every connection checks where it goes.
+  if (location.endpoint && location.credentials) {
+    config.requestHandler = {
+      httpsAgent: new Agent({
+        keepAlive: true,
+        lookup: publicHostLookup,
+        maxSockets: MAX_SOCKETS,
+      }),
+    };
   }
   if (location.credentials) {
     config.credentials = {
