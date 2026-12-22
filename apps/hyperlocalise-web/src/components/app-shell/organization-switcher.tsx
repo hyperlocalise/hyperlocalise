@@ -79,7 +79,7 @@ export function OrganizationSwitcher({
     <SidebarMenu className={cn(isHeader && "w-auto")}>
       <SidebarMenuItem>
         <DropdownMenu>
-          <Tooltip>
+          <Tooltip disabled={isHeader ? isMobile : state !== "collapsed" || isMobile}>
             <TooltipTrigger
               render={
                 <DropdownMenuTrigger
@@ -115,7 +115,6 @@ export function OrganizationSwitcher({
             <TooltipContent
               side={isHeader ? "bottom" : "right"}
               align={isHeader ? "start" : "center"}
-              hidden={isHeader ? isMobile : state !== "collapsed" || isMobile}
             >
               {activeOrganization.name}
             </TooltipContent>

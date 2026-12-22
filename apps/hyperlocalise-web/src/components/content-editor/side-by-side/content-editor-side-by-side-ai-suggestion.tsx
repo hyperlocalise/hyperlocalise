@@ -23,7 +23,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
@@ -45,29 +45,27 @@ export function GenerateAiSuggestionButton({
   const label = intl.formatMessage(contentEditorEditorPanelMessages.generateAiSuggestion);
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={onClick}
-              disabled={!onClick || isLoading}
-              aria-label={label}
-            />
-          }
-        >
-          {isLoading ? (
-            <Spinner className="size-4" />
-          ) : (
-            <UnicornIcon className="size-4 text-success" aria-hidden />
-          )}
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onClick}
+            disabled={!onClick || isLoading}
+            aria-label={label}
+          />
+        }
+      >
+        {isLoading ? (
+          <Spinner className="size-4" />
+        ) : (
+          <UnicornIcon className="size-4 text-success" aria-hidden />
+        )}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
