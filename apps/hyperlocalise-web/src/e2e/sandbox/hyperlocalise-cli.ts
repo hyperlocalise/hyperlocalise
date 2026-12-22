@@ -76,7 +76,8 @@ async function copyToSandbox(exec: SandboxExec, root: string, before: Map<string
 
 /**
  * Runs the real `hl` for a mock sandbox: copies the sandbox's files to a temporary folder, runs
- * the CLI there with only the sandbox's environment, and copies its output files back.
+ * the CLI there with the sandbox's environment and the stack's certificates, and copies its output
+ * files back.
  */
 export async function runHyperlocaliseCli(
   args: string[],
@@ -106,7 +107,14 @@ export async function runHyperlocaliseCli(
         args.map(toLocalPath),
         {
           cwd: join(root, cwd),
-          env: { ...sandboxEnv, HOME: root, PATH: process.env.PATH, NODE_ENV: "production" },
+          env: {
+            ...sandboxEnv,
+            HOME: root,
+            PATH: process.env.PATH,
+            NODE_ENV: "production",
+            // The certificate of the AI mock, which answers for the AI providers.
+            ...(process.env.SSL_CERT_DIR ? { SSL_CERT_DIR: process.env.SSL_CERT_DIR } : {}),
+          },
           maxBuffer: CLI_MAX_OUTPUT_BYTES,
           timeout: CLI_TIMEOUT_MS,
         },
