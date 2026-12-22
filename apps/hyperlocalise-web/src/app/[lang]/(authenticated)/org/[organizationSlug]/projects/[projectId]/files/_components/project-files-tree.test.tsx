@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { useState } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -322,5 +322,63 @@ describe("ProjectFilesTree sent mark", () => {
         ?.shadowRoot?.querySelector('[data-item-path="requests/report.docx"]');
 
     await waitFor(() => expect(row()?.textContent).toContain("From Requests (Chinese)"));
+  });
+});
+
+describe("ProjectFilesTree search", () => {
+  const files = ["web/messages.json", "mobile/messages.json", "docs/guide.json"].map((sourcePath) =>
+    createProjectFileRecord({ sourcePath, storedFileId: `file_${sourcePath}`, provider: null }),
+  );
+  const tree = (searchQuery?: string) => (
+    <IntlProvider locale="en" messages={{}}>
+      <div style={{ width: 640, height: 480 }}>
+        <ProjectFilesTree
+          files={files}
+          selectedSourcePath={null}
+          onSelectFile={vi.fn()}
+          searchQuery={searchQuery}
+        />
+      </div>
+    </IntlProvider>
+  );
+  const host = (container: HTMLElement) => container.querySelector("file-tree-container");
+  const noMatches = "No files match this search.";
+
+  it("says so when nothing matches the caller's search, and brings the files back", async () => {
+    const { container, rerender } = render(tree(""));
+    await waitFor(() => expect(host(container)).toBeTruthy());
+    expect(screen.queryByText(noMatches)).not.toBeInTheDocument();
+
+    rerender(tree("nothing-like-this"));
+    expect(await screen.findByText(noMatches)).toBeInTheDocument();
+    // The library still lists the folders then; the styles hide them on this attribute.
+    expect(host(container)).toHaveAttribute("data-search-empty", "true");
+
+    rerender(tree("guide"));
+    await waitFor(() => expect(screen.queryByText(noMatches)).not.toBeInTheDocument());
+    expect(host(container)).not.toHaveAttribute("data-search-empty");
+
+    rerender(tree(""));
+    await waitFor(() =>
+      expect(
+        host(container)?.shadowRoot?.querySelector('[data-item-path="web/messages.json"]'),
+      ).toBeTruthy(),
+    );
+    expect(screen.queryByText(noMatches)).not.toBeInTheDocument();
+  });
+
+  it("says so when nothing matches the built-in search box", async () => {
+    const { container } = render(tree());
+    const input = await waitFor(() => {
+      const element = host(container)?.shadowRoot?.querySelector("[data-file-tree-search-input]");
+      expect(element).toBeTruthy();
+      return element as HTMLInputElement;
+    });
+
+    fireEvent.input(input, { target: { value: "nothing-like-this" } });
+    expect(await screen.findByText(noMatches)).toBeInTheDocument();
+
+    fireEvent.input(input, { target: { value: "" } });
+    await waitFor(() => expect(screen.queryByText(noMatches)).not.toBeInTheDocument());
   });
 });
