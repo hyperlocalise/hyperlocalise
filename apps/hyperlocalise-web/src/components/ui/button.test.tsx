@@ -12,8 +12,9 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { Button } from "./button";
@@ -108,5 +109,48 @@ describe("Button", () => {
       "data-slot",
       "sidebar-trigger",
     );
+  });
+
+  it("keeps its name and focus while pending, and ignores presses", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const form = (pending: boolean) => (
+      <IntlProvider locale="en">
+        <form onSubmit={onSubmit}>
+          <input aria-label="Name" />
+          <Button type="submit" onClick={onClick} disabled={pending} pending={pending}>
+            Save
+          </Button>
+        </form>
+      </IntlProvider>
+    );
+    const { rerender } = render(form(false));
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).not.toHaveAttribute("aria-busy");
+    button.focus();
+
+    rerender(form(true));
+    expect(screen.getByRole("button", { name: "Save" })).toBe(button);
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+
+    await user.keyboard("{Enter}");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "a{Enter}");
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("is named by its pending label while pending", () => {
+    render(
+      <IntlProvider locale="en">
+        <Button pending pendingLabel="Importing 200 files">
+          Import
+        </Button>
+      </IntlProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Importing 200 files" })).toBeInTheDocument();
   });
 });

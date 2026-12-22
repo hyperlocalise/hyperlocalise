@@ -19,6 +19,7 @@ import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { CONTROL_ICONS, CONTROL_SIZES } from "@/components/ui/control-size";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 function buttonSize(size: keyof typeof CONTROL_SIZES, classes: string) {
@@ -137,6 +138,13 @@ type ButtonProps = Omit<
     "data-slot"?: string;
     onClick?: React.MouseEventHandler<HTMLButtonElement>;
     /**
+     * An action it started is running. Shows a spinner in place of the content, at the same width,
+     * and ignores presses. It keeps focus, so don't also hide or replace the button.
+     */
+    pending?: boolean;
+    /** Shown beside the spinner, for an action that takes long enough to need words. */
+    pendingLabel?: React.ReactNode;
+    /**
      * Not needed: the button reads which element it renders, and a link keeps the link role.
      * @deprecated
      */
@@ -156,16 +164,26 @@ function Button({
   nativeButton: _nativeButton,
   "data-slot": slot = "button",
   onClick,
+  pending = false,
+  pendingLabel,
+  disabled,
+  focusableWhenDisabled,
   render,
   children,
   ...props
 }: ButtonProps) {
+  const inert = disabled || pending;
+
   return (
     <SDK.Button
       {...props}
-      {...(props.disabled && NO_PRESS)}
+      {...(inert && NO_PRESS)}
+      {...(pending && { "aria-busy": true })}
+      disabled={inert}
+      focusableWhenDisabled={pending || focusableWhenDisabled}
       className={cn(
         buttonVariants({ variant, size, width, shape, align, tone, underline, className }),
+        pending && "data-disabled:opacity-100",
       )}
       // ui-sdk blocks presses until a returned Promise settles. Callers show their own busy
       // state, and some buttons are meant to be pressed again meanwhile, so it isn't passed on.
@@ -182,8 +200,36 @@ function Button({
         renderElement("button", { ...buttonProps, "data-slot": slot }, render, state)
       }
     >
-      {children}
+      {pending ? <PendingContent label={pendingLabel}>{children}</PendingContent> : children}
     </SDK.Button>
+  );
+}
+
+/** Lays the spinner over the hidden content, which keeps the button's width and its name. */
+function PendingContent({
+  label,
+  children,
+}: {
+  label: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const layer = "col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center";
+
+  return (
+    <span className="grid min-w-0 gap-[inherit] *:gap-[inherit]">
+      <span className={cn(layer, "opacity-0")} aria-hidden={label ? true : undefined}>
+        {children}
+      </span>
+      <span
+        className={cn(
+          layer,
+          "transition-opacity duration-feedback ease-out-quint starting:opacity-0",
+        )}
+      >
+        <Spinner aria-hidden aria-label={undefined} role={undefined} />
+        {label}
+      </span>
+    </span>
   );
 }
 
