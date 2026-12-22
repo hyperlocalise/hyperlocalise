@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { and, eq } from "drizzle-orm";
-import type { Download, Locator, Page } from "playwright";
+import type { Download, FileChooser, Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
 import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
@@ -31,6 +31,9 @@ import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { uiText } from "./ui-text";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
+
+/** A file to upload, with its content. */
+export type UploadFile = { name: string; mimeType: string; content: string | Buffer };
 
 /** The address of a project's Files page, on `main` or on the version branch named here. */
 function filesPageUrl(project: NativeProjectFixture, branch?: string) {
@@ -123,7 +126,7 @@ export function fileMenuItem(page: Page, label: MessageDescriptor): Locator {
 export async function pickUploadFileInBrowser(
   page: Page,
   project: NativeProjectFixture,
-  file: { name: string; mimeType: string; content: string | Buffer },
+  file: UploadFile,
   branch?: string,
 ) {
   await gotoFilesPage(page, project, branch);
@@ -131,22 +134,40 @@ export async function pickUploadFileInBrowser(
 }
 
 /** Picks a file to upload on the open Files page, to the branch it shows, without uploading it. */
-export async function pickUploadFile(
-  page: Page,
-  file: { name: string; mimeType: string; content: string | Buffer },
-) {
-  const addFiles = page.getByRole("button", {
-    name: uiText(projectFilesPageContentMessages.addFiles),
-    exact: true,
-  });
+export async function pickUploadFile(page: Page, file: UploadFile) {
+  await pickUploadFiles(page, [file]);
+}
+
+/**
+ * Picks several files at once on the open Files page, without uploading them. They join the files
+ * picked before.
+ */
+export async function pickUploadFiles(page: Page, files: UploadFile[]) {
+  const picker = await openUploadPicker(page);
+  await picker.setFiles(
+    files.map(({ name, mimeType, content }) => ({
+      name,
+      mimeType,
+      buffer: typeof content === "string" ? Buffer.from(content) : content,
+    })),
+  );
+}
+
+/** Opens the file picker of the open Files page. */
+export async function openUploadPicker(page: Page): Promise<FileChooser> {
+  const addFiles = addFilesButton(page);
   await addFiles.waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
   // The button does not open the file picker before the page hydrates.
   await waitForSettledPage(page);
   const [picker] = await Promise.all([page.waitForEvent("filechooser"), addFiles.click()]);
-  await picker.setFiles({
-    name: file.name,
-    mimeType: file.mimeType,
-    buffer: typeof file.content === "string" ? Buffer.from(file.content) : file.content,
+  return picker;
+}
+
+/** The button that opens the file picker. Only people who may upload source files have it. */
+export function addFilesButton(page: Page): Locator {
+  return page.getByRole("button", {
+    name: uiText(projectFilesPageContentMessages.addFiles),
+    exact: true,
   });
 }
 
@@ -166,7 +187,7 @@ export function uploadButton(page: Page): Locator {
 export async function uploadFileInBrowser(
   page: Page,
   project: NativeProjectFixture,
-  file: { name: string; mimeType: string; content: string },
+  file: UploadFile,
   branch?: string,
 ) {
   await pickUploadFileInBrowser(page, project, file, branch);
@@ -175,13 +196,22 @@ export async function uploadFileInBrowser(
 
 /** Uploads the picked file and waits until the page says it is uploaded and lists it. */
 export async function uploadPickedFile(page: Page, filename: string) {
+  await uploadPickedFiles(page, [filename]);
+}
+
+/** Uploads the picked files and waits until the page says they are uploaded and lists them. */
+export async function uploadPickedFiles(page: Page, filenames: string[]) {
   await uploadButton(page).click();
   // The row of a file that was there before shows at once, so it does not prove the upload.
   await page
     .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(projectFilesPageContentMessages.uploadSuccess, { count: 1 }) })
+    .filter({
+      hasText: uiText(projectFilesPageContentMessages.uploadSuccess, { count: filenames.length }),
+    })
     .waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
-  await fileRow(page, filename).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
+  for (const filename of filenames) {
+    await fileRow(page, filename).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
+  }
 }
 
 /**

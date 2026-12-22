@@ -48,11 +48,16 @@ const {
   uploadMutateMock,
   behaviorMock,
   uploadMutation,
+  invalidateQueriesMock,
   goSvcClientMock,
   isBranchMissingMock,
 } = vi.hoisted(() => ({
   isBranchMissingMock: vi.fn((_input: { branch: string | null; enabled: boolean }) => false),
-  uploadMutation: { run: (_input: unknown): Promise<unknown> => Promise.resolve() },
+  uploadMutation: {
+    run: (_input: unknown): Promise<unknown> => Promise.resolve(),
+    fail: (_error: Error): void => {},
+  },
+  invalidateQueriesMock: vi.fn(),
   goSvcClientMock: {
     storedFile: { startUpload: vi.fn() },
     project: { uploadFile: vi.fn(), importTranslations: vi.fn() },
@@ -77,13 +82,17 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
   return {
     ...actual,
-    useMutation: (options: { mutationFn: (input: unknown) => Promise<unknown> }) => {
+    useMutation: (options: {
+      mutationFn: (input: unknown) => Promise<unknown>;
+      onError: (error: Error) => void;
+    }) => {
       uploadMutation.run = options.mutationFn;
+      uploadMutation.fail = options.onError;
       return { mutate: uploadMutateMock, isPending: false };
     },
     useQuery: () => ({ data: behaviorMock() }),
     useQueryClient: () => ({
-      invalidateQueries: vi.fn(),
+      invalidateQueries: invalidateQueriesMock,
     }),
   };
 });
@@ -182,7 +191,12 @@ vi.mock("./project-files-branch-filter", () => ({
 
 vi.mock("../../_components/project-page-shell", () => ({
   ProjectPageShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  ProjectSectionHeader: ({ section }: { section: string }) => <h2>{section}</h2>,
+  ProjectSectionHeader: ({ section, actions }: { section: string; actions?: ReactNode }) => (
+    <header>
+      <h2>{section}</h2>
+      {actions}
+    </header>
+  ),
   ProjectSectionTitle: ({ children }: { children: React.ReactNode }) => <h3>{children}</h3>,
   useProjectPageQuery: () => ({
     isLoading: false,
@@ -278,11 +292,12 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     ).toBeInTheDocument();
   });
 
-  it("does not show selection-dependent header action buttons", () => {
+  it("shows only the upload and import buttons in the header, whatever is selected", () => {
     renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
     expect(screen.queryByRole("button", { name: "Translate with agent" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Import translations" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import translations" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add files" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Download" })).not.toBeInTheDocument();
   });
 
@@ -432,6 +447,23 @@ describe("ProjectFilesPageContent with a branch that does not exist", () => {
   });
 });
 
+describe("ProjectFilesPageContent for a role that cannot upload source files", () => {
+  it("offers to import translations but not to add files", () => {
+    searchParamsMock.mockReturnValue("");
+    renderWithIntl(
+      <ProjectFilesPageContent
+        organizationSlug="acme"
+        projectId="proj_1"
+        canUploadSources={false}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(screen.getByRole("button", { name: "Import translations" })).toBeInTheDocument();
+  });
+});
+
 describe("ProjectFilesPageContent uploads", () => {
   const en = new File(["{}"], "en.json", { type: "application/json" });
   const home = new File(["{ }"], "home.json", { type: "application/json" });
@@ -507,7 +539,29 @@ describe("ProjectFilesPageContent uploads", () => {
         status: 409,
       }),
     );
-    await expect(uploadMutation.run(variables)).rejects.toThrow("This branch is protected.");
+    await expect(uploadMutation.run(variables)).rejects.toThrow(
+      "Failed to upload en.json: This branch is protected.",
+    );
+  });
+
+  it("names an empty file, which go-svc refuses before it is stored", async () => {
+    goSvcClientMock.storedFile.startUpload.mockRejectedValue(
+      new GoSvcClientError({
+        code: "invalid_upload_payload",
+        message: "The file is empty",
+        status: 400,
+      }),
+    );
+    await expect(uploadMutation.run(variables)).rejects.toThrow(
+      "Failed to upload en.json: The file is empty",
+    );
+    expect(goSvcClientMock.project.uploadFile).not.toHaveBeenCalled();
+  });
+
+  it("reads the file list again when a batch fails, for the files saved before that", () => {
+    invalidateQueriesMock.mockClear();
+    uploadMutation.fail(new Error("Failed to upload home.json"));
+    expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["project-files"] });
   });
 
   it("keeps the uploads when a translation import cannot start", async () => {

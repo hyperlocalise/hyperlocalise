@@ -14,6 +14,12 @@ Upload source files to make them available for translation and review. The nativ
 4. Select **Upload** and wait for completion.
 5. Confirm the expected file appears, then open it with a target locale.
 
+Admins, localization managers, and developers can add files. Other roles do not see **Add files**.
+
+Files upload one after another. If one is refused, the page names it and gives the reason, such as an unsupported format or an empty file. Files before it are saved and listed, and files after it are not sent. Remove the refused file and upload again.
+
+If a file is saved but its strings cannot be read, it shows **Extraction failed**. Hover over the badge for the reason, then upload a corrected version of the file.
+
 Platform supports content such as JSON, YAML, XLIFF, PO, images, and Office documents. Processing and editing capabilities vary by format. A file appearing in the list does not guarantee that it can open in the text Content Editor.
 
 The [CLI format guides](/cli/reference/formats/overview) describe CLI parsing and configuration. They are not a guarantee that every CLI format has the same Platform editor experience.

@@ -221,6 +221,12 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "jW4nG0Rt7y",
     description: "Fallback API error when a specific source file upload fails",
   },
+  uploadFileFailedWithReason: {
+    defaultMessage: "Failed to upload {sourcePath}: {reason}",
+    id: "leJIZT2GdU",
+    description:
+      "Error toast when the server refuses a file. {sourcePath} is the file, {reason} is why, such as Unsupported source file",
+  },
   uploadSuccess: {
     defaultMessage: "{count, plural, one {File uploaded} other {# files uploaded}}",
     id: "eJpbr2p2dc",
