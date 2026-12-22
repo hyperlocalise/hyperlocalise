@@ -85,4 +85,4 @@ Each request is signed like those to our other private services. `X-Billing-Time
 
 Once a minute, every go-svc process logs `usage_outbox_stats` with `pending`, `retrying`, `unknown`, `failed` and `lag_seconds`, the age of the oldest pending row. The counts cover the whole table, so a metric made from them must use the maximum and not the sum.
 
-A failed call logs `usage_outbox_send_failed`, and a refused record logs `usage_outbox_record_refused`.
+A failed call logs `usage_outbox_send_failed`, and a refused record logs `usage_outbox_record_refused`. A record with a field go-svc does not know logs `usage_outbox_record_unreadable` and stays `pending` until a go-svc that knows the field is deployed. Deploy go-svc before code that sends a new field.

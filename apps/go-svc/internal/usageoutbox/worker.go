@@ -144,9 +144,17 @@ func (w *Worker) SendBatch(ctx context.Context) (int, error) {
 	readable := make([]row, 0, len(rows))
 	records := make([]*billingv1.RecordRequest, 0, len(rows))
 	for _, r := range rows {
-		record, err := readRecord(r)
-		if err != nil {
-			outcomes = append(outcomes, outcome{row: r, status: statusFailed, err: err.Error()})
+		record := &billingv1.RecordRequest{}
+		if err := protojson.Unmarshal(r.Payload, record); err != nil {
+			// Most likely a newer web app wrote a field this version does not know. The row waits
+			// for the next deploy: ignoring the field could bill the wrong amount.
+			slog.ErrorContext(ctx, "usage_outbox_record_unreadable",
+				"operation_key", r.OperationKey, "attempts", r.Attempts, "error", err)
+			outcomes = append(outcomes, outcome{row: r, status: statusPending, err: "the payload is not a RecordRequest: " + err.Error()})
+			continue
+		}
+		if record.GetOperationKey() != r.OperationKey {
+			outcomes = append(outcomes, outcome{row: r, status: statusFailed, err: "the payload has another operation key than the row"})
 			continue
 		}
 		readable = append(readable, r)
@@ -193,17 +201,6 @@ func (w *Worker) claim(ctx context.Context) ([]row, error) {
 		r.Payload = []byte(payload)
 		return r, err
 	})
-}
-
-func readRecord(r row) (*billingv1.RecordRequest, error) {
-	record := &billingv1.RecordRequest{}
-	if err := protojson.Unmarshal(r.Payload, record); err != nil {
-		return nil, fmt.Errorf("the payload is not a RecordRequest: %w", err)
-	}
-	if record.GetOperationKey() != r.OperationKey {
-		return nil, errors.New("the payload has another operation key than the row")
-	}
-	return record, nil
 }
 
 // send delivers the records. The service answers INVALID_ARGUMENT for a whole call when it cannot

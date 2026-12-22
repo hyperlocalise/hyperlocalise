@@ -291,7 +291,7 @@ func TestOneBadRecordDoesNotBlockItsBatch(t *testing.T) {
 	require.Contains(t, o.row(bad).LastError, "bad record")
 }
 
-func TestUnreadablePayloadFails(t *testing.T) {
+func TestBadPayloadsAreNotSent(t *testing.T) {
 	o := newOutbox(t)
 	good, unreadable, mismatched := o.record(), o.record(), o.record()
 	for key, payload := range map[string]string{unreadable: `{"notAField": 1}`, mismatched: `{"operationKey": "other"}`} {
@@ -304,7 +304,8 @@ func TestUnreadablePayloadFails(t *testing.T) {
 	}))
 	require.NoError(t, err)
 	require.Equal(t, "sent", o.row(good).Status)
-	require.Equal(t, "failed", o.row(unreadable).Status)
+	require.Equal(t, "pending", o.row(unreadable).Status, "a newer go-svc may be able to read it")
+	require.Contains(t, o.row(unreadable).LastError, "notAField")
 	require.Equal(t, "failed", o.row(mismatched).Status)
 }
 
