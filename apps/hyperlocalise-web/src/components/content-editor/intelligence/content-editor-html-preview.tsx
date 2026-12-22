@@ -316,11 +316,18 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [writer, textsKey, activeKey, locale]);
 
-  // The result says which string it is for, so one string's never shows for the next. The
-  // frame is keyed by revision and viewport, so nor does one capture's for another.
-  const checkKey = JSON.stringify([activeKey, props.sourceText, props.targetLocale]);
   const [check, setCheck] = useState<{ key: string; report: HtmlPreviewLayoutReport } | null>(null);
   const [frameSize, setFrameSize] = useState("");
+  // Everything a result depends on, so an edit drops the last draft's result at once. The
+  // frame is keyed by revision and viewport, so one capture's never shows for another.
+  const checkKey = JSON.stringify([
+    activeKey,
+    textsKey,
+    sourceTextsKey,
+    props.sourceLocale,
+    props.targetLocale,
+    frameSize,
+  ]);
   const checking = writer !== null && fit === "live" && props.mode === "target";
   const report = checking && check?.key === checkKey ? check.report : null;
 
@@ -356,18 +363,9 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
       clearTimeout(timer);
       controller.abort();
     };
-    // texts, sourceTexts and activeNodeIds are read through their keys.
+    // checkKey covers the texts, nodes, locales and frame size.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    checking,
-    writer,
-    textsKey,
-    sourceTextsKey,
-    checkKey,
-    frameSize,
-    props.sourceLocale,
-    capture.viewport.width,
-  ]);
+  }, [checking, writer, checkKey, capture.viewport.width]);
 
   useLayoutEffect(() => {
     writer?.markWarnings(report ? htmlPreviewWarningNodeIds(report) : new Set());
@@ -479,6 +477,15 @@ function LayoutCheckNotice({
 
   return (
     <div role="status" data-testid="content-editor-html-preview-layout">
+      {report === null ? (
+        // Keeps the line's place while typing. Hidden, so it is not announced on every edit.
+        <p
+          aria-hidden
+          className="border-t border-border px-3 py-2 text-xs leading-relaxed text-muted-foreground"
+        >
+          <FormattedMessage {...messages.layoutChecking} />
+        </p>
+      ) : null}
       {warnings.length > 0 ? (
         <div className="flex items-start gap-2 border-t border-warning-border bg-warning-muted px-3 py-2 text-xs leading-relaxed text-foreground">
           <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />

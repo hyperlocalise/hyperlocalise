@@ -152,12 +152,26 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 const isClip = (overflow: string) => overflow === "hidden" || overflow === "clip";
 const isScroll = (overflow: string) => overflow === "auto" || overflow === "scroll";
 
+/**
+ * The element that holds the mapped element's text run. It can be a wrapper inside the mapped
+ * element, with its own font and its own overflow.
+ */
+function textRunElement(element: Element): Element {
+  const walker = element.ownerDocument.createTreeWalker(element, 0x4 /* NodeFilter.SHOW_TEXT */);
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    if (node.data.trim()) return node.parentElement ?? element;
+  }
+  return element;
+}
+
 /** Measures where the element's text ends up on the page as it is laid out now. */
 export function measureHtmlPreviewNode(element: Element): HtmlPreviewNodeGeometry {
   const doc = element.ownerDocument;
   const view = doc.defaultView;
   const text = view ? textBox(element) : null;
-  if (!view || !text || getHidden(view, element)) return { reliable: false };
+  const run = textRunElement(element);
+  if (!view || !text || getHidden(view, run)) return { reliable: false };
 
   const { box } = text;
   const toleranceX = TOLERANCE_PX;
@@ -174,7 +188,7 @@ export function measureHtmlPreviewNode(element: Element): HtmlPreviewNodeGeometr
   let escaping: "absolute" | "fixed" | null = null;
   let isTextContainer = true;
 
-  for (let node: Element | null = element; node && node !== root; node = node.parentElement) {
+  for (let node: Element | null = run; node && node !== root; node = node.parentElement) {
     const style = view.getComputedStyle(node);
     if (escaping) {
       const contains =
@@ -397,12 +411,17 @@ export async function checkHtmlPreviewLayout(input: {
   const { doc, writer, activeNodeIds, signal } = input;
   const measure = (text: { texts: ReadonlyMap<string, string>; locale: string }) => {
     writer.apply({ ...text, activeNodeIds });
-    const geometry = new Map<string, HtmlPreviewNodeGeometry>();
+    const measured = new Map<string, { geometry: HtmlPreviewNodeGeometry; fontFamily: string }>();
     for (const id of activeNodeIds) {
       const element = writer.element(id);
-      geometry.set(id, element ? measureHtmlPreviewNode(element) : { reliable: false });
+      if (!element) continue;
+      measured.set(id, {
+        geometry: measureHtmlPreviewNode(element),
+        // Read under each text: a page can pick its font by language or direction.
+        fontFamily: doc.defaultView?.getComputedStyle(textRunElement(element)).fontFamily ?? "",
+      });
     }
-    return geometry;
+    return measured;
   };
   const compare = () => {
     const scroller = doc.scrollingElement;
@@ -419,12 +438,12 @@ export async function checkHtmlPreviewLayout(input: {
   // The first pass makes the page ask for every font either text needs.
   compare();
   const deadline = Date.now() + FONT_TIMEOUT_MS;
-  let geometry: ReturnType<typeof compare>;
+  let measured: ReturnType<typeof compare>;
   do {
     await delay(FONT_POLL_MS);
     if (signal.aborted) return null;
     if (Date.now() > deadline) return allUnknown("fonts");
-    geometry = compare();
+    measured = compare();
   } while (areFontsLoading(doc));
 
   // A frame in a collapsed panel has no size.
@@ -434,13 +453,20 @@ export async function checkHtmlPreviewLayout(input: {
   const installed = installedFontProbe(doc);
   const report = new Map<string, HtmlPreviewNodeOutcome>();
   for (const id of activeNodeIds) {
-    const element = writer.element(id);
-    const fontFamily = element ? doc.defaultView.getComputedStyle(element).fontFamily : "";
+    const source = measured.source.get(id);
+    const target = measured.target.get(id);
+    if (!source || !target) {
+      report.set(id, { kind: "unknown", reason: "geometry" });
+      continue;
+    }
+    const missingFont = [source, target].some(({ fontFamily }) =>
+      isHtmlPreviewFontMissing(fontFamily, declared, installed),
+    );
     report.set(
       id,
-      isHtmlPreviewFontMissing(fontFamily, declared, installed)
+      missingFont
         ? { kind: "unknown", reason: "fonts" }
-        : compareHtmlPreviewGeometry(geometry.source.get(id)!, geometry.target.get(id)!),
+        : compareHtmlPreviewGeometry(source.geometry, target.geometry),
     );
   }
   return report;

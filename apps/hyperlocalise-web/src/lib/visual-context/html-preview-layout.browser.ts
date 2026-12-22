@@ -196,6 +196,17 @@ describe("clipped and shortened text", () => {
     expect(await outcome({ ...input, draft: "Kaufen" })).toBe("fits");
   });
 
+  it("finds a cut by a wrapper inside the mapped element", async () => {
+    const [results] = await check({
+      css: `button{width:300px} span{display:inline-block;width:100px;overflow:hidden;white-space:nowrap}
+        .e{text-overflow:ellipsis}`,
+      body: `<button data-hl-node="n1"><span>x</span></button>
+        <button data-hl-node="n2"><i></i><span class="e">x</span></button>`,
+      drafts: [GERMAN],
+    });
+    expect(results).toEqual([{ kind: "clipped" }, { kind: "ellipsis" }]);
+  });
+
   it("follows line clamps", async () => {
     const input = {
       css: "p{margin:0;width:140px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}",
@@ -358,6 +369,28 @@ describe("text that cannot be measured", () => {
       { kind: "unknown", reason: "fonts" },
       { kind: "fits" },
     ]);
+  });
+});
+
+describe("fonts of the text itself", () => {
+  it("answers unknown when only a wrapper inside the mapped element misses its font", async () => {
+    expect(
+      await outcome({
+        body: `<button data-hl-node="n1"><span style="font-family:MissingBrand,sans-serif">x</span></button>`,
+        draft: "Kaufen",
+      }),
+    ).toBe("unknown");
+  });
+
+  it("answers unknown when only the source or only the translation misses its font", async () => {
+    for (const lang of ["en", "de"]) {
+      const [[result] = []] = await check({
+        css: `p:lang(${lang}){font-family:MissingBrand,sans-serif}`,
+        body: `<p data-hl-node="n1">x</p>`,
+        drafts: ["Kaufen"],
+      });
+      expect(result).toEqual({ kind: "unknown", reason: "fonts" });
+    }
   });
 });
 

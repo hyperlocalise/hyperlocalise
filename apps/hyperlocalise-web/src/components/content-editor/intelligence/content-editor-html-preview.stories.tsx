@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { Textarea } from "@/components/ui/textarea";
 import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
@@ -292,8 +292,13 @@ export const ClippedOnMobile: Story = {
     await expect(node()?.hasAttribute("data-hl-preview-warning")).toBe(false);
     await expect(draft).toHaveFocus();
 
-    await userEvent.clear(draft);
-    await userEvent.type(draft, "Zahlungspflichtig bestellen");
+    // An edit drops the last draft's result and outline at once, before the next check.
+    await fireEvent.change(draft, { target: { value: "Zahlungspflichtig bestellen" } });
+    await expect(canvas.queryByText(/translation fits in/)).toBeNull();
+    await canvas.findByText(clipped, undefined, { timeout: 5000 });
+    await fireEvent.change(draft, { target: { value: "Zahlungspflichtig bestellen!" } });
+    await expect(canvas.queryByText(clipped)).toBeNull();
+    await expect(node()?.hasAttribute("data-hl-preview-warning")).toBe(false);
     await canvas.findByText(clipped, undefined, { timeout: 5000 });
   },
 };

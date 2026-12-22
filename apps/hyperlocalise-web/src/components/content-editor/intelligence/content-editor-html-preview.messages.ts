@@ -107,6 +107,12 @@ export const contentEditorHtmlPreviewMessages = defineMessages({
     description:
       "Alt text of the screenshot shown in the Content Editor when a captured page cannot be previewed live",
   },
+  layoutChecking: {
+    defaultMessage: "Checking if the translation fits…",
+    id: "GPMd0L+cOX",
+    description:
+      "Shown briefly under the rendered page preview in the Content Editor after each edit, until the layout check finishes",
+  },
   layoutClipped: {
     defaultMessage:
       "{count, plural, one {The translation is cut off in # place in {title} at {viewport}. The source text fits there.} other {The translation is cut off in # places in {title} at {viewport}. The source text fits there.}}",
