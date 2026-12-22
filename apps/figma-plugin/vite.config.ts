@@ -5,7 +5,7 @@ import preact from "@preact/preset-vite";
 import { defineConfig, type Plugin } from "vite-plus";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
-import { hyperlocaliseAppUrlForMode } from "./vite/app-url";
+import { hyperlocaliseApiUrlForMode, hyperlocaliseAppUrlForMode } from "./vite/app-url";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.join(rootDir, "src");
@@ -54,6 +54,7 @@ export default defineConfig(({ mode }) => ({
   root: srcDir,
   define: {
     HYPERLOCALISE_APP_URL: JSON.stringify(hyperlocaliseAppUrlForMode(mode)),
+    HYPERLOCALISE_API_URL: JSON.stringify(hyperlocaliseApiUrlForMode(mode)),
   },
   plugins: [createFigmaPluginSideEffectCss(), preact(), viteSingleFile()],
   resolve: {

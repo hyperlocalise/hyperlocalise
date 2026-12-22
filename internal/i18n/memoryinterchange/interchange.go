@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -135,6 +136,11 @@ type Candidate struct {
 	ReviewStatus string
 	// Context is the unit's x-context (or context) prop.
 	Context string
+	// SegmentKey is the key of the string the unit was translated for (metadata.segmentKey). With
+	// Context it makes the entry's context_key.
+	SegmentKey string
+	// Project names the project the unit came from.
+	Project string
 	// CreatedAt/ChangedAt and CreatedBy/ChangedBy are the TMX creationdate/changedate and
 	// creationid/changeid attributes. Nil or empty when the unit has none.
 	CreatedAt *time.Time
@@ -159,6 +165,12 @@ func Parse(format, content string) ([]Candidate, []Issue, *string, error) {
 	case "tmx":
 		candidates, issues, header := ParseTMX(content)
 		return candidates, issues, header, nil
+	case FormatXLIFF:
+		candidates, issues, header := ParseXLIFF(content)
+		return candidates, issues, header, nil
+	case FormatXLSX:
+		candidates, issues := ParseXLSX(content)
+		return candidates, issues, nil, nil
 	default:
 		return nil, nil, nil, fmt.Errorf("unsupported memory interchange format %q", format)
 	}
@@ -191,18 +203,20 @@ func csvHasFourColumnDataRows(rows [][]string, start int) bool {
 	return false
 }
 
-func parseCSVCrowdinTwoColumn(rows [][]string) []Candidate {
+// parseCSVCrowdinTwoColumn reads rows under a two-locale header. decode undoes the escaping the
+// file format adds to a cell.
+func parseCSVCrowdinTwoColumn(rows [][]string, decode func(string) string) []Candidate {
 	if len(rows) < 2 || len(rows[0]) != 2 {
 		return nil
 	}
 	if !looksLikeBCP47Tag(rows[0][0]) || !looksLikeBCP47Tag(rows[0][1]) {
 		return nil
 	}
-	sourceLocale, ok := parseCanonicalMemoryLocale(unescapeFormula(strings.TrimSpace(rows[0][0])))
+	sourceLocale, ok := parseCanonicalMemoryLocale(decode(strings.TrimSpace(rows[0][0])))
 	if !ok {
 		return nil
 	}
-	targetLocale, ok := parseCanonicalMemoryLocale(unescapeFormula(strings.TrimSpace(rows[0][1])))
+	targetLocale, ok := parseCanonicalMemoryLocale(decode(strings.TrimSpace(rows[0][1])))
 	if !ok {
 		return nil
 	}
@@ -212,8 +226,8 @@ func parseCSVCrowdinTwoColumn(rows [][]string) []Candidate {
 		if len(row) < 2 {
 			continue
 		}
-		sourceText := unescapeFormula(row[0])
-		targetText := unescapeFormula(row[1])
+		sourceText := decode(row[0])
+		targetText := decode(row[1])
 		if strings.TrimSpace(sourceText) == "" || strings.TrimSpace(targetText) == "" {
 			continue
 		}
@@ -238,8 +252,19 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 	reader := csv.NewReader(strings.NewReader(strings.TrimPrefix(content, "\ufeff")))
 	reader.FieldsPerRecord = -1
 	rows, err := reader.ReadAll()
-	if err != nil || len(rows) == 0 {
+	if err != nil {
+		message := "The file is not valid CSV."
+		var parseErr *csv.ParseError
+		if errors.As(err, &parseErr) {
+			message = fmt.Sprintf("The file is not valid CSV: line %d has a misplaced or unclosed quote.", parseErr.Line)
+		}
+		return nil, []Issue{{Severity: "error", Code: "invalid_csv", Message: message}}
+	}
+	if len(rows) == 0 {
 		return nil, nil
+	}
+	if index, ok := namedTableColumns(rows[0]); ok {
+		return parseNamedTable(rows, index, unescapeFormula)
 	}
 	start := 0
 	if len(rows[0]) >= 2 {
@@ -249,7 +274,7 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 		}
 	}
 	if !csvHasFourColumnDataRows(rows, start) {
-		if crowdin := parseCSVCrowdinTwoColumn(rows); len(crowdin) > 0 {
+		if crowdin := parseCSVCrowdinTwoColumn(rows, unescapeFormula); len(crowdin) > 0 {
 			return crowdin, nil
 		}
 	}
@@ -406,7 +431,7 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 			var propType string
 			var collectingProp bool
 			var prop strings.Builder
-			var unitContext, unitReviewStatus string
+			var unitContext, unitReviewStatus, unitSegmentKey, unitProject string
 			for depth > 0 {
 				inner, innerErr := decoder.Token()
 				if innerErr != nil {
@@ -464,6 +489,10 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 							unitContext = text
 						case strings.EqualFold(strings.TrimSpace(propType), editor_export.TMX_REVIEW_STATUS_PROP_TYPE):
 							unitReviewStatus = ParseTMXReviewStatus(text)
+						case strings.EqualFold(strings.TrimSpace(propType), editor_export.TMXStringKeyPropType):
+							unitSegmentKey = text
+						case strings.EqualFold(strings.TrimSpace(propType), editor_export.TMXProjectPropType):
+							unitProject = text
 						}
 					}
 					depth--
@@ -508,7 +537,7 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 				candidates = append(candidates, Candidate{
 					SourceLocale: source.locale, TargetLocale: target.locale, SourceText: source.text, TargetText: target.text,
 					MatchScore: 100, ExternalKey: externalKey, UnitIndex: unitIndex, Tuid: tuid,
-					ReviewStatus: unitReviewStatus, Context: unitContext,
+					ReviewStatus: unitReviewStatus, Context: unitContext, SegmentKey: unitSegmentKey, Project: unitProject,
 					CreatedAt: unit.createdAt, ChangedAt: unit.changedAt, CreatedBy: unit.createdBy, ChangedBy: unit.changedBy,
 				})
 			}
@@ -534,11 +563,28 @@ func SerializeCSV(rows []Candidate) ([]byte, error) {
 	return buffer.Bytes(), nil
 }
 
+// SerializeTMX writes TMX with the fields exports had before the metadata option: no string key or
+// project, and a numbered tuid for entries without an external key.
 func SerializeTMX(rows []Candidate) []byte {
-	exportRows := make([]editor_export.Row, 0, len(rows))
+	numbered := make([]Candidate, len(rows))
 	for index, row := range rows {
-		key := strconv.Itoa(index + 1)
-		if row.ExternalKey != nil && *row.ExternalKey != "" {
+		if row.ExternalKey == nil || *row.ExternalKey == "" {
+			key := strconv.Itoa(index + 1)
+			row.ExternalKey = &key
+		}
+		row.SegmentKey, row.Project = "", ""
+		numbered[index] = row
+	}
+	return serializeTMXWithMetadata(numbered)
+}
+
+// serializeTMXWithMetadata writes the rows as they are. A row without an external key gets no
+// tuid: a made-up one would match unrelated entries when the file is imported again.
+func serializeTMXWithMetadata(rows []Candidate) []byte {
+	exportRows := make([]editor_export.Row, 0, len(rows))
+	for _, row := range rows {
+		key := ""
+		if row.ExternalKey != nil {
 			key = *row.ExternalKey
 		}
 		exportRows = append(exportRows, editor_export.Row{
@@ -554,6 +600,7 @@ func SerializeTMX(rows []Candidate) []byte {
 func tmxUnitMetadata(row Candidate) *editor_export.TMXUnitMetadata {
 	meta := &editor_export.TMXUnitMetadata{
 		CreatedBy: row.CreatedBy, ChangedBy: row.ChangedBy, Context: row.Context,
+		StringKey: row.SegmentKey, Project: row.Project,
 	}
 	if row.CreatedAt != nil {
 		meta.CreatedAt = *row.CreatedAt

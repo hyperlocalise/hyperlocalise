@@ -272,9 +272,13 @@ func TestProjectBranchMergeKeepsTranslationsOutdated(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	// The branch rewrites the greeting's source and leaves its translation as it was.
+	// The branch rewrites the greeting's source and leaves its translation as it was, which flags it
+	// as every source writer does.
 	f.exec(t, `UPDATE project_translation_keys SET source_text = 'Hello there'
 		WHERE project_id = $1 AND branch_name = 'feature/copy' AND key = 'greeting'`, f.project)
+	f.exec(t, `UPDATE project_translations t SET source_outdated = true
+		FROM project_translation_keys k WHERE k.id = t.translation_key_id
+			AND k.project_id = $1 AND k.branch_name = 'feature/copy' AND k.key = 'greeting'`, f.project)
 	// The farewell's translation changes on the branch and is still outdated there; main's is too.
 	f.exec(t, `UPDATE project_translations t SET text = 'Au revoir', source_outdated = true
 		FROM project_translation_keys k WHERE k.id = t.translation_key_id

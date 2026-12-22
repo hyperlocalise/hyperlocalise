@@ -45,3 +45,6 @@ featureFlags:
   - slug: workspace-file-translation-pipeline
     name: File translation pipeline
     default_value: false
+  - slug: workspace-hyperlab
+    name: Hyperlab
+    default_value: false

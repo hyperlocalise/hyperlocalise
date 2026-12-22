@@ -97,7 +97,7 @@ export const Default: Story = {
     await expect(canvas.getByText("No projects assigned")).toBeInTheDocument();
     await expect(canvas.getByText("Phrase TM")).toBeInTheDocument();
     await expect(canvas.getByText("Crowdin Memory")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Import TMX or CSV" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Import file" })).toBeInTheDocument();
   },
 };
 
@@ -131,12 +131,10 @@ export const Empty: Story = {
     await expect(canvas.getByText("No translation memories yet")).toBeInTheDocument();
     await expect(
       canvas.getByText(
-        "Create a workspace memory, upload a TMX or CSV file, then assign it to the projects that should use it.",
+        "Create a workspace memory, upload a TMX, XLIFF, XLSX, or CSV file, then assign it to the projects that should use it.",
       ),
     ).toBeInTheDocument();
-    await expect(
-      canvas.getAllByRole("button", { name: "Import TMX or CSV" }).length,
-    ).toBeGreaterThan(0);
+    await expect(canvas.getAllByRole("button", { name: "Import file" }).length).toBeGreaterThan(0);
   },
 };
 
@@ -203,7 +201,7 @@ export const CreateDialogOpen: Story = {
     await expect(
       canvas.getByRole("dialog", { name: "Create translation memory" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Choose a TMX or CSV file")).toBeInTheDocument();
+    await expect(canvas.getByText("Choose a TMX, XLIFF, XLSX, or CSV file")).toBeInTheDocument();
   },
 };
 

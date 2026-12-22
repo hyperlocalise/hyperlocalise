@@ -16,7 +16,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 
 import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./chat-dock-persistence";
-import type { ChatDockStore, ChatDockStreamSnapshot } from "./chat-dock-store";
+import type { ChatDockPageContext, ChatDockStore, ChatDockStreamSnapshot } from "./chat-dock-store";
 import { createChatRunApi, type ChatRunApi } from "./chat-run-api";
 
 const streamErrorMessage = "Sorry, I encountered an error while generating a response.";
@@ -107,6 +107,7 @@ export class ChatStreamManager {
    */
   private readonly attemptedUserMessageIds = new Map<string, string>();
   private readonly cancelledConversationIds = new Set<string>();
+  private readonly pageContextByMessageId = new Map<string, ChatDockPageContext>();
   private onStreamFinished:
     | ((conversationId: string, info: ChatStreamFinishedInfo) => void | Promise<void>)
     | null = null;
@@ -215,6 +216,16 @@ export class ChatStreamManager {
     }
   }
 
+  /**
+   * Keeps the string that was focused when a message was sent until its reply starts. By then the
+   * person may be on another row, or may have closed the panel.
+   */
+  rememberPageContext(messageId: string | undefined, pageContext?: ChatDockPageContext | null) {
+    if (messageId && pageContext) {
+      this.pageContextByMessageId.set(messageId, pageContext);
+    }
+  }
+
   async start(input: ChatStreamStartInput): Promise<ChatStreamStartResult> {
     const { conversationId, responseToMessageId, text } = input;
 
@@ -225,6 +236,9 @@ export class ChatStreamManager {
     if (this.activeStreams.size >= CHAT_DOCK_MAX_CONCURRENT_STREAMS) {
       return { started: false, reason: "max_streams" };
     }
+
+    const pageContext = this.pageContextByMessageId.get(responseToMessageId);
+    this.pageContextByMessageId.delete(responseToMessageId);
 
     const controller = new AbortController();
     const messageId = `stream-${responseToMessageId}`;
@@ -252,6 +266,7 @@ export class ChatStreamManager {
         abortSignal: controller.signal,
         chatId: conversationId,
         messageId: undefined,
+        ...(pageContext ? { body: { pageContext } } : {}),
         messages: [
           {
             id: responseToMessageId,

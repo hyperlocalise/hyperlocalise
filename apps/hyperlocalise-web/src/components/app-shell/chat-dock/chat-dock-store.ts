@@ -55,6 +55,8 @@ export type QueuedChatMessage = {
   text: string;
   files: File[];
   options?: ChatComposerSendOptions;
+  /** The string focused when the person sent it, which may not be the one focused when it goes. */
+  pageContext?: ChatDockPageContext | null;
 };
 
 function createQueuedMessageId() {
@@ -65,7 +67,7 @@ function createQueuedMessageId() {
   return `queued-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** Ephemeral page-scoped context for suggestion pills. Not persisted. */
+/** Ephemeral page-scoped context for suggestion pills and chat messages. Not persisted. */
 export type ChatDockPageContext = {
   kind: "content-editor-segment";
   segmentId: string;

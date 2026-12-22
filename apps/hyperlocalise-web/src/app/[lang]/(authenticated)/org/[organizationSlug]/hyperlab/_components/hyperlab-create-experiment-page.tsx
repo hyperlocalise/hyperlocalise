@@ -198,6 +198,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
     <>
       {leaveGuardDialog}
       <HyperlabPageShell
+        testId="page-hyperlab-experiment-new"
         title={intl.formatMessage(sharedMessages.createExperimentTitle)}
         backHref={`/org/${organizationSlug}/hyperlab/experiments`}
       >

@@ -9,6 +9,7 @@ require (
 	charm.land/bubbletea/v2 v2.4.1
 	charm.land/lipgloss/v2 v2.1.1
 	charm.land/log/v2 v2.0.1
+	connectrpc.com/connect v1.21.1
 	github.com/DataDog/dd-trace-go/contrib/aws/aws-sdk-go-v2/v2 v2.12.0
 	github.com/DataDog/dd-trace-go/contrib/jackc/pgx.v5/v2 v2.12.0
 	github.com/DataDog/dd-trace-go/contrib/log/slog/v2 v2.12.0
@@ -403,6 +404,7 @@ require (
 )
 
 tool (
+	connectrpc.com/connect/cmd/protoc-gen-connect-go
 	github.com/daixiang0/gci
 	github.com/go-critic/go-critic/cmd/gocritic
 	github.com/golangci/golangci-lint/v2/cmd/golangci-lint

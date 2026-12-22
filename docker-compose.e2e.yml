@@ -298,6 +298,7 @@ services:
       FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: "180"
       FLOCI_STORAGE_MODE: memory
       E2E_BUCKET: hyperlocalise-e2e
+      E2E_OTA_BUCKET: &ota-bucket hyperlocalise-e2e-ota
       E2E_WEB_ORIGIN: http://localhost:3000
       E2E_DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@postgres:5432/hyperlocalise
       # What the guideline worker calls. These win over a real key in .env.e2e.
@@ -427,6 +428,10 @@ services:
       # Used only by workspaces with the workspace-file-translation-pipeline flag.
       FILE_TRANSLATION_PREPARE_QUEUE_URL: http://floci:4566/000000000000/file-translation-prepare
       MEMORY_MATCH_LAMBDA_FUNCTION: memory-match
+      # Published distributions, in Floci. There is no CDN in front of it, so every publish says that
+      # the CDN cache could not be cleared.
+      OTA_S3_BUCKET: *ota-bucket
+      OTA_S3_FORCE_PATH_STYLE: "true"
       # Trusts crowdin-mock, on top of Node's own CAs.
       NODE_EXTRA_CA_CERTS: /crowdin-mock-ca/ca.pem
     volumes:

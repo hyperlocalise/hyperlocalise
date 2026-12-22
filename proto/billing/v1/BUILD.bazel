@@ -1,0 +1,39 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("@rules_go//proto:def.bzl", "go_proto_library")
+
+proto_library(
+    name = "billingv1_proto",
+    srcs = ["meter.proto"],
+    strip_import_prefix = "/proto",
+    visibility = ["//visibility:public"],
+    deps = ["@protobuf//:timestamp_proto"],
+)
+
+go_proto_library(
+    name = "billingv1_go_proto",
+    compilers = ["@rules_go//proto:go_proto"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/proto/billing/v1",
+    proto = ":billingv1_proto",
+    visibility = ["//visibility:public"],
+)
+
+go_library(
+    name = "billing",
+    embed = [":billingv1_go_proto"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/proto/billing/v1",
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "billing_test",
+    srcs = ["meter_test.go"],
+    deps = [
+        ":billing",
+        "//proto/billing/v1/billingv1connect",
+        "@com_connectrpc_connect//:connect",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//encoding/protojson",
+        "@org_golang_google_protobuf//proto",
+    ],
+)

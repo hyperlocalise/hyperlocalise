@@ -11,19 +11,26 @@
  * Version 2.0 or later.
  */
 /** Version branches as a person manages them on a project's Branches page. */
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
+import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
-import { editorRow, openContentEditor, saveDraft } from "./content-editor-fixture";
+import {
+  approveButton,
+  editorRow,
+  openContentEditor,
+  saveDraft,
+  typeTranslation,
+} from "./content-editor-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { uploadFileInBrowser } from "./project-files";
+import { pickUploadFileInBrowser, uploadPickedFile } from "./project-files";
 import { BACKGROUND_WORK } from "./public-api";
 import { uiText } from "./ui-text";
 
@@ -37,7 +44,10 @@ export const SOURCE_FILE_NAME = "checkout.json";
 export type StringState = { sourceText: string; text: string | null; status: string | null };
 export type Strings = Record<string, StringState>;
 
-/** Every string on one branch of a project with its French translation, hidden ones too. */
+/**
+ * Every string on one branch of a project with its French translation, by key order. The versions
+ * go up with any change to a row, so equal rows were not written in between.
+ */
 export async function readStringRows(projectId: string, branchName: string) {
   const { projectTranslationKeys: keys, projectTranslations: translations } = schema;
   return db
@@ -46,8 +56,11 @@ export async function readStringRows(projectId: string, branchName: string) {
       key: keys.key,
       sourceText: keys.sourceText,
       isHidden: keys.isHidden,
+      version: keys.version,
       text: translations.text,
       status: translations.status,
+      sourceOutdated: translations.sourceOutdated,
+      translationVersion: translations.version,
     })
     .from(keys)
     .leftJoin(
@@ -86,40 +99,116 @@ export async function readBranchStatus(projectId: string, branchName: string) {
   return branch?.status ?? null;
 }
 
+/** When a branch was last synced from its parent, or null when it never was. */
+export async function readLastSyncedAt(projectId: string, branchName: string) {
+  const [branch] = await db
+    .select({ lastSyncedAt: schema.projectBranches.lastSyncedAt })
+    .from(schema.projectBranches)
+    .where(
+      and(
+        eq(schema.projectBranches.projectId, projectId),
+        eq(schema.projectBranches.name, branchName),
+      ),
+    );
+  if (!branch) {
+    throw new Error(`The project has no branch ${branchName}`);
+  }
+  return branch.lastSyncedAt;
+}
+
+type UploadOptions = { deleteMissing?: boolean };
+
+function readSourceTexts(strings: Strings) {
+  return Object.fromEntries(
+    Object.entries(strings).map(([key, { sourceText }]) => [key, sourceText]),
+  );
+}
+
+/** Uploads the source file with these strings to a branch, without waiting for its import. */
+export async function startSourceUpload(
+  page: Page,
+  project: NativeProjectFixture,
+  branchName: string,
+  strings: Strings,
+  { deleteMissing = false }: UploadOptions = {},
+) {
+  await pickUploadFileInBrowser(
+    page,
+    project,
+    {
+      name: SOURCE_FILE_NAME,
+      mimeType: "application/json",
+      content: `${JSON.stringify(readSourceTexts(strings), null, 2)}\n`,
+    },
+    branchName,
+  );
+  if (deleteMissing) {
+    await page
+      .getByRole("checkbox", { name: uiText(projectFilesPageContentMessages.deleteMissingKeys) })
+      .check();
+  }
+  await uploadPickedFile(page, SOURCE_FILE_NAME);
+}
+
+/** Waits until an upload's import has left exactly these strings shown on a branch. */
+export async function waitForSourceImport(projectId: string, branchName: string, strings: Strings) {
+  await vi.waitFor(async () => {
+    const shown = (await readStringRows(projectId, branchName)).filter(({ isHidden }) => !isHidden);
+    expect(Object.fromEntries(shown.map(({ key, sourceText }) => [key, sourceText]))).toEqual(
+      readSourceTexts(strings),
+    );
+  }, BACKGROUND_WORK);
+}
+
 /**
  * Uploads the source file with these strings to a branch, and waits until its import has changed
- * them. The import hides the strings the file no longer has.
+ * them. Strings the file no longer has are hidden, or deleted with `deleteMissing`.
  */
 export async function uploadSource(
   page: Page,
   project: NativeProjectFixture,
   branchName: string,
   strings: Strings,
+  options?: UploadOptions,
 ) {
-  const sourceTexts = Object.fromEntries(
-    Object.entries(strings).map(([key, { sourceText }]) => [key, sourceText]),
-  );
-  await uploadFileInBrowser(
-    page,
-    project,
-    {
-      name: SOURCE_FILE_NAME,
-      mimeType: "application/json",
-      content: `${JSON.stringify(sourceTexts, null, 2)}\n`,
-    },
-    branchName,
-  );
-  await vi.waitFor(async () => {
-    const shown = (await readStringRows(project.projectId, branchName)).filter(
-      ({ isHidden }) => !isHidden,
-    );
-    expect(Object.fromEntries(shown.map(({ key, sourceText }) => [key, sourceText]))).toEqual(
-      sourceTexts,
-    );
-  }, BACKGROUND_WORK);
+  await startSourceUpload(page, project, branchName, strings, options);
+  await waitForSourceImport(project.projectId, branchName, strings);
 }
 
-/** Saves the translations of these strings in the editor, on one branch. */
+/**
+ * Holds up an import on a branch: runs `upload`, and once its import waits to change the string
+ * with this key, runs `meanwhile` and only then lets the import finish. The upload must change
+ * that string. Nothing the import wrote shows before this returns.
+ */
+export async function holdImport(
+  projectId: string,
+  branchName: string,
+  key: string,
+  { upload, meanwhile }: { upload: () => Promise<void>; meanwhile: () => Promise<void> },
+) {
+  const { projectTranslationKeys: keys } = schema;
+  await db.transaction(async (tx) => {
+    // The lock any update of the row takes, so reading it still works.
+    const held = await tx
+      .select({ id: keys.id })
+      .from(keys)
+      .where(and(eq(keys.projectId, projectId), eq(keys.branchName, branchName), eq(keys.key, key)))
+      .for("no key update");
+    expect(held).toHaveLength(1);
+    const self = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`);
+    const { pid } = self.rows[0]!;
+    await upload();
+    await vi.waitFor(async () => {
+      const waiting = await db.execute(
+        sql`select pid from pg_stat_activity where ${pid}::int = any(pg_blocking_pids(pid))`,
+      );
+      expect(waiting.rows).not.toHaveLength(0);
+    }, BACKGROUND_WORK);
+    await meanwhile();
+  });
+}
+
+/** Saves these translations in the editor on one branch, and approves those that say approved. */
 export async function translateInEditor(
   page: Page,
   project: NativeProjectFixture,
@@ -128,7 +217,13 @@ export async function translateInEditor(
 ) {
   await openContentEditor(page, project, SOURCE_FILE_NAME, branchName);
   for (const { sourceText, text, status } of strings) {
-    await saveDraft(page, editorRow(page, sourceText), text!);
+    const row = editorRow(page, sourceText);
+    if (status === "approved") {
+      await typeTranslation(page, row, text!);
+      await approveButton(row).click();
+    } else {
+      await saveDraft(page, row, text!);
+    }
     // Opening the next row or page before the save is done could lose it.
     await vi.waitFor(async () => {
       const saved = Object.values(await readStrings(project.projectId, branchName));
@@ -184,6 +279,36 @@ export async function createBranch(
     uiText(projectBranchesPageContentMessages.createSuccess, { name: branchName }),
   ).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   await branchRow(branchesPage, branchName).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+}
+
+/** The button that opens the sync dialog of a branch. `main` and a merged branch have none. */
+export function syncButton(branchesPage: Locator, branchName: string) {
+  return branchRow(branchesPage, branchName).getByRole("button", {
+    name: uiText(projectBranchesPageContentMessages.syncAction),
+    exact: true,
+  });
+}
+
+/** Opens the Branches page and syncs a branch from its parent. */
+export async function syncBranch(page: Page, project: NativeProjectFixture, branchName: string) {
+  // Opened again for each sync, so the toast is this sync's.
+  const branchesPage = await openBranchesPage(page, project);
+  const dialog = await openDialog(
+    page,
+    syncButton(branchesPage, branchName),
+    uiText(projectBranchesPageContentMessages.syncTitle, { name: branchName }),
+  );
+  await dialog
+    .getByRole("button", {
+      name: uiText(projectBranchesPageContentMessages.confirmSync),
+      exact: true,
+    })
+    .click();
+  await toast(
+    page,
+    uiText(projectBranchesPageContentMessages.syncSuccess, { name: branchName }),
+  ).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
 /** The button that opens the merge dialog of a branch. A merged branch has none. */

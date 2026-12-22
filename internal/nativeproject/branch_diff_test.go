@@ -79,7 +79,7 @@ func TestDiffKeySnapshotsRemovedStrings(t *testing.T) {
 			if tt.to != nil {
 				to = append(to, *tt.to)
 			}
-			changes := diffKeySnapshots(from, to, tt.side, branchRow{CreatedAt: diffBranchedAt})
+			changes := diffKeySnapshots(from, to, tt.side, branchRow{CreatedAt: diffBranchedAt}, nil)
 			if tt.want == "" {
 				require.Empty(t, changes)
 				return

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type {
   GoSvcPageQuery,
   GoSvcRecord,
@@ -279,7 +280,7 @@ export class GoSvcMemoryEntriesApi {
     organizationSlug: string,
     memoryId: string,
     body: {
-      format: "csv" | "tmx";
+      format: MemoryInterchangeFormat;
       sourceFilename?: string;
       contentType?: string;
       /** Exact size of the upload; the signed PUT accepts nothing else. */
@@ -320,7 +321,8 @@ export class GoSvcMemoryEntriesApi {
   export(
     organizationSlug: string,
     memoryId: string,
-    query: MemoryExportQuery = {},
+    // Synchronous exports hold CSV or TMX. createExport also takes XLSX, XLIFF and metadata.
+    query: Omit<MemoryExportQuery, "format" | "metadata"> & { format?: "csv" | "tmx" } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.download(

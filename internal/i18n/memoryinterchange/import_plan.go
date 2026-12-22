@@ -53,9 +53,10 @@ func SourceLookupKey(sourceLocale, targetLocale, sourceText string) string {
 }
 
 // CandidateContextKey is the memory_entries.context_key an imported unit gets: imports store the
-// unit's x-context prop in metadata.context and set no string key.
+// unit's context in metadata.context and its string key, when the file has one, in
+// metadata.segmentKey.
 func CandidateContextKey(candidate Candidate) string {
-	return ContextKey("", strings.TrimSpace(candidate.Context))
+	return ContextKey(strings.TrimSpace(candidate.SegmentKey), strings.TrimSpace(candidate.Context))
 }
 
 // EntryLookupKey identifies a memory unit the way the unique index does. A unit without context

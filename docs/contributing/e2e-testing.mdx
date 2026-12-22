@@ -186,6 +186,19 @@ Here the pipeline differs from production in two ways:
 - A failed message comes back after 30 seconds, not after 12 to 90 minutes. The number of tries is the same.
 - Nothing runs the `file-translation-sweeper` on a schedule. A test invokes it.
 
+### Releases
+
+Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination. Experiments, audiences and shared flags need the `workspace-hyperlab` flag.
+
+These cases do not work here or in the app yet, so no test covers them:
+
+- **Clearing the CDN cache.** There is no CDN in front of the bucket. Every publish to the Hyperlocalise CDN says that the files are uploaded and the cache is not cleared.
+- **A successful move to a customer's bucket.** The server first reads the new address, and only accepts public HTTPS ones. Here that move is always refused, which the test uses to check that apps stay on the old address. A move from a customer's bucket to the Hyperlocalise CDN works.
+- **Connecting storage in the UI.** It has the same rule about public HTTPS addresses, so tests save destinations in the database.
+- **A right-to-left app language.** The app has none. The layout test sets `dir="rtl"` on the page itself, and checks Arabic translations in the normal layout.
+- **What a screen reader says.** Tests check roles, names and focus, not speech.
+- **An SDK that reads a release.** Tests read the public files over HTTP. No SDK runs in the stack.
+
 ### Scheduled jobs
 
 Nothing in the stack runs the cron jobs in `vercel.json` on a schedule, so a job never starts in the middle of a test. A test starts one with `runCron`, and gets the job's answer back:
@@ -314,6 +327,7 @@ Start from these helpers:
 | `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch (past its layout question and tour, or as a first visit with them open), save a translation, approve one or all of them, open its files panel and choose an action from a file's menu there, and read what was saved. |
 | `helpers/project-files.ts` | Open a project's Files page, upload a file to `main` or a version branch, have the agent translate it, download its translations, choose an action from its menu, and read where the files are and whether one is hidden. |
 | `helpers/project-branches.ts` | Open a project's Branches page, make a version branch, merge it with a choice for conflicts, or delete it. |
+| `helpers/releases-fixture.ts` | Add a project that is ready to publish, create and publish a distribution, open its Releases page or a release review, save a customer's bucket, add an experiment, and read what apps get. |
 | `helpers/file-settings.ts` | Open and save a file's import filters, segmentation or placeholder format, read what was saved and the file's strings, and check that the API refuses a change. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/person-task-fixture.ts` | Give people or a team post-edit and proofread tasks, each waiting for the one before it, run the jobs that tell and remind people, and check who was told and that the Inbox opens the task. |

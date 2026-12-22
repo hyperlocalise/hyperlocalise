@@ -60,6 +60,8 @@ export type FigmaOauthConnectionRecord = {
   organizationId: string;
   apiKeyId: string;
   enabled: boolean;
+  /** The person who signed in to the plugin. */
+  userId: string;
 };
 
 export type FigmaOauthConsentWorkspace = {
@@ -497,6 +499,7 @@ export async function getFigmaConnectionByOauthAccessToken(
       organizationId: schema.figmaConnections.organizationId,
       apiKeyId: schema.figmaConnections.apiKeyId,
       enabled: schema.figmaConnections.enabled,
+      userId: schema.figmaOauthTokens.userId,
       revokedAt: schema.figmaOauthTokens.revokedAt,
       accessTokenExpiresAt: schema.figmaOauthTokens.accessTokenExpiresAt,
     })
@@ -531,6 +534,7 @@ export async function getFigmaConnectionByOauthAccessToken(
     organizationId: row.organizationId,
     apiKeyId: row.apiKeyId,
     enabled: row.enabled,
+    userId: row.userId,
   };
 }
 
