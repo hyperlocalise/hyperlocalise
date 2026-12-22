@@ -98,7 +98,7 @@ type Result struct {
 	// Cached is true when findings were rebuilt from stored model output. The model
 	// was not called. It is not part of the HTTP response.
 	Cached bool `json:"-"`
-	// InputTokens and OutputTokens are set when the reasoning model reports usage.
+	// InputTokens and OutputTokens are set when the model that was called reports usage.
 	InputTokens  int `json:"-"`
 	OutputTokens int `json:"-"`
 	// Details are set with them.
@@ -259,12 +259,13 @@ func (c *Checker) CheckBeforeModel(ctx context.Context, scope guidelines.Scope, 
 		}
 	}
 	result.ModelInvoked = true
-	probabilities, err := c.classifier.Classify(ctx, state, classifyQuestions(req, passages))
+	classified, err := c.classifier.Classify(ctx, state, classifyQuestions(req, passages))
 	if err != nil {
 		return Result{}, fmt.Errorf("guideline check classifier: %w", err)
 	}
-	result.Findings, result.Passages = findingsFromProbabilities(ctx, req, passages, probabilities)
-	c.storeOutput(ctx, scope, cacheID, encodeClassifyCache(probabilities))
+	result.InputTokens, result.OutputTokens = classified.InputTokens, classified.OutputTokens
+	result.Findings, result.Passages = findingsFromProbabilities(ctx, req, passages, classified.Probabilities)
+	c.storeOutput(ctx, scope, cacheID, encodeClassifyCache(classified.Probabilities))
 	return result, nil
 }
 

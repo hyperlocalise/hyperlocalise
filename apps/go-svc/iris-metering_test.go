@@ -515,6 +515,65 @@ func TestGuidelineExplanationHasALedgerRowOnlyWithTheMeter(t *testing.T) {
 	}
 }
 
+func TestGuidelineCheckIsChargedPerTokenOnlyWhenLive(t *testing.T) {
+	live := "live"
+	body := `{"segments":[{"id":"s1","target":"Peux-tu aider ?"},{"id":"s2","target":"Salut"}]}`
+	for mode, test := range map[string]struct {
+		feature string
+		tracks  int
+		rows    []meterTestRow
+		records int
+	}{
+		"off":    {feature: autumn.GuidelineChecks, tracks: 1},
+		"shadow": {feature: autumn.GuidelineChecks, tracks: 1, records: 1},
+		"live":   {feature: autumn.AITokens, rows: []meterTestRow{{Status: "tracking_succeeded", Mode: &live}}, records: 1},
+	} {
+		t.Run(mode, func(t *testing.T) {
+			env := newGuidelineTestEnv(t, "admin")
+			seedReadyGuideline(t, env, env.scope.OrgPath("/guidelines/documents"), "Address readers formally with vous.")
+			// The balance the mode does not use is empty.
+			meter := &recordingGuidelineMeter{allowed: mode != "live", tokenAllow: mode == "live"}
+			classifier := &fixedGuidelineClassifier{fill: 0.05}
+			withGuidelineCheck(env, classifier, nil, meter)
+			tx := meterSwitchTx(t, env.scope, mode)
+			knowledge := *env.handler.knowledgeMemories
+			workspace := *knowledge.workspace
+			workspace.pool = tx
+			knowledge.workspace = &workspace
+			env.handler.guidelineCheck.knowledge = &knowledge
+
+			path := env.scope.OrgPath("/guidelines/check")
+			rec := env.json(http.MethodPost, path, body)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.Len(t, meter.checks, 1)
+			require.Equal(t, test.feature, meter.checks[0].FeatureID)
+			require.Len(t, meter.tracks, test.tracks)
+			for _, track := range meter.tracks {
+				require.Equal(t, 2.0, track.Value)
+			}
+			require.Empty(t, meter.tokens)
+			rows, records := meterTestRows(t, tx, env.scope.OrganizationID), meterTestOutbox(t, tx, env.scope.OrganizationID)
+			require.Len(t, rows, len(test.rows))
+			for i := range test.rows {
+				test.rows[i].Key = rows[i].Key
+				require.Equal(t, test.rows[i], rows[i])
+			}
+			require.Len(t, records, test.records)
+			for _, record := range records {
+				require.Equal(t, "ai.agent.tokens", record.GetLineItemId())
+				require.Equal(t, "typesafe-ai/jev", record.GetModelId())
+				require.Equal(t, "900", record.GetQuantity())
+			}
+
+			meter.allowed, meter.tokenAllow = false, false
+			refused := env.json(http.MethodPost, path, body)
+			require.Equal(t, http.StatusPaymentRequired, refused.Code, refused.Body.String())
+			require.Equal(t, mode == "live", strings.Contains(refused.Body.String(), "ai_credit_exhausted"))
+			require.Equal(t, 1, classifier.calls)
+		})
+	}
+}
+
 func TestEditorCatImageURLTranslationIsMeteredOnce(t *testing.T) {
 	for mode, want := range map[string]struct{ charges, records int }{"off": {2, 0}, "shadow": {2, 1}, "live": {0, 1}} {
 		t.Run(mode, func(t *testing.T) {

@@ -258,9 +258,13 @@ func (api *irisGenerationAPI) meterMode(ctx context.Context, organizationID stri
 	if api.pool == nil {
 		return meter.ModeOff
 	}
+	return currentMeterMode(ctx, api.pool, organizationID)
+}
+
+func currentMeterMode(ctx context.Context, pool dictionaryPool, organizationID string) meter.Mode {
 	readCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	mode, err := meter.ModeFor(readCtx, api.pool, organizationID)
+	mode, err := meter.ModeFor(readCtx, pool, organizationID)
 	if err != nil {
 		return meter.ModeOff
 	}

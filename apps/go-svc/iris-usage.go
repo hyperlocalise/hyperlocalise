@@ -78,6 +78,9 @@ type irisCharge struct {
 	// MeterRowOnly leaves the ledger row out while the meter is off, for work that had no row
 	// before the meter.
 	MeterRowOnly bool
+	// LiveRowOnly also leaves it out in shadow, for work that did not use AI credit before the
+	// meter: Reports shows customers these rows as AI credit.
+	LiveRowOnly bool
 }
 
 // usageCharger takes charges. It moves them to the usage meter when the switch is on for the
@@ -206,7 +209,7 @@ func (c usageCharger) recordCharge(ctx context.Context, scope irisOrgScope, char
 	if charge.LiveOnly {
 		return chargeNotLive, nil
 	}
-	if c.pool == nil || charge.MeterRowOnly {
+	if c.pool == nil || charge.MeterRowOnly || charge.LiveRowOnly {
 		return chargeOldWay, nil
 	}
 	inserted, err := insertCharge(ctx, c.pool, scope, charge)
@@ -240,12 +243,15 @@ func (c usageCharger) recordMetered(ctx context.Context, scope irisOrgScope, cha
 	if charge.LiveOnly && mode != meter.ModeLive {
 		return chargeNotLive, nil
 	}
-	if charge.MeterRowOnly && !mode.Records() {
+	if (charge.MeterRowOnly || charge.LiveRowOnly) && !mode.Records() {
 		return chargeOldWay, nil
 	}
-	inserted, err := insertCharge(ctx, tx, scope, charge)
-	if err != nil {
-		return chargeOldWay, err
+	hasRow := !charge.LiveRowOnly || mode == meter.ModeLive
+	inserted := true
+	if hasRow {
+		if inserted, err = insertCharge(ctx, tx, scope, charge); err != nil {
+			return chargeOldWay, err
+		}
 	}
 	if !inserted {
 		// An earlier attempt has this work. Its records were written with its row.
@@ -257,8 +263,10 @@ func (c usageCharger) recordMetered(ctx context.Context, scope irisOrgScope, cha
 				return chargeOldWay, err
 			}
 		}
-		if err := markCharged(ctx, tx, charge.OperationKey, mode); err != nil {
-			return chargeOldWay, err
+		if hasRow {
+			if err := markCharged(ctx, tx, charge.OperationKey, mode); err != nil {
+				return chargeOldWay, err
+			}
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -297,7 +305,7 @@ func (c usageCharger) outcomeAfterUnknownCommit(ctx context.Context, scope irisO
 		return chargeOldWay, err
 	case charge.LiveOnly:
 		return chargeNotLive, nil
-	case charge.MeterRowOnly:
+	case charge.MeterRowOnly || charge.LiveRowOnly:
 		return chargeOldWay, nil
 	}
 	inserted, err := insertCharge(ctx, c.pool, scope, charge)

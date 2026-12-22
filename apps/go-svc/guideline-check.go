@@ -29,6 +29,8 @@ const (
 	guidelineExplainMinCredit  = 0.01
 	// guidelineExplainSource names an explanation's charge in the usage ledger.
 	guidelineExplainSource = "guideline_explain"
+	// guidelineCheckSource names a check's charge there.
+	guidelineCheckSource = "guideline_check"
 )
 
 func setGuidelineCheckWriteDeadline(w http.ResponseWriter) {
@@ -270,6 +272,9 @@ func (api *guidelineCheckAPI) evaluate(ctx context.Context, organizationID strin
 		if api.meter == nil {
 			return nil
 		}
+		if pool := api.usagePool(); pool != nil && !currentMeterMode(ctx, pool, organizationID).ChargesOldWay() {
+			return api.requireCredit(ctx, organizationID, "guideline_check_limit_check_failed")
+		}
 		allowance, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.GuidelineChecks, RequiredBalance: &units})
 		if err != nil {
 			return knowledgeMemoryFailure(503, "guideline_check_limit_check_failed", "Unable to verify guideline check usage")
@@ -288,13 +293,7 @@ func (api *guidelineCheckAPI) evaluate(ctx context.Context, organizationID strin
 		"cache_hit", result.Cached, "duration_ms", time.Since(started).Milliseconds())
 
 	if result.ModelInvoked && api.meter != nil {
-		trackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer cancel()
-		if err := api.meter.Track(trackCtx, autumn.TrackRequest{
-			CustomerID: organizationID, FeatureID: autumn.GuidelineChecks, Value: units, IdempotencyKey: uuid.NewString(),
-		}); err != nil {
-			slog.WarnContext(ctx, "guideline_check_usage_track_failed", "organization_id", organizationID, "error", err)
-		}
+		api.chargeCheck(ctx, organizationID, scope.ProjectID, units, result)
 	}
 
 	if autoExplain {
@@ -370,15 +369,7 @@ func (api *guidelineCheckAPI) runExplainModel(ctx context.Context, organizationI
 		if api.meter == nil {
 			return nil
 		}
-		required := guidelineExplainMinCredit
-		allowance, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &required})
-		if err != nil {
-			return knowledgeMemoryFailure(503, "guideline_explain_limit_check_failed", "Unable to verify AI credit")
-		}
-		if !allowance.Allowed {
-			return knowledgeMemoryFailure(402, "ai_credit_exhausted", "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew.")
-		}
-		return nil
+		return api.requireCredit(ctx, organizationID, "guideline_explain_limit_check_failed")
 	})
 	if err != nil {
 		return check.Result{}, err
@@ -389,13 +380,64 @@ func (api *guidelineCheckAPI) runExplainModel(ctx context.Context, organizationI
 	return result, nil
 }
 
+// requireCredit refuses the work when the workspace has no AI credit left. failureCode is for when
+// Autumn can't tell.
+func (api *guidelineCheckAPI) requireCredit(ctx context.Context, organizationID, failureCode string) error {
+	required := guidelineExplainMinCredit
+	allowance, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &required})
+	if err != nil {
+		return knowledgeMemoryFailure(503, failureCode, "Unable to verify AI credit")
+	}
+	if !allowance.Allowed {
+		return knowledgeMemoryFailure(402, "ai_credit_exhausted", "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew.")
+	}
+	return nil
+}
+
+func (api *guidelineCheckAPI) usagePool() dictionaryPool {
+	if api.knowledge == nil || api.knowledge.workspace == nil {
+		return nil
+	}
+	return api.knowledge.workspace.pool
+}
+
+// chargeCheck charges a check. Live, the billing service charges the classifier's tokens. Before
+// that, the checked segments count toward the plan's weekly allowance.
+func (api *guidelineCheckAPI) chargeCheck(ctx context.Context, organizationID, projectID string, segments float64, result check.Result) {
+	chargeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), irisChargeTimeout)
+	defer cancel()
+	usage := irisTokenUsage{Model: result.Model, InputTokens: result.InputTokens, OutputTokens: result.OutputTokens}
+	dimensions := map[string]any{"segments": segments}
+	if projectID != "" {
+		dimensions["project_id"] = projectID
+	}
+	charge := irisCharge{
+		OperationKey: irisOperationKey(guidelineCheckSource),
+		Source:       guidelineCheckSource,
+		Track:        autumn.TrackTokensRequest{ModelID: usage.Model, InputTokens: usage.InputTokens, OutputTokens: usage.OutputTokens},
+		Dimensions:   dimensions,
+		Records:      meterForProject(projectID, "", "", irisTokenRecords(meterAgentTokens, usage)),
+		LiveRowOnly:  true,
+	}
+	if len(charge.Records) == 0 {
+		slog.WarnContext(ctx, "guideline_check_usage_missing", "organization_id", organizationID, "model", result.Model)
+	}
+	// Without records, or when the meter fails, this answers chargeOldWay and has logged why.
+	outcome, _ := usageCharger{meter: api.meter, pool: api.usagePool()}.recordCharge(chargeCtx, irisOrgScope{OrganizationID: organizationID}, charge)
+	if outcome == chargeDone {
+		return
+	}
+	if err := api.meter.Track(chargeCtx, autumn.TrackRequest{
+		CustomerID: organizationID, FeatureID: autumn.GuidelineChecks, Value: segments, IdempotencyKey: uuid.NewString(),
+	}); err != nil {
+		slog.WarnContext(ctx, "guideline_check_usage_track_failed", "organization_id", organizationID, "error", err)
+	}
+}
+
 // chargeExplain charges an explanation's tokens. It has a usage row only once the usage meter is
 // on, because it never had one before.
 func (api *guidelineCheckAPI) chargeExplain(ctx context.Context, organizationID, projectID string, result check.Result) {
-	charger := usageCharger{meter: api.meter}
-	if api.knowledge != nil && api.knowledge.workspace != nil {
-		charger.pool = api.knowledge.workspace.pool
-	}
+	charger := usageCharger{meter: api.meter, pool: api.usagePool()}
 	usage := irisTokenUsage{
 		Model: result.Model, InputTokens: result.InputTokens, OutputTokens: result.OutputTokens,
 		Details: irisTokenDetails{CacheReadTokens: result.Details.CachedTokens, ReasoningTokens: result.Details.ReasoningTokens},

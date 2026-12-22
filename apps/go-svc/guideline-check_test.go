@@ -27,16 +27,16 @@ type fixedGuidelineClassifier struct {
 
 func (c *fixedGuidelineClassifier) Name() string { return "typesafe-ai/jev" }
 
-func (c *fixedGuidelineClassifier) Classify(_ context.Context, _ any, questions map[string]check.BooleanQuestion) (map[string]float64, error) {
+func (c *fixedGuidelineClassifier) Classify(_ context.Context, _ any, questions map[string]check.BooleanQuestion) (check.Classification, error) {
 	c.calls++
 	if c.err != nil {
-		return nil, c.err
+		return check.Classification{}, c.err
 	}
 	out := make(map[string]float64, len(questions))
 	for id := range questions {
 		out[id] = c.fill
 	}
-	return out, nil
+	return check.Classification{Probabilities: out, InputTokens: 900}, nil
 }
 
 type fixedGuidelineModel struct {

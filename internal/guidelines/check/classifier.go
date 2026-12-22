@@ -32,12 +32,12 @@ func (c *EvaluateClassifier) Name() string {
 	return aisdk.JevModelID
 }
 
-func (c *EvaluateClassifier) Classify(ctx context.Context, state any, questions map[string]BooleanQuestion) (map[string]float64, error) {
+func (c *EvaluateClassifier) Classify(ctx context.Context, state any, questions map[string]BooleanQuestion) (Classification, error) {
 	if c == nil || c.client == nil {
-		return nil, fmt.Errorf("guideline check classifier is not configured")
+		return Classification{}, fmt.Errorf("guideline check classifier is not configured")
 	}
 	if len(questions) == 0 {
-		return map[string]float64{}, nil
+		return Classification{Probabilities: map[string]float64{}}, nil
 	}
 	encoded := make(map[string]aisdk.Question, len(questions))
 	for id, question := range questions {
@@ -55,7 +55,7 @@ func (c *EvaluateClassifier) Classify(ctx context.Context, state any, questions 
 		},
 	})
 	if err != nil {
-		return nil, err
+		return Classification{}, err
 	}
 	probabilities := make(map[string]float64, len(result.Answers))
 	refusals := 0
@@ -73,5 +73,12 @@ func (c *EvaluateClassifier) Classify(ctx context.Context, state any, questions 
 		// A refused question yields no finding, the same as a clean answer.
 		slog.WarnContext(ctx, "guideline_check_refusals", "model", result.Response.ModelID, "refusals", refusals, "questions", len(questions))
 	}
-	return probabilities, nil
+	classification := Classification{Probabilities: probabilities}
+	if result.Usage.InputTokens != nil {
+		classification.InputTokens = *result.Usage.InputTokens
+	}
+	if result.Usage.OutputTokens != nil {
+		classification.OutputTokens = *result.Usage.OutputTokens
+	}
+	return classification, nil
 }
