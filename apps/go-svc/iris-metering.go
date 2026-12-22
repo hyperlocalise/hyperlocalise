@@ -205,7 +205,7 @@ func irisGenerationRecords(req irisProviderRequest, outputs []irisProviderOutput
 		}
 	case meterVideo:
 		record.Quantity = strconv.Itoa(irisVideoSeconds(req, outputs))
-		record.Media = irisVideoMedia(outputs[0].Bytes)
+		record.Media = irisVideoMedia(record.ModelId, outputs[0].Bytes)
 	case meterSpeech:
 		record.Quantity = strconv.Itoa(irisSpokenCharacters(req, outputs))
 	case meterAudio:
@@ -309,8 +309,10 @@ type irisMediaTier struct {
 }
 
 var (
-	irisVideoTiers = []irisMediaTier{{"480p", 854 * 480}, {"720p", 1280 * 720}, {"1080p", 1920 * 1080}, {"1440p", 2560 * 1440}, {"4k", 3840 * 2160}}
-	irisImageTiers = []irisMediaTier{{"512", 512 * 512}, {"1K", 1024 * 1024}, {"2K", 2048 * 2048}, {"4K", 4096 * 4096}}
+	irisVideoTiers = []irisMediaTier{{"480p", 854 * 480}, {"720p", 1280 * 720}, {"1080p", 1920 * 1080}, {"2k", 2560 * 1440}, {"4k", 3840 * 2160}}
+	// MiniMax makes 768p where others make 720p.
+	irisMiniMaxVideoTiers = []irisMediaTier{{"768p", 1366 * 768}, {"1080p", 1920 * 1080}}
+	irisImageTiers        = []irisMediaTier{{"512", 512 * 512}, {"1K", 1024 * 1024}, {"2K", 2048 * 2048}, {"4K", 4096 * 4096}}
 )
 
 // irisNearestTier names the tier closest in area, so that any aspect ratio finds its own.
@@ -321,7 +323,9 @@ func irisNearestTier(tiers []irisMediaTier, width, height int) string {
 	}).name
 }
 
-// irisImageMedia names an image's size as its model's API does: Gemini has tiers, others pixels.
+// irisImageMedia names an image's size as the price list does: Gemini has tiers, others pixels.
+// The list has square sizes only. Another shape is left out, because a size that the list does not
+// know is priced as the smallest one.
 func irisImageMedia(modelID string, data []byte) *billingv1.MediaDetails {
 	width, height, ok := irisImageDimensions(data)
 	if !ok {
@@ -330,13 +334,20 @@ func irisImageMedia(modelID string, data []byte) *billingv1.MediaDetails {
 	if irisGatewayImageUsesChat(modelID) {
 		return &billingv1.MediaDetails{Resolution: irisNearestTier(irisImageTiers, width, height)}
 	}
+	if width != height {
+		return nil
+	}
 	return &billingv1.MediaDetails{Resolution: strconv.Itoa(width) + "x" + strconv.Itoa(height)}
 }
 
-func irisVideoMedia(data []byte) *billingv1.MediaDetails {
+func irisVideoMedia(modelID string, data []byte) *billingv1.MediaDetails {
 	info, err := mp4probe.Probe(bytes.NewReader(data))
 	if err != nil {
 		return nil
 	}
-	return &billingv1.MediaDetails{Resolution: irisNearestTier(irisVideoTiers, info.Width, info.Height), HasAudio: &info.HasAudio}
+	tiers := irisVideoTiers
+	if strings.Contains(modelID, "minimax") {
+		tiers = irisMiniMaxVideoTiers
+	}
+	return &billingv1.MediaDetails{Resolution: irisNearestTier(tiers, info.Width, info.Height), HasAudio: &info.HasAudio}
 }

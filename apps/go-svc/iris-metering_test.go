@@ -112,7 +112,22 @@ func TestIrisGenerationRecords(t *testing.T) {
 			outputs: []irisProviderOutput{{Bytes: irisTestPNG(t, 1024, 1536), ServedModel: "openai/gpt-image-2.6-flare"}},
 			want: &billingv1.RecordRequest{
 				LineItemId: "media.image", Unit: "image", Quantity: "1", ModelId: "openai/gpt-image-2.6-flare",
-				Media: &billingv1.MediaDetails{Resolution: "1024x1536"},
+			},
+		},
+		"square image": {
+			model:   "grok-imagine-image-2.0",
+			outputs: []irisProviderOutput{{Bytes: irisTestPNG(t, 1024, 1024)}},
+			want: &billingv1.RecordRequest{
+				LineItemId: "media.image", Unit: "image", Quantity: "1", ModelId: "spacexai/grok-imagine-image-2.0",
+				Media: &billingv1.MediaDetails{Resolution: "1024x1024"},
+			},
+		},
+		"MiniMax video": {
+			model: "minimax-h3", req: irisProviderRequest{Duration: 6},
+			outputs: []irisProviderOutput{{Bytes: meterTestMP4(6, 1366, 768), MeterModel: "fal:minimax/h3/text-to-video"}},
+			want: &billingv1.RecordRequest{
+				LineItemId: "media.video", Unit: "second", Quantity: "6", ModelId: "fal:minimax/h3/text-to-video",
+				Media: &billingv1.MediaDetails{Resolution: "768p", HasAudio: &withSound},
 			},
 		},
 		"several fal images": {
