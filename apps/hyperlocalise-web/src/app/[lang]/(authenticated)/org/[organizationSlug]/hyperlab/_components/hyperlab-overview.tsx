@@ -132,7 +132,7 @@ OpenFeature.setProvider(
   ] as const;
 
   return (
-    <HyperlabPageShell title={intl.formatMessage(messages.overviewTitle)}>
+    <HyperlabPageShell testId="page-hyperlab" title={intl.formatMessage(messages.overviewTitle)}>
       <Rows spacing="3u">
         {experimentsQuery.isError || audiencesQuery.isError || flagsQuery.isError ? (
           <HyperlabLoadError

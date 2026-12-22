@@ -15,8 +15,8 @@
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { useContentEditorGuidance } from "@/components/content-editor/guideline/use-content-editor-guidance";
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,15 +46,19 @@ export function ContentEditorStyleGuideSheet({
   canWriteProjects?: boolean;
 }) {
   const intl = useIntl();
-  const projectQuery = useProjectPageQuery(organizationSlug, projectId, { enabled: open });
-  const project = projectQuery.data;
-  const content = project?.translationContextValue ?? "";
-  const canEdit = canWriteProjects && project?.source === "native";
+  const guidance = useContentEditorGuidance({
+    organizationSlug,
+    projectId,
+    open,
+    withDocuments: false,
+  });
+  const { content, isNative, isPending, isError } = guidance.styleGuide;
+  const canEdit = canWriteProjects && !guidance.taskScoped && isNative;
   const settingsHref = buildProjectPath(organizationSlug, projectId, "settings");
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-xl" aria-busy={projectQuery.isFetching}>
+      <SheetContent side="right" className="w-full sm:max-w-xl" aria-busy={guidance.isFetching}>
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...messages.title} />
@@ -65,19 +69,19 @@ export function ContentEditorStyleGuideSheet({
         </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-          {projectQuery.isLoading ? (
+          {isPending ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
             </TypographyP>
           ) : null}
 
-          {projectQuery.isError ? (
+          {isError ? (
             <TypographyP className="text-destructive" size="small">
               <FormattedMessage {...messages.loadError} />
             </TypographyP>
           ) : null}
 
-          {project && !projectQuery.isLoading ? (
+          {!isPending && !isError ? (
             <MarkdownPreview
               value={content}
               emptyMessage={intl.formatMessage(messages.empty)}

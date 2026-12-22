@@ -94,8 +94,14 @@ func newFigmaConnectionToken() (token, hash string, err error) {
 		return "", "", fmt.Errorf("generate figma connection token: %w", err)
 	}
 	token = figmaTokenPrefix + base64.RawURLEncoding.EncodeToString(secret)
+	return token, hashFigmaConnectionToken(token), nil
+}
+
+// hashFigmaConnectionToken is how a connection token is stored, as in the web app's
+// lib/figma/connection-token.ts.
+func hashFigmaConnectionToken(token string) string {
 	sum := sha256.Sum256([]byte(token))
-	return token, hex.EncodeToString(sum[:]), nil
+	return hex.EncodeToString(sum[:])
 }
 
 func figmaConnectionID(r *http.Request) (string, error) {

@@ -73,6 +73,7 @@ export const appShellStoryTmsConnectCta: TmsUserConnectCta = {
 };
 
 export const ALL_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
+  aiFeatures: true,
   automations: true,
   knowledge: true,
   visualMock: true,

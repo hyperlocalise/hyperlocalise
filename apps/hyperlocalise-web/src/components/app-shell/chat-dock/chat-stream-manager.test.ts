@@ -150,6 +150,29 @@ describe("ChatStreamManager", () => {
     expect(manager.isCancelling("conv_cancel")).toBe(false);
   });
 
+  it("sends the string that was focused when the message was sent, once", async () => {
+    const store = new ChatDockStore();
+    store.setOrganizationSlug("acme");
+    const manager = new ChatStreamManager("acme", store);
+    const pageContext = {
+      kind: "content-editor-segment" as const,
+      segmentId: "seg-1",
+      key: "home.welcome",
+      sourceText: "Welcome",
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+    };
+    sendMessagesMock.mockResolvedValue(createMessageStream([]));
+    readUIMessageStreamMock.mockImplementation(() => createMessageStream([]));
+
+    manager.rememberPageContext("msg_1", pageContext);
+    await manager.start({ conversationId: "conv_ctx", responseToMessageId: "msg_1", text: "a" });
+    await manager.start({ conversationId: "conv_ctx", responseToMessageId: "msg_2", text: "b" });
+
+    expect(sendMessagesMock.mock.calls[0]?.[0]).toMatchObject({ body: { pageContext } });
+    expect(sendMessagesMock.mock.calls[1]?.[0]).not.toHaveProperty("body");
+  });
+
   it("treats an already answered turn as finished", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");

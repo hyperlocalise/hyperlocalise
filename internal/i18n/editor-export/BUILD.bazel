@@ -7,6 +7,7 @@ go_library(
         "docx.go",
         "filename.go",
         "format.go",
+        "interchange-text.go",
         "row.go",
         "serialize.go",
         "tmx.go",

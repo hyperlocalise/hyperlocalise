@@ -116,9 +116,9 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description: "Menu item that opens translation memory import",
   },
   importTmxAction: {
-    defaultMessage: "Import TMX or CSV",
-    id: "WlcETQs82X",
-    description: "Empty-state button that opens translation memory TMX or CSV import",
+    defaultMessage: "Import file",
+    id: "mKYgAL4IBI",
+    description: "Empty-state button that opens translation memory TMX, XLIFF, XLSX, or CSV import",
   },
   exportAction: {
     defaultMessage: "Export",
@@ -156,8 +156,9 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description: "Section title for translation memory entries",
   },
   entriesDescription: {
-    defaultMessage: "Add aligned source and target examples manually or import CSV/TMX files.",
-    id: "/enSUmEMs6",
+    defaultMessage:
+      "Add aligned source and target examples manually or import TMX, XLIFF, XLSX, or CSV files.",
+    id: "TGpRPOBPL1",
     description: "Section description for translation memory entries",
   },
   sourceLocaleLabel: {

@@ -9,6 +9,6 @@
   "networkAccess": {
     "allowedDomains": ["https://hyperlocalise.com", "https://*.hyperlocalise.com"],
     "reasoning": "Sign in with Hyperlocalise OAuth, create and pull translation jobs, match text to project keys, and sync frames as translation context.",
-    "devAllowedDomains": ["http://localhost:3000"]
+    "devAllowedDomains": ["http://localhost:3000", "http://localhost:8080"]
   }
 }

@@ -24,18 +24,21 @@ import { PageHeader, WorkspacePageShell } from "../../_components/workspace-reso
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 
 export function HyperlabPageShell({
+  testId,
   title,
   actions,
   backHref,
   children,
 }: {
+  /** Marks the page for browser tests, such as `page-hyperlab-experiments`. */
+  testId: string;
   title: string;
   actions?: ReactNode;
   backHref?: string;
   children: ReactNode;
 }) {
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell data-testid={testId}>
       <Rows spacing="3u">
         {backHref ? (
           <Button

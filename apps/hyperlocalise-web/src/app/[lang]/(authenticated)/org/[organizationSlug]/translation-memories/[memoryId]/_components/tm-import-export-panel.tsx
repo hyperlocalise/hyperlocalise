@@ -15,12 +15,13 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -29,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import type {
   MemoryExportReviewStatus,
   MemoryImportConflictMode,
@@ -40,21 +42,52 @@ import {
   memoryImportFormatFromFilename,
   normalizeMemoryImportUploadBytes,
 } from "@/lib/memory/decode-import-file";
+import {
+  MEMORY_EXPORT_METADATA_FIELDS,
+  MEMORY_IMPORT_ACCEPT,
+  MEMORY_IMPORT_MAX_BYTES,
+  MEMORY_IMPORT_MAX_MEGABYTES,
+  MEMORY_INTERCHANGE_FORMATS,
+  memoryExportMetadataParam,
+  type MemoryExportMetadataField,
+  type MemoryInterchangeFormat,
+} from "@/lib/memory/interchange-formats";
 
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { tmImportAttemptsQueryKey } from "./tm-import-history";
 import { buildTmEntryLocaleOptions } from "./tm-entry-list-state";
+import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmImportExportPanelMessages as messages } from "./tm-import-export-panel.messages";
-
-// Matches MEMORY_INTERCHANGE_MAX_BYTES in go-svc. Larger files are rejected
-// before the upload so the user gets a fast, localizable error.
-const MEMORY_IMPORT_UPLOAD_LIMIT_BYTES = 100 * 1024 * 1024;
 
 // Safe defaults: a file of unknown origin is reviewed before it is used, and it never
 // replaces existing entries unless the user asks. Exports hold approved entries only.
 const DEFAULT_IMPORT_REVIEW_STATUS: MemoryImportReviewStatus = "pending";
 const DEFAULT_IMPORT_CONFLICT_MODE: MemoryImportConflictMode = "add";
 const DEFAULT_EXPORT_REVIEW_STATUS: MemoryExportReviewStatus = "approved";
+// What TMX exports held before the choice existed. Project names are left for the user to add.
+const DEFAULT_EXPORT_METADATA: MemoryExportMetadataField[] = ["keys", "context", "author", "dates"];
+
+const exportFormatMessages = {
+  tmx: messages.exportFormatTmx,
+  xliff: messages.exportFormatXliff,
+  xlsx: messages.exportFormatXlsx,
+  csv: messages.exportFormatCsv,
+} satisfies Record<MemoryInterchangeFormat, unknown>;
+
+const exportFormatNoteMessages = {
+  tmx: messages.exportFormatTmxNote,
+  xliff: messages.exportFormatXliffNote,
+  xlsx: messages.exportFormatXlsxNote,
+  csv: messages.exportFormatCsvNote,
+} satisfies Record<MemoryInterchangeFormat, unknown>;
+
+const exportMetadataMessages = {
+  keys: messages.exportMetadataKeys,
+  context: messages.exportMetadataContext,
+  project: messages.exportMetadataProject,
+  author: messages.exportMetadataAuthor,
+  dates: messages.exportMetadataDates,
+} satisfies Record<MemoryExportMetadataField, unknown>;
 
 function OptionToggle<Value extends string>({
   label,
@@ -91,6 +124,77 @@ function OptionToggle<Value extends string>({
   );
 }
 
+/** How many entries an export would hold now, for the whole memory or one locale pair. */
+function useExportEstimate({
+  organizationSlug,
+  memoryId,
+  reviewStatus,
+  sourceLocale,
+  targetLocale,
+  enabled,
+}: {
+  organizationSlug: string;
+  memoryId: string;
+  reviewStatus: MemoryExportReviewStatus;
+  sourceLocale?: string;
+  targetLocale?: string;
+  enabled: boolean;
+}) {
+  const { client, loading } = useGoSvcClient();
+  return useQuery({
+    // Under the entries key, so an entry change refreshes the estimate too.
+    queryKey: [
+      TM_ENTRY_SEARCH_QUERY_KEY,
+      organizationSlug,
+      memoryId,
+      "export-estimate",
+      reviewStatus,
+      sourceLocale ?? null,
+      targetLocale ?? null,
+    ],
+    enabled: enabled && !loading,
+    queryFn: async ({ signal }) => {
+      const page = await client.memory.entries.list(
+        organizationSlug,
+        memoryId,
+        {
+          limit: 1,
+          ...(sourceLocale ? { sourceLocale } : {}),
+          ...(targetLocale ? { targetLocale } : {}),
+          ...(reviewStatus === "all" ? {} : { reviewStatus }),
+        },
+        { signal },
+      );
+      return page.total;
+    },
+  });
+}
+
+function ExportEstimate({
+  query,
+  message,
+  values,
+}: {
+  query: { data?: number; isError: boolean };
+  message: MessageDescriptor;
+  values?: Record<string, string>;
+}) {
+  if (query.data !== undefined) {
+    return (
+      <span>
+        <FormattedMessage {...message} values={{ ...values, count: query.data }} />
+      </span>
+    );
+  }
+  return (
+    <span>
+      <FormattedMessage
+        {...(query.isError ? messages.exportEstimateFailed : messages.exportEstimateLoading)}
+      />
+    </span>
+  );
+}
+
 export function TmImportExportPanel({
   organizationSlug,
   memoryId,
@@ -113,11 +217,14 @@ export function TmImportExportPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [exportFormat, setExportFormat] = useState<"csv" | "tmx">("tmx");
+  const [exportFormat, setExportFormat] = useState<MemoryInterchangeFormat>("tmx");
   const [exportSourceLocale, setExportSourceLocale] = useState(localeCoverage[0] ?? "en-US");
   const [exportTargetLocale, setExportTargetLocale] = useState(localeCoverage[1] ?? "fr-FR");
   const [exportReviewStatus, setExportReviewStatus] = useState<MemoryExportReviewStatus>(
     DEFAULT_EXPORT_REVIEW_STATUS,
+  );
+  const [exportMetadata, setExportMetadata] = useState<ReadonlySet<MemoryExportMetadataField>>(
+    () => new Set(DEFAULT_EXPORT_METADATA),
   );
   const [importReviewStatus, setImportReviewStatus] = useState<MemoryImportReviewStatus>(
     DEFAULT_IMPORT_REVIEW_STATUS,
@@ -125,6 +232,26 @@ export function TmImportExportPanel({
   const [importConflictMode, setImportConflictMode] = useState<MemoryImportConflictMode>(
     DEFAULT_IMPORT_CONFLICT_MODE,
   );
+
+  const exportSource = exportSourceLocale.trim();
+  const exportTarget = exportTargetLocale.trim();
+  const hasExportPair = exportSource !== "" && exportTarget !== "";
+  // An XLIFF 2.0 file names one source and one target language.
+  const exportNeedsPair = exportFormat === "xliff";
+  const pairEstimate = useExportEstimate({
+    organizationSlug,
+    memoryId,
+    reviewStatus: exportReviewStatus,
+    sourceLocale: exportSource,
+    targetLocale: exportTarget,
+    enabled: exportOpen && hasExportPair,
+  });
+  const allEstimate = useExportEstimate({
+    organizationSlug,
+    memoryId,
+    reviewStatus: exportReviewStatus,
+    enabled: exportOpen && !exportNeedsPair,
+  });
 
   // Lambda-backed import: upload the file to object storage, queue preview, then
   // navigate to the report page. The report polls until preview completes.
@@ -134,20 +261,26 @@ export function TmImportExportPanel({
       if (!format) {
         throw new Error(intl.formatMessage(messages.unsupportedImportFormat));
       }
-      if (file.size <= 0 || file.size > MEMORY_IMPORT_UPLOAD_LIMIT_BYTES) {
-        throw new Error(intl.formatMessage(messages.importFileTooLarge, { maxMegabytes: 100 }));
+      if (file.size <= 0 || file.size > MEMORY_IMPORT_MAX_BYTES) {
+        throw new Error(
+          intl.formatMessage(messages.importFileTooLarge, {
+            maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
+          }),
+        );
       }
       // The Lambda parses stored bytes as UTF-8, so normalize encodings
-      // (e.g. UTF-16 CSV/TMX) before upload. Re-encoded CJK text can grow,
+      // (e.g. UTF-16 CSV or XML) before upload. Re-encoded CJK text can grow,
       // so re-check the limit against the bytes actually uploaded.
       const uploadBytes = normalizeMemoryImportUploadBytes(
         new Uint8Array(await file.arrayBuffer()),
+        format,
       );
-      if (
-        uploadBytes.byteLength <= 0 ||
-        uploadBytes.byteLength > MEMORY_IMPORT_UPLOAD_LIMIT_BYTES
-      ) {
-        throw new Error(intl.formatMessage(messages.importFileTooLarge, { maxMegabytes: 100 }));
+      if (uploadBytes.byteLength <= 0 || uploadBytes.byteLength > MEMORY_IMPORT_MAX_BYTES) {
+        throw new Error(
+          intl.formatMessage(messages.importFileTooLarge, {
+            maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
+          }),
+        );
       }
       let upload;
       try {
@@ -216,18 +349,13 @@ export function TmImportExportPanel({
   });
 
   const exportMemory = useMutation({
-    mutationFn: async (input?: {
-      sourceLocale?: string;
-      targetLocale?: string;
-      format?: "csv" | "tmx";
-    }) => {
-      const format = input?.format ?? exportFormat;
+    mutationFn: async (input?: { sourceLocale: string; targetLocale: string }) => {
       try {
         return await goSvcClient.memory.entries.createExport(organizationSlug, memoryId, {
-          format,
+          format: exportFormat,
           reviewStatus: exportReviewStatus,
-          ...(input?.sourceLocale ? { sourceLocale: input.sourceLocale } : {}),
-          ...(input?.targetLocale ? { targetLocale: input.targetLocale } : {}),
+          metadata: memoryExportMetadataParam(exportMetadata),
+          ...input,
         });
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.exportFailed)), {
@@ -315,7 +443,7 @@ export function TmImportExportPanel({
               ref={fileInputRef}
               id="translation-memory-file-import"
               type="file"
-              accept=".csv,.tmx,text/csv,application/xml,text/xml"
+              accept={MEMORY_IMPORT_ACCEPT}
               className="sr-only"
               aria-label={intl.formatMessage(messages.importLabel)}
               onChange={(event) => {
@@ -342,7 +470,10 @@ export function TmImportExportPanel({
                 )}
               </span>
               <span className="text-xs text-muted-foreground">
-                <FormattedMessage {...messages.importFormats} />
+                <FormattedMessage
+                  {...messages.importFormats}
+                  values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
+                />
               </span>
             </label>
           </div>
@@ -365,29 +496,19 @@ export function TmImportExportPanel({
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <span className="text-sm font-medium text-foreground">
-              <FormattedMessage {...messages.exportFormatLabel} />
-            </span>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={exportFormat === "tmx" ? "default" : "outline"}
-                disabled={exportMemory.isPending}
-                onClick={() => setExportFormat("tmx")}
-              >
-                <FormattedMessage {...messages.exportFormatTmx} />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={exportFormat === "csv" ? "default" : "outline"}
-                disabled={exportMemory.isPending}
-                onClick={() => setExportFormat("csv")}
-              >
-                <FormattedMessage {...messages.exportFormatCsv} />
-              </Button>
-            </div>
+            <OptionToggle
+              label={intl.formatMessage(messages.exportFormatLabel)}
+              value={exportFormat}
+              disabled={exportMemory.isPending}
+              onValueChange={setExportFormat}
+              options={MEMORY_INTERCHANGE_FORMATS.map((format) => ({
+                value: format,
+                label: intl.formatMessage(exportFormatMessages[format]),
+              }))}
+            />
+            <p className="text-xs text-muted-foreground">
+              <FormattedMessage {...exportFormatNoteMessages[exportFormat]} />
+            </p>
           </div>
           <OptionToggle
             label={intl.formatMessage(messages.exportReviewStatusLabel)}
@@ -422,27 +543,65 @@ export function TmImportExportPanel({
               onValueChange={setExportTargetLocale}
             />
           </div>
+          <fieldset className="grid gap-2" disabled={exportMemory.isPending}>
+            <legend className="mb-2 text-sm font-medium text-foreground">
+              <FormattedMessage {...messages.exportMetadataLabel} />
+            </legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {MEMORY_EXPORT_METADATA_FIELDS.map((field) => (
+                <div key={field} className="flex items-center gap-2">
+                  <Checkbox
+                    id={`tm-export-metadata-${field}`}
+                    checked={exportMetadata.has(field)}
+                    disabled={exportMemory.isPending}
+                    onCheckedChange={(checked) =>
+                      setExportMetadata((current) => {
+                        const next = new Set(current);
+                        if (checked === true) next.add(field);
+                        else next.delete(field);
+                        return next;
+                      })
+                    }
+                  />
+                  <Label htmlFor={`tm-export-metadata-${field}`} className="text-sm font-normal">
+                    <FormattedMessage {...exportMetadataMessages[field]} />
+                  </Label>
+                </div>
+              ))}
+            </div>
+            {!exportMetadata.has("keys") || !exportMetadata.has("context") ? (
+              <p className="text-xs text-muted-foreground">
+                <FormattedMessage {...messages.exportMetadataIdentityNote} />
+              </p>
+            ) : null}
+          </fieldset>
+          <div className="grid gap-1 text-sm text-muted-foreground" role="status">
+            {hasExportPair ? (
+              <ExportEstimate
+                query={pairEstimate}
+                message={messages.exportEstimatePair}
+                values={{ source: exportSource, target: exportTarget }}
+              />
+            ) : null}
+            {!exportNeedsPair ? (
+              <ExportEstimate query={allEstimate} message={messages.exportEstimateAll} />
+            ) : null}
+          </div>
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              disabled={exportMemory.isPending}
-              onClick={() => exportMemory.mutate({ format: exportFormat })}
+              disabled={exportNeedsPair || exportMemory.isPending}
+              onClick={() => exportMemory.mutate(undefined)}
             >
               <DownloadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.exportAll} />
             </Button>
             <Button
               type="button"
-              disabled={
-                !exportSourceLocale.trim() || !exportTargetLocale.trim() || exportMemory.isPending
-              }
+              disabled={!hasExportPair || exportMemory.isPending}
               onClick={() =>
-                exportMemory.mutate({
-                  format: exportFormat,
-                  sourceLocale: exportSourceLocale.trim(),
-                  targetLocale: exportTargetLocale.trim(),
-                })
+                exportMemory.mutate({ sourceLocale: exportSource, targetLocale: exportTarget })
               }
             >
               <DownloadSimpleIcon data-icon="inline-start" />

@@ -4,11 +4,18 @@ import { DEFAULT_PSEUDO_OPTIONS, mergePseudoOptions } from "./pseudo-localize";
 import { DEFAULT_UPLOAD_OPTIONS, mergeUploadOptions } from "./upload-options";
 
 declare const HYPERLOCALISE_APP_URL: string | undefined;
+declare const HYPERLOCALISE_API_URL: string | undefined;
 
 export const DEFAULT_APP_URL =
   typeof HYPERLOCALISE_APP_URL === "string" && HYPERLOCALISE_APP_URL.length > 0
     ? HYPERLOCALISE_APP_URL
     : "https://www.hyperlocalise.com";
+
+/** The go-svc origin. HTML previews go there because they can pass the web app's body limit. */
+export const DEFAULT_API_URL =
+  typeof HYPERLOCALISE_API_URL === "string" && HYPERLOCALISE_API_URL.length > 0
+    ? HYPERLOCALISE_API_URL
+    : "https://api.hyperlocalise.com";
 
 export const DEFAULT_SETTINGS: PluginSettings = {
   appUrl: DEFAULT_APP_URL,

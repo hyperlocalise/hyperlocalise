@@ -43,6 +43,8 @@ type editorCatAPI struct {
 	matchPublisher visualContextMatchPublisher
 	// spellChecker powers optional batched spelling checks in POST /targets when includeQa is set.
 	spellChecker SpellChecker
+	// autumn gates the guideline documents in the editor's guidance. Nil hides them.
+	autumn autumnChecker
 }
 
 type editorCatActor struct {
@@ -304,10 +306,17 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute := func(pattern string, rule editorScopeRule, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handle(fn, rule))
 	}
+	// Routes about the whole project, opened to a member with any open task in it. A vendor is
+	// refused: they may not read guidelines.
+	memberTaskRoute := func(pattern string, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handle(fn, editorScopeProject))
+	}
 	routeMultipart := func(pattern string, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handleWithBodyLimit(editorCatImageBodyLimit, fn, editorScopeClosed))
 	}
 	taskRoute("GET "+cat+"/queue", editorScopeQuery, api.getQueue)
+	memberTaskRoute("GET "+cat+"/guidance", api.getGuidance)
+	memberTaskRoute("GET "+cat+"/guidance/documents/{documentId}", api.getGuidanceDocument)
 	taskRoute("GET "+cat+"/queue/next-untranslated", editorScopeQuery, api.getNextUntranslated)
 	taskRoute("POST "+cat+"/targets", editorScopeTargets, api.getSegmentTargets)
 	route("GET "+cat+"/activity-logs", api.listActivityLogs)
@@ -517,7 +526,7 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 			writeEditorCatError(w, r, "auth", editorCatFailure(401, "unauthorized", "Authentication required"))
 			return
 		}
-		actor, err := api.actorFor(ctx, claims, r.PathValue("organizationSlug"), scopeRule != editorScopeClosed)
+		actor, err := api.actorFor(ctx, claims, r.PathValue("organizationSlug"), scopeRule.allowsVendor())
 		if err != nil {
 			writeEditorCatError(w, r, "resolve_actor", err)
 			return

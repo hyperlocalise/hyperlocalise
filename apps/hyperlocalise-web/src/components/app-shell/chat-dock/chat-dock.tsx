@@ -112,6 +112,7 @@ export const ChatDockBridge = observer(function ChatDockBridge({
           files: next.files,
           ...next.options,
         });
+        streamManager.rememberPageContext(sent?.id, next.pageContext);
         await queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) });
         if (sent) {
           // Not awaited: this handler runs inside the previous stream's cleanup.

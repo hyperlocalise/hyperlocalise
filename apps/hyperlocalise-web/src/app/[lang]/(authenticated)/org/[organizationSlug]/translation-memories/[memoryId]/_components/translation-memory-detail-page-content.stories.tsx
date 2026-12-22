@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 
 import type {
   MemoryEntryRecord,
@@ -225,6 +225,22 @@ export const Default: Story = {
   },
 };
 
+export const ExportDialog: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "More translation memory actions" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Export" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(await dialog.findByText(/^All locales: about/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "XLIFF" }));
+    await expect(dialog.getByRole("button", { name: "Download all locales" })).toBeDisabled();
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Project" }));
+    await expect(dialog.getByRole("checkbox", { name: "Project" })).toBeChecked();
+  },
+};
+
 export const Empty: Story = {
   args: {
     memoryId: "55555555-5555-4555-8555-555555555555",
@@ -241,7 +257,7 @@ export const Empty: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Product UI" })).toBeInTheDocument();
     await expect(canvas.getByText("No entries yet.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Import TMX or CSV" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Import file" })).toBeInTheDocument();
     await expect(canvas.getByText("No projects assigned yet.")).toBeInTheDocument();
   },
 };

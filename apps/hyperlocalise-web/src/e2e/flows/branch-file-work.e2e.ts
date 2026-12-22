@@ -47,7 +47,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { createBranch, readBranchStrings, type BranchStrings } from "../helpers/project-branches";
+import { createBranch, readStrings, type Strings } from "../helpers/project-branches";
 import {
   chooseFileAction,
   chooseFilesBranch,
@@ -78,7 +78,7 @@ const BASE = {
   title: { sourceText: "Your basket", text: "Votre panier", status: "approved" },
   pay: { sourceText: "Pay now", text: null, status: null },
   help: { sourceText: "Need a hand?", text: null, status: null },
-} as const satisfies BranchStrings;
+} as const satisfies Strings;
 
 const jsonFile = (name: string, entries: Record<string, string>) => ({
   name,
@@ -86,11 +86,11 @@ const jsonFile = (name: string, entries: Record<string, string>) => ({
   content: `${JSON.stringify(entries, null, 2)}\n`,
 });
 
-const sourceTexts = (strings: BranchStrings) =>
+const sourceTexts = (strings: Strings) =>
   Object.fromEntries(Object.entries(strings).map(([key, { sourceText }]) => [key, sourceText]));
 
 /** The strings after an AI job: the mock puts the language in front of what had no translation. */
-const translatedByAi = (strings: BranchStrings): BranchStrings =>
+const translatedByAi = (strings: Strings): Strings =>
   Object.fromEntries(
     Object.entries(strings).map(([key, string]) => [
       key,
@@ -117,24 +117,24 @@ async function openProjectWithBranch() {
   });
   await seedTranslations(project, TARGET_LOCALE, { title: BASE.title });
   await createBranch(page, project, BRANCH);
-  expect(await readBranchStrings(project.projectId, BRANCH)).toEqual(BASE);
+  expect(await readStrings(project.projectId, BRANCH)).toEqual(BASE);
   await expectMainUnchanged(project);
   return { page, project };
 }
 
 async function expectMainUnchanged({ projectId }: NativeProjectFixture) {
-  expect(await readBranchStrings(projectId, MAIN)).toEqual(BASE);
+  expect(await readStrings(projectId, MAIN)).toEqual(BASE);
   expect(await readBranchFilePaths(projectId, MAIN)).toEqual([SOURCE_PATH]);
 }
 
 async function waitForBranchStrings(
   { projectId }: NativeProjectFixture,
   branch: string,
-  strings: BranchStrings,
+  strings: Strings,
   timing = BACKGROUND_WORK,
 ) {
   await vi.waitFor(async () => {
-    expect(await readBranchStrings(projectId, branch)).toEqual(strings);
+    expect(await readStrings(projectId, branch)).toEqual(strings);
   }, timing);
 }
 
@@ -222,7 +222,7 @@ describe("everyday file work on a version branch", () => {
     "uploads a new version and translates it with AI on the branch only",
     async () => {
       const { page, project } = await openProjectWithBranch();
-      const uploaded: BranchStrings = {
+      const uploaded: Strings = {
         ...BASE,
         pay: { ...BASE.pay, sourceText: "Pay for the order" },
         promo: { sourceText: "Add a code", text: null, status: null },
@@ -247,7 +247,7 @@ describe("everyday file work on a version branch", () => {
     "imports, edits, approves and downloads translations of the branch only",
     async () => {
       const { page, project } = await openProjectWithBranch();
-      const imported: BranchStrings = {
+      const imported: Strings = {
         ...BASE,
         pay: { ...BASE.pay, text: "Payer", status: "needs_review" },
         help: { ...BASE.help, text: "Besoin d'aide ?", status: "needs_review" },
@@ -317,7 +317,7 @@ describe("everyday file work on a version branch", () => {
       await moveDialog.waitFor({ state: "hidden", timeout: 30_000 });
       await fileRow(page, movedPath).waitFor({ state: "visible", timeout: 30_000 });
       expect(await readBranchFilePaths(projectId, BRANCH)).toEqual([movedPath]);
-      expect(await readBranchStrings(projectId, BRANCH)).toEqual(BASE);
+      expect(await readStrings(projectId, BRANCH)).toEqual(BASE);
       await expectMainUnchanged(project);
 
       // Both branches still share the uploaded bytes, so the job must go by the branch's path.
@@ -334,7 +334,7 @@ describe("everyday file work on a version branch", () => {
       await confirm.waitFor({ state: "hidden", timeout: 30_000 });
       await fileRow(page, movedPath).waitFor({ state: "hidden", timeout: 30_000 });
       expect(await readBranchFilePaths(projectId, BRANCH)).toEqual([]);
-      expect(await readBranchStrings(projectId, BRANCH)).toEqual({});
+      expect(await readStrings(projectId, BRANCH)).toEqual({});
       await expectMainUnchanged(project);
       await openFilesPage(page, project, SOURCE_PATH);
     },

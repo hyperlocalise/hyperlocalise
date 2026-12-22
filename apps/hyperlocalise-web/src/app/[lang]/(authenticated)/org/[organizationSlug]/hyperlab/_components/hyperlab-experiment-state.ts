@@ -51,6 +51,13 @@ export type ExperimentListFilters = {
  * An experiment belongs to every project one of its variants links a distribution from, so a test
  * across two projects is listed under both. A flag-only experiment belongs to none.
  */
+export function experimentUsesProject(
+  experiment: Pick<HyperlabExperimentListItem, "projectIds">,
+  projectId: string,
+) {
+  return experiment.projectIds.includes(projectId);
+}
+
 export function filterExperiments(
   experiments: readonly HyperlabExperimentListItem[],
   filters: ExperimentListFilters,
@@ -59,7 +66,7 @@ export function filterExperiments(
   return experiments.filter(
     (experiment) =>
       (filters.state === "all" || experimentState(experiment, now) === filters.state) &&
-      (filters.projectId === null || experiment.projectIds.includes(filters.projectId)),
+      (filters.projectId === null || experimentUsesProject(experiment, filters.projectId)),
   );
 }
 

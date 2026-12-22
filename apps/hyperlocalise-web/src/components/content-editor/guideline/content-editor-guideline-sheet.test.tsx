@@ -27,6 +27,8 @@ const { useProjectPageQueryMock, goSvcMocks } = vi.hoisted(() => ({
     listDocuments: vi.fn(),
     getDocument: vi.fn(),
     listAllDocumentAssignments: vi.fn(),
+    getEditorGuidance: vi.fn(),
+    getEditorGuidanceDocument: vi.fn(),
   },
 }));
 
@@ -61,6 +63,8 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         listDocuments: goSvcMocks.listDocuments,
         getDocument: goSvcMocks.getDocument,
         listAllDocumentAssignments: goSvcMocks.listAllDocumentAssignments,
+        getEditorGuidance: goSvcMocks.getEditorGuidance,
+        getEditorGuidanceDocument: goSvcMocks.getEditorGuidanceDocument,
       },
     },
   }),
@@ -101,20 +105,44 @@ function guidelineDocument(overrides: Partial<GuidelineDocument> = {}): Guidelin
 function renderSheet(
   project: { translationContextValue: string; source: "native" | "external_tms" } | undefined,
   options?: {
-    isLoading?: boolean;
     isError?: boolean;
     canWriteProjects?: boolean;
     workspaceDocuments?: GuidelineDocument[];
     assignments?: { documentId: string; projectIds: string[] }[];
     documentContent?: string;
+    /** A project read live from another TMS has an encoded id. */
+    projectId?: string;
+    taskScoped?: boolean;
   },
 ) {
+  const projectId = options?.projectId ?? "project_1";
+  const isLiveTmsProject = projectId.startsWith("ext:");
   useProjectPageQueryMock.mockReturnValue({
-    isLoading: options?.isLoading ?? false,
-    isFetching: options?.isLoading ?? false,
-    isError: options?.isError ?? false,
-    data: project,
+    isPending: !isLiveTmsProject,
+    isFetching: false,
+    isError: false,
+    data: isLiveTmsProject ? project : undefined,
   });
+  goSvcMocks.getEditorGuidance.mockImplementation(async () => {
+    if (options?.isError) throw new Error("failed");
+    // The server returns only documents in scope for the project.
+    const assigned = new Set(
+      (options?.assignments ?? [])
+        .filter((assignment) => assignment.projectIds.includes(projectId))
+        .map((assignment) => assignment.documentId),
+    );
+    return {
+      styleGuide: project?.translationContextValue ?? "",
+      projectSource: project?.source ?? "native",
+      guidelineDocuments: (options?.workspaceDocuments ?? []).filter(
+        (document) => document.isGlobal || assigned.has(document.id),
+      ),
+      taskScoped: options?.taskScoped ?? false,
+    };
+  });
+  goSvcMocks.getEditorGuidanceDocument.mockImplementation(async () =>
+    guidelineDocument({ content: options?.documentContent ?? "# Voice" }),
+  );
   goSvcMocks.listDocuments.mockImplementation(async () => options?.workspaceDocuments ?? []);
   goSvcMocks.listAllDocumentAssignments.mockResolvedValue({
     assignments: options?.assignments ?? [],
@@ -138,7 +166,7 @@ function renderSheet(
   return render(
     <ContentEditorGuidelineSheet
       organizationSlug="acme"
-      projectId="project_1"
+      projectId={projectId}
       open
       onOpenChange={vi.fn()}
       canWriteProjects={options?.canWriteProjects ?? true}
@@ -163,7 +191,9 @@ describe("ContentEditorGuidelineSheet", () => {
 
     await user.click(screen.getByRole("tab", { name: "Style guide" }));
 
-    expect(screen.getByText("No style guide yet. Add one in project settings.")).toBeTruthy();
+    expect(
+      await screen.findByText("No style guide yet. Add one in project settings."),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Edit in settings" })).toHaveAttribute(
       "href",
       "/org/acme/projects/project_1/settings",
@@ -268,7 +298,57 @@ describe("ContentEditorGuidelineSheet", () => {
 
     await user.click(screen.getByRole("tab", { name: "Style guide" }));
 
-    expect(screen.getByText("No style guide yet. Add one in project settings.")).toBeTruthy();
+    expect(
+      await screen.findByText("No style guide yet. Add one in project settings."),
+    ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Edit in settings" })).toBeNull();
+  });
+
+  it("shows someone here through a task the text without links to closed pages", async () => {
+    const user = userEvent.setup();
+    renderSheet(
+      { translationContextValue: "Keep names in English.", source: "native" },
+      {
+        taskScoped: true,
+        workspaceDocuments: [guidelineDocument({ id: "doc-1", title: "Voice", isGlobal: true })],
+      },
+    );
+
+    expect(await screen.findByText("# Voice")).toBeTruthy();
+    expect(goSvcMocks.getEditorGuidanceDocument).toHaveBeenCalledWith(
+      "acme",
+      "project_1",
+      "doc-1",
+      expect.anything(),
+    );
+    expect(screen.getByText("Voice")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "Style guide" }));
+    expect(screen.getByText("Keep names in English.")).toBeTruthy();
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+  });
+
+  it("shows an error without links to pages that may be closed when the guidance fails", async () => {
+    renderSheet(undefined, { isError: true });
+
+    expect(await screen.findByText("Unable to load this guideline.")).toBeTruthy();
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+  });
+
+  it("keeps the workspace reads for a project read live from another TMS", async () => {
+    renderSheet(
+      { translationContextValue: "", source: "external_tms" },
+      {
+        projectId: "ext:crowdin:42",
+        workspaceDocuments: [
+          guidelineDocument({ id: "doc-1", title: "Voice", isGlobal: true }),
+          guidelineDocument({ id: "doc-2", title: "Other project only" }),
+        ],
+        assignments: [{ documentId: "doc-2", projectIds: ["project_9"] }],
+      },
+    );
+
+    expect(await screen.findByRole("link", { name: "Voice" })).toBeTruthy();
+    expect(screen.queryByText("Other project only")).toBeNull();
+    expect(goSvcMocks.getEditorGuidance).not.toHaveBeenCalled();
   });
 });

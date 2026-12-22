@@ -1,5 +1,4 @@
 import {
-  PREVIEW_BUNDLE_MAX_BYTES,
   PREVIEW_MAX_FILES,
   PREVIEW_MAX_NODES,
   previewBundleFileName,
@@ -12,6 +11,7 @@ import { createZip } from "./zip-archive";
 
 export type BuiltPreviewBundle = {
   fileName: string;
+  /** Can be over PREVIEW_BUNDLE_MAX_BYTES; the caller then saves it instead of sending it. */
   bytes: Uint8Array;
   preview: FramePreview;
 };
@@ -66,13 +66,7 @@ export function buildPreviewBundle(
       `Frame “${name}” has ${preview.manifest.nodes.length} linked layers, more than the ${PREVIEW_MAX_NODES} a preview can map. Split it into smaller frames.`,
     );
   }
-  const bytes = createZip(files);
-  if (bytes.byteLength > PREVIEW_BUNDLE_MAX_BYTES) {
-    throw new Error(
-      `Frame “${input.snapshot.name}” is too large to export as a preview. Split it into smaller frames.`,
-    );
-  }
-  return { fileName: previewBundleFileName(input.snapshot.name), bytes, preview };
+  return { fileName: previewBundleFileName(name), bytes: createZip(files), preview };
 }
 
 /** Saves a file from the plugin window. */
