@@ -102,6 +102,7 @@ func run(ctx context.Context) error {
 		Mutator:                         harmoniaservice.Mutator{Pool: database, Membership: membership, Notify: feed.Notify},
 		Feed:                            harmoniagateway.FromFeed(feed),
 		Presence:                        presence,
+		People:                          harmoniaservice.People{DB: database},
 		Epoch:                           settings.epoch,
 		ServerVersion:                   settings.version,
 		AllowJSON:                       settings.allowJSON,

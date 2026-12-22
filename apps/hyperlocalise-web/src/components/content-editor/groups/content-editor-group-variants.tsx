@@ -45,6 +45,7 @@ import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 import { cn } from "@/lib/primitives/cn";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorSegment,
@@ -618,20 +619,25 @@ const VariantEditor = observer(function VariantEditor({
           ) : null}
         </ul>
       )}
-      <ContentEditorTargetEditor
-        sourceText={segment.sourceText}
-        value={text}
-        maxLength={variant.editorMaxLength}
-        messageFormat={segment.messageFormat}
-        placeholderPatterns={segment.placeholderPatterns}
-        compact
-        disabled={!variant.canEdit || variant.pending}
-        ariaLabel={occurrencesLabel}
-        highlightTokens={highlightTokens}
-        highlightStatus={firstIssue?.status === "fail" ? "fail" : "warn"}
-        highlightWholeTerm={replacesQaTermAsWholeWord(firstIssue)}
-        onChange={(value) => variant.change(value)}
-      />
+      <ContentEditorPresenceField
+        segmentIds={occurrences.map((occurrence) => occurrence.id)}
+        targetLocale={group.locale}
+      >
+        <ContentEditorTargetEditor
+          sourceText={segment.sourceText}
+          value={text}
+          maxLength={variant.editorMaxLength}
+          messageFormat={segment.messageFormat}
+          placeholderPatterns={segment.placeholderPatterns}
+          compact
+          disabled={!variant.canEdit || variant.pending}
+          ariaLabel={occurrencesLabel}
+          highlightTokens={highlightTokens}
+          highlightStatus={firstIssue?.status === "fail" ? "fail" : "warn"}
+          highlightWholeTerm={replacesQaTermAsWholeWord(firstIssue)}
+          onChange={(value) => variant.change(value)}
+        />
+      </ContentEditorPresenceField>
       {showInlineQa ? (
         <ContentEditorSideBySideInlineQa
           formatChecks={variant.formatChecks}

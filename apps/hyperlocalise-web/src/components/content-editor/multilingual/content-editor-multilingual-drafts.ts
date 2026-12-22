@@ -93,6 +93,9 @@ export class MultilingualDraft {
   }
 }
 
+export const multilingualCellId = (segmentId: string, locale: string) =>
+  JSON.stringify([segmentId, locale]);
+
 export class MultilingualDrafts {
   readonly cells = observable.map<string, MultilingualDraft>();
   constructor() {
@@ -100,6 +103,15 @@ export class MultilingualDrafts {
   }
   get dirty() {
     return [...this.cells.values()].some((cell) => cell.dirty);
+  }
+  /** The strings and languages with unsaved text, as {@link multilingualCellId}. */
+  get dirtyCellIds(): ReadonlySet<string> {
+    return new Set(
+      [...this.cells].flatMap(([key, cell]) => {
+        const [, , id, locale] = JSON.parse(key) as string[];
+        return cell.dirty ? [multilingualCellId(id!, locale!)] : [];
+      }),
+    );
   }
   get(key: string, text: string) {
     let cell = this.cells.get(key);
@@ -111,6 +123,14 @@ export class MultilingualDrafts {
       cell.savedText = text;
     }
     return cell;
+  }
+  /** Puts text back that could not be saved, unless the cell holds newer text. */
+  restore(key: string, savedText: string, text: string) {
+    if (this.cells.get(key)?.dirty) return false;
+    const cell = new MultilingualDraft(savedText);
+    cell.text = text;
+    this.cells.set(key, cell);
+    return true;
   }
   /** `activeIds` is the open cell's string, or every form of a plural row's string. */
   releaseInactive(

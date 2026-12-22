@@ -46,6 +46,7 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
+import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
@@ -408,6 +409,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         onNext={hasNextSegment ? onNextSegment : undefined}
       />
       <ContentEditorDensityPrompt />
+      <ContentEditorNewStringsNotice />
       <SideBySideColumnHeader
         sourceLocale={fileContext.sourceLocale}
         targetLocale={fileContext.targetLocale}

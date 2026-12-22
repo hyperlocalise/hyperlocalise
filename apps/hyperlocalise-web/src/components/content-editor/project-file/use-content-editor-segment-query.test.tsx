@@ -20,7 +20,8 @@ import type {
   ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 
 import { syncContentEditorQueuesAfterChange } from "./queue-sync/content-editor-queue-sync";
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
@@ -29,6 +30,11 @@ const fetchQueuePage = vi.hoisted(() => vi.fn());
 vi.mock("./project-file-content-editor-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./project-file-content-editor-api")>()),
   fetchProjectFileContentEditorQueuePage: fetchQueuePage,
+}));
+
+const harmoniaReads = vi.hoisted(() => ({ current: null as HarmoniaReads | null }));
+vi.mock("@/lib/harmonia/harmonia-provider", () => ({
+  useHarmoniaReads: () => harmoniaReads.current,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -596,5 +602,103 @@ describe("useContentEditorSegmentQuery queue rows", () => {
       projectId: baseInput.projectId,
     });
     expect(fetchQueuePage).not.toHaveBeenCalled();
+  });
+});
+
+describe("useContentEditorSegmentQuery when the list cannot be read again", () => {
+  afterEach(() => {
+    harmoniaReads.current = null;
+  });
+
+  const page = {
+    segments: [{ externalStringId: "a" }],
+    pagination: { hasMore: true, offset: 0, returnedCount: 1 },
+  };
+  const failure = (status: number | null) =>
+    new GoSvcClientError({ code: "failed", message: "Failed", status });
+
+  function renderLoaded(live: boolean) {
+    harmoniaReads.current = live
+      ? {
+          owner: { userId: "user", organizationId: "org" },
+          subscribe: () => () => {},
+          setFocus: () => {},
+          userName: "Me",
+          edit: () => Promise.reject(new Error("Not stored")),
+          dismiss: () => Promise.resolve(),
+          watchEdits: () => () => {},
+          onSettled: () => () => {},
+        }
+      : null;
+    const queue = vi.fn().mockResolvedValueOnce({ contentEditorQueue: page });
+    const goSvcClient = { cat: { queue } } as unknown as GoSvcClient;
+    const props = {
+      ...baseInput,
+      enabled: true,
+      goSvcClient,
+      projectSource: "native" as never,
+    };
+    const { result } = renderHook(() => useContentEditorSegmentQuery(props), {
+      wrapper: ContentEditorTestProviders,
+    });
+    return { queue, result };
+  }
+
+  it.each([
+    { live: true, status: null, keeps: true },
+    { live: true, status: 503, keeps: true },
+    { live: true, status: 401, keeps: false },
+    { live: true, status: 403, keeps: false },
+    { live: true, status: 404, keeps: false },
+    { live: false, status: 503, keeps: false },
+  ])("live $live, status $status: keeps the rows $keeps", async ({ live, status, keeps }) => {
+    const { queue, result } = renderLoaded(live);
+    await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+    queue.mockRejectedValue(failure(status));
+    await act(async () => {
+      await result.current.contentEditorQuery.refetch();
+    });
+    await waitFor(() => expect(result.current.contentEditorQuery.isError).toBe(true));
+    expect(result.current.keepsRows).toBe(keeps);
+    expect(result.current.contentEditorFile?.segments).toHaveLength(1);
+  });
+
+  it("asks for the list again by itself, and shows it when the server answers", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { queue, result } = renderLoaded(true);
+      await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+      queue.mockRejectedValueOnce(failure(503));
+      await act(async () => {
+        await result.current.contentEditorQuery.refetch();
+      });
+      await waitFor(() => expect(result.current.keepsRows).toBe(true));
+      queue.mockResolvedValue({ contentEditorQueue: page });
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+      expect(result.current.keepsRows).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not ask for a failed next page again until the list is read", async () => {
+    const { queue, result } = renderLoaded(true);
+    await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+    queue.mockRejectedValue(failure(503));
+    act(() => {
+      expect(result.current.loadNextPage()).toBe(true);
+    });
+    await waitFor(() => expect(result.current.contentEditorQuery.isError).toBe(true));
+    expect(result.current.keepsRows).toBe(true);
+    expect(result.current.loadNextPage()).toBe(false);
+    queue.mockResolvedValue({ contentEditorQueue: page });
+    await act(async () => {
+      await result.current.contentEditorQuery.refetch();
+    });
+    await waitFor(() => expect(result.current.keepsRows).toBe(false));
+    act(() => {
+      expect(result.current.loadNextPage()).toBe(true);
+    });
   });
 });

@@ -1,0 +1,219 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { create } from "@bufbuild/protobuf";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
+
+import { env } from "@/lib/env";
+
+import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
+import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
+import { IndexedDbReplica } from "./indexed-db-replica";
+import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
+import { clearSavedRows, onSignOut } from "./saved-rows";
+import { tokenSubject } from "./token-subject";
+
+/** The sync service, apps/harmonia. It is not go-svc. */
+const DEFAULT_HARMONIA_BASE_URL = "https://harmonia.hyperlocalise.com";
+/** Sent to the gateway, which can refuse versions it no longer supports. */
+const WEB_CLIENT_VERSION = "0.1.0";
+
+export type HarmoniaScopeInput = {
+  projectId: string;
+  branch: string;
+  fileId: string;
+  locale: string;
+};
+
+export type HarmoniaFocusInput = { scope: HarmoniaScopeInput; keyId: string; editing: boolean };
+
+export type HarmoniaReads = {
+  owner: Owner;
+  /** The person's name as others see it, or "" when they have not set one. */
+  userName: string;
+  /** Follows one file in one locale. The connection opens with the first one. */
+  subscribe: (
+    scope: HarmoniaScopeInput,
+    listener: (view: ScopeView) => void,
+    /** Called with the other people in the scope whenever they move. */
+    onPeers?: (peers: readonly ScopePeer[]) => void,
+  ) => () => void;
+  /** Tells the others which string this person is on, or that they left it. */
+  setFocus: (focus: HarmoniaFocusInput | null) => void;
+  /**
+   * Queues an edit and shows it at once. Resolves with its id when the browser has stored it, and
+   * rejects when the browser cannot store it.
+   */
+  edit: (scope: HarmoniaScopeInput, intent: EditIntent, context?: EditContext) => Promise<string>;
+  /** Forgets refused edits the person has dealt with. */
+  dismiss: (mutationIds: readonly string[]) => Promise<void>;
+  /** The person's own edits in every file. Calls back at once when they are known. */
+  watchEdits: (listener: (state: EditsState) => void) => () => void;
+  /** Calls back with the server's answer to an edit, before any scope shows it. */
+  onSettled: (listener: SettledListener) => () => void;
+};
+type SettledListener = (edit: Pending, outcome: Outcome) => void;
+
+const HarmoniaContext = createContext<HarmoniaReads | null>(null);
+
+const HarmoniaOffContext = createContext<Owner | null>(null);
+
+/** The signed-in person in a workspace without Harmonia, or null in one that has it. */
+export const useHarmoniaOffOwner = () => useContext(HarmoniaOffContext);
+
+/** Live reads for the signed-in person, or null when the workspace does not have them. */
+export const useHarmoniaReads = () => useContext(HarmoniaContext);
+
+type ConnectionProps = {
+  /** Our own ids for the person and the workspace. */
+  userId: string;
+  organizationId: string;
+  /** Shown on the person's own comments until the server has them. Never an email address. */
+  userName?: string;
+  /** The person's id in the access token. */
+  sessionUserId: string;
+};
+
+/** Gives the page Harmonia when the workspace has it. Otherwise nothing connects or loads. */
+export function HarmoniaProvider({
+  enabled,
+  children,
+  ...connection
+}: ConnectionProps & { enabled: boolean; children: ReactNode }) {
+  const [reads, setReads] = useState<HarmoniaReads | null>(null);
+  const { userId, organizationId } = connection;
+  const offOwner = useMemo(
+    () => (enabled ? null : { userId, organizationId }),
+    [enabled, userId, organizationId],
+  );
+  // What an earlier person, or this one in another workspace, left in this browser.
+  useEffect(() => {
+    void clearSavedRows({ userId, organizationId }).catch(() => {});
+  }, [userId, organizationId]);
+  return (
+    <HarmoniaOffContext.Provider value={offOwner}>
+      <HarmoniaContext.Provider value={reads}>
+        {enabled ? <HarmoniaConnection {...connection} onReads={setReads} /> : null}
+        {children}
+      </HarmoniaContext.Provider>
+    </HarmoniaOffContext.Provider>
+  );
+}
+
+/** Owns the page's one Harmonia client: opened on first use, closed with the workspace. */
+function HarmoniaConnection({
+  userId,
+  userName = "",
+  sessionUserId,
+  organizationId,
+  onReads: setReads,
+}: ConnectionProps & { onReads: (reads: HarmoniaReads | null) => void }) {
+  const { getAccessToken, refresh } = useAccessToken();
+  const tokens = useRef({ getAccessToken, refresh });
+  useEffect(() => {
+    tokens.current = { getAccessToken, refresh };
+  }, [getAccessToken, refresh]);
+
+  useEffect(() => {
+    const owner = { userId, organizationId };
+    let client: HarmoniaClient | undefined;
+    let signedOut = false;
+    let edits: EditsState | undefined;
+    const editsListeners = new Set<(state: EditsState) => void>();
+    const settledListeners = new Set<SettledListener>();
+    const settled: SettledListener = (edit, outcome) => {
+      for (const listener of settledListeners) listener(edit, outcome);
+    };
+    const connected = () => {
+      if (client) return client;
+      client = new HarmoniaClient({
+        owner,
+        version: WEB_CLIENT_VERSION,
+        baseUrl: env.NEXT_PUBLIC_HARMONIA_BASE_URL ?? DEFAULT_HARMONIA_BASE_URL,
+        replica: new IndexedDbReplica(),
+        session: async (renew) => {
+          const token = await (renew ? tokens.current.refresh() : tokens.current.getAccessToken());
+          // Another tab can sign in as someone else, which changes this tab's token too.
+          const signedIn = token ? tokenSubject(token) === sessionUserId : true;
+          return { token: token ?? "", organizationId, userId: signedIn ? userId : "" };
+        },
+        // Reads fall back to REST through each scope's status, and `onEdits` says when edits wait.
+        onError: () => {},
+        onRejected: (edit, rejection) => settled(edit, { rejection }),
+        onApplied: (edit, version) => settled(edit, { version }),
+        onEdits: (state) => {
+          edits = state;
+          for (const listener of editsListeners) listener(state);
+        },
+      });
+      if (signedOut) client.close();
+      else void client.start().catch(() => {});
+      return client;
+    };
+    const toScope = (scope: HarmoniaScopeInput) =>
+      create(ScopeSchema, { organizationId, ...scope });
+    // Edits left from an earlier visit are sent without waiting for the editor to open.
+    let disposed = false;
+    if (typeof indexedDB !== "undefined") {
+      void new IndexedDbReplica()
+        .queue(owner)
+        .then(({ edits: unsent }) => {
+          if (!disposed && unsent.length > 0) connected();
+        })
+        .catch(() => {});
+    }
+    setReads({
+      owner,
+      userName,
+      subscribe: (scope, listener, onPeers) =>
+        connected().subscribe(toScope(scope), listener, onPeers),
+      setFocus: (focus) => client?.setFocus(focus && { ...focus, scope: toScope(focus.scope) }),
+      edit: (scope, intent, context) => connected().edit(toScope(scope), intent, context),
+      dismiss: async (mutationIds) => client?.dismiss(mutationIds),
+      watchEdits: (listener) => {
+        editsListeners.add(listener);
+        if (edits) listener(edits);
+        return () => editsListeners.delete(listener);
+      },
+      onSettled: (listener) => {
+        settledListeners.add(listener);
+        return () => settledListeners.delete(listener);
+      },
+    });
+    const wake = () => client?.wake();
+    window.addEventListener("online", wake);
+    const stopSignOut = onSignOut(() => {
+      signedOut = true;
+      client?.close();
+    });
+    return () => {
+      disposed = true;
+      window.removeEventListener("online", wake);
+      stopSignOut();
+      client?.close();
+      setReads(null);
+    };
+  }, [organizationId, sessionUserId, setReads, userId, userName]);
+
+  return null;
+}
