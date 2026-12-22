@@ -25,6 +25,7 @@ import { createLogger } from "@/lib/log";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { findLatestReconciledVersionForFile } from "@/lib/projects/files/source-file-segmentation";
+import { applyProjectSourceText } from "@/lib/projects/files/source-text-editing";
 import {
   listProjectTranslationKeysForFile,
   loadProjectTranslationsAsPrefilledEntries,
@@ -181,8 +182,9 @@ async function renderWithGoSvc(
 
 /**
  * Writes a file's translations into its stored source file, in the source file's own
- * format. Untranslated strings stay as the source has them. Resolves to `null` for
- * formats that are not written this way, so callers keep their own export.
+ * format. Untranslated strings keep their source text, with edits made in the project.
+ * Resolves to `null` for formats that are not written this way, so callers keep their own
+ * export.
  */
 export async function loadProjectSourceFormatTranslationDownload(input: {
   organizationId: string;
@@ -272,6 +274,14 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
   if (source.value.content.byteLength > RENDER_SOURCE_MAX_BYTES) {
     return fallBack("source_too_large", { bytes: source.value.content.byteLength });
   }
+  // Untranslated strings keep the template's text, so it must have the source text edited here.
+  const { content: template } = await applyProjectSourceText({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: input.sourcePath,
+    content: source.value.content,
+    repositorySourceFileId: sourceFile.repositorySourceFileId,
+  });
 
   const [project] = await db
     .select({ sourceLocale: schema.projects.sourceLocale })
@@ -307,7 +317,7 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
     : {};
 
   const rendered = await fromThrowableAsync(
-    renderWithGoSvc(source.value.content, {
+    renderWithGoSvc(template, {
       // Ingest reads the file under its base name, which decides some layouts (a bare
       // `strings.xml` is an Android resource), so the writer gets the same name.
       sourcePath: basename(input.sourcePath),
