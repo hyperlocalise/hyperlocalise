@@ -11,15 +11,13 @@
  * Version 2.0 or later.
  */
 import { and, eq } from "drizzle-orm";
-import type { Locator, Page } from "playwright";
-import type { MessageDescriptor } from "react-intl";
+import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 
-import { organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, openDialog, openPage, useE2eBrowser } from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   editorRow,
   openContentEditor,
@@ -30,6 +28,14 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import {
+  branchRow,
+  confirmMerge,
+  createBranch,
+  mergeButton,
+  openBranchesPage,
+  openMergeDialog,
+} from "../helpers/project-branches";
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
@@ -152,99 +158,6 @@ async function translateInEditor(
       expect(saved).toContainEqual({ sourceText, text, status });
     }, SAVED);
   }
-}
-
-/** Opens the Branches page and returns it. Look for rows inside it: toasts are list items too. */
-async function openBranchesPage(page: Page, project: NativeProjectFixture) {
-  const testId = "page-project-branches";
-  await openPage(
-    page,
-    organizationPath(project.organizationSlug, `/projects/${project.projectId}/branches`),
-    testId,
-  );
-  return page.getByTestId(testId);
-}
-
-function branchRow(branchesPage: Locator, branchName: string) {
-  return branchesPage.getByRole("listitem").filter({ hasText: branchName });
-}
-
-function toast(page: Page, text: string) {
-  return page.locator("[data-sonner-toast]").filter({ hasText: text });
-}
-
-/** Makes a branch from `main`, which the form copies from unless told otherwise. */
-async function createBranch(page: Page, project: NativeProjectFixture, branchName: string) {
-  const branchesPage = await openBranchesPage(page, project);
-  await branchesPage
-    .getByLabel(uiText(projectBranchesPageContentMessages.nameLabel), { exact: true })
-    .fill(branchName);
-  await branchesPage
-    .getByRole("button", {
-      name: uiText(projectBranchesPageContentMessages.createAction),
-      exact: true,
-    })
-    .click();
-  await toast(
-    page,
-    uiText(projectBranchesPageContentMessages.createSuccess, { name: branchName }),
-  ).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
-  await branchRow(branchesPage, branchName).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
-}
-
-/** The button that opens the merge dialog of a branch. A merged branch has none. */
-function mergeButton(branchesPage: Locator, branchName: string) {
-  return branchRow(branchesPage, branchName).getByRole("button", {
-    name: uiText(projectBranchesPageContentMessages.mergeAction),
-    exact: true,
-  });
-}
-
-/** Opens the merge dialog of a branch and waits until its preview shows exactly these counts. */
-async function openMergeDialog(
-  page: Page,
-  branchesPage: Locator,
-  branchName: string,
-  counts: { added: number; changed: number; conflicted: number },
-) {
-  const dialog = await openDialog(
-    page,
-    mergeButton(branchesPage, branchName),
-    uiText(projectBranchesPageContentMessages.mergeTitle, { name: branchName }),
-  );
-  // The whole line, so an extra "removed" does not match.
-  const preview = [
-    uiText(projectBranchesPageContentMessages.mergeAdded, { added: counts.added }),
-    uiText(projectBranchesPageContentMessages.mergeChanged, { changed: counts.changed }),
-    uiText(projectBranchesPageContentMessages.mergeConflicted, { conflicted: counts.conflicted }),
-  ].join(" · ");
-  await dialog
-    .getByText(preview, { exact: true })
-    .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
-  return dialog;
-}
-
-/** Picks what to keep on conflicts in an open merge dialog, and merges the branch. */
-async function confirmMerge(
-  page: Page,
-  dialog: Locator,
-  branchName: string,
-  choice: MessageDescriptor,
-) {
-  // The only select in the dialog, and it has no label to find it by.
-  await dialog.getByRole("combobox").click();
-  await page.getByRole("option", { name: uiText(choice), exact: true }).click();
-  await dialog
-    .getByRole("button", {
-      name: uiText(projectBranchesPageContentMessages.confirmMerge),
-      exact: true,
-    })
-    .click();
-  await toast(
-    page,
-    uiText(projectBranchesPageContentMessages.mergeSuccess, { name: branchName }),
-  ).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
-  await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
 describe("merging a version branch with conflicts", () => {
