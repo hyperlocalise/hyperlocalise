@@ -228,6 +228,31 @@ export const Widths: Story = {
   },
 };
 
+/** The name shortens first, so the detail and the caret stay inside the trigger. */
+export const LongNames: Story = {
+  render: () => (
+    <div className="w-64 p-6">
+      <Select defaultValue="long">
+        <SelectTrigger width="full" aria-label="Model" trailing="Managed">
+          translation-model-with-a-very-long-name
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="long" trailing="Managed">
+            translation-model-with-a-very-long-name
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const trigger = canvas.getByRole("combobox", { name: "Model" });
+    await expect(trigger.scrollWidth).toBeLessThanOrEqual(trigger.clientWidth);
+    await userEvent.click(trigger);
+    const option = await within(canvasElement.ownerDocument.body).findByRole("option");
+    await expect(option.scrollWidth).toBeLessThanOrEqual(option.clientWidth);
+  },
+};
+
 export const States: Story = {
   render: () => (
     <div className="flex gap-3 p-6">

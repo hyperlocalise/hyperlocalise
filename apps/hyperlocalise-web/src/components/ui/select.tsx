@@ -99,7 +99,11 @@ function SelectTrigger({
       {...props}
     >
       {leading}
-      {children}
+      {typeof children === "string" ? (
+        <span className="min-w-0 flex-1 truncate text-start">{children}</span>
+      ) : (
+        children
+      )}
       {trailing && <SelectDetail>{trailing}</SelectDetail>}
       {showIcon ? <CaretUpDownIcon aria-hidden className="text-muted-foreground" /> : null}
     </SDK.SelectTrigger>
@@ -249,10 +253,15 @@ function SelectItem<T = string>({
       )}
       {...props}
     >
-      <span className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
+      <span
+        className={cn(
+          "flex flex-1 gap-2 whitespace-nowrap",
+          typeof children === "string" ? "min-w-0" : "shrink-0",
+        )}
+      >
         {leading}
         {typeof children === "string" ? (
-          <SDK.SelectItemText className="[&_mark]:bg-transparent [&_mark]:font-semibold [&_mark]:text-inherit">
+          <SDK.SelectItemText className="truncate [&_mark]:bg-transparent [&_mark]:font-semibold [&_mark]:text-inherit">
             {children}
           </SDK.SelectItemText>
         ) : (

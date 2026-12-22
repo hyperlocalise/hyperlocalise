@@ -30,9 +30,10 @@ export function useEscapeAfterNestedPopup<Details extends OpenChangeDetails>(
 ) {
   return useCallback(
     (open: boolean, details: Details) => {
-      const target = details.event.target;
+      const target = details.event.target as Element | null;
       // The event's target, not the focused element: the popup may already have closed.
-      const fromPopup = target instanceof Element && target.closest("[popover]") !== null;
+      // No `instanceof Element`: a popout window has its own Element class.
+      const fromPopup = Boolean(target?.closest?.("[popover]"));
       if (!open && details.reason === "escape-key" && fromPopup) {
         details.cancel();
         details.allowPropagation();
