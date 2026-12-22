@@ -312,7 +312,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
     }
     if (rereadsReconciledVersion) {
       // Keys from the earlier read of this version still carry its id; the ones this read
-      // dropped must lose it, so they are deleted or hidden like keys a new upload drops.
+      // dropped must lose it, so they are hidden like keys a new upload drops.
       await releaseKeysMissingFromReread(tx, {
         repositorySourceFileId: file.id,
         sourceFileVersionId: version.id,
@@ -323,8 +323,10 @@ export async function reconcileSourceFileTranslationKeys(input: {
     // Keys an upload no longer has are hidden, whatever brought the file in, so a partial file
     // or a branch that briefly drops keys loses no translations, and translation jobs skip
     // hidden keys. They come back with their translations when a later version has them again.
-    // Only an uploader who asks for it deletes them. Only keys hidden this way are unhidden.
-    const keepsMissingKeys = !version.deleteMissingKeys;
+    // Only an uploader who asks for it deletes them, and only when the upload is first read: a
+    // later read with other file settings leaves out strings the uploaded file still has. Only
+    // keys hidden this way are unhidden.
+    const keepsMissingKeys = rereadsReconciledVersion || !version.deleteMissingKeys;
     await unhideKeysSyncHid(tx, {
       repositorySourceFileId: file.id,
       sourceFileVersionId: version.id,
