@@ -9,6 +9,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/ingest"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/textextract"
 )
@@ -157,6 +158,9 @@ func (p *processor) extractIndex(ctx context.Context, message ingest.Message) (o
 // retry, and an error for transient failures.
 func (p *processor) extract(ctx context.Context, doc storedDocument) (string, bool, string, error) {
 	body, err := p.objects.Open(ctx, doc.StorageLocationID, doc.StorageKey)
+	if errors.Is(err, objectstore.ErrNotFound) {
+		return "", false, "file_missing", nil
+	}
 	if err != nil {
 		return "", false, "", fmt.Errorf("open guideline object: %w", err)
 	}

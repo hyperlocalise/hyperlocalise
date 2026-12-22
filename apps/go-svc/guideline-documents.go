@@ -429,10 +429,14 @@ func (api *guidelineDocumentAPI) remove(_ http.ResponseWriter, r *http.Request, 
 const (
 	guidelineSweepGracePeriod = 15 * time.Minute
 	guidelineSweepLimit       = 100
+	// guidelineSweepMaxAttempts is about six hours of sweeps, so that an outage
+	// does not fail documents that would finish once it ends.
+	guidelineSweepMaxAttempts = 24
 )
 
 // sweep republishes documents whose ingest message was lost between the row
-// write and the queue publish, or whose index lags the current revision.
+// write and the queue publish, or whose index lags the current revision. It
+// fails documents that stay in processing after guidelineSweepMaxAttempts.
 func (api *guidelineDocumentAPI) sweep(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if api.publisher == nil || api.knowledge == nil || api.knowledge.workspace == nil || api.knowledge.workspace.pool == nil {
@@ -442,6 +446,14 @@ func (api *guidelineDocumentAPI) sweep(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 	pool := api.knowledge.workspace.pool
+	gaveUp, err := failExhaustedGuidelineDocuments(ctx, pool, guidelineSweepGracePeriod, guidelineSweepMaxAttempts)
+	if err != nil {
+		writeKnowledgeMemoryError(w, r, err)
+		return
+	}
+	if gaveUp > 0 {
+		slog.WarnContext(ctx, "guideline_ingest_sweep_gave_up", "count", gaveUp)
+	}
 	records, err := listGuidelineDocumentsToSweep(ctx, pool, guidelineSweepGracePeriod, guidelineSweepLimit)
 	if err != nil {
 		writeKnowledgeMemoryError(w, r, err)
@@ -470,6 +482,9 @@ func (api *guidelineDocumentAPI) sweep(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		republished++
+		if err := countGuidelineDocumentSweep(ctx, pool, record.ID, record.RevisionID); err != nil {
+			slog.WarnContext(ctx, "guideline_ingest_sweep_count_failed", "organization_id", record.organizationID, "document_id", record.ID, "error", err)
+		}
 	}
 	writeKnowledgeMemoryJSON(w, http.StatusOK, map[string]int{"scanned": len(records), "republished": republished, "failed": failed})
 }

@@ -322,6 +322,8 @@ describe("guideline-ingest-sweep", () => {
   useE2eBrowser();
 
   const WORKER = "guideline-ingest";
+  /** `guidelineSweepMaxAttempts` in go-svc. */
+  const SWEEPS_ALLOWED = 24;
   const documents = schema.guidelineDocuments;
 
   async function readDocument(documentId: string) {
@@ -333,6 +335,7 @@ describe("guideline-ingest-sweep", () => {
         revisionId: documents.revisionId,
         indexedRevisionId: documents.indexedRevisionId,
         enqueuedAt: documents.enqueuedAt,
+        sweepAttempts: documents.sweepAttempts,
       })
       .from(documents)
       .where(eq(documents.id, documentId));
@@ -456,6 +459,89 @@ describe("guideline-ingest-sweep", () => {
       await guidelineRow(page, world.title)
         .getByText(uiText(guidelineDocumentsSectionMessages.failed), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "ends a guideline whose stored file is gone as failed, and a new file repairs it",
+    async () => {
+      const page = getE2ePage();
+      const world = await provisionGuidelineWorld(page);
+      const auth = await openKnowledge(page, world);
+      const documentId = await uploadAndLose(auth, world);
+      await db
+        .update(documents)
+        .set({ storageKey: `missing/${randomUUID()}.txt` })
+        .where(eq(documents.id, documentId));
+
+      await runCron("guideline-ingest-sweep");
+      await vi.waitFor(async () => {
+        expect(await readDocument(documentId)).toMatchObject({
+          status: "failed",
+          errorCode: "file_missing",
+        });
+      }, INDEXED);
+
+      const enqueuedAt = await backdateMessage(documentId);
+      await runCron("guideline-ingest-sweep");
+      expect(await readDocument(documentId)).toMatchObject({
+        status: "failed",
+        errorCode: "file_missing",
+        enqueuedAt,
+      });
+      await openKnowledge(page, world);
+      await guidelineRow(page, world.title)
+        .getByText(uiText(guidelineDocumentsSectionMessages.failed), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      const content = `${world.content} Never shorten it.`;
+      await uploadGuideline(auth, world, { content, documentId });
+      await waitUntilIndexed(documentId, content);
+      expect(await readDocument(documentId)).toMatchObject({ status: "ready", errorCode: null });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "gives up on a guideline that never finishes, and a new file starts over",
+    async () => {
+      const page = getE2ePage();
+      const world = await provisionGuidelineWorld(page);
+      const auth = await openKnowledge(page, world);
+      const documentId = await uploadAndLose(auth, world);
+      await db
+        .update(documents)
+        .set({ sweepAttempts: SWEEPS_ALLOWED - 1 })
+        .where(eq(documents.id, documentId));
+
+      // The last try is lost too.
+      await withWorkerPaused(WORKER, async () => {
+        await runCron("guideline-ingest-sweep");
+        await waitForWaitingMessages(WORKER, 1);
+        await loseMessages(WORKER);
+      });
+      expect(await readDocument(documentId)).toMatchObject({
+        status: "processing",
+        sweepAttempts: SWEEPS_ALLOWED,
+      });
+
+      const enqueuedAt = await backdateMessage(documentId);
+      await runCron("guideline-ingest-sweep");
+      expect(await readDocument(documentId)).toMatchObject({
+        status: "failed",
+        errorCode: "processing_stalled",
+        enqueuedAt,
+      });
+
+      const content = `${world.content} Never shorten it.`;
+      await uploadGuideline(auth, world, { content, documentId });
+      await waitUntilIndexed(documentId, content);
+      expect(await readDocument(documentId)).toMatchObject({
+        status: "ready",
+        errorCode: null,
+        sweepAttempts: 0,
+      });
     },
     TEST_TIMEOUT_MS,
   );

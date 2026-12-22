@@ -520,3 +520,74 @@ func TestGuidelineDocumentSweepRemarksEnqueueFailedWhenPublishFails(t *testing.T
 	require.Equal(t, "failed", status)
 	require.Equal(t, "guideline_ingest_enqueue_failed", errorCode)
 }
+
+func TestGuidelineDocumentSweepGivesUpOnDocumentsThatNeverFinish(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie-password-at-least-32-characters")
+	env := newGuidelineTestEnv(t, "admin")
+	path := env.scope.OrgPath("/guidelines/documents")
+	pool := env.scope.Pool
+	upload := func(name string) string {
+		rec := env.upload(t, http.MethodPost, path, name, []byte("Always use vous."), nil)
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+		return decodeGuidelineDocument(t, rec).ID
+	}
+	stuck, unindexed := upload("stuck.txt"), upload("unindexed.txt")
+	_, err := pool.Exec(t.Context(), `update guideline_documents set status = 'ready' where id = $1`, unindexed)
+	require.NoError(t, err)
+
+	// sweep runs the job as if the last message was sent an hour ago, and
+	// reports which of the two documents it sent again.
+	sweep := func() map[string]bool {
+		_, err := pool.Exec(t.Context(), `update guideline_documents set enqueued_at = now() - interval '1 hour' where id = any($1::uuid[])`, []string{stuck, unindexed})
+		require.NoError(t, err)
+		env.publisher.messages = nil
+		req := httptest.NewRequest(http.MethodPost, "/internal/guidelines/sweep", nil)
+		req.Header.Set(serverCallTokenHeader, serverCallToken())
+		rec := env.serve(req)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		sent := map[string]bool{}
+		for _, message := range env.publisher.messages {
+			if message.DocumentID == stuck || message.DocumentID == unindexed {
+				sent[message.DocumentID] = true
+			}
+		}
+		return sent
+	}
+	state := func(id string) (status, errorCode string, attempts int) {
+		require.NoError(t, pool.QueryRow(t.Context(), `select status, coalesce(error_code, ''), sweep_attempts from guideline_documents where id = $1`, id).
+			Scan(&status, &errorCode, &attempts))
+		return status, errorCode, attempts
+	}
+
+	// A message that could not be sent is not a try.
+	env.publisher.err = errors.New("sqs unavailable")
+	sweep()
+	env.publisher.err = nil
+	_, _, attempts := state(stuck)
+	require.Zero(t, attempts)
+
+	for range guidelineSweepMaxAttempts {
+		require.Equal(t, map[string]bool{stuck: true, unindexed: true}, sweep())
+	}
+	status, _, attempts := state(stuck)
+	require.Equal(t, "processing", status)
+	require.Equal(t, guidelineSweepMaxAttempts, attempts)
+
+	require.Equal(t, map[string]bool{unindexed: true}, sweep())
+	status, errorCode, _ := state(stuck)
+	require.Equal(t, "failed", status)
+	require.Equal(t, "processing_stalled", errorCode)
+	status, _, attempts = state(unindexed)
+	require.Equal(t, "ready", status)
+	require.Zero(t, attempts)
+	require.Equal(t, map[string]bool{unindexed: true}, sweep())
+
+	// A new file starts over.
+	replaced := env.upload(t, http.MethodPut, path+"/"+stuck, "stuck.txt", []byte("Always use tu."), nil)
+	require.Equal(t, http.StatusAccepted, replaced.Code, replaced.Body.String())
+	status, errorCode, attempts = state(stuck)
+	require.Equal(t, "processing", status)
+	require.Empty(t, errorCode)
+	require.Zero(t, attempts)
+	require.Equal(t, map[string]bool{stuck: true, unindexed: true}, sweep())
+}
