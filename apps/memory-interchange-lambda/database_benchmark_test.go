@@ -10,6 +10,7 @@ import (
 
 // "make bench-database" runs this. A repeated import finds every entry in the memory already.
 func BenchmarkDatabaseMemoryImport(b *testing.B) {
+	testenv.QuietLogs(b)
 	for _, rows := range []int{1_000, 10_000} {
 		units := make([]string, rows)
 		for i := range units {

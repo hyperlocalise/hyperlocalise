@@ -12,6 +12,7 @@ import (
 // "make bench-database" runs this. A row is one term, and every concept has two. A repeated
 // import finds every concept in the glossary already.
 func BenchmarkDatabaseGlossaryImport(b *testing.B) {
+	testenv.QuietLogs(b)
 	for _, rows := range []int{1_000, 10_000} {
 		var csv strings.Builder
 		csv.WriteString("conceptId,locale,term,primaryTerm,description\n")

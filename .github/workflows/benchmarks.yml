@@ -75,18 +75,22 @@ jobs:
 
       - name: Run benchmarks
         if: steps.before.outputs.sha
+        env:
+          POSTGRES: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
+          touch "$RUNNER_TEMP/before.txt"
           run() {
-            docker exec "${{ job.services.postgres.id }}" dropdb --username hyperlocalise --if-exists hyperlocalise
-            (
-              cd "$1"
-              go run ./tools/itest/pgtest migrate --port 5432 --journal "$1/apps/hyperlocalise-web/drizzle/meta/_journal.json"
-              # Both sides run this commit's list. A benchmark that the older code lacks has no result there.
-              make -f "$GITHUB_WORKSPACE/Makefile" bench-nightly
-            ) | tee "$2"
+            cd "$1"
+            docker exec "$POSTGRES" dropdb --username hyperlocalise --if-exists hyperlocalise
+            go run ./tools/itest/pgtest migrate --port 5432 --journal "$1/apps/hyperlocalise-web/drizzle/meta/_journal.json"
+            # Both sides run this commit's list. A benchmark that the older code lacks has no result there.
+            make -f "$GITHUB_WORKSPACE/Makefile" bench-nightly | tee "$2"
           }
-          run "$RUNNER_TEMP/before" "$RUNNER_TEMP/before.txt"
+          export -f run
+          # A benchmark that fails on the older code says nothing about the new code.
+          bash -euo pipefail -c 'run "$1" "$2"' _ "$RUNNER_TEMP/before" "$RUNNER_TEMP/before.txt" ||
+            echo "::warning::Not all benchmarks finished on the older commit."
           run "$GITHUB_WORKSPACE" "$RUNNER_TEMP/after.txt"
 
       - name: Compare

@@ -8,6 +8,7 @@ go_library(
     name = "testenv",
     srcs = [
         "at-once.go",
+        "quiet-logs.go",
         "statements.go",
         "sync-retention.go",
         "testenv.go",

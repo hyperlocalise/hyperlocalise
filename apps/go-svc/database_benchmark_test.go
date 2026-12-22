@@ -14,6 +14,7 @@ import (
 // with the number of connections that one production task has.
 
 func BenchmarkDatabaseEditorList(b *testing.B) {
+	testenv.QuietLogs(b)
 	for _, stringCount := range []int{10_000, 100_000} {
 		b.Run(fmt.Sprintf("strings=%d", stringCount), func(b *testing.B) {
 			api, scope := editorCatTestAPI(b, "admin")
@@ -33,6 +34,7 @@ func BenchmarkDatabaseEditorList(b *testing.B) {
 
 // Each operation is one save or approval by every person at the same time.
 func BenchmarkDatabaseEditorSave(b *testing.B) {
+	testenv.QuietLogs(b)
 	api, scope := editorCatTestAPI(b, "admin")
 	seedLargeProject(b, scope, 10_000)
 	api.Pool, _ = testenv.PoolWithConnections(b, goSvcMaxDBConns)
@@ -73,6 +75,7 @@ func BenchmarkDatabaseEditorSave(b *testing.B) {
 
 // The branch holds a copy of all strings, and each operation merges the changed ones into main.
 func BenchmarkDatabaseBranchMerge(b *testing.B) {
+	testenv.QuietLogs(b)
 	for _, changed := range []int{500, 4_000} {
 		b.Run(fmt.Sprintf("changed=%d", changed), func(b *testing.B) {
 			_, scope := editorCatTestAPI(b, "admin")
@@ -111,6 +114,7 @@ func BenchmarkDatabaseBranchMerge(b *testing.B) {
 
 // The first load after a change, which counts every string and translation.
 func BenchmarkDatabaseProgress(b *testing.B) {
+	testenv.QuietLogs(b)
 	const stringCount = 100_000
 	_, scope := editorCatTestAPI(b, "admin")
 	seedLargeProject(b, scope, stringCount)
