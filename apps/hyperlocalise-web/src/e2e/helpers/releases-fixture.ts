@@ -306,14 +306,22 @@ type SeededVariant = {
   /** Hundredths of a percent. The variants of one experiment add up to 10,000. */
   rolloutPercentage: number;
   distributionId?: string;
-  flags?: { newFlagKey: string }[];
+  /** Two versions can turn on the same new flag, each with its own JSON value. */
+  flags?: { newFlagKey: string; payload?: unknown }[];
 };
 
 /** Creates an experiment through go-svc, and turns it on when asked. Returns its id. */
 export async function seedExperiment(
   authorization: string,
   organizationSlug: string,
-  input: { name: string; variants: SeededVariant[]; audienceId?: string; isActive?: boolean },
+  input: {
+    name: string;
+    variants: SeededVariant[];
+    audienceId?: string;
+    /** ISO time. Starts now when left out, and ends three months from now. */
+    startAt?: string;
+    isActive?: boolean;
+  },
 ) {
   const { isActive, ...body } = input;
   const created = await orgRequest(
