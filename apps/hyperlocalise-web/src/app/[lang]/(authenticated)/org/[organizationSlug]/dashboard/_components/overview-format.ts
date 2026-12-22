@@ -13,21 +13,16 @@
 import type { IntlShape } from "react-intl";
 
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { overviewStateMessages as messages } from "./overview-state.messages";
 
 const VISIBLE_LANGUAGES = 3;
 const DAYS_NAMED_BY_WEEKDAY = 7;
 
-/** Calendar days from now to a date in the reader's own time zone; negative once it has passed. */
-export function calendarDaysUntil(value: string, now: number) {
-  const date = new Date(value);
-  const today = new Date(now);
-  return Math.round(
-    (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
-      Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) /
-      86_400_000,
-  );
+/** Calendar days from now to a date in the reader's time zone; negative once it has passed. */
+export function calendarDaysUntil(value: string, now: number, intl: IntlShape) {
+  return calendarDaysBetween(new Date(now), value, displayTimeZone(intl));
 }
 
 function formatDay(value: string, days: number, intl: IntlShape) {
@@ -37,7 +32,7 @@ function formatDay(value: string, days: number, intl: IntlShape) {
 }
 
 export function formatNextDelivery(value: string, now: number, intl: IntlShape) {
-  const days = calendarDaysUntil(value, now);
+  const days = calendarDaysUntil(value, now, intl);
   if (days <= 0) return intl.formatMessage(messages.nextDeliveryToday);
   if (days === 1) return intl.formatMessage(messages.nextDeliveryTomorrow);
   return intl.formatMessage(messages.nextDeliveryOn, { date: formatDay(value, days, intl) });
@@ -49,7 +44,7 @@ export function formatDueLabel(
   intl: IntlShape,
   { withTime = false }: { withTime?: boolean } = {},
 ) {
-  const days = calendarDaysUntil(value, now);
+  const days = calendarDaysUntil(value, now, intl);
   if (Date.parse(value) < now) {
     return days < 0
       ? intl.formatMessage(messages.daysOverdue, { count: -days })
