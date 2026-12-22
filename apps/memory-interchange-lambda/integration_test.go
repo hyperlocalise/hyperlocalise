@@ -331,6 +331,18 @@ func TestMemoryImportFailsUnparseableTMX(t *testing.T) {
 	}
 }
 
+func TestMemoryImportFailsCSVWithoutTranslationColumn(t *testing.T) {
+	f := newMemoryFixture(t)
+	body := []byte("source_locale,target_locale,source_text,context\nen,vi,Archive,Button\n")
+	for _, mode := range []string{"preview", "apply"} {
+		attemptID := f.importFile(t, mode, "csv", body, `{}`)
+		require.True(t, isPermanentMemoryInterchangeFailure(f.run(t, attemptID, "import")))
+		require.Equal(t, "failed", f.state(t, attemptID).Status)
+		require.Equal(t, []string{"missing_columns"}, f.diagnosticCodes(t, attemptID))
+	}
+	require.Zero(t, f.entryCount(t))
+}
+
 func TestMemoryImportRejectsArchivedMemoryAndModeBeforeWritingDiagnostics(t *testing.T) {
 	invalid := tmxDocument(tmxUnit("ok", "Save", "Lưu"), `<tu tuid="broken"><tuv xml:lang="en"><seg>Only source</seg></tuv></tu>`)
 	tests := []struct {

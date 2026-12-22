@@ -41,7 +41,7 @@ func ParseXLSX(content string) ([]Candidate, []Issue) {
 	if index, ok := namedTableColumns(rows[0]); ok {
 		candidates, issues = parseNamedTable(rows, index, xlsxCellText)
 	} else if candidates = parseCSVCrowdinTwoColumn(rows, xlsxCellText); len(candidates) == 0 {
-		return fail("missing_columns", "The first row must name the columns "+strings.Join(requiredTableColumns, ", ")+", or hold two locale codes.")
+		return nil, []Issue{missingColumnsIssue()}
 	}
 	for _, sheet := range ignoredSheets {
 		issues = append(issues, Issue{Severity: "warning", Code: "ignored_sheet", Message: fmt.Sprintf("Sheet %q was not imported. Only the first sheet with content is read.", sheet)})

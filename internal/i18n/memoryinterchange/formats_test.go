@@ -181,6 +181,46 @@ func TestParseCSVExplainsProblems(t *testing.T) {
 	require.Equal(t, []string{"invalid_csv"}, issueCodes(issues))
 }
 
+func TestParseCSVRefusesMissingColumns(t *testing.T) {
+	for name, content := range map[string]string{
+		"another column in its place": "source_locale,target_locale,source_text,context\nen,fr,Archive,Button\n",
+		"unknown column in its place": "source_locale,target_locale,source_text,notes\nen,fr,Archive,Button\n",
+		"three columns":               "source_locale,target_locale,source_text\nen,fr,Archive\n",
+		"other order":                 "\ufeffTarget Locale,Source Locale,Source,Target\nfr,en,Archive,Archiver\n",
+		"no locale columns":           "source_text,target_text,context,project\nArchive,Archiver,Button,Shop\n",
+		"header only":                 "source_locale,target_locale,source_text\n",
+		"no locales at all":           "source,target\nHello,Bonjour\n",
+	} {
+		candidates, issues := ParseCSV(content)
+		require.Empty(t, candidates, name)
+		require.Equal(t, []Issue{missingColumnsIssue()}, issues, name)
+	}
+}
+
+func TestParseCSVReadsColumnsByPosition(t *testing.T) {
+	for name, content := range map[string]string{
+		"no header":                     "en,fr,Archive,Archiver\n",
+		"no header, text like a column": "en,fr,Source text,Texte source\nen,fr,Archive,Archiver\n",
+		"another tool's header":         "Source language,Target language,Source text,Target text\nen,fr,Archive,Archiver\n",
+		"short column names":            "source_locale,target_locale,source,target,context\nen,fr,Archive,Archiver,Button\n",
+	} {
+		candidates, issues := ParseCSV(content)
+		require.Empty(t, issues, name)
+		require.NotEmpty(t, candidates, name)
+		last := candidates[len(candidates)-1]
+		require.Equal(t, "Archive", last.SourceText, name)
+		require.Equal(t, "Archiver", last.TargetText, name)
+	}
+	// A row without a header is data, whatever its text says.
+	candidates, _ := ParseCSV("en,fr,Source text,Texte source\n")
+	require.Len(t, candidates, 1)
+
+	// Two locale codes are a header, so a file with no translations yet has nothing to report.
+	candidates, issues := ParseCSV("en,fr\nArchive,\n")
+	require.Empty(t, candidates)
+	require.Empty(t, issues)
+}
+
 func workbook(t *testing.T, sheets map[string][][]any, order ...string) string {
 	t.Helper()
 	file := excelize.NewFile()

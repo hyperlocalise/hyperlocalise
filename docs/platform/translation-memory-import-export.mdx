@@ -51,7 +51,7 @@ You can upload a file when you create a workspace memory, or import into an exis
 | Code | Meaning |
 | ---- | ------- |
 | `invalid_csv`, `invalid_xlsx`, `invalid_xliff` | The file is damaged or is not in that format. For CSV and XLIFF, the message names the line. |
-| `missing_columns`, `empty_workbook` | The workbook has no header row with the required columns, or no rows. |
+| `missing_columns`, `empty_workbook` | The CSV file or workbook has no header row with the required columns, or the workbook has no rows. Nothing is imported. |
 | `unsupported_xliff_version`, `missing_target_locale` | The XLIFF file is not 2.x or 1.x, or does not name a target language. |
 | `invalid_locale` | A language code is not a valid BCP 47 tag. |
 | `unsupported_column`, `unsupported_field`, `ignored_sheet` | The file has data a translation memory does not store. The rest is imported. |
