@@ -80,8 +80,8 @@ export type DialogSize = keyof typeof dialogSizeClassNames;
 
 const dialogScrollClassNames = {
   none: undefined,
-  content: "max-h-[min(90dvh,48rem)] overflow-y-auto",
-  body: "flex max-h-[min(90dvh,48rem)] flex-col overflow-hidden",
+  content: "max-h-[90dvh] overflow-y-auto",
+  body: "flex max-h-[90dvh] flex-col overflow-hidden",
 } as const;
 
 export type DialogScroll = keyof typeof dialogScrollClassNames;
