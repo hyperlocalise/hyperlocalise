@@ -63,21 +63,34 @@ func (x *TermIndex) Add(term string) {
 func (x *TermIndex) Candidates(text string) []int {
 	text = strings.ToLower(text)
 	var ids []int
+	// A list of terms is added once, however often the text repeats the words that lead to it.
+	// Its first element identifies it.
+	added := map[*int]struct{}{}
+	add := func(terms []int) {
+		if len(terms) == 0 {
+			return
+		}
+		if _, ok := added[&terms[0]]; ok {
+			return
+		}
+		added[&terms[0]] = struct{}{}
+		ids = append(ids, terms...)
+	}
 	if len(x.byToken) > 0 {
 		for _, token := range tokens(text) {
-			ids = append(ids, x.byToken[token]...)
-			ids = append(ids, x.byIngPrefix[token]...)
+			add(x.byToken[token])
+			add(x.byIngPrefix[token])
 			// The trailing-"s" forms tokensMatch accepts, both ways.
-			ids = append(ids, x.byToken[token+"s"]...)
+			add(x.byToken[token+"s"])
 			if singular, ok := strings.CutSuffix(token, "s"); ok {
-				ids = append(ids, x.byToken[singular]...)
+				add(x.byToken[singular])
 			}
 		}
 	}
 	if len(x.byStart) > 0 {
 		for start := range text {
-			ids = append(ids, x.byStart[firstRunes(text[start:], 2)]...)
-			ids = append(ids, x.byStart[firstRunes(text[start:], 1)]...)
+			add(x.byStart[firstRunes(text[start:], 2)])
+			add(x.byStart[firstRunes(text[start:], 1)])
 		}
 	}
 	slices.Sort(ids)
