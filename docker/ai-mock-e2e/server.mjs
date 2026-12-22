@@ -218,6 +218,13 @@ function reply(request) {
       status: 429,
     };
   }
+  // `composeWebChatInstructions` in the web app. Before the replies below, which go by the message:
+  // a visitor may write anything.
+  const system = request.messages.find((message) => message.role === "system");
+  const chatName = /^You are (.+), a public web-chat agent\.$/m.exec(textOf(system))?.[1];
+  if (chatName) {
+    return publicChatReply(chatName, prompt, request);
+  }
   if (fileString) {
     const translation = translate(fileString[1], source);
     return { content: dropsTags(source, request) ? withoutTags(translation) : translation };
@@ -240,14 +247,6 @@ function reply(request) {
   if (prompt.startsWith("Guideline passages:\n")) {
     return explainGuidelines(prompt);
   }
-  // `composeWebChatInstructions` in the web app. Before the replies below, which go by the message:
-  // a visitor may write anything.
-  const system = request.messages.find((message) => message.role === "system");
-  const chatName = /^You are (.+), a public web-chat agent\.$/m.exec(textOf(system))?.[1];
-  if (chatName) {
-    return publicChatReply(chatName, prompt, request);
-  }
-
   // The check of a workspace's own key, before it is saved: `validateProviderCredential`.
   if (prompt === "ping") {
     return { content: "pong" };

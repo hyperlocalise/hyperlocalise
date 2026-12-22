@@ -42,7 +42,8 @@ import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
-const VISIBLE = { state: "visible", timeout: 30_000 } as const;
+const UI_WAIT = { timeout: 30_000 };
+const VISIBLE = { state: "visible", ...UI_WAIT } as const;
 /** `ClassifierFindingMessage` in go-svc, before a finding is explained. The app has no message. */
 const NOT_EXPLAINED = "This text may not match a project guideline.";
 const BROKEN_SOURCE = "Pay at checkout";
@@ -98,7 +99,19 @@ describe("Guideline checks", () => {
       await explained.waitFor(VISIBLE);
       expect(await checks.getByText(NOT_EXPLAINED, { exact: true }).count()).toBe(0);
 
-      await typeTranslation(page, row, "Payer maintenant");
+      // The editor shows a check that failed as no finding, so read the answer itself.
+      const fixed = "Payer maintenant";
+      const [answer] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname.endsWith("/guidelines/check") &&
+            Boolean(response.request().postData()?.includes(JSON.stringify(fixed))),
+          UI_WAIT,
+        ),
+        typeTranslation(page, row, fixed),
+      ]);
+      expect(answer.status()).toBe(200);
+      expect(await answer.json()).toMatchObject({ findings: [] });
       await explained.waitFor({ state: "detached", timeout: 30_000 });
       expect(await checks.getByText(NOT_EXPLAINED, { exact: true }).count()).toBe(0);
     },
