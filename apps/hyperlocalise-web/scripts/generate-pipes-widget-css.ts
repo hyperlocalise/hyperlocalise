@@ -24,6 +24,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import postcss, { type AtRule, type Container, type Root, type Rule } from "postcss";
+import selectorParser from "postcss-selector-parser";
 import { build } from "vite-plus";
 
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -214,6 +215,45 @@ function dropPageStyles(root: Root) {
   });
 }
 
+const WIDGET_CLASS = /^(radix-themes$|-?rt-|woswidgets-)/;
+
+/** Whether one part of a selector, such as `.rt-Button:where(...)`, matches only widget elements. */
+function isWidgetCompound(nodes: selectorParser.Node[]) {
+  return nodes.some((node) => {
+    if (node.type === "class") {
+      return WIDGET_CLASS.test(node.value);
+    }
+    // :has() and :not() describe other elements, so a widget class in them proves nothing.
+    return (
+      node.type === "pseudo" &&
+      (node.value === ":is" || node.value === ":where") &&
+      node.nodes.length > 0 &&
+      node.nodes.every(matchesOnlyWidget)
+    );
+  });
+}
+
+/** The styled element must be a widget element itself, or be inside one. */
+function matchesOnlyWidget(selector: selectorParser.Selector) {
+  let compound: selectorParser.Node[] = [];
+  for (const node of selector.nodes) {
+    if (node.type !== "combinator") {
+      compound.push(node);
+      continue;
+    }
+    const goesInside = node.value.trim() === "" || node.value.trim() === ">";
+    if (goesInside && isWidgetCompound(compound)) {
+      return true;
+    }
+    compound = [];
+  }
+  return isWidgetCompound(compound);
+}
+
+export function isScopedToWidget(selector: string) {
+  return selectorParser().astSync(selector).nodes.every(matchesOnlyWidget);
+}
+
 /** Moves a selector that matches outside the widget onto the widget's `.radix-themes` elements. */
 function scopeSelector(selector: string): string | null {
   const normalized = selector.replace(/\s+/g, " ").trim();
@@ -238,7 +278,7 @@ function scopeSelector(selector: string): string | null {
   if (normalized.startsWith("[data-")) {
     return `:where(.radix-themes, .radix-themes *)${normalized}`;
   }
-  if (!/\.(radix-themes|-?rt-|woswidgets-)/.test(normalized)) {
+  if (!isScopedToWidget(normalized)) {
     throw new Error(`Decide how to scope this selector to the widget: ${normalized}`);
   }
   return selector;

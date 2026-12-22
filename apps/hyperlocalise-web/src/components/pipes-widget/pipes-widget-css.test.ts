@@ -18,6 +18,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
   generatePipesWidgetCss,
+  isScopedToWidget,
   PIPES_WIDGET_CSS_PATH,
 } from "../../../scripts/generate-pipes-widget-css";
 
@@ -43,12 +44,28 @@ describe("Pipes widget stylesheet", () => {
       if ((rule.parent as AtRule).name === "keyframes") {
         return;
       }
-      globalSelectors.push(
-        ...rule.selectors.filter(
-          (selector) => !/\.(radix-themes|-?rt-|woswidgets-)/.test(selector),
-        ),
-      );
+      globalSelectors.push(...rule.selectors.filter((selector) => !isScopedToWidget(selector)));
     });
     expect(globalSelectors).toEqual([]);
+  });
+
+  it.each([
+    ".rt-Button",
+    ".rt-Inset > * + p",
+    ":where(.dark) :where(.radix-themes)",
+    ":where(.radix-themes, .radix-themes *)[data-radius]",
+  ])("accepts %s", (selector) => {
+    expect(isScopedToWidget(selector)).toBe(true);
+  });
+
+  it.each([
+    ":root",
+    ".radix-themes + main",
+    ".radix-themes ~ main p",
+    ":root:has(.radix-themes)",
+    "button:not(.rt-Button)",
+    ":is(.rt-Button, button)",
+  ])("rejects %s", (selector) => {
+    expect(isScopedToWidget(selector)).toBe(false);
   });
 });
