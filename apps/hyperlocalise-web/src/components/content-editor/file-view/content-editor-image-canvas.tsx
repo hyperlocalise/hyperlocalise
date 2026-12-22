@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState, type ReactNode } from "react";
-import { Slider } from "@base-ui/react/slider";
+import { Slider, SliderControl, SliderThumb } from "@ui-sdk/react/slider";
 import { useIntl } from "react-intl";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
@@ -102,20 +102,18 @@ export function ImageCanvas({
                 }
               />
             </div>
-            <Slider.Root
+            <Slider
               value={reveal}
               onValueChange={onRevealChange}
               min={0}
               max={100}
+              format={(value) => intl.formatMessage(messages.dividerValue, { value })}
               className="pointer-events-none absolute inset-0 z-10"
               aria-label={intl.formatMessage(messages.wipePosition)}
             >
-              <Slider.Control className="relative h-full w-full">
-                <Slider.Thumb
+              <SliderControl className="relative h-full w-full">
+                <SliderThumb
                   aria-label={intl.formatMessage(messages.wipePosition)}
-                  getAriaValueText={(_, value) =>
-                    intl.formatMessage(messages.dividerValue, { value })
-                  }
                   className="pointer-events-auto flex h-full w-10 cursor-ew-resize touch-none items-center justify-center outline-none focus-within:ring-2 focus-within:ring-ring"
                 >
                   <span
@@ -128,9 +126,9 @@ export function ImageCanvas({
                   >
                     ↔
                   </span>
-                </Slider.Thumb>
-              </Slider.Control>
-            </Slider.Root>
+                </SliderThumb>
+              </SliderControl>
+            </Slider>
           </>
         ) : null}
         {showRegions ? (
