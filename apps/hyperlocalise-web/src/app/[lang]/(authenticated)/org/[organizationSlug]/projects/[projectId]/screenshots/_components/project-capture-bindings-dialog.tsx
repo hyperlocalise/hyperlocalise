@@ -207,7 +207,7 @@ function NodeRow({
             </div>
           ))}
           {canChange && node.status === "not_found" ? (
-            <StringSearch
+            <ProjectCaptureStringSearch
               initial={node.key}
               disabled={isSaving}
               onSearchKeys={onSearchKeys}
@@ -220,7 +220,8 @@ function NodeRow({
   );
 }
 
-function StringSearch({
+/** Searches the branch's strings by key or text and picks one. */
+export function ProjectCaptureStringSearch({
   initial,
   disabled,
   onSearchKeys,

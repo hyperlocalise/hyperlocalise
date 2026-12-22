@@ -16,14 +16,14 @@ import { defineMessages } from "react-intl";
 
 export const projectCapturesSectionMessages = defineMessages({
   sectionTitle: {
-    defaultMessage: "HTML previews",
-    id: "HwuU1cYJnI",
-    description: "Heading of the HTML previews section on the project Screenshots page",
+    defaultMessage: "HTML previews and videos",
+    id: "nf8+ryAJSw",
+    description: "Heading of the captures section on the project Screenshots page",
   },
   sectionDescription: {
     defaultMessage:
-      "Captured pages reviewers use to check whether a translation fits. Each one comes from a Storybook story or a bundle uploaded by hand.",
-    id: "uHJ6YUwodE",
+      "Captured pages and recorded walkthroughs reviewers use to check a translation in place. Pages come from Storybook or a bundle uploaded by hand.",
+    id: "iAJo7MoP8k",
     description: "Intro text of the HTML previews section on the Screenshots page",
   },
   captureCount: {
@@ -33,24 +33,24 @@ export const projectCapturesSectionMessages = defineMessages({
   },
   uploadButton: {
     defaultMessage: "Upload preview",
-    id: "Ntn7gRPXKs",
-    description: "Button that uploads HTML preview bundles (.hlpreview.zip)",
+    id: "DJUUuZl0bl",
+    description: "Button that uploads HTML preview bundles (.hlpreview.zip) and MP4 videos",
   },
   uploadHint: {
     defaultMessage:
-      "Upload .hlpreview.zip files from the Hyperlocalise CLI or your own capture. You don't need a website.",
-    id: "2m0RTKBPig",
+      "Upload .hlpreview.zip files from the Hyperlocalise CLI or your own capture, or MP4 recordings up to 200 MB.",
+    id: "9iSw3YgfAq",
     description: "Hint under the HTML previews heading for people who can upload",
   },
   emptyTitle: {
-    defaultMessage: "No HTML previews yet",
-    id: "m/Ec3dcOmO",
+    defaultMessage: "No HTML previews or videos yet",
+    id: "jcT8sLcuZ6",
     description: "Shown in the HTML previews section when the branch has none",
   },
   emptyDescription: {
     defaultMessage:
-      "Previews let reviewers see a translation in the real layout. Capture Storybook stories with the CLI, or upload a bundle by hand.",
-    id: "al2G89uLR9",
+      "Previews let reviewers see a translation in the real layout. Capture Storybook stories with the CLI, or upload a bundle or an MP4 recording.",
+    id: "qSJfIQcuAY",
     description: "Description in the empty HTML previews section",
   },
   loadFailed: {
@@ -179,6 +179,11 @@ export const projectCapturesSectionMessages = defineMessages({
     id: "yP7NsRI2NH",
     description: "Menu item and button that opens the strings bound to a capture's nodes",
   },
+  viewVideo: {
+    defaultMessage: "Video and strings",
+    id: "+liayEjsjq",
+    description: "Menu item that opens a video capture with its strings and captions",
+  },
   replace: {
     defaultMessage: "Replace",
     id: "GFnpfekElh",
@@ -281,6 +286,32 @@ export const projectCapturesSectionMessages = defineMessages({
     defaultMessage: "The bundle was refused. The previous revision stays live.",
     id: "tCXzLAE5UP",
     description: "Error of a preview upload that failed validation",
+  },
+  errorVideoTooLarge: {
+    defaultMessage: "The video is larger than 200 MB. Trim it or lower its quality.",
+    id: "MhsYOeNcSI",
+    description: "Error of a video upload that is too large",
+  },
+  errorVideoUnreadable: {
+    defaultMessage: "Your browser can't play this video. Export it as an MP4 with H.264.",
+    id: "DVpmnKJ/Mk",
+    description: "Error of a video upload the browser cannot open",
+  },
+  errorVideoSizeMismatch: {
+    defaultMessage:
+      "This video has another picture size than the one it replaces. Upload it as a new video instead.",
+    id: "623fvNNfGs",
+    description: "Error when replacing a video capture with a recording of another size",
+  },
+  errorVideoInvalid: {
+    defaultMessage: "The video was refused. The previous revision stays live.",
+    id: "fBAKuXa/2b",
+    description: "Error of a video upload that failed validation",
+  },
+  errorNoSourceLocale: {
+    defaultMessage: "The project is still loading. Try again.",
+    id: "5XzCKYGljw",
+    description: "Error of a video upload started before the project's source language was loaded",
   },
   errorGeneric: {
     defaultMessage: "Upload failed. Try again.",

@@ -63,6 +63,17 @@ In a project with **Allow source text editing** turned on, administrators, local
 
 Format checks on the segment include **Placeholders & ICU** and **Length**. Fix those before you approve. Unreal Engine tags in gettext `.po` files appear as chips such as **UE#0**; keep them and translate the words around them. See [Unreal Engine rich text in gettext PO](/cli/reference/formats/gettext#unreal-engine-rich-text).
 
+### Check strings in a recording
+
+On native projects, a recorded walkthrough of your app can show reviewers where a string appears and how subtitles read.
+
+1. On the project's **Screenshots** page, select **Upload preview** and choose an MP4 file, up to 200 MB. H.264 plays in every browser.
+2. Open the video's menu and select **Video and strings**.
+3. To mark a string that is visible in the recording, set **Start** and **End** (or select **Use current time**), search for the string, and pick it.
+4. To play subtitles, choose an SRT or WebVTT file of the project under **Captions**.
+
+When you open one of those strings, **Visual Context** in the side panel shows the recording at that moment. **Caption** strings play over the picture with your draft as you type. **Recorded on screen** strings are part of the recording, so your translation doesn't change them. If the video can't be loaded, you can still edit and approve the string.
+
 ## Filter the queue
 
 Use **Filter queue** and **Search key, source, or translation…** to narrow the list.

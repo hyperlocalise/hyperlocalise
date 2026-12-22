@@ -21,7 +21,7 @@ import { contextCoverageQueryKey } from "@/components/visual-context/context-cov
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
-import { isErr } from "@/lib/primitives/result/results";
+import { isErr, type Result } from "@/lib/primitives/result/results";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   uploadPreviewBundle,
@@ -30,9 +30,19 @@ import {
 import type {
   ProjectCapture,
   ProjectCaptureListResponse,
+  ProjectCaptureUnresolvedKey,
+  ProjectCaptureVideo,
+  ProjectCaptureVideoResponse,
 } from "@/lib/visual-context/project-captures.types";
+import {
+  isVideoCaptureFile,
+  uploadVideoCapture,
+  type VideoCaptureUploadError,
+} from "@/lib/visual-context/video-capture-upload";
 
 import { ProjectCaptureBindingsDialog } from "./project-capture-bindings-dialog";
+import { ProjectCaptureVideoDialog } from "./project-capture-video-dialog";
+import { projectCaptureVideoDialogMessages } from "./project-capture-video-dialog.messages";
 import {
   ProjectCapturesSectionView,
   type ProjectCaptureUploadRow,
@@ -46,12 +56,19 @@ const UPLOAD_CONCURRENCY = 3;
 export const projectCapturesQueryKey = (organizationSlug: string, projectId: string) =>
   ["project-captures", organizationSlug, projectId] as const;
 
-const UPLOAD_ERRORS: Record<PreviewBundleUploadError["code"], ProjectCaptureUploadRow["error"]> = {
+const UPLOAD_ERRORS: Record<
+  PreviewBundleUploadError["code"] | VideoCaptureUploadError["code"],
+  ProjectCaptureUploadRow["error"]
+> = {
   too_large: "errorTooLarge",
   not_a_bundle: "errorNotBundle",
   manifest_invalid: "errorManifestInvalid",
   capture_mismatch: "errorMismatch",
   bundle_invalid: "errorInvalid",
+  video_too_large: "errorVideoTooLarge",
+  video_unreadable: "errorVideoUnreadable",
+  video_size_mismatch: "errorVideoSizeMismatch",
+  video_invalid: "errorVideoInvalid",
 };
 
 let nextUploadId = 0;
@@ -60,11 +77,14 @@ export function ProjectCapturesSection({
   organizationSlug,
   projectId,
   branch,
+  sourceLocale,
   onSearchKeys,
 }: {
   organizationSlug: string;
   projectId: string;
   branch: string;
+  /** The language recordings are made in; null while the project loads. */
+  sourceLocale: string | null;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
 }) {
   const intl = useIntl();
@@ -75,6 +95,8 @@ export function ProjectCapturesSection({
   const [uploads, setUploads] = useState<ProjectCaptureUploadRow[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [bindingsCapture, setBindingsCapture] = useState<ProjectCapture | null>(null);
+  const [videoCapture, setVideoCapture] = useState<ProjectCapture | null>(null);
+  const [isSavingVideo, setIsSavingVideo] = useState(false);
   const [pendingNodeId, setPendingNodeId] = useState<string | null>(null);
   const branchQuery = branch !== DEFAULT_PROJECT_BRANCH_NAME ? { branch } : {};
 
@@ -86,6 +108,7 @@ export function ProjectCapturesSection({
   // A new branch lists other captures; close what belonged to the old one.
   useEffect(() => {
     setBindingsCapture(null);
+    setVideoCapture(null);
   }, [branch]);
 
   const listQuery = { ...branchQuery, ...(debouncedSearch ? { q: debouncedSearch } : {}) };
@@ -111,6 +134,26 @@ export function ProjectCapturesSection({
       client.cat.visualContextRevisionBindings(organizationSlug, projectId, revisionId ?? "", {
         signal,
       }),
+  });
+
+  const videoRevisionId = videoCapture?.latest?.id ?? null;
+  const videoQuery = useQuery({
+    queryKey: ["project-capture-video", organizationSlug, projectId, videoRevisionId],
+    enabled: videoRevisionId !== null,
+    // The links in the reply expire, and new ones would restart the player: ask again only
+    // when the dialog opens or the person does.
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    queryFn: ({ signal }) =>
+      client.cat.visualContextVideo(
+        organizationSlug,
+        projectId,
+        videoRevisionId ?? "",
+        {},
+        { signal },
+      ),
   });
 
   const invalidate = useCallback(
@@ -153,27 +196,31 @@ export function ProjectCapturesSection({
       async ({ row, file }) => {
         updateRow({ ...row, status: "uploading" });
         try {
-          const result = await uploadPreviewBundle({
-            client,
-            organizationSlug,
-            projectId,
-            file,
-            findCaptures,
-            replace,
-            ...uploadBranchQuery,
-          });
+          const target = { client, organizationSlug, projectId, file, ...uploadBranchQuery };
+          if (isVideoCaptureFile(file) && !sourceLocale) {
+            updateRow({ ...row, status: "failed", error: "errorNoSourceLocale" });
+            return;
+          }
+          const result: Result<
+            { revisionId: string; unresolved?: ProjectCaptureUnresolvedKey[] },
+            PreviewBundleUploadError | VideoCaptureUploadError
+          > = isVideoCaptureFile(file)
+            ? await uploadVideoCapture({ ...target, locale: sourceLocale ?? "", replace })
+            : await uploadPreviewBundle({ ...target, findCaptures, replace });
           if (isErr(result)) {
             updateRow({
               ...row,
               status: "failed",
               error: UPLOAD_ERRORS[result.error.code],
-              ...(result.error.code === "bundle_invalid"
-                ? { problems: result.error.problems }
-                : {}),
+              ...("problems" in result.error ? { problems: result.error.problems } : {}),
             });
             return;
           }
-          updateRow({ ...row, status: "done", unresolvedCount: result.value.unresolved.length });
+          updateRow({
+            ...row,
+            status: "done",
+            unresolvedCount: result.value.unresolved?.length ?? 0,
+          });
         } catch (error) {
           updateRow({
             ...row,
@@ -228,6 +275,34 @@ export function ProjectCapturesSection({
     }
   };
 
+  const videoQueryKey = ["project-capture-video", organizationSlug, projectId, videoRevisionId];
+  // One change at a time, so an older reply never replaces a newer list.
+  const savingVideo = useRef(false);
+  const changeVideo = async (change: () => Promise<void>) => {
+    if (savingVideo.current) return;
+    savingVideo.current = true;
+    setIsSavingVideo(true);
+    try {
+      await change();
+      void invalidate();
+    } catch (error) {
+      toast.error(
+        goSvcErrorMessage(
+          error,
+          intl.formatMessage(projectCaptureVideoDialogMessages.changeFailed),
+        ),
+      );
+    } finally {
+      savingVideo.current = false;
+      setIsSavingVideo(false);
+    }
+  };
+  /** Changes the loaded video but keeps its links, so the player does not start again. */
+  const updateVideo = (changes: Partial<ProjectCaptureVideo>) =>
+    queryClient.setQueryData<ProjectCaptureVideoResponse>(videoQueryKey, (current) =>
+      current ? { ...current, video: { ...current.video, ...changes } } : current,
+    );
+
   return (
     <>
       <ProjectCapturesSectionView
@@ -250,6 +325,7 @@ export function ProjectCapturesSection({
           )
         }
         onOpenBindings={setBindingsCapture}
+        onOpenVideo={setVideoCapture}
         onDelete={onDelete}
         isDeleting={isDeleting}
       />
@@ -267,6 +343,61 @@ export function ProjectCapturesSection({
         inherited={Boolean(bindingsCapture?.inherited)}
         pendingNodeId={pendingNodeId}
         onBind={(nodeId, translationKeyId) => void onBind(nodeId, translationKeyId)}
+        onSearchKeys={onSearchKeys}
+      />
+      <ProjectCaptureVideoDialog
+        open={videoCapture !== null}
+        onOpenChange={(open) => {
+          if (!open) setVideoCapture(null);
+        }}
+        name={videoCapture?.title?.trim() || videoCapture?.screenId || ""}
+        video={videoQuery.data?.video}
+        isLoading={videoQuery.isPending}
+        isError={videoQuery.isError}
+        onReload={() => void videoQuery.refetch()}
+        canChange={Boolean(videoQuery.data?.canManage) && !videoCapture?.inherited}
+        inherited={Boolean(videoCapture?.inherited)}
+        isSaving={isSavingVideo}
+        onAddRange={(range) =>
+          void changeVideo(async () => {
+            updateVideo(
+              await client.cat.addVisualContextVideoRange(
+                organizationSlug,
+                projectId,
+                videoRevisionId ?? "",
+                range,
+              ),
+            );
+          })
+        }
+        onRemoveRange={(rangeId) =>
+          void changeVideo(async () => {
+            updateVideo(
+              await client.cat.deleteVisualContextVideoRange(
+                organizationSlug,
+                projectId,
+                videoRevisionId ?? "",
+                rangeId,
+              ),
+            );
+          })
+        }
+        onSetCaptions={(sourcePath) =>
+          void changeVideo(async () => {
+            await client.cat.setVisualContextCaptions(
+              organizationSlug,
+              projectId,
+              videoCapture?.id ?? "",
+              { sourcePath },
+            );
+            const { video } = await client.cat.visualContextVideo(
+              organizationSlug,
+              projectId,
+              videoRevisionId ?? "",
+            );
+            updateVideo({ captions: video.captions });
+          })
+        }
         onSearchKeys={onSearchKeys}
       />
     </>

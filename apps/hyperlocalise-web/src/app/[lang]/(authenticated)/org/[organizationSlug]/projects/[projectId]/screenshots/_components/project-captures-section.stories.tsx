@@ -13,12 +13,15 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { videoFixture } from "@/components/content-editor/intelligence/content-editor-video-preview.fixture";
+
 import { ProjectCaptureBindingsDialog } from "./project-capture-bindings-dialog";
 import {
   projectCaptureNodesFixture,
   projectCaptureUploadsFixture,
   projectCapturesFixture,
 } from "./project-captures.fixture";
+import { ProjectCaptureVideoDialog } from "./project-capture-video-dialog";
 import { ProjectCapturesSectionView } from "./project-captures-section-view";
 
 const meta = {
@@ -38,6 +41,7 @@ const meta = {
     onUploadFiles: fn(),
     onClearUploads: fn(),
     onOpenBindings: fn(),
+    onOpenVideo: fn(),
     onDelete: fn(async () => true),
     isDeleting: false,
   },
@@ -67,7 +71,7 @@ export const Uploading: Story = { args: { uploads: projectCaptureUploadsFixture 
 export const Empty: Story = {
   args: { captures: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No HTML previews yet")).toBeInTheDocument();
+    await expect(canvas.getByText("No HTML previews or videos yet")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /Upload preview/ })).toBeInTheDocument();
   },
 };
@@ -114,5 +118,32 @@ export const SavingBinding: StoryObj<typeof ProjectCaptureBindingsDialog> = {
       await expect(button).toBeDisabled();
     }
     await expect(dialog.getByRole("button", { name: "Remove" })).toBeDisabled();
+  },
+};
+
+export const Video: StoryObj<typeof ProjectCaptureVideoDialog> = {
+  render: (args) => <ProjectCaptureVideoDialog {...args} />,
+  args: {
+    open: true,
+    onOpenChange: fn(),
+    name: "Product tour",
+    video: videoFixture(),
+    isLoading: false,
+    isError: false,
+    onReload: fn(),
+    canChange: true,
+    inherited: false,
+    isSaving: false,
+    onAddRange: fn(),
+    onRemoveRange: fn(),
+    onSetCaptions: fn(),
+    onSearchKeys: fn(async () => []),
+  },
+  play: async ({ args }) => {
+    const dialog = within(document.body);
+    await userEvent.type(await dialog.findByLabelText("End"), "9:00");
+    await expect(dialog.getByText(/Enter times like/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Remove Create account at 0:01.5" }));
+    await expect(args.onRemoveRange).toHaveBeenCalledWith("range-1");
   },
 };

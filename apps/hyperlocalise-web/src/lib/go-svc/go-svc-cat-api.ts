@@ -36,6 +36,8 @@ import type {
   ProjectCapturePreviewResponse,
   ProjectCaptureRegisterBody,
   ProjectCaptureRegisterResponse,
+  ProjectCaptureVideoRange,
+  ProjectCaptureVideoResponse,
 } from "@/lib/visual-context/project-captures.types";
 import type {
   CatConcordanceSearchBody,
@@ -793,12 +795,17 @@ export class GoSvcCatApi {
     );
   }
 
-  /** Validates the uploaded bytes. An invalid bundle fails with `visual_context_bundle_invalid`. */
+  /**
+   * Validates the uploaded bytes. An invalid bundle fails with `visual_context_bundle_invalid`,
+   * an invalid video with `visual_context_video_invalid`. `poster` is a video's still image, a
+   * base64 JPEG of at most 1 MB.
+   */
   finalizeVisualContextRevision(
     organizationSlug: string,
     projectId: string,
     revisionId: string,
     options: GoSvcRequestOptions = {},
+    body: { poster?: string } = {},
   ) {
     return this.request.json<ProjectCaptureFinalizeResponse>(
       catPath(
@@ -810,7 +817,87 @@ export class GoSvcCatApi {
         revisionId,
         "finalize",
       ),
-      { method: "POST", body: {}, ...options },
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** A ready video revision: signed URLs, string ranges and caption cues in `targetLocale`. */
+  visualContextVideo(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    query: { targetLocale?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "video",
+      ),
+      { ...options, query },
+    );
+  }
+
+  /** Records that a string is on screen between two times of a video revision. */
+  addVisualContextVideoRange(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { translationKeyId: string; startMs: number; endMs: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ ranges: ProjectCaptureVideoRange[] }>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "ranges",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  deleteVisualContextVideoRange(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    rangeId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ ranges: ProjectCaptureVideoRange[] }>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "ranges",
+        rangeId,
+      ),
+      { method: "DELETE", ...options },
+    );
+  }
+
+  /** Chooses the subtitle file that captions a video capture; null removes it. */
+  setVisualContextCaptions(
+    organizationSlug: string,
+    projectId: string,
+    captureId: string,
+    body: { sourcePath: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ captureId: string; sourcePath: string | null }>(
+      catPath(organizationSlug, projectId, "visual-context", "captures", captureId, "captions"),
+      { method: "PUT", body, ...options },
     );
   }
 

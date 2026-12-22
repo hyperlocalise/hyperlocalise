@@ -30,6 +30,7 @@ import {
 } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
 import { cn } from "@/lib/primitives/cn";
 import { groupHtmlPreviewScreens } from "@/lib/visual-context/html-preview-captures";
+import { listVideoCaptures } from "@/lib/visual-context/video-captions";
 
 import {
   ContentEditorDetailsKeySection,
@@ -108,6 +109,9 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
     (intelligence.visualContext?.screenshots?.length ?? 0) +
     (props.loadVisualContextPreview
       ? groupHtmlPreviewScreens(intelligence.visualContext?.assets).length
+      : 0) +
+    (props.loadVisualContextVideo
+      ? listVideoCaptures(intelligence.visualContext?.assets).length
       : 0);
 
   const chipLabels: Record<ContentEditorDetailsSectionId, string> = {

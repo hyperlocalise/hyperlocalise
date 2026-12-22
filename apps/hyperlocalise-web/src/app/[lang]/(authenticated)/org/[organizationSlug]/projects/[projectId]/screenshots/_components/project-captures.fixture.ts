@@ -51,6 +51,7 @@ function capture(
             occurrenceCount: 5,
             nodeCount: 5,
             unresolvedCount: 0,
+            durationMs: null,
             thumbnailUrl: placeholderImage("Checkout", "#2563eb"),
             ...latest,
           },

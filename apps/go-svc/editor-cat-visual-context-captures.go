@@ -47,6 +47,8 @@ type editorCatVisualContextCaptureRevisionSummary struct {
 	NodeCount       int     `json:"nodeCount"`
 	UnresolvedCount int     `json:"unresolvedCount"`
 	ThumbnailURL    *string `json:"thumbnailUrl"`
+	// DurationMs is for videos.
+	DurationMs *int `json:"durationMs"`
 }
 
 type editorCatVisualContextCaptureFailure struct {
@@ -131,7 +133,7 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
                v.id::text, v.revision, v.media_type, v.preview_manifest->>'capturedAt', v.created_at,
                v.content_digest, coalesce(oc.keys, 0), coalesce(oc.occurrences, 0), coalesce(oc.nodes, 0),
                coalesce(jsonb_array_length(v.preview_manifest->'nodes'), 0),
-               v.object_location, v.object_key, v.thumbnail_object_key,
+               v.object_location, v.object_key, v.thumbnail_object_key, v.duration_ms,
                s.object_location, s.object_key,
                f.id::text, f.revision, f.updated_at, f.validation_problems
         from project_visual_context_captures c
@@ -166,7 +168,7 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 	for rows.Next() {
 		var capture editorCatVisualContextLibraryCapture
 		var revisionID, mediaType, revisionLocation, revisionKey, thumbnailKey *string
-		var revisionNumber, failureRevision *int
+		var revisionNumber, failureRevision, durationMs *int
 		var capturedAt, digest, failureID *string
 		var uploadedAt, failureAt *time.Time
 		var keyCount, occurrenceCount, boundNodes, nodeCount int
@@ -177,7 +179,7 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 			&capture.CreatedAt, &capture.UpdatedAt,
 			&revisionID, &revisionNumber, &mediaType, &capturedAt, &uploadedAt,
 			&digest, &keyCount, &occurrenceCount, &boundNodes, &nodeCount,
-			&revisionLocation, &revisionKey, &thumbnailKey,
+			&revisionLocation, &revisionKey, &thumbnailKey, &durationMs,
 			&fallbackLocation, &fallbackKey,
 			&failureID, &failureRevision, &failureAt, &failureProblems,
 		); err != nil {
@@ -188,14 +190,14 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 			latest := &editorCatVisualContextCaptureRevisionSummary{
 				ID: *revisionID, Revision: *revisionNumber, MediaType: *mediaType, CapturedAt: capturedAt,
 				UploadedAt: *uploadedAt, Digest: digest, MappedKeyCount: keyCount, OccurrenceCount: occurrenceCount,
-				NodeCount: nodeCount,
+				NodeCount: nodeCount, DurationMs: durationMs,
 			}
 			if *mediaType == visualContextMediaHTML {
 				latest.UnresolvedCount = max(nodeCount-boundNodes, 0)
 			}
 			// The fallback screenshot is what the editor shows when the asset cannot
 			// render, so it is the thumbnail. Otherwise an image is its own thumbnail and
-			// a bundle uses the screenshot it carries.
+			// a bundle uses the screenshot it carries and a video its poster.
 			var location, key *string
 			switch {
 			case fallbackLocation != nil && fallbackKey != nil:

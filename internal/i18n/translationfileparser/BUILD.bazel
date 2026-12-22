@@ -56,6 +56,7 @@ go_library(
         "strategy.go",
         "strings_parser.go",
         "stringsdict_parser.go",
+        "subtitle_cues.go",
         "subtitle_parser.go",
         "svg_parser.go",
         "target_from_source.go",
@@ -201,6 +202,7 @@ go_test(
         "stringsdict_parser_scout_test.go",
         "stringsdict_parser_test.go",
         "subtitle_benchmark_test.go",
+        "subtitle_cues_test.go",
         "subtitle_parser_scout_test.go",
         "subtitle_parser_test.go",
         "svg_parser_test.go",
@@ -233,6 +235,7 @@ go_test(
     deps = [
         "//internal/i18n/segmentedit",
         "//internal/i18n/srx",
+        "@com_github_stretchr_testify//require",
         "@com_github_xuri_excelize_v2//:excelize",
     ],
 )

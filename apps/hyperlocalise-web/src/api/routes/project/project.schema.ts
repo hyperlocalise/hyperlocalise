@@ -984,6 +984,8 @@ export const projectFileCatVisualContextAssetSchema = z.object({
   imageUrl: z.string().nullable(),
   fallbackImageUrl: z.string().nullable(),
   durationMs: z.number().int().nullable(),
+  /** Set on a video whose captions are the string's file. */
+  captionSourcePath: z.string().nullable().optional(),
   occurrences: z.array(projectFileCatVisualContextOccurrenceSchema),
 });
 

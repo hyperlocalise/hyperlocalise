@@ -653,6 +653,11 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | POST | `/files/detail/cat/visual-context/screenshots/{id}/bindings` | Bind a screenshot to a native string |
 | DELETE | `/files/detail/cat/visual-context/screenshots/{id}/bindings/{bindingId}` | Remove a string binding |
 | DELETE | `/files/detail/cat/visual-context/screenshots/{id}` | Delete a screenshot and its bindings |
+| POST | `/files/detail/cat/visual-context/captures/revisions/{id}/finalize` | Check an uploaded capture and mark it ready. A video must be an MP4 of at most 200 MB that browsers play; the optional body `{"poster": "<base64 JPEG>"}` (1 MB) is its still image. `422 visual_context_video_invalid` lists the problem |
+| GET | `/files/detail/cat/visual-context/captures/revisions/{id}/video` | A ready video's signed URLs, its string time ranges and its caption cues; `targetLocale` picks the cues' translation |
+| POST | `/files/detail/cat/visual-context/captures/revisions/{id}/ranges` | Record that a string is on screen: `{translationKeyId, startMs, endMs}` |
+| DELETE | `/files/detail/cat/visual-context/captures/revisions/{id}/ranges/{rangeId}` | Remove a time range |
+| PUT | `/files/detail/cat/visual-context/captures/{id}/captions` | Choose the SRT or WebVTT source file that captions a video: `{sourcePath}`, `null` for none |
 | POST | `/files/detail/cat/strings/hidden` | Hide or unhide keys |
 | POST | `/files/detail/cat/strings/locked` | Lock or unlock segments |
 | POST | `/files/detail/cat/segments/{id}/max-length` | Set key max length |

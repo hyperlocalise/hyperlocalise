@@ -16,6 +16,7 @@ import type {
   HtmlPreviewBundle,
   HtmlPreviewBundleError,
 } from "@/lib/visual-context/html-preview-bundle";
+import type { ProjectCaptureVideo } from "@/lib/visual-context/project-captures.types";
 import type { Result } from "@/lib/primitives/result/results";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import type {
@@ -56,6 +57,12 @@ export type ContentEditorVisualContextPreviewError =
 export type ContentEditorVisualContextPreviewLoader = (
   revisionId: string,
 ) => Promise<Result<HtmlPreviewBundle, ContentEditorVisualContextPreviewError>>;
+
+/** Loads a video capture with its caption cues in a language. */
+export type ContentEditorVisualContextVideoLoader = (
+  revisionId: string,
+  targetLocale: string,
+) => Promise<Result<ProjectCaptureVideo, { code: "unavailable" } | { code: "load_failed" }>>;
 
 /** What a bulk approve did with the ticked rows. */
 export type ContentEditorBulkApproveResult = {
@@ -209,6 +216,13 @@ export interface ContentEditorWorkspaceServices {
     revisionId: string,
     options?: { signal?: AbortSignal },
   ) => Promise<Blob>;
+  /**
+   * Loads a ready video capture revision, with links that expire. Native projects only.
+   */
+  loadVisualContextVideo?: (
+    revisionId: string,
+    targetLocale: string,
+  ) => Promise<ProjectCaptureVideo>;
   generateAiRecommendation?: (
     segment: ContentEditorSegment,
     targetText: string,
@@ -277,6 +291,8 @@ export interface ContentEditorWorkspaceViewProps {
   onReloadConcordance?: (segmentId: string) => void;
   /** Loads an HTML capture revision for the rendered preview, through the intelligence controller. */
   onLoadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;
+  /** Loads a video capture revision for the player; undefined where the project has none. */
+  onLoadVisualContextVideo?: ContentEditorVisualContextVideoLoader;
 }
 
 export const noopCatDependencies: ContentEditorWorkspaceDependencies = {

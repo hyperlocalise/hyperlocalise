@@ -487,5 +487,7 @@ export function useContentEditorWorkspaceRuntime({
       intelligenceController.reloadConcordance(segmentId),
     handleLoadVisualContextPreview: (revisionId: string) =>
       intelligenceController.loadVisualContextPreview(revisionId),
+    handleLoadVisualContextVideo: (revisionId: string, targetLocale: string) =>
+      intelligenceController.loadVisualContextVideo(revisionId, targetLocale),
   };
 }

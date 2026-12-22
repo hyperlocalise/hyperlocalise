@@ -450,6 +450,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
                 void controller.handleReloadConcordance(segmentId);
               }}
               onLoadVisualContextPreview={controller.handleLoadVisualContextPreview}
+              onLoadVisualContextVideo={controller.handleLoadVisualContextVideo}
             />
           </ContentEditorRowMenuProvider>
         </ContentEditorPanelErrorBoundary>

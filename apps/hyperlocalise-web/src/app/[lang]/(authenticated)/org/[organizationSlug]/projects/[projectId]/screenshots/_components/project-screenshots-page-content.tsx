@@ -480,6 +480,7 @@ export function ProjectScreenshotsPageContent({
               organizationSlug={organizationSlug}
               projectId={projectId}
               branch={branch}
+              sourceLocale={projectQuery.data?.sourceLocale ?? null}
               onSearchKeys={onSearchKeys}
             />
           )

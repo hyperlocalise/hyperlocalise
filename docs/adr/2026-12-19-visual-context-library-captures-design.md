@@ -26,5 +26,5 @@ CI uploads Storybook captures, and people also need to upload a bundle by hand, 
 ## Not in this change
 
 - Merging a branch still leaves its captures on the merged branch.
-- Image and video captures are listed, but only HTML revisions have node bindings.
+- Image captures are listed, but only HTML revisions have node bindings. Videos have time ranges and captions since HL-1363. See [recorded walkthroughs as visual context](2026-12-22-video-visual-context-design.md).
 - Iris does not list captures.

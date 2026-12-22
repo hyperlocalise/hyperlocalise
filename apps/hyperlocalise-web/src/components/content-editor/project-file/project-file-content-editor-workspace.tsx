@@ -1817,6 +1817,19 @@ export function ProjectFileContentEditorWorkspace({
     [goSvcClient, organizationSlug, projectId],
   );
 
+  const loadVisualContextVideo = useCallback(
+    async (revisionId: string, videoTargetLocale: string) => {
+      const { video } = await goSvcClient.cat.visualContextVideo(
+        organizationSlug,
+        projectId,
+        revisionId,
+        videoTargetLocale ? { targetLocale: videoTargetLocale } : {},
+      );
+      return video;
+    },
+    [goSvcClient, organizationSlug, projectId],
+  );
+
   const lookupSegmentVisualContext = useCallback(
     async (segment: ContentEditorSegment) => {
       if (!contentEditorFile?.provider?.kind || contentEditorFile.provider.kind === "native") {
@@ -2503,6 +2516,10 @@ export function ProjectFileContentEditorWorkspace({
                                   loadVisualContextPreview:
                                     isNativeProject && !taskScoped
                                       ? loadVisualContextPreview
+                                      : undefined,
+                                  loadVisualContextVideo:
+                                    isNativeProject && !taskScoped
+                                      ? loadVisualContextVideo
                                       : undefined,
                                   generateAiRecommendation: aiSuggestionAllowed
                                     ? generateAiRecommendation
