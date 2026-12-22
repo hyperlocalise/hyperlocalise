@@ -38,6 +38,7 @@ import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
 
+import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   chooseDisplayOption,
@@ -119,7 +120,13 @@ const savedCopies = (page: Page) =>
         const opening = indexedDB.open(database);
         opening.onerror = () => reject(opening.error);
         opening.onsuccess = () => {
+          if (!opening.result.objectStoreNames.contains(store)) {
+            opening.result.close();
+            reject(new Error(`This browser keeps no ${database}`));
+            return;
+          }
           const counting = opening.result.transaction(store).objectStore(store).count();
+          counting.onerror = () => reject(counting.error);
           counting.onsuccess = () => {
             opening.result.close();
             resolve(counting.result);
@@ -414,10 +421,13 @@ describe("two people in one file, live", () => {
         await stored("footer.save", "Sauver", "needs_review");
         await visible(tess.getByText("Sauver"));
         await picture(page, "14-group-save-undone");
+        await page.keyboard.press("Escape");
 
         for (const { saves, stop } of restSaves) {
           stop();
-          expect(saves.map((request) => request.url())).toEqual([]);
+          // A save made offline can try REST first, which reaches nobody. It has no response.
+          const answered = await Promise.all(saves.map((request) => request.response()));
+          expect(answered.flatMap((response) => response?.url() ?? [])).toEqual([]);
         }
 
         // 15. The file gains a string. The grouped list says so and shows it when asked, and the
@@ -459,8 +469,8 @@ describe("two people in one file, live", () => {
         await picture(page, "15-progress");
 
         // 16. Tess signs out. Her browser keeps none of the file.
-        const kept = await savedCopies(tess);
-        expect(Math.min(kept.files, kept.lists)).toBeGreaterThan(0);
+        const copies = await savedCopies(tess);
+        expect(Math.min(copies.files, copies.lists)).toBeGreaterThan(0);
         tess.on("dialog", (dialog) => void dialog.accept());
         await tess
           .getByRole("button", { name: uiPattern(navUserMessages.openAccountMenu) })
@@ -470,6 +480,8 @@ describe("two people in one file, live", () => {
           (url) => !url.pathname.includes("/org/") && !url.pathname.includes("/auth/sign-out"),
           UI,
         );
+        // Signing out can end on the sign-in service, which cannot see what the app has saved.
+        await tess.goto(e2eUrl("/robots.txt"));
         expect(await savedCopies(tess)).toEqual({ files: 0, lists: 0 });
       } catch (error) {
         // The test's own artifacts show only the owner's page.
