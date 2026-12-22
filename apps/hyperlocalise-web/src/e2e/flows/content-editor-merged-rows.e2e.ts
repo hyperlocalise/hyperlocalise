@@ -20,6 +20,7 @@ import { groupMessages } from "@/components/content-editor/groups/content-editor
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
@@ -275,6 +276,8 @@ describe("merged rows", () => {
         { key: "footer.join", sourceText: "Join the club", text: "Rejoindre", status: "approved" },
         { key: "legal.join", sourceText: "Join the club", text: "Souscrire", locked: true },
       ]);
+      // Compact, the default row size, shows this label only when the status dot is hovered.
+      await chooseDisplayOption(page, contentEditorRowSizeMessages.rowSizeGroup, "comfortable");
       const row = await mergeIdenticalStrings(page, 4);
       await row
         .getByText(uiText(groupMessages.differentTranslations), { exact: true })

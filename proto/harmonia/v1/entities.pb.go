@@ -372,8 +372,10 @@ type Translation struct {
 	ReviewedByUserId string                 `protobuf:"bytes,8,opt,name=reviewed_by_user_id,json=reviewedByUserId,proto3" json:"reviewed_by_user_id,omitempty"`
 	ReviewedAt       *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=reviewed_at,json=reviewedAt,proto3" json:"reviewed_at,omitempty"`
 	UpdatedAt        *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The source text changed after this text was written or approved.
+	SourceOutdated bool `protobuf:"varint,11,opt,name=source_outdated,json=sourceOutdated,proto3" json:"source_outdated,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Translation) Reset() {
@@ -476,6 +478,13 @@ func (x *Translation) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Translation) GetSourceOutdated() bool {
+	if x != nil {
+		return x.SourceOutdated
+	}
+	return false
+}
+
 // Key is a source string.
 type Key struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
@@ -488,11 +497,13 @@ type Key struct {
 	SourceText string `protobuf:"bytes,6,opt,name=source_text,json=sourceText,proto3" json:"source_text,omitempty"`
 	Context    string `protobuf:"bytes,7,opt,name=context,proto3" json:"context,omitempty"`
 	// Zero means no limit.
-	MaxLength     int32                  `protobuf:"varint,8,opt,name=max_length,json=maxLength,proto3" json:"max_length,omitempty"`
-	Tags          []string               `protobuf:"bytes,9,rep,name=tags,proto3" json:"tags,omitempty"`
-	Hidden        bool                   `protobuf:"varint,10,opt,name=hidden,proto3" json:"hidden,omitempty"`
-	Version       int64                  `protobuf:"varint,11,opt,name=version,proto3" json:"version,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	MaxLength int32                  `protobuf:"varint,8,opt,name=max_length,json=maxLength,proto3" json:"max_length,omitempty"`
+	Tags      []string               `protobuf:"bytes,9,rep,name=tags,proto3" json:"tags,omitempty"`
+	Hidden    bool                   `protobuf:"varint,10,opt,name=hidden,proto3" json:"hidden,omitempty"`
+	Version   int64                  `protobuf:"varint,11,opt,name=version,proto3" json:"version,omitempty"`
+	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Link to the key's design. Empty when it has none.
+	DesignUrl     string `protobuf:"bytes,13,opt,name=design_url,json=designUrl,proto3" json:"design_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -611,6 +622,13 @@ func (x *Key) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Key) GetDesignUrl() string {
+	if x != nil {
+		return x.DesignUrl
+	}
+	return ""
+}
+
 // Comment is a comment or review issue on a key in one locale. Threads are
 // one level deep: a reply's parent_id is its thread's root.
 type Comment struct {
@@ -631,8 +649,17 @@ type Comment struct {
 	Version          int64                  `protobuf:"varint,12,opt,name=version,proto3" json:"version,omitempty"`
 	CreatedAt        *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt        *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Names as they were when the row was read. Empty when the person has no
+	// name; an email address is never sent in its place.
+	AuthorName     string `protobuf:"bytes,15,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
+	ResolvedByName string `protobuf:"bytes,16,opt,name=resolved_by_name,json=resolvedByName,proto3" json:"resolved_by_name,omitempty"`
+	// A review issue's status, such as "unresolved".
+	Status string `protobuf:"bytes,17,opt,name=status,proto3" json:"status,omitempty"`
+	// True when a query tracks this review issue. The editor shows the query
+	// instead of the comment.
+	LinkedToQuery bool `protobuf:"varint,18,opt,name=linked_to_query,json=linkedToQuery,proto3" json:"linked_to_query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Comment) Reset() {
@@ -763,6 +790,34 @@ func (x *Comment) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Comment) GetAuthorName() string {
+	if x != nil {
+		return x.AuthorName
+	}
+	return ""
+}
+
+func (x *Comment) GetResolvedByName() string {
+	if x != nil {
+		return x.ResolvedByName
+	}
+	return ""
+}
+
+func (x *Comment) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *Comment) GetLinkedToQuery() bool {
+	if x != nil {
+		return x.LinkedToQuery
+	}
+	return false
+}
+
 // SegmentLock blocks edits to a key in one locale.
 type SegmentLock struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
@@ -858,7 +913,7 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\x03key\x18\x02 \x01(\v2\x10.harmonia.v1.KeyH\x00R\x03key\x120\n" +
 	"\acomment\x18\x03 \x01(\v2\x14.harmonia.v1.CommentH\x00R\acomment\x12=\n" +
 	"\fsegment_lock\x18\x04 \x01(\v2\x18.harmonia.v1.SegmentLockH\x00R\vsegmentLockB\b\n" +
-	"\x06entity\"\x91\x03\n" +
+	"\x06entity\"\xba\x03\n" +
 	"\vTranslation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x16\n" +
@@ -872,7 +927,8 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"reviewedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd4\x02\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12'\n" +
+	"\x0fsource_outdated\x18\v \x01(\bR\x0esourceOutdated\"\xf3\x02\n" +
 	"\x03Key\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -890,7 +946,9 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	" \x01(\bR\x06hidden\x12\x18\n" +
 	"\aversion\x18\v \x01(\x03R\aversion\x129\n" +
 	"\n" +
-	"updated_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x96\x04\n" +
+	"updated_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1d\n" +
+	"\n" +
+	"design_url\x18\r \x01(\tR\tdesignUrl\"\xa1\x05\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x16\n" +
@@ -910,7 +968,12 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xcc\x01\n" +
+	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1f\n" +
+	"\vauthor_name\x18\x0f \x01(\tR\n" +
+	"authorName\x12(\n" +
+	"\x10resolved_by_name\x18\x10 \x01(\tR\x0eresolvedByName\x12\x16\n" +
+	"\x06status\x18\x11 \x01(\tR\x06status\x12&\n" +
+	"\x0flinked_to_query\x18\x12 \x01(\bR\rlinkedToQuery\"\xcc\x01\n" +
 	"\vSegmentLock\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x16\n" +

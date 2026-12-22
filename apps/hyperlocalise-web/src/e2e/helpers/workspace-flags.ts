@@ -50,3 +50,12 @@ export async function enableWorkspaceFlag(identity: EmulatorIdentity, slug: stri
   });
   await sleep(flagRefreshMs());
 }
+
+/** Turns a flag off again for the workspace, and waits until the web app knows. */
+export async function disableWorkspaceFlag(identity: EmulatorIdentity, slug: string) {
+  await createEmulatorWorkosClient().featureFlags.removeFlagTarget({
+    slug,
+    targetId: identity.workosOrganizationId,
+  });
+  await sleep(flagRefreshMs());
+}

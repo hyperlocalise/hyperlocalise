@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
+import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { syncContentEditorQueuesAfterChange } from "./queue-sync/content-editor-queue-sync";
 
 /** As often as the job page polls a running job. */
@@ -45,9 +46,7 @@ export function invalidateProjectContentEditorData(
       { organizationSlug, projectId },
       { throttleMs: options?.throttleMs, maybeChangedSegmentIds: options?.maybeChangedSegmentIds },
     ),
-    queryClient.invalidateQueries({
-      queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
-    }),
+    invalidateContentEditorTargets(queryClient, { organizationSlug, projectId }),
   ]);
 }
 

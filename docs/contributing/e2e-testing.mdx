@@ -99,7 +99,7 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:3000` | Web app |
 | `http://localhost:8080` | go-svc, the API the web app calls |
 | `http://localhost:8081` | public-api, with its docs at `/docs` |
-| `http://localhost:8082` | harmonia, the sync service. No page uses it yet. |
+| `http://localhost:8082` | harmonia, the sync service the content editor connects to |
 | `http://localhost:4020` | Autumn mock |
 | `http://localhost:4030` | Vercel Blob mock |
 | `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
@@ -219,7 +219,7 @@ Limits:
 
 ### Harmonia
 
-`harmonia`, the content editor's sync service, runs with the same Postgres, Valkey, WorkOS emulator and pooler as go-svc. No page uses it yet, so `src/e2e/flows/harmonia.e2e.ts` uses the web app's client for it directly: `openHarmoniaFile` in `src/e2e/helpers/harmonia.ts` opens a file as a person. See [Operating Harmonia](/contributing/harmonia).
+`harmonia`, the content editor's sync service, runs with the same Postgres, Valkey, WorkOS emulator and pooler as go-svc. `src/e2e/flows/harmonia.e2e.ts` uses the web app's client for it directly, without a page: `openHarmoniaFile` in `src/e2e/helpers/harmonia.ts` opens a file as a person. See [Operating Harmonia](/contributing/harmonia).
 
 ### Connection pooler
 
@@ -298,6 +298,10 @@ Here the pipeline differs from production in two ways:
 
 - A failed message comes back after 30 seconds, not after 12 to 90 minutes. The number of tries is the same.
 - Nothing runs the `file-translation-sweeper` on a schedule. A test invokes it.
+
+### Live updates in the editor
+
+[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file.
 
 ### Releases
 

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/presence.proto.
  */
 export const file_harmonia_v1_presence: GenFile = /*@__PURE__*/
-  fileDesc("ChpoYXJtb25pYS92MS9wcmVzZW5jZS5wcm90bxILaGFybW9uaWEudjEiSgoOUHJlc2VuY2VVcGRhdGUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEg4KBmtleV9pZBgCIAEoCRIPCgdlZGl0aW5nGAMgASgIIkUKCFByZXNlbmNlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCRIgCgVwZWVycxgCIAMoCzIRLmhhcm1vbmlhLnYxLlBlZXIifwoEUGVlchIVCg1jb25uZWN0aW9uX2lkGAEgASgJEg8KB3VzZXJfaWQYAiABKAkSDgoGa2V5X2lkGAMgASgJEg8KB2VkaXRpbmcYBCABKAgSLgoKZXhwaXJlc19hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCRVpDZ2l0aHViLmNvbS9oeXBlcmxvY2FsaXNlL2h5cGVybG9jYWxpc2UvcHJvdG8vaGFybW9uaWEvdjE7aGFybW9uaWF2MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChpoYXJtb25pYS92MS9wcmVzZW5jZS5wcm90bxILaGFybW9uaWEudjEiSgoOUHJlc2VuY2VVcGRhdGUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEg4KBmtleV9pZBgCIAEoCRIPCgdlZGl0aW5nGAMgASgIIkUKCFByZXNlbmNlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCRIgCgVwZWVycxgCIAMoCzIRLmhhcm1vbmlhLnYxLlBlZXIikgEKBFBlZXISFQoNY29ubmVjdGlvbl9pZBgBIAEoCRIPCgd1c2VyX2lkGAIgASgJEg4KBmtleV9pZBgDIAEoCRIPCgdlZGl0aW5nGAQgASgIEi4KCmV4cGlyZXNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhEKCXVzZXJfbmFtZRgGIAEoCUJFWkNnaXRodWIuY29tL2h5cGVybG9jYWxpc2UvaHlwZXJsb2NhbGlzZS9wcm90by9oYXJtb25pYS92MTtoYXJtb25pYXYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * PresenceUpdate tells the server where this client's user is in a
@@ -98,11 +98,19 @@ export type Peer = Message<"harmonia.v1.Peer"> & {
   editing: boolean;
 
   /**
-   * Drop the peer after this time if no newer Presence arrives.
+   * When the server drops the peer unless it hears from them again. The server sends a new Presence
+   * when a peer goes, and none for a renewal, so clients must not drop peers by this time.
    *
    * @generated from field: google.protobuf.Timestamp expires_at = 5;
    */
   expiresAt?: Timestamp | undefined;
+
+  /**
+   * The person's name, or empty when they have none. Never an email address.
+   *
+   * @generated from field: string user_name = 6;
+   */
+  userName: string;
 };
 
 /**

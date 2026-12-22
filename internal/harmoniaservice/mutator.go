@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -158,9 +159,10 @@ func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagate
 		}
 		// Never replay another editor's text after access has been revoked.
 		if current := result.GetRejected().GetCurrent().GetTranslation(); current != nil {
-			_, err = m.target(ctx, tx, identity, current.KeyId, current.Locale, true)
+			_, err = m.target(ctx, tx, identity, current.KeyId, current.Locale, true, false)
 			if errors.Is(err, harmoniagateway.ErrPermissionDenied) || errors.Is(err, harmoniagateway.ErrNotFound) {
 				result.GetRejected().Current = nil
+				result.GetRejected().ChangedByName = ""
 				return nil
 			}
 			return err
@@ -215,9 +217,31 @@ func (r *mutationRun) noteRejection(err error) {
 	}
 }
 
-type staleTranslation struct{ current *pb.Record }
+type staleTranslation struct {
+	current *pb.Record
+	// changedBy names the person who wrote current, or is empty.
+	changedBy string
+}
 
 func (*staleTranslation) Error() string { return "Translation changed" }
+
+// translationAuthorName names the person behind a translation's newest revision. It is empty when
+// an agent, a job or an import wrote it, or the person has set no name.
+func translationAuthorName(ctx context.Context, tx pgx.Tx, keyID, locale string) (string, error) {
+	var first, last *string
+	err := tx.QueryRow(ctx, `
+        select u.first_name, u.last_name
+        from project_translations t
+        join project_translation_revisions r on r.translation_id = t.id
+        left join users u on u.id = r.actor_user_id
+        where t.translation_key_id = $1 and t.target_locale = $2
+        order by r.created_at desc, r.id desc
+        limit 1`, keyID, locale).Scan(&first, &last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return personName(first, last), err
+}
 
 func rejectEditorError(result *pb.MutationResult, err error) error {
 	var cat *contenteditor.Error
@@ -226,6 +250,7 @@ func rejectEditorError(result *pb.MutationResult, err error) error {
 	case errors.As(err, &conflict):
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_CONFLICT, err.Error())
 		result.GetRejected().Current = conflict.current
+		result.GetRejected().ChangedByName = conflict.changedBy
 	case errors.Is(err, harmoniagateway.ErrPermissionDenied):
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_PERMISSION_DENIED, "Insufficient permissions")
 	case errors.Is(err, harmoniagateway.ErrNotFound):
@@ -251,7 +276,10 @@ func rejectEditorError(result *pb.MutationResult, err error) error {
 
 // Subscription ids are connection-local and absent from the HTTP server's
 // state. Derive the scope from the stored key and check live access on replay.
-func (m Mutator) target(ctx context.Context, tx pgx.Tx, identity harmoniagateway.Identity, key, locale string, taskEdit bool) (fileAccess, error) {
+//
+// A group save locks all of its keys in id order, so it takes only a shared lock here: two people
+// saving the same group from different copies would otherwise wait for each other.
+func (m Mutator) target(ctx context.Context, tx pgx.Tx, identity harmoniagateway.Identity, key, locale string, taskEdit, group bool) (fileAccess, error) {
 	scope := &pb.Scope{Locale: locale}
 	err := tx.QueryRow(ctx, `select organization_id::text,project_id,branch_name,coalesce(repository_source_file_id::text,'')
         from project_translation_keys where id=$1`, key).Scan(&scope.OrganizationId, &scope.ProjectId, &scope.Branch, &scope.FileId)
@@ -273,9 +301,13 @@ func (m Mutator) target(ctx context.Context, tx pgx.Tx, identity harmoniagateway
 	}
 	// Live membership may involve a network call. Lock only after it returns,
 	// and verify that the key still belongs to the authorized file and branch.
+	lock := "for no key update"
+	if group {
+		lock = "for key share"
+	}
 	var locked string
 	err = tx.QueryRow(ctx, `select k.id::text from project_translation_keys k
-        where `+scopeKeysSQL+` and k.id=$5 for no key update`,
+        where `+scopeKeysSQL+` and k.id=$5 `+lock,
 		scope.OrganizationId, scope.ProjectId, scope.FileId, scope.Branch, key).Scan(&locked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fileAccess{}, harmoniagateway.ErrNotFound
@@ -289,7 +321,7 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 	switch intent := mutation.Intent.(type) {
 	case *pb.Mutation_SaveTranslation:
 		key, locale = intent.SaveTranslation.GetKeyId(), intent.SaveTranslation.GetLocale()
-		if strings.ContainsRune(intent.SaveTranslation.GetText(), 0) {
+		if !validSaveText(intent.SaveTranslation) {
 			return 0, invalid
 		}
 	case *pb.Mutation_SetTranslationStatus:
@@ -320,7 +352,7 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 		return 0, invalid
 	}
 	key = contenteditor.CanonicalID(key)
-	access, err := m.target(ctx, tx, identity, key, locale, mutation.GetSaveTranslation() != nil || mutation.GetAddComment() != nil)
+	access, err := m.target(ctx, tx, identity, key, locale, mutation.GetSaveTranslation() != nil || mutation.GetAddComment() != nil, mutation.GetSaveTranslation().GetGroup() != nil)
 	if err != nil {
 		return 0, err
 	}
@@ -333,7 +365,7 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 	r := new(http.Request).WithContext(ctx)
 	switch intent := mutation.Intent.(type) {
 	case *pb.Mutation_SaveTranslation:
-		_, _, err = api.ApplyTranslation(r, actor, project, contenteditor.TranslationInput{SourcePath: path, TargetLocale: locale, ExternalStringID: key, Text: intent.SaveTranslation.Text, BaseVersion: &mutation.BaseVersion})
+		_, _, err = api.ApplyTranslation(r, actor, project, saveInput(intent.SaveTranslation, path, key, mutation.BaseVersion))
 		var cat *contenteditor.Error
 		if errors.As(err, &cat) && cat.Code == "stale_base" {
 			conflict := &staleTranslation{}
@@ -344,6 +376,9 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 					conflict.current = record
 					return nil
 				})
+			if err == nil {
+				conflict.changedBy, err = translationAuthorName(ctx, tx, key, locale)
+			}
 			if err == nil {
 				return 0, conflict
 			}
@@ -378,6 +413,45 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 		err = tx.QueryRow(ctx, `select version from project_translation_comments where id=$1`, commentID).Scan(&version)
 	} else {
 		err = tx.QueryRow(ctx, `select version from project_translations where translation_key_id=$1 and target_locale=$2`, key, locale).Scan(&version)
+		// A group save skips locked copies, and the one it was made from can be among them.
+		if errors.Is(err, pgx.ErrNoRows) && mutation.GetSaveTranslation().GetGroup() != nil {
+			return 0, nil
+		}
 	}
 	return version, err
+}
+
+// saveInput is the REST save this intent stands for. A group save writes copies the
+// person did not each see, so like REST it goes over whatever they hold.
+func saveInput(save *pb.SaveTranslation, path, key string, baseVersion int64) contenteditor.TranslationInput {
+	input := contenteditor.TranslationInput{
+		SourcePath: path, TargetLocale: save.GetLocale(), ExternalStringID: key,
+		Text: save.GetText(), Approve: &save.Approve,
+	}
+	if group := save.GetGroup(); group != nil {
+		input.Group = &contenteditor.SaveGroupScope{
+			SourcePath: group.GetSourcePath(), SourcePaths: group.GetSourcePaths(), OccurrenceIDs: group.GetOccurrenceIds(),
+		}
+	} else {
+		input.BaseVersion = &baseVersion
+	}
+	if qa := save.GetQa(); qa != nil {
+		input.QA = &contenteditor.QaReport{Overridden: qa.GetOverridden()}
+		for _, failure := range qa.GetFailed() {
+			input.QA.Failed = append(input.QA.Failed, contenteditor.RevisionQaFailure{
+				ID: failure.GetId(), Status: failure.GetStatus(), Category: failure.GetCategory(),
+			})
+		}
+	}
+	return input
+}
+
+// validSaveText refuses a save with text Postgres would fail on. That error would be retried for
+// ever, and hold up every later edit.
+func validSaveText(save *pb.SaveTranslation) bool {
+	texts := append([]string{save.GetText(), save.GetGroup().GetSourcePath()}, save.GetGroup().GetSourcePaths()...)
+	for _, failure := range save.GetQa().GetFailed() {
+		texts = append(texts, failure.GetId(), failure.GetCategory())
+	}
+	return !slices.ContainsFunc(texts, func(text string) bool { return strings.ContainsRune(text, 0) })
 }

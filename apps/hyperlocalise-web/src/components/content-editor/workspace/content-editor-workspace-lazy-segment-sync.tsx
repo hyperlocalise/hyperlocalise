@@ -14,20 +14,25 @@
  */
 import { useLayoutEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { reaction } from "mobx";
 
 import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/project.schema";
 
+import { multilingualCellId } from "@/components/content-editor/multilingual/content-editor-multilingual-drafts";
 import { useNativeTargetLoader } from "@/components/content-editor/project-file/content-editor-native-target-context";
 import { resolveCatFileIdentity } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
+import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
+import type { ContentEditorCell } from "@/components/content-editor/project-file/live-sync/content-editor-conflicts-store";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import { useContentEditorSegmentCommentsQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-comments";
 import {
   createSegmentTargetQuerySource,
-  segmentTargetQueryIdentity,
   useContentEditorSegmentTargetQueryOptionsFactory,
 } from "@/components/content-editor/project-file/use-content-editor-segment-target";
+import { segmentTargetQueryIdentity } from "@/components/content-editor/project-file/content-editor-segment-target-key";
 
 import type { ContentEditorSegmentQueryPorts } from "./controllers/content-editor-segment-query-controller";
+import { selectSegmentFormatChecks } from "./views/content-editor-workspace-view-model";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 
 type QueueFileSegment = ProjectFileContentEditorQueueFile["segments"][number];
@@ -186,6 +191,63 @@ export function ContentEditorWorkspaceLazySegmentSync({
     targetLocale,
     targetQueryOptions,
   ]);
+
+  const liveSync = useContentEditorLiveSync();
+  useLayoutEffect(() => {
+    const { segments, multilingualDrafts } = store;
+    // The key of the All languages view's cells.
+    const multilingualKey = (cell: ContentEditorCell) =>
+      JSON.stringify([projectId, cell.sourcePath, cell.segmentId, cell.targetLocale]);
+    const dirtyMultilingualCell = (cell: ContentEditorCell) => {
+      const draft = multilingualDrafts.cells.get(multilingualKey(cell));
+      return draft?.dirty ? draft : undefined;
+    };
+    return liveSync?.attachDrafts({
+      isDirty: (segmentId, locale) =>
+        multilingualDrafts.dirtyCellIds.has(multilingualCellId(segmentId, locale)) ||
+        (locale === targetLocale &&
+          (Boolean(segments.drafts.get(segmentId)?.isDirty) ||
+            segments.pendingWrites.has(segmentId))),
+      subscribe: (listener) =>
+        reaction(
+          () =>
+            [
+              ...segments.dirtySegmentIds,
+              ...segments.pendingWrites.keys(),
+              ...multilingualDrafts.dirtyCellIds,
+            ].join("\0"),
+          () => listener(),
+        ),
+      restore: ({ text, savedText, ...cell }) =>
+        cell.targetLocale !== targetLocale || store.visibleViews.has("multilingual")
+          ? multilingualDrafts.restore(multilingualKey(cell), savedText, text)
+          : store.restoreRefusedText(cell.segmentId, text),
+      unsavedText: (cell) => {
+        const multilingual = dirtyMultilingualCell(cell);
+        if (multilingual) return multilingual.text;
+        const draft =
+          cell.targetLocale === targetLocale ? segments.drafts.get(cell.segmentId) : undefined;
+        return draft?.isDirty ? draft.targetText : undefined;
+      },
+      reportedChecks: (cell) =>
+        cell.targetLocale === targetLocale
+          ? selectSegmentFormatChecks(store, cell.segmentId)
+          : store.panelLocale.entry?.formatChecks,
+      discard: ({ savedText, ...cell }) => {
+        dirtyMultilingualCell(cell)?.accept(savedText);
+        if (cell.targetLocale === targetLocale) store.discardDraft(cell.segmentId);
+      },
+    });
+  }, [liveSync, projectId, store, targetLocale]);
+  useLayoutEffect(() => {
+    if (!liveSync) return;
+    const detachPresence = store.attachPresence(liveSync.presence);
+    const detachEdits = store.attachEdits(liveSync.edits);
+    return () => {
+      detachPresence();
+      detachEdits();
+    };
+  }, [liveSync, store]);
 
   const segmentQueries = store.segmentQueries;
   useLayoutEffect(() => {

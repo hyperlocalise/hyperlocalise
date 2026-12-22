@@ -861,6 +861,7 @@ func slowLeaveClient(t *testing.T) (*client, *fakeFeedSub, slowLeave) {
 	presence := slowLeave{newFakePresence(), make(chan struct{}, 1), make(chan struct{})}
 	h := newHarness(t, func(cfg *Config) {
 		cfg.Presence = presence
+		cfg.People = fakePeople{Person{Name: "Ada Lovelace"}}
 		cfg.MaxSubscriptionsPerConnection = 1
 	})
 	c := h.connect(t, testToken)
@@ -913,11 +914,25 @@ func presenceUpdate(keyID string, editing bool) *harmoniav1.ClientMessage {
 	}}}
 }
 
+// fakePeople gives everyone the same name and vendor team.
+type fakePeople struct{ person Person }
+
+func (p fakePeople) Person(context.Context, string, string) (Person, error) { return p.person, nil }
+
 // presenceHarness opens one connection subscribed to testScope and waits until it is listed.
 func presenceHarness(t *testing.T) (*harness, *fakePresence, *client) {
 	t.Helper()
+	return presenceHarnessFor(t, fakePeople{Person{Name: "Ada Lovelace"}}, 0)
+}
+
+func presenceHarnessFor(t *testing.T, people People, quiet time.Duration) (*harness, *fakePresence, *client) {
+	t.Helper()
 	presence := newFakePresence()
-	h := newHarness(t, func(cfg *Config) { cfg.Presence = presence })
+	h := newHarness(t, func(cfg *Config) {
+		cfg.Presence = presence
+		cfg.People = people
+		cfg.PresenceQuiet = quiet
+	})
 	require.Eventually(t, func() bool {
 		presence.mu.Lock()
 		defer presence.mu.Unlock()
@@ -990,4 +1005,69 @@ func TestPresenceChangesAreMergedPerScope(t *testing.T) {
 	}, 2*time.Second, 5*time.Millisecond)
 	_, after := presence.counts()
 	require.Equal(t, 1, after-before, "a burst of changes reads the scope once")
+}
+
+// peersUntil reads frames until a Presence whose peers match, and returns them.
+func (c *client) peersUntil(match func(peers []*harmoniav1.Peer) bool) []*harmoniav1.Peer {
+	c.t.Helper()
+	for {
+		if frame := c.next().GetPresence(); frame != nil && match(frame.GetPeers()) {
+			return frame.GetPeers()
+		}
+	}
+}
+
+func TestPresenceNamesPeople(t *testing.T) {
+	_, presence, c := presenceHarness(t)
+	_, err := presence.Put(t.Context(), presenceScope(testScope), harmoniafeed.Peer{
+		ConnectionID: "other", UserID: "grace", UserName: "Grace Hopper", KeyID: "k2", Editing: true,
+	})
+	require.NoError(t, err)
+	names := map[string]string{}
+	for _, peer := range c.peersUntil(func(peers []*harmoniav1.Peer) bool { return len(peers) == 2 }) {
+		names[peer.GetUserId()] = peer.GetUserName()
+	}
+	require.Equal(t, map[string]string{"ada": "Ada Lovelace", "grace": "Grace Hopper"}, names)
+}
+
+func TestMaySeePeer(t *testing.T) {
+	member := harmoniafeed.Peer{UserID: "member"}
+	vendor := harmoniafeed.Peer{UserID: "vendor", VendorTeamID: "team-1"}
+	teammate := harmoniafeed.Peer{UserID: "teammate", VendorTeamID: "team-1"}
+	otherVendor := harmoniafeed.Peer{UserID: "other", VendorTeamID: "team-2"}
+	require.True(t, maySeePeer(member, vendor))
+	require.True(t, maySeePeer(member, member))
+	require.True(t, maySeePeer(vendor, teammate))
+	require.False(t, maySeePeer(vendor, member))
+	require.False(t, maySeePeer(vendor, otherVendor))
+}
+
+func TestPresenceHidesOthersFromVendors(t *testing.T) {
+	_, presence, c := presenceHarnessFor(t, fakePeople{Person{Name: "Ada Lovelace", VendorTeamID: "team-1"}}, 0)
+	scope := presenceScope(testScope)
+	for id, team := range map[string]string{"member": "", "other-vendor": "team-2", "teammate": "team-1"} {
+		_, err := presence.Put(t.Context(), scope, harmoniafeed.Peer{ConnectionID: id, UserID: id, VendorTeamID: team})
+		require.NoError(t, err)
+	}
+	var users []string
+	for _, peer := range c.peersUntil(func(peers []*harmoniav1.Peer) bool { return len(peers) > 1 }) {
+		users = append(users, peer.GetUserId())
+	}
+	require.ElementsMatch(t, []string{"ada", "teammate"}, users)
+}
+
+func TestQuietClientLeavesPresence(t *testing.T) {
+	_, presence, c := presenceHarnessFor(t, fakePeople{}, 80*time.Millisecond)
+	scope := presenceScope(testScope)
+	time.Sleep(200 * time.Millisecond)
+	require.NotEmpty(t, presence.only(scope).ConnectionID, "a client that never reports its focus stays listed")
+
+	c.write(presenceUpdate("k1", true))
+	require.Eventually(t, func() bool { return presence.only(scope).KeyID == "k1" }, 2*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return presence.only(scope).ConnectionID == "" }, 2*time.Second, 5*time.Millisecond,
+		"it stopped repeating its focus")
+
+	c.write(presenceUpdate("k1", true))
+	require.Eventually(t, func() bool { return presence.only(scope).KeyID == "k1" }, 2*time.Second, 5*time.Millisecond,
+		"it is listed again, though its focus did not change")
 }

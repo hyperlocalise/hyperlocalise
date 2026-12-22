@@ -146,8 +146,11 @@ type Peer struct {
 	UserId       string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	KeyId        string                 `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	Editing      bool                   `protobuf:"varint,4,opt,name=editing,proto3" json:"editing,omitempty"`
-	// Drop the peer after this time if no newer Presence arrives.
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// When the server drops the peer unless it hears from them again. The server sends a new Presence
+	// when a peer goes, and none for a renewal, so clients must not drop peers by this time.
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// The person's name, or empty when they have none. Never an email address.
+	UserName      string `protobuf:"bytes,6,opt,name=user_name,json=userName,proto3" json:"user_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -217,6 +220,13 @@ func (x *Peer) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Peer) GetUserName() string {
+	if x != nil {
+		return x.UserName
+	}
+	return ""
+}
+
 var File_harmonia_v1_presence_proto protoreflect.FileDescriptor
 
 const file_harmonia_v1_presence_proto_rawDesc = "" +
@@ -228,14 +238,15 @@ const file_harmonia_v1_presence_proto_rawDesc = "" +
 	"\aediting\x18\x03 \x01(\bR\aediting\"\\\n" +
 	"\bPresence\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12'\n" +
-	"\x05peers\x18\x02 \x03(\v2\x11.harmonia.v1.PeerR\x05peers\"\xb0\x01\n" +
+	"\x05peers\x18\x02 \x03(\v2\x11.harmonia.v1.PeerR\x05peers\"\xcd\x01\n" +
 	"\x04Peer\x12#\n" +
 	"\rconnection_id\x18\x01 \x01(\tR\fconnectionId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x15\n" +
 	"\x06key_id\x18\x03 \x01(\tR\x05keyId\x12\x18\n" +
 	"\aediting\x18\x04 \x01(\bR\aediting\x129\n" +
 	"\n" +
-	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAtBEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
+	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x1b\n" +
+	"\tuser_name\x18\x06 \x01(\tR\buserNameBEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
 
 var (
 	file_harmonia_v1_presence_proto_rawDescOnce sync.Once

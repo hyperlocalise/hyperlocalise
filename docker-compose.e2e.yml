@@ -566,7 +566,7 @@ services:
     ports:
       - "127.0.0.1:8081:8081"
 
-  # The content editor's sync service. No page uses it yet.
+  # The content editor's sync service.
   harmonia:
     <<: *app
     build:
