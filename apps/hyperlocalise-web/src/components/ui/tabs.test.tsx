@@ -68,3 +68,31 @@ describe("Tabs orientation", () => {
     expect(activity).toHaveFocus();
   });
 });
+
+describe("Tabs activation", () => {
+  it("opens a focused tab only when it is pressed", async () => {
+    const user = userEvent.setup();
+    render(<InspectorTabs />);
+
+    screen.getByRole("tab", { name: "Details" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Details panel");
+
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Activity panel")).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("marks tabs opened from the keyboard, which don't animate", async () => {
+    const user = userEvent.setup();
+    render(<InspectorTabs />);
+    const tabs = screen.getByRole("tablist").parentElement;
+
+    screen.getByRole("tab", { name: "Details" }).focus();
+    await user.keyboard("{ArrowRight}{Enter}");
+    expect(tabs).toHaveAttribute("data-modality", "keyboard");
+
+    await user.click(screen.getByRole("tab", { name: "Details" }));
+    expect(tabs).not.toHaveAttribute("data-modality");
+  });
+});
