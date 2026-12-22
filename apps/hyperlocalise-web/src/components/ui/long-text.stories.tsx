@@ -27,7 +27,7 @@ import { Marker, MarkerContent } from "./marker";
 import { Message, MessageContent, MessageHeader } from "./message";
 
 /** A long compound word, a sentence, and an address with nowhere to break. */
-const WORD = "Übersetzungsqualitätssicherungsbericht";
+const WORD = "Übersetzungsqualitätssicherungsberichterstattung";
 const SENTENCE =
   "Die Übersetzungen für diese Sprache werden erst veröffentlicht, wenn alle Prüfungen abgeschlossen sind.";
 const ADDRESS = "bartholomew.fitzgerald@northwind-industries-holdings.example.com";
