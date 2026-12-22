@@ -60,7 +60,7 @@ describe("IssueRelationshipPicker", () => {
     renderPicker();
     await user.click(screen.getByRole("button", { name: /Add relationship/ }));
 
-    // The search input is also role="combobox" (cmdk); the kind Select trigger
+    // The search input is also role="combobox"; the kind Select trigger
     // renders first in the DOM.
     const kindTrigger = screen.getAllByRole("combobox")[0]!;
     expect(within(kindTrigger).getByText("Related")).toBeInTheDocument();

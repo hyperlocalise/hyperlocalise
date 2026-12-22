@@ -139,7 +139,7 @@ describe("JobComesAfterField for a manager", () => {
     expect(screen.getByText("This task opens when that one is marked done.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Choose the task this one comes after" }));
     const current = await screen.findByRole("option", { name: /Translate: guide\.docx/ });
-    expect(current.getAttribute("data-checked")).toBe("true");
+    expect(current.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("option", { name: "Does not come after another task" }));
 
     await waitFor(() =>

@@ -47,6 +47,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -265,7 +266,6 @@ function CreateJobPropertyPicker({
   disabled?: boolean;
   multiple?: boolean;
 }) {
-  const intl = useIntl();
   const [open, setOpen] = useState(false);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -293,14 +293,7 @@ function CreateJobPropertyPicker({
         ) : null}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
-          <CommandList label={ariaLabel} aria-multiselectable={multiple ? true : undefined}>
-            <CommandEmpty>
-              {isLoading ? (
-                <FormattedMessage {...createJobDialogMessages.loading} />
-              ) : (
-                (loadError ?? emptyLabel)
-              )}
-            </CommandEmpty>
+          <CommandList aria-label={ariaLabel} aria-multiselectable={multiple ? true : undefined}>
             {multiple && items.length > 0 ? (
               <>
                 <CommandGroup>
@@ -332,9 +325,8 @@ function CreateJobPropertyPicker({
               <>
                 <CommandGroup>
                   <CommandItem
-                    value={`${intl.formatMessage(createJobDialogMessages.unassigned)} unassigned`}
-                    data-checked={selectedIds.length === 0 || undefined}
-                    aria-checked={selectedIds.length === 0}
+                    value="unassigned"
+                    checked={selectedIds.length === 0}
                     onSelect={() => {
                       onClear?.();
                       setOpen(false);
@@ -347,34 +339,48 @@ function CreateJobPropertyPicker({
               </>
             ) : null}
             <CommandGroup>
-              {items.map((item) => {
-                const checked = selectedSet.has(item.id);
-                return (
-                  <CommandItem
-                    key={item.id}
-                    value={item.searchValue ?? `${item.id} ${item.label} ${item.secondary ?? ""}`}
-                    data-checked={checked || undefined}
-                    aria-checked={checked}
-                    onSelect={() => {
-                      onToggle(item.id);
-                      if (!multiple) {
-                        setOpen(false);
-                      }
-                    }}
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{item.label}</span>
-                      {item.secondary ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {item.secondary}
-                        </span>
-                      ) : null}
-                    </span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={items}
+                search={(item) => ({
+                  label: item.label,
+                  keywords: [item.secondary, item.searchValue].filter((text) => text != null),
+                })}
+              >
+                {(item) => {
+                  const checked = selectedSet.has(item.id);
+                  return (
+                    <CommandItem
+                      key={item.id}
+                      value={item.id}
+                      checked={checked}
+                      onSelect={() => {
+                        onToggle(item.id);
+                        if (!multiple) {
+                          setOpen(false);
+                        }
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="block truncate">{item.label}</span>
+                        {item.secondary ? (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {item.secondary}
+                          </span>
+                        ) : null}
+                      </span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {isLoading ? (
+              <FormattedMessage {...createJobDialogMessages.loading} />
+            ) : (
+              (loadError ?? emptyLabel)
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

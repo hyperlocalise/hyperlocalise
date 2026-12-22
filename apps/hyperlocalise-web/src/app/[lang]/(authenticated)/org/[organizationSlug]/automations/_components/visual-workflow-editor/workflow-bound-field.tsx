@@ -327,19 +327,9 @@ export function WorkflowBoundField({
                 <BracketsCurlyIcon />
               </PopoverTrigger>
               <PopoverContent align="end" width="lg" padding="0" sideOffset={4}>
-                <Command
-                  shouldFilter={false}
-                  label={intl.formatMessage(messages.insertFieldSearch)}
-                >
-                  <CommandInput
-                    value={search}
-                    onValueChange={setSearch}
-                    placeholder={intl.formatMessage(messages.insertFieldSearch)}
-                  />
+                <Command filter={false} query={search} onQueryChange={setSearch}>
+                  <CommandInput placeholder={intl.formatMessage(messages.insertFieldSearch)} />
                   <CommandList>
-                    <CommandEmpty>
-                      <FormattedMessage {...messages.insertFieldEmpty} />
-                    </CommandEmpty>
                     {groups.map((group) => (
                       <CommandGroup key={group.nodeId} heading={group.title}>
                         {group.fields.map((field) => (
@@ -356,6 +346,9 @@ export function WorkflowBoundField({
                       </CommandGroup>
                     ))}
                   </CommandList>
+                  <CommandEmpty>
+                    <FormattedMessage {...messages.insertFieldEmpty} />
+                  </CommandEmpty>
                 </Command>
               </PopoverContent>
             </Popover>
