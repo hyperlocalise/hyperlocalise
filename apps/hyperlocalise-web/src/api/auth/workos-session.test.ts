@@ -272,6 +272,32 @@ describe("resolveApiAuthContextFromSession", () => {
     ).rejects.toBeInstanceOf(OrganizationSlugUnresolvableError);
   });
 
+  it("opens no workspace for an old slug, whatever workspace the session is in", async () => {
+    const identity = fixture.createWorkosIdentity();
+    await syncWorkosIdentity(db, identity);
+    const oldSlug = identity.organization.slug;
+    const newSlug = `renamed-${randomUUID()}`;
+    await db
+      .update(schema.organizations)
+      .set({ slug: newSlug })
+      .where(
+        eq(schema.organizations.workosOrganizationId, identity.organization.workosOrganizationId),
+      );
+    withAuthMock.mockResolvedValue({
+      user: { id: identity.user.workosUserId },
+      organizationId: identity.organization.workosOrganizationId,
+    });
+
+    const { resolveApiAuthContextFromSession, OrganizationSlugUnresolvableError } =
+      await import("./workos-session");
+
+    await expect(
+      resolveApiAuthContextFromSession({ organizationSlug: oldSlug }),
+    ).rejects.toBeInstanceOf(OrganizationSlugUnresolvableError);
+    const auth = await resolveApiAuthContextFromSession({ organizationSlug: newSlug });
+    expect(auth?.activeOrganization.slug).toBe(newSlug);
+  });
+
   it("rejects an organization slug when the user has no memberships", async () => {
     const identity = fixture.createWorkosIdentity();
     await syncWorkosIdentity(db, identity);
