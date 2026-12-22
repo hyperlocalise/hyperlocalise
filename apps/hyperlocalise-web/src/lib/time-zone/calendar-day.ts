@@ -17,20 +17,32 @@ export function displayTimeZone(intl: { timeZone?: string }): string {
 
 export const DAY_MS = 86_400_000;
 
+/** Formatters by time zone. Making one is slow, and a list asks for the day of every entry. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = formatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      calendar: "gregory",
+      numberingSystem: "latn",
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    formatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 /** How far `timeZone` is ahead of UTC at an instant. */
-function zoneOffsetMs(at: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    calendar: "gregory",
-    numberingSystem: "latn",
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  }).formatToParts(at);
+export function zoneOffsetMs(at: number, timeZone: string): number {
+  const parts = zoneFormatter(timeZone).formatToParts(at);
   const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
   return (
     Date.UTC(
@@ -57,14 +69,7 @@ export function startOfDay(midnight: number, timeZone: string): number {
 
 /** The calendar day of an instant, as `YYYY-MM-DD` in `timeZone`. */
 export function calendarDay(at: string | Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    calendar: "gregory",
-    numberingSystem: "latn",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(at));
+  const parts = zoneFormatter(timeZone).formatToParts(new Date(at));
   const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}`;
 }

@@ -21,6 +21,7 @@ import { visualNotifySendSchema } from "@/lib/visual-workflows/schema/definition
 import type { VisualNotifySend } from "@/lib/visual-workflows/schema/types";
 
 import {
+  defaultDailyHourUtc,
   describeNotifySend,
   localHourToUtc,
   NOTIFY_GATHER_MAX_MINUTES,
@@ -128,6 +129,15 @@ describe("NotifySendFields", () => {
     const hours = screen.getAllByRole("option").map((option) => option.textContent);
     expect(hours[0]).toMatch(/^12:00\sAM$/);
     expect(hours.at(-1)).toMatch(/^11:00\sPM$/);
+  });
+
+  it("starts a daily summary at 9 AM also on the days the clocks change", () => {
+    const newYork = (now: string) => defaultDailyHourUtc("America/New_York", new Date(now));
+    // Before and after the change to summer time, then the change back.
+    expect(newYork("2026-03-08T05:30:00Z")).toBe(13);
+    expect(newYork("2026-03-08T18:00:00Z")).toBe(13);
+    expect(newYork("2026-11-01T04:30:00Z")).toBe(14);
+    expect(newYork("2026-11-01T18:00:00Z")).toBe(14);
   });
 
   it("turns a local hour into the UTC hour it is", () => {

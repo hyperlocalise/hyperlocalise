@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { calendarDay, displayTimeZone, startOfDay } from "@/lib/time-zone/calendar-day";
+import { DAY_MS, displayTimeZone, zoneOffsetMs } from "@/lib/time-zone/calendar-day";
 import type { VisualNotifySend } from "@/lib/visual-workflows/schema/types";
 
 import { notifySendFieldsMessages as messages } from "./notify-send-fields.messages";
@@ -41,15 +41,8 @@ const HOURS_IN_DAY = 24;
 type SendMode = VisualNotifySend["mode"];
 
 /** Today at this hour UTC, which a formatter shows as the person's own time of day. */
-function utcHourToday(hourUtc: number): Date {
-  const now = new Date();
+function utcHourToday(hourUtc: number, now = new Date()): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hourUtc));
-}
-
-/** How far `timeZone` is behind UTC today; negative when it is ahead. */
-function minutesBehindUtc(timeZone: string): number {
-  const midnight = Date.parse(calendarDay(new Date(), timeZone));
-  return (startOfDay(midnight, timeZone) - midnight) / 60_000;
 }
 
 /** The UTC hour that is this hour of the day where the person is, to the nearest whole hour. */
@@ -64,6 +57,14 @@ function clampMinutes(value: number): number {
     Math.max(Math.round(value), NOTIFY_GATHER_MIN_MINUTES),
     NOTIFY_GATHER_MAX_MINUTES,
   );
+}
+
+/** The UTC hour a new daily summary starts with: the morning in `timeZone`. */
+export function defaultDailyHourUtc(timeZone: string, now = new Date()): number {
+  const hourUtcAt = (at: Date) =>
+    localHourToUtc(DAILY_DEFAULT_LOCAL_HOUR, -zoneOffsetMs(at.getTime(), timeZone) / 60_000);
+  // The clocks may change today, so what counts is the offset at that hour and not the one now.
+  return hourUtcAt(utcHourToday(hourUtcAt(now), now));
 }
 
 /** How a step that gathers its messages reads on its card; undefined when it sends each time. */
@@ -112,11 +113,10 @@ export function NotifySendFields({
     () =>
       Array.from({ length: HOURS_IN_DAY }, (_, hourUtc) => {
         const date = utcHourToday(hourUtc);
-        const day = Date.parse(calendarDay(date, timeZone));
         return {
           value: String(hourUtc),
           label: intl.formatTime(date, { hour: "numeric", minute: "2-digit" }),
-          order: date.getTime() - startOfDay(day, timeZone),
+          order: (date.getTime() + zoneOffsetMs(date.getTime(), timeZone) + DAY_MS) % DAY_MS,
         };
       }).sort((left, right) => left.order - right.order),
     [intl, timeZone],
@@ -133,7 +133,7 @@ export function NotifySendFields({
       case "daily":
         return onChange({
           mode: "daily",
-          hourUtc: localHourToUtc(DAILY_DEFAULT_LOCAL_HOUR, minutesBehindUtc(timeZone)),
+          hourUtc: defaultDailyHourUtc(timeZone),
         });
     }
   };
