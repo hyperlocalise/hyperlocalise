@@ -596,6 +596,33 @@ describe("mcpRoutes", () => {
     await expect(response.json()).resolves.toEqual({ error: "invalid_client" });
   });
 
+  it("keeps the requested loopback port through sign-in", async () => {
+    const registerResponse = await app.request("http://localhost/mcp/register", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        redirect_uris: ["http://localhost/callback"],
+      }),
+    });
+    const { client_id: clientId } = await registerResponse.json();
+    const redirectUri = "http://localhost:60351/callback";
+    const authorizeUrl = new URL("http://localhost/mcp/authorize");
+    authorizeUrl.searchParams.set("response_type", "code");
+    authorizeUrl.searchParams.set("client_id", clientId);
+    authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+    authorizeUrl.searchParams.set("code_challenge", pkceChallenge("a".repeat(64)));
+    authorizeUrl.searchParams.set("code_challenge_method", "S256");
+
+    const response = await app.request(authorizeUrl);
+
+    expect(response.status).toBe(302);
+    const signInUrl = new URL(response.headers.get("location") ?? "");
+    const callbackUrl = new URL(signInUrl.searchParams.get("returnTo") ?? "", signInUrl);
+    expect(callbackUrl.searchParams.get("redirect_uri")).toBe(redirectUri);
+  });
+
   it("does not expose MCP through the API alias", async () => {
     const response = await apiApp.request("http://localhost/api/mcp");
 
