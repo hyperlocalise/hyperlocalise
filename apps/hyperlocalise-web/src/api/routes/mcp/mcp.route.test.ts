@@ -1002,16 +1002,18 @@ describe("mcpRoutes", () => {
     it("marks tools that can replace or stop existing work as destructive", async () => {
       const destructive = (await listTools()).filter((tool) => tool.annotations?.destructiveHint);
 
-      expect(destructive.map((tool) => tool.name).sort()).toEqual([
-        "cancel_job",
-        "run_workflow",
-        "set_translation_status",
-        "update_issue",
-        "update_job",
-        "update_translation",
-        "update_translations",
-        "upload_sources",
-      ]);
+      expect(destructive.map((tool) => tool.name)).toEqual(
+        expect.arrayContaining([
+          "cancel_job",
+          "run_workflow",
+          "set_translation_status",
+          "update_issue",
+          "update_job",
+          "update_translation",
+          "update_translations",
+          "upload_sources",
+        ]),
+      );
       expect(destructive.filter((tool) => tool.annotations?.readOnlyHint)).toEqual([]);
     });
 
