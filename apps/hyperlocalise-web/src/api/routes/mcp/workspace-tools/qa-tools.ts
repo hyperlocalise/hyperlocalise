@@ -508,6 +508,7 @@ export function registerQaMcpTools(registry: WorkspaceToolRegistry) {
           ? { words: accepted.words, caseSensitiveWords: accepted.caseSensitiveWords ?? [] }
           : undefined,
         qaPolicyForLocale(resolveQaPolicy(detail.qaChecks), segment.targetLocale),
+        { signal },
       );
       return {
         checks: result.checks,

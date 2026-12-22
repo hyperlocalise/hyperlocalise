@@ -125,7 +125,7 @@ export function registerGuidelineMcpTools(registry: WorkspaceToolRegistry) {
       annotations: CREATE_TOOL,
       input: z.object({
         ...uploadedFileFields,
-        title: z.string().trim().min(1).max(300).optional().describe("The document's title."),
+        title: z.string().trim().min(1).max(200).optional().describe("The document's title."),
       }),
     },
     async ({ filename, title, content, contentBase64 }, { client, org, signal }) => {

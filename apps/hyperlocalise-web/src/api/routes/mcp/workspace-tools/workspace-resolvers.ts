@@ -47,18 +47,20 @@ function byName<T extends { name: string }>(records: T[], ref: string, kind: str
   return matches[0] ?? null;
 }
 
-/** go-svc's largest page for dictionaries, glossaries and memories. */
+/** go-svc's largest page for automations, dictionaries, glossaries and memories. */
 const PAGE_SIZE = 100;
 
 /** Reads a whole list, so a name on a later page is found and two of one name are noticed. */
 export async function everyPage<T>(
-  read: (page: { limit: number; offset: number }) => Promise<{ rows: T[]; total: number }>,
+  read: (page: { limit: number; offset: number }) => Promise<{ rows: T[]; total?: number }>,
 ): Promise<T[]> {
   const all: T[] = [];
   while (true) {
     const { rows, total } = await read({ limit: PAGE_SIZE, offset: all.length });
     all.push(...rows);
-    if (rows.length === 0 || all.length >= total) return all;
+    // A list without a total ends at its first page that is not full.
+    const done = total === undefined ? rows.length < PAGE_SIZE : all.length >= total;
+    if (rows.length === 0 || done) return all;
   }
 }
 

@@ -19,7 +19,10 @@ import {
   WORKSPACE_AUTOMATION_NAME_MAX_CHARS,
   type WorkspaceAutomationRecord,
 } from "@/lib/agents/workspace-automation-types";
-import { addSkillToWorkspaceAutomationForm } from "@/lib/agents/workspace-automation-skill-form";
+import {
+  addSkillToWorkspaceAutomationForm,
+  removeSkillFromWorkspaceAutomationForm,
+} from "@/lib/agents/workspace-automation-skill-form";
 import {
   getWorkspaceAutomationSkill,
   WORKSPACE_AUTOMATION_SKILLS,
@@ -32,7 +35,7 @@ import {
 } from "@/lib/agents/workspace-automation-view-model";
 import type { AutomationUpdateBody } from "@/lib/go-svc/go-svc-automation-api";
 
-import { resolveProject } from "./workspace-resolvers";
+import { everyPage, resolveProject } from "./workspace-resolvers";
 import { projectField } from "./workspace-tool-fields";
 import {
   CHANGE_TOOL,
@@ -135,7 +138,12 @@ function automationDetailOf(automation: WorkspaceAutomationRecord) {
 }
 
 function withSkills(form: WorkspaceAutomationFormState, skillIds: string[]) {
-  let next: WorkspaceAutomationFormState = { ...form, skillIds: [] };
+  // Removing a skill also turns off the tools that only it needed.
+  const removed = form.skillIds.filter((skillId) => !skillIds.includes(skillId));
+  let next: WorkspaceAutomationFormState = {
+    ...removed.reduce(removeSkillFromWorkspaceAutomationForm, form),
+    skillIds: [],
+  };
   for (const skillId of skillIds) {
     const skill = getWorkspaceAutomationSkill(skillId);
     if (!skill) {
@@ -184,7 +192,14 @@ export function registerAutomationMcpTools(registry: WorkspaceToolRegistry) {
     async ({ project, status }, context) => {
       const { client, org, signal } = context;
       const projectId = project ? (await resolveProject(context, project)).id : undefined;
-      const { automations } = await client.automation.list(org, { projectId, status }, { signal });
+      const automations = await everyPage(async (page) => {
+        const answer = await client.automation.list(
+          org,
+          { projectId, status, ...page },
+          { signal },
+        );
+        return { rows: answer.automations };
+      });
       return { automations: automations.map(automationOf) };
     },
   );
@@ -329,7 +344,8 @@ export function registerAutomationMcpTools(registry: WorkspaceToolRegistry) {
         body.projectId = project === null ? null : (await resolveProject(context, project)).id;
       }
       if (reconfigures) {
-        let form = createWorkspaceAutomationFormStateFromRecord(existing);
+        const stored = createWorkspaceAutomationFormStateFromRecord(existing);
+        let form = stored;
         if (trigger !== undefined) form = { ...form, triggerMode: trigger };
         if (skills !== undefined) form = withSkills(form, skills);
         if (tools !== undefined) form = withTools(form, tools);
@@ -340,14 +356,20 @@ export function registerAutomationMcpTools(registry: WorkspaceToolRegistry) {
         if (skills !== undefined) Object.assign(body, { skillIds: form.skillIds });
         if (skills !== undefined || tools !== undefined) {
           body.repositoryTarget = payload.repositoryTarget;
-          // The form does not hold every stored setting, so tools that were on keep theirs. A
+          const before = formStateToWorkspaceAutomationPayload(stored).toolConfig;
+          const turnedOff = (tool: keyof typeof before) =>
+            before[tool]?.enabled && !payload.toolConfig[tool]?.enabled;
+          // The form does not hold every stored setting, so tools that stay on keep theirs. A
           // skill may change GitHub from sync to agent mode, so GitHub's come from the form.
           const { github: _github, ...kept } = existing.toolConfig;
           body.toolConfig = {
             ...payload.toolConfig,
             ...Object.fromEntries(
               Object.entries(kept).filter(
-                ([tool]) => tool in payload.toolConfig && kept[tool as keyof typeof kept]?.enabled,
+                ([tool]) =>
+                  tool in payload.toolConfig &&
+                  kept[tool as keyof typeof kept]?.enabled &&
+                  !turnedOff(tool as keyof typeof kept),
               ),
             ),
           };

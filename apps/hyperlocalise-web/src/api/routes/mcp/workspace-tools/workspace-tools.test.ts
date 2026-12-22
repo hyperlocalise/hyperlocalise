@@ -15,6 +15,7 @@ import "dotenv/config";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { DEFAULT_WORKSPACE_AUTOMATION_MODEL } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
 
 import { createWorkspaceToolsFixture, PROJECT } from "./workspace-tools.fixture";
@@ -372,6 +373,58 @@ describe("saved values and long lists in MCP tools", () => {
     });
     await call("update_issue_templates", { project, assignees: {} });
     expect(saved()).toEqual({ defaultTemplateKey: "bug", assigneeByTemplate: {} });
+  });
+
+  it("turns off the tools of a skill it removes, and no others", async () => {
+    const automation = {
+      id: "automation_1",
+      name: "Weekly check",
+      status: "active",
+      kind: "agent",
+      instructions: "Check the site",
+      model: DEFAULT_WORKSPACE_AUTOMATION_MODEL,
+      projectId: null,
+      triggerConfig: { mode: "manual" },
+      repositoryTarget: { kind: "none" },
+      toolConfig: {
+        slack: { enabled: true, channelId: "C1" },
+        webSearch: { enabled: true },
+        semrush: { enabled: true },
+      },
+      skillIds: ["post-to-slack", "research-web"],
+      configVersion: 3,
+    };
+    fixture.answer("GET /automations/automation_1", { automation, recentRuns: [] });
+    fixture.answer("PATCH /automations/automation_1", { automation });
+    const { call } = await fixture.signIn();
+
+    const result = await call("update_automation", {
+      id: "automation_1",
+      skills: ["research-web"],
+    });
+    expect(result.isError).toBe(false);
+    const body = fixture.sent().at(-1)?.body as {
+      toolConfig: Record<string, { enabled: boolean } | undefined>;
+    };
+    expect(body).toMatchObject({ skillIds: ["research-web"] });
+    expect(body.toolConfig.slack?.enabled ?? false).toBe(false);
+    expect(body.toolConfig.webSearch?.enabled).toBe(true);
+    expect(body.toolConfig.semrush?.enabled).toBe(true);
+  });
+
+  it("lists automations past the first page", async () => {
+    const automations = Array.from({ length: 101 }, (_, index) => ({
+      id: `automation_${index}`,
+      name: `Automation ${index}`,
+    }));
+    fixture.answer("GET /automations?limit=100&offset=0", {
+      automations: automations.slice(0, 100),
+    });
+    fixture.answer("GET /automations?limit=100&offset=100", {
+      automations: automations.slice(100),
+    });
+    const { call } = await fixture.signIn();
+    expect((await call("automations")).output.automations).toHaveLength(101);
   });
 
   it("finds a dictionary that is not on the first page", async () => {
