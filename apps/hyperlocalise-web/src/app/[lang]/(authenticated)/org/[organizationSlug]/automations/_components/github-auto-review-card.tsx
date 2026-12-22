@@ -290,7 +290,7 @@ export function GithubAutoReviewRow({
         </Button>
       </div>
       <Sheet open={configOpen} onOpenChange={setConfigOpen}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl md:max-w-2xl">
+        <SheetContent className="w-full overflow-y-auto sm:max-w-xl md:max-w-2xl">
           <SheetHeader>
             <SheetTitle>
               <FormattedMessage {...messages.title} />

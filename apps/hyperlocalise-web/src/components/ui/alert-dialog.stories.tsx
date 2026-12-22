@@ -75,8 +75,8 @@ export const Overview: Story = {
       </AlertDialog>
     </div>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Delete French translations?")).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByText("Delete French translations?")).toBeInTheDocument();
   },
 };
 

@@ -16,6 +16,8 @@ import { type FormEvent, useEffect, useId, useState } from "react";
 import { CaretDownIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import {
   AlertDialog,
@@ -169,7 +171,15 @@ export function ProjectDialog({
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
-          <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 py-4">
+          <Box
+            display="grid"
+            minHeight="0"
+            flexSize="grow"
+            spacing="2u"
+            overflow="scrollY"
+            paddingX="3u"
+            paddingY="2u"
+          >
             {showTemplatePicker ? (
               <Field className="gap-1.5">
                 <FieldLabel htmlFor={templateId}>
@@ -219,18 +229,18 @@ export function ProjectDialog({
                 placeholder={intl.formatMessage(projectDialogMessages.namePlaceholder)}
                 className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
               />
-              <div className="flex items-center justify-between gap-2">
+              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                 <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
                 <span
                   id={nameCountId}
-                  className="ml-auto tabular-nums text-2xs font-medium text-muted-foreground"
+                  className="ms-auto tabular-nums text-2xs font-medium text-muted-foreground"
                 >
                   {intl.formatMessage(projectDialogMessages.characterCount, {
                     current: values.name.length,
                     max: 200,
                   })}
                 </span>
-              </div>
+              </Row>
             </Field>
 
             {showLocaleFields ? (
@@ -293,24 +303,24 @@ export function ProjectDialog({
                     placeholder={intl.formatMessage(projectDialogMessages.descriptionPlaceholder)}
                     className="min-h-20 border-border bg-muted text-foreground placeholder:text-muted-foreground"
                   />
-                  <div className="flex items-center justify-between gap-2">
+                  <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                     <FieldError
                       errors={errors.description ? [{ message: errors.description }] : undefined}
                     />
                     <span
                       id={descriptionCountId}
-                      className="ml-auto tabular-nums text-2xs font-medium text-muted-foreground"
+                      className="ms-auto tabular-nums text-2xs font-medium text-muted-foreground"
                     >
                       {intl.formatMessage(projectDialogMessages.characterCount, {
                         current: values.description.length,
                         max: 10_000,
                       })}
                     </span>
-                  </div>
+                  </Row>
                 </Field>
               </CollapsibleContent>
             </Collapsible>
-          </div>
+          </Box>
           <DialogFooter inset="standard" divider>
             <Button type="button" variant="outline" disabled={isSaving} onClick={requestClose}>
               <FormattedMessage {...projectDialogMessages.cancel} />

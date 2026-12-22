@@ -34,12 +34,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 
 import {
@@ -96,17 +97,19 @@ function Section({
   const intl = useIntl();
   const titleText = intl.formatMessage(title);
   return (
-    <section className="grid gap-3" aria-label={titleText}>
-      <div className="grid gap-1">
-        <h3 className="text-sm font-medium">{titleText}</h3>
+    <Box tagName="section" display="grid" spacing="1.5u" aria-label={titleText}>
+      <Box display="grid" spacing="0.5u">
+        <Title tagName="h3" size="xxsmall" weight="medium">
+          {titleText}
+        </Title>
         {description ? (
           <TypographyP size="small" tone="subtle">
             {description}
           </TypographyP>
         ) : null}
-      </div>
+      </Box>
       {children}
-    </section>
+    </Box>
   );
 }
 
@@ -169,19 +172,32 @@ export function DistributionDetail({
   }
 
   return (
-    <article className="flex flex-col gap-6" data-testid="distribution-detail">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col items-start gap-2">
+    <Rows tagName="article" spacing="3u" data-testid="distribution-detail">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+      >
+        <Rows spacing="1u" alignX="start" minWidth="0">
           <Button type="button" size="sm" variant="ghost" onClick={onBack}>
             <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
             <FormattedMessage {...messages.back} />
           </Button>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Row
+            spacing="1u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+            minWidth="0"
+          >
             <h2 className="min-w-0 text-lg font-medium break-words">{distribution.name}</h2>
             <DistributionStatusBadge status={status} />
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
+          </Row>
+        </Rows>
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Button type="button" size="sm" variant="outline" onClick={onOpenSettings}>
             <GearSixIcon data-icon="inline-start" />
             <FormattedMessage {...messages.settings} />
@@ -197,8 +213,8 @@ export function DistributionDetail({
               />
             </Button>
           )}
-        </div>
-      </div>
+        </Row>
+      </Row>
 
       <Tabs
         value={view === "mapping" ? "delivery" : view}
@@ -212,7 +228,14 @@ export function DistributionDetail({
           })
         }
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <TabsList variant="line" aria-label={intl.formatMessage(historyMessages.viewsLabel)}>
             <TabsTrigger value="overview">
               <FormattedMessage {...historyMessages.overviewTab} />
@@ -238,7 +261,7 @@ export function DistributionDetail({
           >
             <FormattedMessage {...historyMessages.viewActivity} />
           </Link>
-        </div>
+        </Row>
         <TabsContent value="history" className="pt-4">
           <DistributionHistory
             scope={scope}
@@ -366,7 +389,7 @@ export function DistributionDetail({
               title={messages.dangerZone}
               description={<FormattedMessage {...messages.dangerDescription} />}
             >
-              <div className="flex flex-wrap gap-2">
+              <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                 <Button
                   type="button"
                   size="sm"
@@ -383,7 +406,7 @@ export function DistributionDetail({
                 >
                   <FormattedMessage {...tabMessages.revoke} />
                 </Button>
-              </div>
+              </Row>
             </Section>
           ) : null}
         </TabsContent>
@@ -400,7 +423,7 @@ export function DistributionDetail({
       ) : dialog === "revoke" ? (
         <RevokeDistributionDialog {...dialogProps} />
       ) : null}
-    </article>
+    </Rows>
   );
 }
 
@@ -513,7 +536,9 @@ function TranslationReadiness({
           return (
             <ListItem key={locale.locale}>
               <Row spacing="1u" wrap="wrap" alignX="spaceBetween" alignY="center">
-                <span className="font-medium">{locale.locale}</span>
+                <Text tagName="span" weight="medium" size="inherit">
+                  {locale.locale}
+                </Text>
                 <span className="flex flex-wrap items-center gap-2">
                   <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
                     <FormattedMessage
@@ -647,7 +672,9 @@ function PreviousAddresses({
         {locations.map((location) => (
           <ListItem key={location.id}>
             <Rows spacing="0.5u">
-              <span className="font-mono text-xs break-all">{location.manifestUrl}</span>
+              <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
+                {location.manifestUrl}
+              </Text>
               <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <FormattedMessage
                   {...LOCATION_REASON_MESSAGES[location.reason]}

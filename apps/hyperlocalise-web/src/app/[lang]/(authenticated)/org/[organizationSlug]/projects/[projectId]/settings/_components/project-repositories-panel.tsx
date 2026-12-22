@@ -36,9 +36,11 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -298,9 +300,9 @@ export function ProjectRepositoriesPanel({
         </TypographyP>
       ) : rows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-5 text-sm">
-          <p className="font-medium text-foreground">
+          <Text weight="medium" tone="content" size="inherit">
             <FormattedMessage {...messages.emptyTitle} />
-          </p>
+          </Text>
           <p className="mt-1 text-muted-foreground">
             {workspaceFallback.length > 0 ? (
               <FormattedMessage
@@ -322,8 +324,8 @@ export function ProjectRepositoriesPanel({
         <List ordered spacing="1u">
           {rows.map((repository, index) => (
             <ListItem key={draftKey(repository)}>
-              <div className="rounded-lg border border-border bg-background p-3">
-                <div className="flex items-center gap-2">
+              <Box borderRadius="medium" border="standard" background="canvas" padding="1.5u">
+                <Row spacing="1u" alignY="center">
                   <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
                     {index + 1}
                   </span>
@@ -340,7 +342,7 @@ export function ProjectRepositoriesPanel({
                     </Badge>
                   ) : null}
                   {editable ? (
-                    <div className="flex shrink-0 items-center">
+                    <Box display="flex" flexSize="fixed" alignY="center">
                       <Button
                         type="button"
                         variant="ghost"
@@ -376,9 +378,9 @@ export function ProjectRepositoriesPanel({
                       >
                         <TrashIcon className="size-4" />
                       </Button>
-                    </div>
+                    </Box>
                   ) : null}
-                </div>
+                </Row>
                 <div className="mt-2 grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
                   <Input
                     value={repository.label}
@@ -401,7 +403,7 @@ export function ProjectRepositoriesPanel({
                     onChange={(event) => patch(index, { pathHint: event.currentTarget.value })}
                   />
                 </div>
-              </div>
+              </Box>
             </ListItem>
           ))}
         </List>
@@ -414,7 +416,7 @@ export function ProjectRepositoriesPanel({
       ) : null}
 
       {editable && dirty ? (
-        <div className="flex justify-end gap-2">
+        <Row spacing="1u" alignX="end">
           <Button
             type="button"
             variant="outline"
@@ -432,7 +434,7 @@ export function ProjectRepositoriesPanel({
           >
             <FormattedMessage {...messages.save} />
           </Button>
-        </div>
+        </Row>
       ) : null}
     </section>
   );

@@ -30,6 +30,7 @@ import {
   formatMarkdownSlashShortcut,
   type MarkdownSlashCommandItem,
 } from "./markdown-editor-slash-items";
+import { markdownEditorFloatingHost } from "./markdown-editor-floating-host";
 
 export type MarkdownSlashCommandListHandle = {
   onKeyDown: (event: globalThis.KeyboardEvent) => boolean;
@@ -172,7 +173,6 @@ export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => 
     onStart: (props: SuggestionProps<MarkdownSlashCommandItem, MarkdownSlashCommandItem>) => {
       const element = document.createElement("div");
       element.dataset.markdownSlashMenu = "true";
-      // Sheet/Dialog use z-50; keep the menu above those surfaces.
       element.style.zIndex = "100";
       popupElement = element;
       root = createRoot(element);
@@ -180,6 +180,7 @@ export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => 
         items: props.items,
         command: (item) => props.command(item),
       });
+      markdownEditorFloatingHost(props.editor).append(element);
       unmountFloating = props.mount(element);
     },
     onUpdate: (props: SuggestionProps<MarkdownSlashCommandItem, MarkdownSlashCommandItem>) => {

@@ -28,6 +28,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -35,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { GoSvcIssueSheetImportResult } from "@/lib/go-svc/go-svc-issue-sheet-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -394,7 +396,7 @@ export function IssueSheetImportDialog({
 
         {step === "map" ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
+            <Row spacing="1u" wrap="wrap" constrainChildren={false}>
               <Badge variant="secondary">
                 <FormattedMessage {...messages.columnsBadge} values={{ count: headers.length }} />
               </Badge>
@@ -404,7 +406,7 @@ export function IssueSheetImportDialog({
                   values={{ count: previewRows.length }}
                 />
               </Badge>
-            </div>
+            </Row>
 
             <Table frame="outline">
               <TableHeader background="muted">
@@ -436,7 +438,7 @@ export function IssueSheetImportDialog({
                     <TableRow key={`${columnIndex}:${entry.csvHeader}`}>
                       <TableRowHeader>{entry.csvHeader}</TableRowHeader>
                       <TableCell>
-                        <div className="flex flex-col gap-2">
+                        <Rows spacing="1u">
                           <Select
                             value={mappingToSelectValue(entry.target)}
                             items={
@@ -506,7 +508,7 @@ export function IssueSheetImportDialog({
                               </SelectContent>
                             </Select>
                           ) : null}
-                        </div>
+                        </Rows>
                       </TableCell>
                       <TableCell tone="subtle" overflow="truncate" maxWidth="medium">
                         {sample}
@@ -521,7 +523,7 @@ export function IssueSheetImportDialog({
 
         {step === "preview" && previewResult ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
+            <Row spacing="1u" wrap="wrap" constrainChildren={false}>
               <Badge variant="secondary">
                 <FormattedMessage
                   {...messages.rowsBadge}
@@ -546,7 +548,7 @@ export function IssueSheetImportDialog({
                   values={{ count: previewResult.skippedInvalid }}
                 />
               </Badge>
-            </div>
+            </Row>
             {previewResult.columnsCreated.length > 0 ? (
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage
@@ -559,9 +561,9 @@ export function IssueSheetImportDialog({
             ) : null}
             {previewResult.warnings.length > 0 ? (
               <div className="rounded-xl border bg-muted/20 p-3 text-sm">
-                <p className="font-medium">
+                <Text weight="medium" size="inherit">
                   <FormattedMessage {...messages.warningsTitle} />
-                </p>
+                </Text>
                 <div className="mt-2">
                   <List spacing="0.5u" tone="subtle">
                     {previewResult.warnings.slice(0, 8).map((warning, index) => (
@@ -580,9 +582,9 @@ export function IssueSheetImportDialog({
             ) : null}
             {previewResult.errors.length > 0 ? (
               <div className="rounded-xl border border-destructive-border bg-destructive-muted p-3 text-sm">
-                <p className="font-medium text-destructive">
+                <Text weight="medium" tone="critical" size="inherit">
                   <FormattedMessage {...messages.errorsTitle} />
-                </p>
+                </Text>
                 <div className="mt-2">
                   <List spacing="0.5u" tone="subtle">
                     {previewResult.errors.slice(0, 8).map((error, index) => (
@@ -622,7 +624,7 @@ export function IssueSheetImportDialog({
           <Button variant="ghost" onClick={close}>
             <FormattedMessage {...messages.close} />
           </Button>
-          <div className="flex flex-wrap gap-2">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
             {step === "map" ? (
               <>
                 <Button variant="outline" onClick={() => setStep("upload")}>
@@ -659,7 +661,7 @@ export function IssueSheetImportDialog({
                 <FormattedMessage {...messages.done} />
               </Button>
             ) : null}
-          </div>
+          </Row>
         </DialogFooter>
       </DialogContent>
     </Dialog>

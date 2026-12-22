@@ -592,7 +592,7 @@ function AttachFlagSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-lg">
+      <SheetContent className="overflow-y-auto sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...messages.attachFlagTitle} values={{ variant: variant.key }} />

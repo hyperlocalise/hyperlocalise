@@ -23,7 +23,7 @@ const twMerge = extendTailwindMerge({
       text: ["2xs"],
     },
     classGroups: {
-      z: ["z-overlay", "z-dialog", "z-popover", "z-modal", "z-toast"],
+      z: ["z-popover"],
       duration: ["duration-enter", "duration-exit", "duration-feedback", "duration-move"],
     },
   },

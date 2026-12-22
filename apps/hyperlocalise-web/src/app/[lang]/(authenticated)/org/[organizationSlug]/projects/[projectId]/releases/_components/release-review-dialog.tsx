@@ -33,6 +33,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -43,7 +46,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -368,11 +371,11 @@ export function ReleaseReviewDialog({
             <>
               <PublishStatus phase={phase} destination={destinationLabel} />
               {reviewQuery.isPending ? (
-                <div className="grid gap-2" aria-busy="true">
+                <Box display="grid" spacing="1u" aria-busy="true">
                   <Skeleton height={8} width="full" />
                   <Skeleton height={24} width="full" />
                   <Skeleton height={24} width="full" />
-                </div>
+                </Box>
               ) : reviewQuery.isError ? (
                 <Alert announce="urgent" intent="destructive">
                   <AlertTitle>
@@ -633,7 +636,7 @@ function ReleaseReceiptView({
       ? intl.formatMessage(messages.hostedDestination)
       : (receipt.destination.name ?? intl.formatMessage(messages.customDestination));
   return (
-    <div className="flex flex-col gap-4" data-testid="release-receipt">
+    <Rows spacing="2u" data-testid="release-receipt">
       <Alert announce="polite" intent="success">
         <CheckCircleIcon />
         <AlertTitle>
@@ -673,7 +676,7 @@ function ReleaseReceiptView({
           />
         ) : null}
       </dl>
-    </div>
+    </Rows>
   );
 }
 
@@ -724,7 +727,7 @@ function ReviewBody({
         aria-label={intl.formatMessage(messages.summaryLabel)}
         className="flex flex-wrap items-center gap-2 text-sm"
       >
-        <li className="font-medium">
+        <Text tagName="li" weight="medium" size="inherit">
           <FormattedMessage
             {...messages.summaryPublishes}
             values={{
@@ -736,7 +739,7 @@ function ReviewBody({
               }),
             }}
           />
-        </li>
+        </Text>
         <li>
           <Badge intent="success" appearance="muted">
             <FormattedMessage {...messages.summaryAdded} values={{ count: review.totals.added }} />
@@ -863,7 +866,7 @@ function ReviewBody({
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Select
           value={filters.locale}
           onValueChange={(value) =>
@@ -913,7 +916,7 @@ function ReviewBody({
           placeholder={intl.formatMessage(messages.searchPlaceholder)}
           onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
         />
-      </div>
+      </Row>
 
       {(filters.change === "excluded" ? review.exclusionsTruncated : review.changesTruncated) ? (
         <TypographyP size="small" tone="subtle">
@@ -945,12 +948,13 @@ function ReviewBody({
         </div>
       ) : (
         groups.map((group) => (
-          <section
+          <Rows
+            tagName="section"
             key={group.exportPath}
-            className="flex flex-col gap-2"
+            spacing="1u"
             aria-label={group.sourcePath ?? group.exportPath}
           >
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <h3 className="font-mono text-xs font-medium break-all">
                 {group.sourcePath ?? group.exportPath}
               </h3>
@@ -959,7 +963,7 @@ function ReviewBody({
                   <FormattedMessage {...messages.fileRemoved} />
                 </Badge>
               ) : null}
-            </div>
+            </Row>
             <List variant="divided" frame="outline">
               {group.rows.map((row) => {
                 const editorHref = (locale: string, keyId: string | null) =>
@@ -987,7 +991,7 @@ function ReviewBody({
                 );
               })}
             </List>
-          </section>
+          </Rows>
         ))
       )}
     </>
@@ -1007,7 +1011,14 @@ function RowHeader({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <Row
+      spacing="1u"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+      minWidth="0"
+    >
       <span className="min-w-0 font-mono text-xs break-all">{keyName}</span>
       <Badge variant="outline">{locale}</Badge>
       {children}
@@ -1023,16 +1034,16 @@ function RowHeader({
           <ArrowSquareOutIcon />
         </Button>
       ) : null}
-    </div>
+    </Row>
   );
 }
 
 function ValueCell({ label, value }: { label: MessageDescriptor; value: string | null }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-xs text-muted-foreground">
+    <Rows spacing="0.5u" minWidth="0">
+      <Text tagName="span" size="xsmall" tone="subtle">
         <FormattedMessage {...label} />
-      </span>
+      </Text>
       {value === null ? (
         <span className="text-xs text-muted-foreground italic">
           <FormattedMessage {...messages.emptyValue} />
@@ -1046,7 +1057,7 @@ function ValueCell({ label, value }: { label: MessageDescriptor; value: string |
           {value}
         </span>
       )}
-    </div>
+    </Rows>
   );
 }
 
@@ -1085,10 +1096,10 @@ function ChangeRow({
             </Badge>
           ) : null}
         </RowHeader>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <Grid columns={{ base: 1, medium: 2 }} spacing="1u">
           <ValueCell label={messages.columnLive} value={change.before} />
           <ValueCell label={messages.columnProposed} value={change.after} />
-        </div>
+        </Grid>
       </Rows>
     </ListItem>
   );

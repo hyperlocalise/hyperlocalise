@@ -23,7 +23,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -299,8 +303,8 @@ export function ReleaseDistributionsTab({
     );
   } else {
     body = (
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col">
+      <Rows spacing="1.5u">
+        <Rows spacing="0">
           <ViewToolbar className="bg-transparent px-0">
             <Input
               type="search"
@@ -334,7 +338,7 @@ export function ReleaseDistributionsTab({
             }
             onClearAll={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)}
           />
-        </div>
+        </Rows>
 
         {filtered.length === 0 ? (
           <ReleasesNoMatches onClear={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)} />
@@ -349,9 +353,9 @@ export function ReleaseDistributionsTab({
                 <FormattedMessage key="destination" {...messages.columnDestination} />,
                 <FormattedMessage key="release" {...messages.columnLastRelease} />,
                 <FormattedMessage key="status" {...messages.columnStatus} />,
-                <span key="actions" className="sr-only">
+                <VisuallyHidden key="actions">
                   <FormattedMessage {...messages.columnActions} />
-                </span>,
+                </VisuallyHidden>,
               ]}
             >
               {current.items.map((distribution) => {
@@ -401,7 +405,7 @@ export function ReleaseDistributionsTab({
                       )}
                     </HyperlabTableCell>
                     <HyperlabTableCell>
-                      <div className="flex flex-wrap gap-1">
+                      <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
                         <DistributionStatusBadge status={status} />
                         {status !== "revoked" &&
                         (distribution.unreleasedChanges?.length ?? 0) > 0 ? (
@@ -409,10 +413,16 @@ export function ReleaseDistributionsTab({
                             <FormattedMessage {...settingsMessages.unreleasedBadge} />
                           </Badge>
                         ) : null}
-                      </div>
+                      </Row>
                     </HyperlabTableCell>
                     <HyperlabTableCell align="end">
-                      <div className="flex flex-wrap justify-end gap-2">
+                      <Row
+                        spacing="1u"
+                        alignX="end"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
                         {distribution.manifestUrl ? (
                           <CopyButton value={distribution.manifestUrl}>
                             <FormattedMessage {...messages.copyUrl} />
@@ -444,7 +454,7 @@ export function ReleaseDistributionsTab({
                             />
                           </Button>
                         ) : null}
-                      </div>
+                      </Row>
                     </HyperlabTableCell>
                   </HyperlabTableRow>
                 );
@@ -453,22 +463,22 @@ export function ReleaseDistributionsTab({
             <ReleasesPagination page={current} onPageChange={setPage} />
           </>
         )}
-      </div>
+      </Rows>
     );
   }
 
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="releases-distributions-heading">
+    <Rows tagName="section" spacing="2u" aria-labelledby="releases-distributions-heading">
       {/* The detail has its own heading and actions. */}
       <div className={detail ? "sr-only" : "flex flex-wrap items-start justify-between gap-3"}>
-        <div className="grid gap-1">
-          <h2 id="releases-distributions-heading" className="text-sm font-medium">
+        <Box display="grid" spacing="0.5u">
+          <Title tagName="h2" id="releases-distributions-heading" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.title} />
-          </h2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.description} />
           </TypographyP>
-        </div>
+        </Box>
         {distributions.length > 0 && !detail ? createButton : null}
       </div>
 
@@ -552,6 +562,6 @@ export function ReleaseDistributionsTab({
           }}
         />
       ) : null}
-    </section>
+    </Rows>
   );
 }

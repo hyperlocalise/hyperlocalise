@@ -23,6 +23,8 @@ import {
   readPlaceholderPatternsText,
 } from "@/components/placeholder-patterns/placeholder-patterns-field";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -110,7 +112,15 @@ export function ProjectPlaceholderPatternsSettings({
   });
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={BracketsCurlyIcon}
         tone="dew"
@@ -118,9 +128,9 @@ export function ProjectPlaceholderPatternsSettings({
         description={<FormattedMessage {...messages.description} />}
       />
       {patternsQuery.isError ? (
-        <p className="text-sm text-destructive" role="alert">
+        <Text size="small" tone="critical" role="alert">
           {patternsQuery.error.message}
-        </p>
+        </Text>
       ) : patternsQuery.isPending ? (
         <Spinner />
       ) : (
@@ -144,7 +154,7 @@ export function ProjectPlaceholderPatternsSettings({
             disabled={save.isPending}
           />
           {canManage ? (
-            <div className="flex justify-end border-t border-border pt-4">
+            <Box display="flex" alignX="end" border="top" paddingTop="2u">
               <Button
                 type="submit"
                 size="sm"
@@ -153,10 +163,10 @@ export function ProjectPlaceholderPatternsSettings({
                 {save.isPending ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
                 <FormattedMessage {...messages.save} />
               </Button>
-            </div>
+            </Box>
           ) : null}
         </form>
       )}
-    </section>
+    </Box>
   );
 }

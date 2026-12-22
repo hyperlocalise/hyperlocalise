@@ -64,7 +64,7 @@ Read this before you build or change UI. Find what you need to do, and use the c
 
 | You want to                                                         | Use                                                         | Not when                                                      | Example                                         |
 | ------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
-| Compare rows across columns                                         | [`Table`](src/components/ui/table.tsx)                      | Rows have no columns to compare (`List`).                     | [Story](src/components/ui/table.stories.tsx)    |
+| Compare rows across columns. `stackBelow` stacks them on phones.    | [`Table`](src/components/ui/table.tsx)                      | Rows have no columns to compare (`List`).                     | [Story](src/components/ui/table.stories.tsx)    |
 | Show rows of records                                                | [`List`](src/components/ui/list.tsx)                        | People compare values down a column (`Table`).                | [Story](src/components/ui/list.stories.tsx)     |
 | Show names and values for one thing                                 | [`DescriptionList`](src/components/ui/description-list.tsx) | There are many things to compare (`Table`).                   | None yet                                        |
 | Show one block with media, text and actions, such as an integration | [`Item`](src/components/ui/item.tsx)                        | It is one row of a list of records (`List`).                  | [Story](src/components/ui/item.stories.tsx)     |
@@ -128,4 +128,3 @@ These support other components or one screen. Don't import them into new feature
 | [`PopoutDocumentContext`](src/components/ui/popout-document.tsx)                           | Makes layers open in the right window when the editor is popped out. |
 | [`ImageLightboxEditLayer`](src/components/ui/image-lightbox/image-lightbox-edit-layer.tsx) | Part of `ImageLightbox`, for editing markers.                        |
 | [`Globe`](src/components/ui/globe.tsx)                                                     | Artwork for the marketing site.                                      |
-| [`useTouchPrimary`](src/components/ui/use-has-primary-touch.tsx)                           | A hook the components use to detect touch.                           |

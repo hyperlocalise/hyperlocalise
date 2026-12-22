@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { ProjectTemplateDialog } from "./project-template-dialog";
 import { createEmptyProjectTemplateForm } from "./project-template-form";
@@ -51,7 +51,9 @@ type Story = StoryObj<typeof meta>;
 export const MemoryRoles: Story = {
   play: async ({ args }) => {
     const dialog = await screen.findByRole("dialog");
-    await expect(within(dialog).getByText("Promote when a task chain finishes")).toBeVisible();
+    await waitFor(() =>
+      expect(within(dialog).getByText("Promote when a task chain finishes")).toBeVisible(),
+    );
     await userEvent.click(within(dialog).getByRole("checkbox", { name: "Crowdin product TM" }));
     await userEvent.click(within(dialog).getByRole("button", { name: /save/i }));
     await expect(args.onSubmit).toHaveBeenCalledWith(
