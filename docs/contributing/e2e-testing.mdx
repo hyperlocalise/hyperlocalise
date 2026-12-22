@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4566, 8080, 8081 and 55432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4566, 8080, 8081, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway go-svc public-api workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -111,6 +111,7 @@ Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. T
 | `http://localhost:4120` | Slack mock. `/_e2e/workspaces/T0HYPERLOCALISE/channels` lists the Slack Connect channels and who was invited. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
+| `localhost:56432` | PgBouncer. See [Connection pooler](#connection-pooler). |
 
 To call public-api, create a key under **Settings**, then **API keys**:
 
@@ -161,7 +162,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
 | turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | Reached at `https://e2e.turbopuffer.com` through the [mock gateway](#mock-gateway). The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
 
-Postgres and Valkey are the real software. An AI provider key that you add to a workspace in the UI never leaves the stack: inside `web`, the providers' names lead to the AI mock, which accepts any key. `web` and `hl` trust the mock's certificate through the `ai-mock-ca` volume. Do not type a real key.
+Postgres, PgBouncer and Valkey are the real software. An AI provider key that you add to a workspace in the UI never leaves the stack: inside `web`, the providers' names lead to the AI mock, which accepts any key. `web` and `hl` trust the mock's certificate through the `ai-mock-ca` volume. Do not type a real key.
 
 The AI mock works out each reply from the request:
 
@@ -214,6 +215,22 @@ Limits:
 
 - The gateway speaks HTTP/1.1 only, without WebSockets.
 - AI providers do not use it. See the AI mock above.
+
+### Connection pooler
+
+`web`, go-svc, public-api and the worker Lambdas query Postgres through PgBouncer in transaction mode, so a query that such a pooler breaks fails a test. The settings are in `docker/pgbouncer-e2e/pgbouncer.ini`.
+
+- **What breaks:** whatever outlives a transaction, such as a named prepared statement, `SET`, `LISTEN`, a temporary table or a session advisory lock. In production it is lost only when another connection takes the next transaction. Here PgBouncer clears the connection every time, so the mistake always shows.
+- **What connects directly:** migrations, the seed, the tests, the installations the Slack bot keeps, and the lock of `file-translation-finish`.
+- **Who is connected:** each service gives its name. PgBouncer's console lists them:
+
+  ```bash
+  psql postgresql://hyperlocalise:hyperlocalise@localhost:56432/pgbouncer -c "SHOW CLIENTS"
+  ```
+
+To test without it, remove `DATABASE_POOLER_URL` from a service in `docker-compose.e2e.yml`, then run `up` again. It then uses `DATABASE_URL`.
+
+PgBouncer holds 40 connections to Postgres. A client that finds none free waits.
 
 ### Outside hosts
 
