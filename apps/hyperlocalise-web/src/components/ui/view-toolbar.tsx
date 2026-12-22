@@ -293,10 +293,10 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                 title={view.label}
                 onClick={() => onSelectView(view.id)}
                 className={cn(
-                  "inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,color,transform] duration-150 ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
+                  "inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
                   active
                     ? "bg-primary-muted text-primary"
-                    : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                    : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
                 )}
               >
                 {view.icon ? <span className="shrink-0">{view.icon}</span> : null}
@@ -351,10 +351,10 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
               <span
                 key={view.id}
                 className={cn(
-                  "group/saved inline-flex h-7 max-w-48 items-center rounded-full border text-xs font-medium transition-[background-color,border-color,color] duration-150 ease-out-quint",
+                  "group/saved inline-flex h-7 max-w-48 items-center rounded-full border text-xs font-medium transition-[background-color,border-color,color] duration-feedback ease-out-quint",
                   active
                     ? "border-primary-border bg-primary-muted text-primary"
-                    : "border-border bg-card text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100",
+                    : "border-border bg-card text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted",
                 )}
               >
                 <button
@@ -392,7 +392,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                       name: view.label,
                     })}
                     onClick={() => onDeleteSavedView(view.id)}
-                    className="me-1 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-subtle-foreground transition-colors duration-150 ease-out-quint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
+                    className="me-1 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-subtle-foreground transition-colors duration-feedback ease-out-quint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
                   >
                     <XIcon className="size-2.5" aria-hidden />
                   </button>
@@ -568,13 +568,13 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
                 title={opt.label}
                 onClick={() => onToggleValue(cat.id, opt.value)}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
+                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
                   checked && "bg-primary-muted/70 font-medium text-primary",
                 )}
               >
                 <span
                   className={cn(
-                    "flex size-3.5 shrink-0 items-center justify-center rounded border transition-colors duration-150",
+                    "flex size-3.5 shrink-0 items-center justify-center rounded border transition-colors duration-feedback",
                     checked
                       ? "border-primary-solid bg-primary-solid text-primary-foreground"
                       : "border-border bg-background",
@@ -670,7 +670,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
               type="button"
               onClick={() => ui.leaveCategory()}
               aria-label={intl.formatMessage(viewToolbarMessages.backToCategories)}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg px-1.5 py-1 text-xs font-medium text-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100"
+              className="inline-flex items-center gap-1.5 self-start rounded-lg px-1.5 py-1 text-xs font-medium text-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted"
             >
               <ArrowLeftIcon
                 className="size-3.5 text-muted-foreground rtl:rotate-180"
@@ -696,7 +696,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
                         aria-pressed={qf.active}
                         onClick={qf.onToggle}
                         className={cn(
-                          "inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 ease-out-quint",
+                          "inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-feedback ease-out-quint",
                           qf.active
                             ? qf.tone === "warning"
                               ? "border-warning-border bg-warning-muted text-warning"
@@ -736,7 +736,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
                       ui.focusCategory(cat.id);
                     }}
                     className={cn(
-                      "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
+                      "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
                       focused && "bg-accent",
                     )}
                   >
@@ -907,7 +907,7 @@ export function ViewToolbarDisplayMenu<
                     title={opt.description ?? opt.label}
                     onClick={() => onLayoutChange(opt.id)}
                     className={cn(
-                      "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-[background-color,color] duration-150 ease-out-quint",
+                      "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-[background-color,color] duration-feedback ease-out-quint",
                       active
                         ? "bg-card text-foreground shadow-resting"
                         : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
@@ -1037,10 +1037,10 @@ export function ViewToolbarDisplayMenu<
                   disabled={prop.disabled}
                   onClick={() => onToggleProperty(prop.id)}
                   className={cn(
-                    "rounded-full border disabled:cursor-not-allowed disabled:opacity-60 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 ease-out-quint motion-safe:active:scale-[0.97]",
+                    "rounded-full border disabled:cursor-not-allowed disabled:opacity-60 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-feedback ease-out-quint motion-safe:active:scale-[0.97]",
                     prop.visible
                       ? "border-primary-border bg-primary-muted text-primary"
-                      : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-gray-alpha-100 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                      : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
                   )}
                 >
                   {prop.label}
@@ -1053,7 +1053,7 @@ export function ViewToolbarDisplayMenu<
           <div className="-mx-1.5 flex flex-col gap-0.5 border-t border-border pt-1.5">
             {actions.map((action) => {
               const className =
-                "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs text-foreground transition-colors duration-150 ease-out-quint disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+                "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs text-foreground transition-colors duration-feedback ease-out-quint disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
               return action.href ? (
                 <a
                   key={action.id}
@@ -1133,7 +1133,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
                 field: filter.fieldLabel,
               })}
               onClick={() => onRemove(filter.field)}
-              className="inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/60"
+              className="inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/60"
             >
               <XIcon className="size-3" aria-hidden />
             </button>
@@ -1142,7 +1142,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
         <button
           type="button"
           onClick={onClearAll}
-          className="ms-1 text-xs text-muted-foreground transition-colors duration-150 ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
+          className="ms-1 text-xs text-muted-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground"
         >
           {intl.formatMessage(viewToolbarMessages.clearFilters)}
         </button>

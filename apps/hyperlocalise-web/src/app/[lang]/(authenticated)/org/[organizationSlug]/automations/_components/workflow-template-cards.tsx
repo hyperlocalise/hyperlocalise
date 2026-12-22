@@ -107,7 +107,7 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
         const StepIcon = step.icon;
         return (
           <span key={index} className="inline-flex items-center gap-1">
-            {index > 0 ? <CaretRightIcon className="size-3 text-muted-foreground/70" /> : null}
+            {index > 0 ? <CaretRightIcon className="size-3 text-subtle-foreground" /> : null}
             <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground">
               <StepIcon className="size-3.5 text-primary" />
               <FormattedMessage {...step.label} />

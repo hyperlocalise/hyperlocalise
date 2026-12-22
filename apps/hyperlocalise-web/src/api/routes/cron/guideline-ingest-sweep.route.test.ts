@@ -16,12 +16,17 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { createGuidelineIngestSweepRoutes } from "./guideline-ingest-sweep.route";
 
-const { sweepMock } = vi.hoisted(() => ({
+const { alwaysApplyMock, sweepMock } = vi.hoisted(() => ({
+  alwaysApplyMock: vi.fn(async () => 0),
   sweepMock: vi.fn(async () => ({ scanned: 2, republished: 2, failed: 0 })),
 }));
 
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({ guidelines: { sweep: sweepMock } }),
+}));
+
+vi.mock("@/lib/engine-setup/always-apply-existing-setup-guidance", () => ({
+  alwaysApplyExistingSetupGuidance: alwaysApplyMock,
 }));
 
 vi.mock("@/lib/env", () => ({ env: { CRON_SECRET: "cron-secret" } }));
@@ -35,6 +40,7 @@ const authorized = { headers: { authorization: "Bearer cron-secret" } };
 describe("guideline ingest sweep cron route", () => {
   afterEach(() => {
     sweepMock.mockClear();
+    alwaysApplyMock.mockClear();
   });
 
   it("asks go-svc to republish stranded documents", async () => {
@@ -46,6 +52,16 @@ describe("guideline ingest sweep cron route", () => {
     await expect(response.json()).resolves.toEqual({
       results: { scanned: 2, republished: 2, failed: 0 },
     });
+  });
+
+  it("still sweeps when the setup guidance update fails", async () => {
+    alwaysApplyMock.mockRejectedValueOnce(new Error("database down"));
+
+    const response = await createClient().index.$get({}, authorized);
+
+    expect(alwaysApplyMock).toHaveBeenCalledOnce();
+    expect(response.status).toBe(200);
+    expect(sweepMock).toHaveBeenCalledOnce();
   });
 
   it("reports go-svc failures without leaking details", async () => {

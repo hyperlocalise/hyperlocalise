@@ -61,7 +61,7 @@ function TodoStatusIcon({ status }: { status: AgentTodoItem["status"] }) {
       </span>
     );
   }
-  return <CircleIcon className="size-4 text-muted-foreground/60" />;
+  return <CircleIcon className="size-4 text-subtle-foreground" />;
 }
 
 export function AgentTodoProgress({ items }: { items: AgentTodoItem[] }) {

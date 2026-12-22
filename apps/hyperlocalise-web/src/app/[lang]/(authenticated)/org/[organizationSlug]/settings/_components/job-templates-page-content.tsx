@@ -44,6 +44,7 @@ import {
   allJobTemplatesQueryKey,
   jobTemplatesQueryKey,
 } from "@/lib/projects/job-templates/job-templates-query-key";
+import { List, ListItem } from "@/components/ui/list";
 
 import { JobTemplateDialog } from "./job-template-dialog";
 import { createJobTemplatePreset, jobTemplateFormFromRecord } from "./job-template-form";
@@ -226,115 +227,124 @@ export function JobTemplatesPageContent({
           </Text>
         </div>
       ) : (
-        <ul className="grid gap-3">
+        <List spacing="1.5u">
           {templates.map((template) => {
             const isArchived = Boolean(template.archivedAt);
             return (
-              <li
-                key={template.id}
-                className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-border p-4"
-              >
-                <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
+              <ListItem key={template.id}>
+                <Box borderRadius="panel" border="standard" padding="2u">
                   <Row
-                    spacing="1u"
-                    alignY="center"
+                    spacing="2u"
+                    alignX="spaceBetween"
+                    alignY="start"
                     wrap="wrap"
                     constrainChildren={false}
-                    width="auto"
-                    minWidth="0"
                   >
-                    <Text lineClamp={1} weight="medium" size="inherit">
-                      {template.name}
-                    </Text>
-                    {isArchived ? (
-                      <Badge variant="outline">
-                        <FormattedMessage {...messages.archivedBadge} />
-                      </Badge>
-                    ) : null}
-                  </Row>
-                  {template.description ? (
-                    <Text size="small" tone="subtle">
-                      {template.description}
-                    </Text>
-                  ) : null}
-                  <ol
-                    aria-label={intl.formatMessage(messages.stepsSummaryLabel)}
-                    className="flex flex-wrap items-center gap-1.5 text-sm"
-                  >
-                    {template.head === "ai_translate" ? (
-                      <li>
-                        <Badge variant="secondary">
-                          <FormattedMessage {...messages.aiHeadBadge} />
-                        </Badge>
-                      </li>
-                    ) : null}
-                    {template.steps.map((step, index) => (
-                      <li key={step.id} className="flex items-center gap-1.5">
-                        {index > 0 || template.head === "ai_translate" ? (
-                          <Text tagName="span" aria-hidden tone="subtle" size="inherit">
-                            →
-                          </Text>
+                    <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
+                      <Row
+                        spacing="1u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                        minWidth="0"
+                      >
+                        <Text lineClamp={1} weight="medium" size="inherit">
+                          {template.name}
+                        </Text>
+                        {isArchived ? (
+                          <Badge variant="outline">
+                            <FormattedMessage {...messages.archivedBadge} />
+                          </Badge>
                         ) : null}
-                        <span>
-                          {step.title ||
-                            intl.formatMessage(
-                              step.step === "proofread"
-                                ? messages.stepProofread
-                                : step.step === "translate"
-                                  ? messages.stepTranslate
-                                  : messages.stepPostEdit,
-                            )}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                  <Text size="xsmall" tone="subtle">
-                    {intl.formatMessage(messages.revision, { revision: template.revision })}
-                  </Text>
-                </Box>
-                <Box display="flex" flexSize="fixed" spacing="1u">
-                  {canManage && !isArchived ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDialog({ mode: "edit", template })}
-                    >
-                      <PencilSimpleIcon data-icon="inline-start" />
-                      <FormattedMessage {...messages.edit} />
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDialog({ mode: "view", template })}
-                    >
-                      <EyeIcon data-icon="inline-start" />
-                      <FormattedMessage {...messages.view} />
-                    </Button>
-                  )}
-                  {canManage ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={setArchived.isPending}
-                      onClick={() => setArchived.mutate({ template, archived: !isArchived })}
-                    >
-                      {isArchived ? (
-                        <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                      </Row>
+                      {template.description ? (
+                        <Text size="small" tone="subtle">
+                          {template.description}
+                        </Text>
+                      ) : null}
+                      <ol
+                        aria-label={intl.formatMessage(messages.stepsSummaryLabel)}
+                        className="flex flex-wrap items-center gap-1.5 text-sm"
+                      >
+                        {template.head === "ai_translate" ? (
+                          <li>
+                            <Badge variant="secondary">
+                              <FormattedMessage {...messages.aiHeadBadge} />
+                            </Badge>
+                          </li>
+                        ) : null}
+                        {template.steps.map((step, index) => (
+                          <li key={step.id} className="flex items-center gap-1.5">
+                            {index > 0 || template.head === "ai_translate" ? (
+                              <Text tagName="span" aria-hidden tone="subtle" size="inherit">
+                                →
+                              </Text>
+                            ) : null}
+                            <span>
+                              {step.title ||
+                                intl.formatMessage(
+                                  step.step === "proofread"
+                                    ? messages.stepProofread
+                                    : step.step === "translate"
+                                      ? messages.stepTranslate
+                                      : messages.stepPostEdit,
+                                )}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                      <Text size="xsmall" tone="subtle">
+                        {intl.formatMessage(messages.revision, { revision: template.revision })}
+                      </Text>
+                    </Box>
+                    <Box display="flex" flexSize="fixed" spacing="1u">
+                      {canManage && !isArchived ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDialog({ mode: "edit", template })}
+                        >
+                          <PencilSimpleIcon data-icon="inline-start" />
+                          <FormattedMessage {...messages.edit} />
+                        </Button>
                       ) : (
-                        <ArchiveIcon data-icon="inline-start" />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDialog({ mode: "view", template })}
+                        >
+                          <EyeIcon data-icon="inline-start" />
+                          <FormattedMessage {...messages.view} />
+                        </Button>
                       )}
-                      <FormattedMessage {...(isArchived ? messages.restore : messages.archive)} />
-                    </Button>
-                  ) : null}
+                      {canManage ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={setArchived.isPending}
+                          onClick={() => setArchived.mutate({ template, archived: !isArchived })}
+                        >
+                          {isArchived ? (
+                            <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                          ) : (
+                            <ArchiveIcon data-icon="inline-start" />
+                          )}
+                          <FormattedMessage
+                            {...(isArchived ? messages.restore : messages.archive)}
+                          />
+                        </Button>
+                      ) : null}
+                    </Box>
+                  </Row>
                 </Box>
-              </li>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       )}
 
       <JobTemplateDialog

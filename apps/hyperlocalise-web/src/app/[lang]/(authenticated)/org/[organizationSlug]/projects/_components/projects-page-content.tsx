@@ -30,6 +30,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
+import { Table } from "@/components/ui/table";
 
 import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
@@ -571,16 +572,17 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         </div>
       ) : null}
 
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table
-          className="w-full min-w-180 table-fixed"
-          aria-label={intl.formatMessage(projectsPageContentMessages.pageTitle)}
-        >
-          <ProjectsTableHeader />
-          {nativeSection}
-          {tmsSection}
-        </table>
-      </div>
+      <Table
+        layout="fixed"
+        minWidth="xlarge"
+        frame="outline"
+        rowHover
+        aria-label={intl.formatMessage(projectsPageContentMessages.pageTitle)}
+      >
+        <ProjectsTableHeader />
+        {nativeSection}
+        {tmsSection}
+      </Table>
       {connectTmsSection}
 
       <ProjectDialog

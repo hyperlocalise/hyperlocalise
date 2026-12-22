@@ -30,6 +30,7 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
+import { List, ListItem } from "@/components/ui/list";
 
 import { leaveWorkspaceDialogMessages as messages } from "./leave-workspace-dialog.messages";
 import { SignOutIcon } from "@phosphor-icons/react";
@@ -186,15 +187,17 @@ export function LeaveWorkspaceDialog({
                   values={{ count: preview.data.apiKeyTotal }}
                 />
               </Text>
-              <ul className="space-y-1 text-muted-foreground">
+              <List spacing="0.5u" tone="subtle">
                 {preview.data.apiKeys.map((key) => (
-                  <li key={key.keyPrefix} className="flex min-w-0 gap-2">
-                    <span className="min-w-0 truncate">{key.name}</span>
-                    <code className="shrink-0 font-mono text-xs">{key.keyPrefix}…</code>
-                  </li>
+                  <ListItem key={key.keyPrefix}>
+                    <Row spacing="1u">
+                      <span className="min-w-0 truncate">{key.name}</span>
+                      <code className="shrink-0 font-mono text-xs">{key.keyPrefix}…</code>
+                    </Row>
+                  </ListItem>
                 ))}
                 <MoreItems total={preview.data.apiKeyTotal} shown={preview.data.apiKeys.length} />
-              </ul>
+              </List>
             </section>
           ) : null}
 
@@ -206,17 +209,19 @@ export function LeaveWorkspaceDialog({
                   values={{ count: preview.data.automationTotal }}
                 />
               </Text>
-              <ul className="space-y-1 text-muted-foreground">
+              <List spacing="0.5u" tone="subtle">
                 {preview.data.automations.map((automation) => (
-                  <Text tagName="li" key={automation.id} lineClamp={1} size="inherit">
-                    {automation.name}
-                  </Text>
+                  <ListItem key={automation.id}>
+                    <Text lineClamp={1} size="inherit">
+                      {automation.name}
+                    </Text>
+                  </ListItem>
                 ))}
                 <MoreItems
                   total={preview.data.automationTotal}
                   shown={preview.data.automations.length}
                 />
-              </ul>
+              </List>
             </section>
           ) : null}
 
@@ -266,8 +271,8 @@ function MoreItems({ total, shown }: { total: number; shown: number }) {
     return null;
   }
   return (
-    <li>
+    <ListItem>
       <FormattedMessage {...messages.moreItems} values={{ count: total - shown }} />
-    </li>
+    </ListItem>
   );
 }
