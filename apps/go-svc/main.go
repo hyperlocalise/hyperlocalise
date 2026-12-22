@@ -388,6 +388,15 @@ func main() {
 	h.gitlabEgress.membership = membershipLookup
 	h.workspaceIntegrations.membership = membershipLookup
 
+	meterClient, err := newMeterClientFromEnv()
+	if err != nil {
+		fatal("configure billing service", err)
+	}
+	// Assigned only when set: a nil *meter.Client in the interface would not equal nil.
+	if meterClient != nil {
+		h.meter = meterClient
+	}
+
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, verifier)
 
@@ -398,6 +407,13 @@ func main() {
 		fatal("configure harmonia gateway", err)
 	}
 	registerHarmoniaRoutes(mux, harmoniaGateway)
+
+	outboxCtx, stopOutbox := context.WithCancel(context.Background())
+	defer stopOutbox()
+	waitForOutbox := func(context.Context) {}
+	if meterClient != nil && servicePool != nil {
+		waitForOutbox = startUsageOutbox(outboxCtx, tracedPool{inner: servicePool}, meterClient)
+	}
 
 	addr := ":" + port
 	// Keep request logging inside tracing. requestLogMiddleware copies the mux
@@ -424,6 +440,7 @@ func main() {
 		}
 	case <-ctx.Done():
 		slog.Info("received shutdown signal: no longer accepting new requests")
+		stopOutbox()
 
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), serverShutdownTimeout)
 		defer cancel()
@@ -444,6 +461,7 @@ func main() {
 		}
 		// Master TM promotions run after their request; let them finish within the budget.
 		waitForMasterPromotions(serverShutdownCtx)
+		waitForOutbox(serverShutdownCtx)
 
 		if shutdownTelemetry != nil {
 			// Use the overall shutdown context so telemetry gets the reserved flush window.

@@ -44,6 +44,8 @@ These must match the web app's WorkOS configuration. Without them, valid session
 | `VALKEY_PASSWORD` | _(unset)_ | Optional password overlaid on `VALKEY_URL` or used with `VALKEY_ADDR`. |
 | `AUTUMN_API_KEY` | _(unset)_ | Autumn secret key. Required for issue-sheet routes (`queries-board` gate). Fail-closed when unset. |
 | `AUTUMN_API_URL` | `https://api.useautumn.com` | Autumn API address. Set it only to use a local stand-in. |
+| `BILLING_SVC_URL` | _(unset)_ | Address of the billing service. When set with `BILLING_SVC_SECRET`, go-svc delivers the usage outbox and answers `/internal/billing/authorize`. When both are unset, recorded usage waits in `usage_outbox`. Setting only one stops the service at startup. |
+| `BILLING_SVC_SECRET` | _(unset)_ | Signs requests to the billing service. One of the service's `BILLING_SIGNING_SECRETS`, at least 32 characters. |
 | `GA_MEASUREMENT_PROTOCOL_API_SECRET` | _(unset)_ | GA4 Measurement Protocol secret. When set, new seat creation emits `seat_added` after the membership transaction commits. No-ops when unset. |
 
 Example Go usage:
@@ -1103,6 +1105,7 @@ Requires workspace authentication and `DATABASE_URL`.
 | POST | `/reports/time-entries` | `jobs:write` | Log time on a native task; priced by an hourly line only (`400 native_job_required`) |
 | PATCH | `/reports/time-entries/{id}` | `jobs:write`, and the entry is the caller's own or they have `billing:write` | Change an entry's minutes, day and note; its cost follows |
 | DELETE | `/reports/time-entries/{id}` | Own, or `billing:write` | Void an entry and its cost |
+| POST | `/internal/billing/authorize` | Service token | Asks the billing service whether expensive work may start, for the web app. The body and answer are `AuthorizeRequest` and `AuthorizeResponse` from `proto/billing/v1` as protobuf JSON. `503 billing_unavailable` means there is no answer |
 | POST | `/internal/reports/{kind}` | Service token | The MCP `get_report` tool: `{organizationId, userId, query}` (query values as text, or numbers and booleans) answered as `activity`, `words` (with its chart), `time`, `ai` or `costs` for that member, with `summary` and `stillUpdating` |
 
 **Access control:** `billing:read` (admins and localization managers) sees reports and money; the internal route applies the named member's own access (workspace, billing); writes hold locks (the task row, and `pg_advisory_xact_lock(hashtext('reporting-rate-card:<workspace>:<name>'))` for a card) and write the same `reporting_audit` rows; `billing:write` (admins) changes rate cards, budgets and pricing; `jobs:write` logs time. Project visibility follows team membership, with organization-wide access for admins and localization managers; a filter for a project the viewer cannot open reads nothing.
