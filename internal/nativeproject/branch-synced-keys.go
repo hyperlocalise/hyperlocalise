@@ -76,14 +76,18 @@ func recordClonedKeys(ctx context.Context, db DB, projectID, branchID, branchNam
 	if err != nil || !ready {
 		return err
 	}
+	pairs, err := loadBranchKeyPairs(ctx, db, projectID, branchName, parentName)
+	if err != nil {
+		return err
+	}
 	if _, err := db.Exec(ctx, `
 		with pairs as (`+branchKeyPairsSQL+`)
 		insert into project_branch_synced_keys (branch_id, parent_key_id, settings)
-		select $4::uuid, p.to_key_id,
+		select $3::uuid, p.to_key_id,
 			jsonb_build_object('context', k.context, 'maxLength', k.max_length, 'tags', k.tags)
 		from pairs p
 		join project_translation_keys k on k.id = p.from_key_id
-		on conflict do nothing`, projectID, branchName, parentName, branchID); err != nil {
+		on conflict do nothing`, pairs.from, pairs.to, branchID); err != nil {
 		return fmt.Errorf("record cloned branch keys: %w", err)
 	}
 	return touchSyncRecord(ctx, db, branchID)
