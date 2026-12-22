@@ -231,7 +231,7 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 			keyIDs = []string{keyID}
 		}
 	}
-	if err := api.RejectProtectedKeys(r.Context(), project.ID, keyIDs); err != nil {
+	if err := RejectProtectedKeys(r.Context(), tx, project.ID, keyIDs); err != nil {
 		return nil, 0, err
 	}
 	// A translator changes only the strings their open tasks give them, in those languages.
@@ -802,15 +802,18 @@ func UniqueIDs(values []string, max int) []string {
 }
 
 func (api *Editor) RejectProtectedKey(ctx context.Context, projectID, keyID string) error {
-	return api.RejectProtectedKeys(ctx, projectID, []string{keyID})
+	return RejectProtectedKeys(ctx, api.Pool, projectID, []string{keyID})
 }
 
-func (api *Editor) RejectProtectedKeys(ctx context.Context, projectID string, keyIDs []string) error {
+// RejectProtectedKeys refuses a write to strings on a protected branch. Inside a transaction,
+// pass the transaction as db: a query on the pool would need a second connection, and enough
+// saves at once then wait for each other until they time out.
+func RejectProtectedKeys(ctx context.Context, db DB, projectID string, keyIDs []string) error {
 	if len(keyIDs) == 0 {
 		return nil
 	}
 	var protected bool
-	err := api.Pool.QueryRow(ctx, `
+	err := db.QueryRow(ctx, `
 		select exists (
 			select 1
 			from project_translation_keys k
