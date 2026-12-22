@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -38,8 +38,11 @@ import {
 } from "./content-editor-live-registry";
 import {
   ContentEditorLiveSync,
+  LIVE_FOLLOW_DELAY_MS,
   LIVE_LIST_REFRESH_DELAY_MS,
   LIVE_OPEN_TIMEOUT_MS,
+  LIVE_PROGRESS_DELAY_MS,
+  LIVE_PROGRESS_INTERVAL_MS,
   MAX_LIVE_FILES,
   MAX_LIVE_SCOPES,
   type ContentEditorLiveSyncInput,
@@ -340,6 +343,105 @@ describe("ContentEditorLiveSync", () => {
     expect(listeners.size).toBe(MAX_LIVE_FILES);
     sync.showLocales(["de", "es", "it", "pt"]);
     expect(listeners.size).toBe(MAX_LIVE_SCOPES);
+  });
+
+  describe("a list with more files than one connection may follow", () => {
+    const rows = Array.from({ length: 20 }, (_, index) =>
+      row(`k${index}`, { sourceFileId: `file-${index}`, sourcePath: `${index}.json` }),
+    );
+    const show = (index: number) =>
+      new QueryObserver(queryClient, {
+        queryKey: targetKey(`k${index}`, "fr", `${index}.json`),
+        enabled: false,
+      }).subscribe(() => {});
+    const isFollowed = (index: number) => sync.isLive(`${index}.json`, "fr");
+    const answerAll = () => {
+      for (const [fileId, listener] of listeners) {
+        listener(view({ keys: [key(`k${fileId.slice("file-".length)}`)] }));
+      }
+    };
+
+    it("follows the files with rows on screen in place of the ones left longest ago", async () => {
+      configure({ rows });
+      answerAll();
+      expect(isFollowed(19)).toBe(false);
+      show(19);
+      await vi.advanceTimersByTimeAsync(LIVE_FOLLOW_DELAY_MS);
+      answerAll();
+      expect(isFollowed(19)).toBe(true);
+      expect(stop).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps following a file the person works in", async () => {
+      configure({ rows });
+      answerAll();
+      sync.focusString({}, { segmentIds: ["k0"], targetLocale: "fr", editing: false });
+      sync.attachDrafts({ isDirty: (id) => id === "k1", subscribe: () => () => {} });
+      for (let index = 4; index < 20; index++) show(index);
+      await vi.advanceTimersByTimeAsync(LIVE_FOLLOW_DELAY_MS);
+      answerAll();
+      expect([0, 1].map(isFollowed)).toEqual([true, true]);
+      expect(isFollowed(2)).toBe(false);
+      expect(
+        Array.from({ length: 20 }, (_, index) => isFollowed(index)).filter(Boolean),
+      ).toHaveLength(MAX_LIVE_FILES);
+    });
+  });
+
+  it("reads progress again for changes that count in it, and not too often", async () => {
+    configure();
+    const files = ["project-file-progress", "acme", "proj_1", "fr", null];
+    const locales = ["project-locale-progress", "acme", "proj_1", null];
+    const invalidated = async (wait: number) => {
+      for (const queryKey of [files, locales]) queryClient.setQueryData(queryKey, []);
+      await vi.advanceTimersByTimeAsync(wait);
+      return [files, locales].map(isStale);
+    };
+    receive(view({ rows: [translation("a", "Bonjour", 1)] }));
+    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
+    // Other words with the same status leave the counts as they are.
+    receive(view({ rows: [translation("a", "Salut", 2)] }));
+    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
+    receive(view({ rows: [translation("a", "Salut", 2), translation("b", "Oui", 1)] }));
+    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([true, true]);
+    receive(view({ rows: [] }));
+    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
+    expect(await invalidated(LIVE_PROGRESS_INTERVAL_MS)).toEqual([true, true]);
+  });
+
+  describe("strings a list that keeps its rows in place has gained", () => {
+    const gain = async (listed: string[]) => {
+      configure({ rowsCanMove: true });
+      receive(view({}));
+      fetchPage.mockResolvedValue({ segments: listed.map((id) => row(id)) });
+      receive(view({ keys: [...defaultKeys, key("c")] }));
+      await vi.advanceTimersByTimeAsync(LIVE_LIST_REFRESH_DELAY_MS);
+    };
+
+    it("offers them, and shows them when asked", async () => {
+      await gain(["a", "c", "b"]);
+      expect(sync.newStrings.isWaiting).toBe(true);
+      expect(listRow("c")).toBeUndefined();
+      await sync.showNewStrings();
+      expect(sync.newStrings.isWaiting).toBe(false);
+      expect(isStale(queueKey)).toBe(true);
+    });
+
+    it("says nothing about strings its filter leaves out", async () => {
+      await gain(["a", "b"]);
+      expect(sync.newStrings.isWaiting).toBe(false);
+    });
+
+    it("says nothing about rows that only moved up from a later page", async () => {
+      await gain(["a", "b", "d"]);
+      expect(sync.newStrings.isWaiting).toBe(false);
+    });
+
+    it("stops offering them when another list opens", async () => {
+      await gain(["a", "c", "b"]);
+      configure({ rowsCanMove: true, queryKey: [...queueKey, "other"] });
+      expect(sync.newStrings.isWaiting).toBe(false);
+    });
   });
 
   it("does not let a slow read put an older translation back", async () => {

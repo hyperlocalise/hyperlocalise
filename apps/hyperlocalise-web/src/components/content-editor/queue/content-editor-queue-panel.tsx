@@ -17,6 +17,7 @@ import { FormattedMessage } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
+import { ContentEditorNewStringsNotice } from "./content-editor-new-strings-notice";
 import { resolveContentEditorQueueEmptyCopy } from "./content-editor-queue-empty-copy";
 import {
   ContentEditorQueueEmptyState,
@@ -122,6 +123,7 @@ export function ContentEditorQueuePanel({
           <FormattedMessage {...contentEditorQueuePanelMessages.queueTitle} />
         </h2>
       </div>
+      <ContentEditorNewStringsNotice />
 
       {isQueueLoading ? (
         <ContentEditorQueueSkeletonList rowCount={pagination?.limit ?? 8} />

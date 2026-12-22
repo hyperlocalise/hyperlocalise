@@ -42,6 +42,7 @@ import type {
 } from "@/components/content-editor/shared/types";
 import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
+import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
@@ -810,6 +811,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           </DropdownMenu>
         </div>
       </div>
+      <ContentEditorNewStringsNotice />
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-auto [overflow-anchor:none]"

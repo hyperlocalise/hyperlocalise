@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { hashKey } from "@tanstack/react-query";
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 
 import type {
@@ -17,7 +18,11 @@ import type {
   ProjectFileContentEditorComment,
   ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
-import { CommentType, type Comment } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
+import {
+  CommentType,
+  type Comment,
+  type Translation,
+} from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
 import { RejectReason, type Rejected } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { ScopeView } from "@/lib/harmonia/harmonia-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
@@ -45,6 +50,7 @@ import {
 } from "../content-editor-segment-target-key";
 import type { ContentEditorCell, ContentEditorCellNotice } from "./content-editor-conflicts-store";
 import { ContentEditorEditsStore } from "./content-editor-edits-store";
+import { ContentEditorNewStringsStore } from "./content-editor-new-strings-store";
 import {
   commentsFromRecords,
   liveRowFromRecord,
@@ -54,7 +60,10 @@ import {
 
 type Target = ProjectFileContentEditorTranslation;
 
-/** Files followed at once. An All Files list can span more; the rest keep reading over REST. */
+/**
+ * Files followed at once. An All Files list can span more: it follows the ones with rows on
+ * screen, and the rest keep reading over REST until they are scrolled to.
+ */
 export const MAX_LIVE_FILES = 16;
 /** Files in one language followed at once. The gateway allows 64 for one connection. */
 export const MAX_LIVE_SCOPES = 48;
@@ -64,6 +73,13 @@ export const LIVE_OPEN_TIMEOUT_MS = 3_000;
 export const LIVE_LIST_REFRESH_DELAY_MS = 1_000;
 /** And at most this often while changes keep coming. */
 export const LIVE_LIST_REFRESH_INTERVAL_MS = 5_000;
+
+/** Scrolling settles this long before the files on screen are followed. */
+export const LIVE_FOLLOW_DELAY_MS = 200;
+/** File progress is read again this long after a change, when the change can be counted in it. */
+export const LIVE_PROGRESS_DELAY_MS = 1_500;
+/** And at most this often while changes keep coming. */
+export const LIVE_PROGRESS_INTERVAL_MS = 10_000;
 
 /** How long a caller that needs a save's answer waits for it. The save itself is kept for longer. */
 export const LIVE_ANSWER_TIMEOUT_MS = 15_000;
@@ -185,6 +201,7 @@ export class ContentEditorLiveSync {
   private isFocusSent = false;
   private input: ContentEditorLiveSyncInput | null = null;
   private scopeKey = "";
+  private listKey = "";
   private rowsById = new Map<string, ContentEditorQueueRow>();
   /** By {@link liveFileKey}. */
   private readonly files = new Map<string, LiveFile>();
@@ -197,6 +214,13 @@ export class ContentEditorLiveSync {
   private listTimer: ReturnType<typeof setTimeout> | undefined;
   private listRefreshedAt = Number.NEGATIVE_INFINITY;
   private listMembersChanged = false;
+  private followTimer: ReturnType<typeof setTimeout> | undefined;
+  private progressTimer: ReturnType<typeof setTimeout> | undefined;
+  private progressReadAt = Number.NEGATIVE_INFINITY;
+  /** Strings the open files gained that its list has not shown. */
+  private readonly addedIds = new Set<string>();
+  /** Whether the open list leaves out new strings, because showing them would move its rows. */
+  readonly newStrings = new ContentEditorNewStringsStore();
   private unsubscribeCache: (() => void) | undefined;
   /** The person's edits the server has not confirmed, and those it refused. */
   readonly edits: ContentEditorEditsStore;
@@ -232,6 +256,7 @@ export class ContentEditorLiveSync {
     }
     // A REST read that began before a change can land after it and put the old value back.
     this.unsubscribeCache ??= this.queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === "observerAdded") this.noteOnScreen(event.query.queryKey);
       if (event.type !== "updated" || event.action.type !== "success" || event.action.manual) {
         return;
       }
@@ -263,6 +288,8 @@ export class ContentEditorLiveSync {
     this.stopWaiting();
     this.focus = null;
     this.clearFiles();
+    clearTimeout(this.progressTimer);
+    this.progressTimer = undefined;
   }
 
   /** Latest inputs from React. */
@@ -279,11 +306,17 @@ export class ContentEditorLiveSync {
       this.scopeKey = scopeKey;
       this.rowsById = new Map();
     }
+    const listKey = hashKey(input.queryKey);
+    if (listKey !== this.listKey) {
+      this.listKey = listKey;
+      this.forgetNewStrings();
+    }
     const previousRows = this.rowsById;
     if (this.input?.rows !== input.rows || previousRows.size === 0) {
       this.rowsById = new Map(input.rows.map((row) => [row.externalStringId, row]));
     }
     this.input = input;
+    this.settleNewStrings();
     this.followFiles();
     const added = new Set(
       [...this.rowsById.keys()].filter((segmentId) => !previousRows.has(segmentId)),
@@ -813,40 +846,98 @@ export class ContentEditorLiveSync {
     return file.targetLocale === this.input?.targetLocale;
   }
 
+  /** A row came on screen: rows read their translation while they show. */
+  private noteOnScreen(queryKey: QueryKey) {
+    if (this.followTimer || !this.input) return;
+    const cell = parseProjectFileCatSegmentTargetQueryKey(queryKey);
+    if (!cell || !this.matches(cell) || this.file(cell.sourcePath, this.input.targetLocale)) return;
+    this.followTimer = setTimeout(() => {
+      this.followTimer = undefined;
+      this.followFiles();
+    }, LIVE_FOLLOW_DELAY_MS);
+  }
+
+  /** The files to follow, by id: up to the limit, those with rows on screen first. */
+  private filesToFollow(input: ContentEditorLiveSyncInput) {
+    const listed = new Map<string, string>();
+    for (const row of input.rows) {
+      if (row.sourceFileId && !listed.has(row.sourceFileId)) {
+        listed.set(row.sourceFileId, row.sourcePath?.trim() || input.fileIdentity.sourcePath);
+      }
+    }
+    const open = [...this.files.values()].filter((file) => this.isOpenLocale(file));
+    // Files the list no longer shows stay followed while there is room.
+    const known = new Map([
+      ...open.map(({ fileId, sourcePath }) => [fileId, sourcePath] as const),
+      ...listed,
+    ]);
+    if (known.size <= MAX_LIVE_FILES) return known;
+    const onScreen = new Set(
+      this.queryClient
+        .getQueryCache()
+        .findAll({
+          queryKey: [SEGMENT_TARGET_QUERY_KEY_PREFIX, input.organizationSlug, input.projectId],
+        })
+        .flatMap((query) => {
+          const cell =
+            query.getObserversCount() > 0
+              ? parseProjectFileCatSegmentTargetQueryKey(query.queryKey)
+              : undefined;
+          return cell ? [cell.sourcePath] : [];
+        }),
+    );
+    const files = new Map<string, string>();
+    const take = (fileIds: Iterable<string>) => {
+      for (const fileId of fileIds) {
+        if (files.size === MAX_LIVE_FILES) return;
+        files.set(fileId, known.get(fileId)!);
+      }
+    };
+    take(this.filesInUse());
+    take([...known].flatMap(([fileId, path]) => (onScreen.has(path) ? [fileId] : [])));
+    // Then the ones followed last, so that scrolling back finds them current.
+    take(open.map(({ fileId }) => fileId).toReversed());
+    take(listed.keys());
+    return files;
+  }
+
+  /** Files that must stay followed: the person has work in them that is not settled. */
+  private filesInUse() {
+    const used = new Set<string>();
+    for (const file of this.files.values()) {
+      const { view, targetLocale, fileId } = file;
+      if (!view) continue;
+      const isDirty = [...view.keys.keys()].some((id) => this.drafts?.isDirty(id, targetLocale));
+      const isFocused =
+        this.focus?.targetLocale === targetLocale &&
+        this.focus.segmentIds.some((id) => view.keys.has(id));
+      if (isDirty || isFocused || view.pending.length > 0) used.add(fileId);
+    }
+    return used;
+  }
+
   /** Follows the open list's files in the languages on screen, the open language first. */
   private followFiles() {
     const { input } = this;
     if (!input) return;
-    const sourcePaths = new Map<string, string>();
-    for (const row of input.rows) {
-      if (sourcePaths.size === MAX_LIVE_FILES) break;
-      if (row.sourceFileId && !sourcePaths.has(row.sourceFileId)) {
-        sourcePaths.set(row.sourceFileId, row.sourcePath?.trim() || input.fileIdentity.sourcePath);
-      }
-    }
-    // Files the list no longer shows stay followed in the open language, up to the limit.
+    const files = this.filesToFollow(input);
     const others = this.otherLocales.filter((locale) => locale !== input.targetLocale);
-    const wanted = new Set(
-      others.flatMap((locale) =>
-        [...sourcePaths.keys()].map((fileId) => liveFileKey(fileId, locale)),
-      ),
+    const wanted = new Map(
+      [input.targetLocale, ...others]
+        .flatMap((targetLocale) =>
+          [...files].map(([fileId, sourcePath]) => ({ fileId, sourcePath, targetLocale })),
+        )
+        .slice(0, MAX_LIVE_SCOPES)
+        .map((file) => [liveFileKey(file.fileId, file.targetLocale), file]),
     );
     for (const [key, file] of this.files) {
-      if (this.isOpenLocale(file) || wanted.has(key)) continue;
+      if (wanted.has(key)) continue;
       this.files.delete(key);
       this.presence.setPeers(key, file.targetLocale, []);
       file.stop();
     }
-    for (const targetLocale of [input.targetLocale, ...others]) {
-      const limit = targetLocale === input.targetLocale ? MAX_LIVE_FILES : MAX_LIVE_SCOPES;
-      for (const [fileId, sourcePath] of sourcePaths) {
-        const isFollowed = this.files.has(liveFileKey(fileId, targetLocale));
-        const followed =
-          limit === MAX_LIVE_SCOPES
-            ? this.files.size
-            : [...this.files.values()].filter((file) => this.isOpenLocale(file)).length;
-        if (!isFollowed && followed < limit) this.follow(fileId, sourcePath, targetLocale);
-      }
+    for (const [key, { fileId, sourcePath, targetLocale }] of wanted) {
+      if (!this.files.has(key)) this.follow(fileId, sourcePath, targetLocale);
     }
   }
 
@@ -879,6 +970,9 @@ export class ContentEditorLiveSync {
     clearTimeout(this.listTimer);
     this.listTimer = undefined;
     this.listMembersChanged = false;
+    clearTimeout(this.followTimer);
+    this.followTimer = undefined;
+    this.forgetNewStrings();
   }
 
   private receive(file: LiveFile, view: ScopeView) {
@@ -923,6 +1017,7 @@ export class ContentEditorLiveSync {
       this.syncTargets(file, new Set(saves));
       this.syncPendingComments(file);
     }
+    if (view.status === "live" && previous && changesProgress(previous, view)) this.noteProgress();
     if (view.status === "live" && previous) this.noteDeletedStrings(file, previous, view);
     this.settleRefusals(file);
     this.settleOpen();
@@ -1141,6 +1236,14 @@ export class ContentEditorLiveSync {
         changedIds(previous.locks, view.locks).size > 0);
     if (!membersChanged && !mergedRowsChanged) return;
     this.listMembersChanged ||= membersChanged;
+    if (membersChanged && (input.rowsCanMove || input.grouped)) {
+      for (const keyId of view.keys.keys()) {
+        if (!previous.keys.has(keyId)) this.addedIds.add(keyId);
+      }
+      for (const keyId of previous.keys.keys()) {
+        if (!view.keys.has(keyId)) this.addedIds.delete(keyId);
+      }
+    }
     if (this.listTimer) return;
     const wait = Math.max(
       LIVE_LIST_REFRESH_DELAY_MS,
@@ -1193,8 +1296,55 @@ export class ContentEditorLiveSync {
       void this.queryClient.invalidateQueries({ queryKey: input.queryKey, exact: true });
       return;
     }
-    // A filtered or merged list keeps its rows in place, so nothing moves under the reader.
-    void this.queueSync.refreshAfterUnknownChanges();
+    // A filtered or merged list keeps its rows in place, so nothing moves under the reader. New
+    // strings that belong in it are offered instead.
+    const { listKey } = this;
+    void this.queueSync.refreshAfterUnknownChanges().then(() => {
+      const { unlisted } = this.queueSync;
+      if (this.listKey !== listKey || !unlisted) return;
+      const isLeftOut = [...this.addedIds].some((segmentId) => unlisted.rowIds.has(segmentId));
+      this.newStrings.setWaiting(isLeftOut || (unlisted.hasMoreRows && this.addedIds.size > 0));
+      this.settleNewStrings();
+    });
+  }
+
+  /** Reads the open list again from its start, with its new strings in their places. */
+  async showNewStrings() {
+    const { input } = this;
+    if (!input) return;
+    this.forgetNewStrings();
+    await this.queryClient.invalidateQueries({ queryKey: input.queryKey, exact: true });
+  }
+
+  private forgetNewStrings() {
+    this.addedIds.clear();
+    this.newStrings.setWaiting(false);
+  }
+
+  /** The list can come to show the new strings by itself, as its next page loads. */
+  private settleNewStrings() {
+    for (const segmentId of this.addedIds) {
+      if (this.rowsById.has(segmentId)) this.addedIds.delete(segmentId);
+    }
+    if (this.addedIds.size === 0) this.newStrings.setWaiting(false);
+  }
+
+  /** Reads the progress of files and languages again, once for changes that come together. */
+  private noteProgress() {
+    const { input } = this;
+    if (!input || this.progressTimer) return;
+    const { organizationSlug, projectId } = input;
+    const wait = Math.max(
+      LIVE_PROGRESS_DELAY_MS,
+      this.progressReadAt + LIVE_PROGRESS_INTERVAL_MS - Date.now(),
+    );
+    this.progressTimer = setTimeout(() => {
+      this.progressTimer = undefined;
+      this.progressReadAt = Date.now();
+      for (const root of ["project-file-progress", "project-locale-progress"]) {
+        void this.queryClient.invalidateQueries({ queryKey: [root, organizationSlug, projectId] });
+      }
+    }, wait);
   }
 
   /** The feed stopped for a file: read what it kept current once, as without Harmonia. */
@@ -1271,6 +1421,22 @@ function changedIds<T>(
   for (const [id, value] of next) if (previous?.get(id) !== value) changed.add(id);
   if (previous) for (const id of previous.keys()) if (!next.has(id)) changed.add(id);
   return changed;
+}
+
+/** Whether a change can move the percentages, which count the strings by status. */
+function changesProgress(previous: ScopeView, next: ScopeView) {
+  // The person's own save shows before the server counts it.
+  if (next.pending.length < previous.pending.length) return true;
+  const isKeyCounted = [...changedIds(previous.keys, next.keys)].some(
+    (id) => previous.keys.get(id)?.hidden !== next.keys.get(id)?.hidden,
+  );
+  return (
+    isKeyCounted ||
+    [...changedIds(previous.rows, next.rows)].some((id) => {
+      const [before, after] = [previous.rows.get(id), next.rows.get(id)];
+      return before?.status !== after?.status || Boolean(before?.text) !== Boolean(after?.text);
+    })
+  );
 }
 
 function changedCommentKeys(
