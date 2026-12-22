@@ -1734,7 +1734,8 @@ paths:
       tags: [Projects]
       summary: Rename or move a source file
       description: >-
-        Requires `files:write`. Native projects only. Gives the file a new `sourcePath` on its
+        Requires `files:write` and `projects:write`, which `files:write` grants to admins, localization
+        managers, and developers. Native projects only. Gives the file a new `sourcePath` on its
         branch. The file keeps its id, versions, strings, translations, history and comments, so
         later uploads go to the new path. Uploading the file at a new path instead starts it over
         with no translations. The new path must keep the file's format (`400
@@ -1776,7 +1777,8 @@ paths:
       tags: [Projects]
       summary: Delete a source file
       description: >-
-        Requires `files:write`. Native projects only. Removes the file from its branch with its
+        Requires `files:write` and `projects:write`, which `files:write` grants to admins, localization
+        managers, and developers. Native projects only. Removes the file from its branch with its
         versions, strings, translations, visual context and image or video variants, as deleting it
         in the web app does. A protected branch returns `409 protected_branch`.
       responses:
@@ -2087,7 +2089,8 @@ paths:
       tags: [Jobs]
       summary: Upload a source file
       description: >-
-        Requires `files:write`. Uploads a source file to a native project: it is stored, recorded as
+        Requires `files:write` and `projects:write`, which `files:write` grants to admins, localization
+        managers, and developers. Uploads a source file to a native project: it is stored, recorded as
         a new version of `sourcePath` on the branch, and its strings are imported in the background
         (watch the file's import with `GET /v1/projects/{projectId}/source-files`). Use the returned
         `file.id` as a file job's `fileInput.sourceFileId`. The file must be 25 MiB or smaller
