@@ -361,6 +361,17 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		h.gitlabArchive(w, r)
 	})
 	mux.Handle("POST /v1/editor-export/filtered/serialize", editorExport)
+	// Hosted MCP exports have no browser session. The web app reads the rows as the signed-in
+	// person first; this only writes them to a file.
+	mux.HandleFunc("POST /internal/editor-export/filtered/serialize", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
+			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+				writeUnauthorized(w, "service authentication unavailable")
+			}
+			return
+		}
+		h.serializeEditorFilteredExport(w, r)
+	})
 	mux.HandleFunc("POST /internal/editor-export/filtered/parse", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
 			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {

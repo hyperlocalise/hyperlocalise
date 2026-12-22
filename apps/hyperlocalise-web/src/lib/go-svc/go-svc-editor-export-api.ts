@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
-import type { GoSvcErrorBody, GoSvcRequestOptions } from "./go-svc-client.types";
+import type { EditorExportBody, GoSvcErrorBody, GoSvcRequestOptions } from "./go-svc-client.types";
 import { GoSvcClientError, type GoSvcRequest } from "./go-svc-request";
 
 export type EditorExportParsedRow = {
@@ -25,6 +25,15 @@ export type EditorExportParsedRow = {
 
 export class GoSvcEditorExportApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  /** Server-only: requires a client created with service authentication. */
+  serializeFiltered(body: EditorExportBody, options: GoSvcRequestOptions = {}) {
+    return this.request.download("/internal/editor-export/filtered/serialize", {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
 
   async parseFiltered(
     input: {

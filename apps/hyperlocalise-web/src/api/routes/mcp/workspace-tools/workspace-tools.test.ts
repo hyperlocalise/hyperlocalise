@@ -1,0 +1,602 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import "dotenv/config";
+
+import { eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { db, schema } from "@/lib/database/client";
+
+import { createWorkspaceToolsFixture, PROJECT } from "./workspace-tools.fixture";
+
+const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
+  resolveApiAuthContextFromSessionMock: vi.fn(
+    (options) =>
+      globalThis.__resolveTestApiAuthContextFromSession?.(options) ??
+      globalThis.__testApiAuthContext ??
+      null,
+  ),
+}));
+
+vi.mock("@/api/auth/workos-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/auth/workos-session")>()),
+  resolveApiAuthContextFromSession: resolveApiAuthContextFromSessionMock,
+}));
+
+const fixture = createWorkspaceToolsFixture();
+const project = PROJECT.id;
+const P = `/projects/${project}`;
+const CAT = `${P}/files/detail/cat`;
+
+const BRANCH = {
+  id: "branch_1",
+  name: "feature",
+  title: null,
+  isDefault: false,
+  isProtected: false,
+  status: "active",
+  baseBranchId: "branch_0",
+  fileCount: 1,
+  keyCount: 2,
+  mergedAt: null,
+};
+const GLOSSARY = {
+  id: "glossary_1",
+  name: "Product",
+  description: "",
+  source: "native",
+  sourceLocale: "en-US",
+  localeCoverage: [],
+  termCount: 0,
+  projectCount: 0,
+  updatedAt: "2026-12-01T00:00:00.000Z",
+};
+const RUN = {
+  id: "run_1",
+  trigger: "manual",
+  status: "succeeded",
+  segmentCount: 3,
+  findingCount: 1,
+  errorCount: 1,
+  warningCount: 0,
+  errorCode: null,
+  summary: { byLocale: { "fr-FR": 1 }, byCheckType: { spelling: 1 } },
+  startedAt: null,
+  completedAt: null,
+  createdAt: "2026-12-01T00:00:00.000Z",
+};
+const QA_SETTINGS = {
+  cadence: "off",
+  checks: {},
+  scoring: {},
+  lastRunAt: null,
+  canRun: true,
+  canManageSchedule: true,
+};
+const FINDING = {
+  id: "finding_1",
+  key: "hello",
+  sourcePath: "en.json",
+  targetLocale: "fr-FR",
+  checkType: "spelling",
+  severity: "error",
+  message: "Unknown word",
+  sourceText: "Hello",
+  targetText: "Bonjuor",
+};
+
+beforeEach(() => fixture.reset());
+afterEach(() => fixture.cleanup());
+
+describe("workspace MCP tools", () => {
+  it("names every new tool and says whether it writes", async () => {
+    const { listTools } = await fixture.signIn();
+    const tools = new Map((await listTools()).map((tool) => [tool.name, tool]));
+    const hints = (name: string) => tools.get(name)?.annotations;
+
+    for (const name of NEW_TOOLS) {
+      expect(tools.get(name)?.title, name).toBeTruthy();
+      expect(hints(name), name).toMatchObject({
+        readOnlyHint: expect.any(Boolean),
+        destructiveHint: expect.any(Boolean),
+        openWorldHint: expect.any(Boolean),
+      });
+    }
+    expect(hints("qa_report")).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    expect(hints("create_branch")).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+    expect(hints("merge_branch")).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+  });
+
+  it("asks go-svc as the signed-in person, in their workspace only", async () => {
+    fixture.answer(`GET ${P}/branches`, { branches: [BRANCH], canManage: false });
+    const { call, context } = await fixture.signIn("member");
+
+    expect(await call("branches", { project })).toMatchObject({
+      isError: false,
+      output: { branches: [{ name: "feature" }], canManage: false },
+    });
+    const person = { sub: context.user.workosUserId, org: context.organization.slug };
+    expect(fixture.actedFor()).toEqual([person, person]);
+  });
+
+  it.each([
+    ["their role", "forbidden", "You cannot manage branches"],
+    ["a language they do not have", "locale_forbidden", "You cannot edit this language"],
+  ])("passes on go-svc's refusal for %s", async (_reason, error, message) => {
+    fixture.answer(`POST ${P}/branches`, { error, message }, 403);
+    const { call } = await fixture.signIn("member");
+
+    expect(await call("create_branch", { project, name: "feature" })).toEqual({
+      isError: true,
+      output: { error, message },
+    });
+  });
+
+  it("does not find a project the person cannot open", async () => {
+    fixture.answer("GET /projects", { projects: [PROJECT] });
+    const { call } = await fixture.signIn("member");
+
+    expect(await call("branches", { project: "project_secret" })).toMatchObject({
+      isError: true,
+      output: { error: "project_not_found" },
+    });
+  });
+
+  it("finds a project by name, and refuses to guess between two of one name", async () => {
+    fixture.answer("GET /projects", { projects: [PROJECT] });
+    fixture.answer(`GET ${P}/branches`, { branches: [], canManage: true });
+    const { call } = await fixture.signIn();
+    expect(await call("branches", { project: "docs " })).toMatchObject({ isError: false });
+
+    fixture.answer("GET /projects", {
+      projects: [PROJECT, { ...PROJECT, id: "project_2" }].map((row) => ({
+        ...row,
+        identifier: null,
+      })),
+    });
+    expect(await call("branches", { project: "docs" })).toMatchObject({
+      isError: true,
+      output: { error: "invalid_input" },
+    });
+  });
+
+  it("says so when the workspace has no address", async () => {
+    const { call, context } = await fixture.signIn();
+    await db
+      .update(schema.organizations)
+      .set({ slug: null })
+      .where(eq(schema.organizations.id, context.organization.localOrganizationId));
+
+    expect(await call("branches", { project })).toMatchObject({
+      isError: true,
+      output: { error: "workspace_unavailable" },
+    });
+    expect(fixture.sent()).toEqual([]);
+  });
+});
+
+describe("QA MCP tools", () => {
+  it("starts a scan", async () => {
+    fixture.answer(`POST ${P}/qa-reports`, { run: { ...RUN, status: "queued" } }, 202);
+    const { call } = await fixture.signIn();
+    expect((await call("qa_start", { project })).output).toEqual({
+      runId: "run_1",
+      status: "queued",
+    });
+  });
+
+  it("reads the latest scan's findings, filtered", async () => {
+    fixture.answer(`GET ${P}/qa-reports`, { reports: [RUN], settings: QA_SETTINGS });
+    fixture.answer(`GET ${P}/qa-reports/run_1?locale=fr-FR&severity=error&limit=50`, {
+      report: RUN,
+      findings: [FINDING],
+      total: 1,
+    });
+    const { call } = await fixture.signIn();
+
+    expect((await call("qa_reports", { project })).output).toMatchObject({
+      reports: [{ id: "run_1", byLocale: { "fr-FR": 1 } }],
+      settings: { cadence: "off" },
+    });
+    expect(
+      (await call("qa_report", { project, locale: "fr-FR", severity: "error" })).output,
+    ).toMatchObject({ report: { id: "run_1" }, findings: [{ id: "finding_1" }], total: 1 });
+  });
+
+  it("ignores a finding only with a reason", async () => {
+    fixture.answer("PATCH /qa-reports/findings/finding_1", { finding: FINDING });
+    const { call } = await fixture.signIn();
+
+    expect(
+      await call("qa_review_finding", { finding: "finding_1", status: "ignored" }),
+    ).toMatchObject({ isError: true, output: { error: "invalid_input" } });
+    expect(fixture.sent()).toEqual([]);
+
+    await call("qa_review_finding", {
+      finding: "finding_1",
+      status: "ignored",
+      reason: "Brand name",
+    });
+    expect(fixture.sent()).toEqual([
+      {
+        method: "PATCH",
+        path: "/qa-reports/findings/finding_1",
+        body: { status: "ignored", reason: "Brand name" },
+      },
+    ]);
+  });
+
+  it("files issues for findings", async () => {
+    fixture.answer(`POST ${P}/qa-reports/findings/promote`, {
+      results: [
+        { findingId: "a", issueId: "1", identifier: "DOCS-1", created: true },
+        { findingId: "b", issueId: "2", identifier: "DOCS-2", created: false },
+      ],
+    });
+    const { call } = await fixture.signIn();
+    expect(
+      (await call("qa_promote_findings", { project, findings: ["a", "b"] })).output,
+    ).toMatchObject({ created: 1, linked: 1 });
+  });
+
+  it("changes one check and keeps the others", async () => {
+    fixture.answer(`GET ${P}/qa-reports`, { reports: [], settings: QA_SETTINGS });
+    fixture.answer(`PATCH ${P}/qa-reports/settings`, { settings: QA_SETTINGS });
+    const { call } = await fixture.signIn();
+
+    const { output } = await call("qa_update_settings", {
+      project,
+      checks: { spelling: { severity: "error" } },
+    });
+    expect(output.changed).toEqual(["spelling"]);
+    const body = fixture.sent().at(-1)!.body as { checks: Record<string, unknown> };
+    expect(Object.keys(body)).toEqual(["checks"]);
+    expect(body.checks.spelling).toMatchObject({ severity: "error" });
+    expect(body.checks.whitespace_only).toBeDefined();
+  });
+
+  it("checks a translation against the project's settings, saving nothing", async () => {
+    fixture.answer(`GET ${P}/qa-reports`, { reports: [], settings: QA_SETTINGS });
+    fixture.answer(`GET ${P}/dictionaries/resolved?locale=fr-FR`, { words: ["Zorbl"] });
+    fixture.answer("POST /internal/qa/validate-segment", {
+      checks: [
+        {
+          id: "format-mismatch",
+          category: "placeholder",
+          status: "fail",
+          message: "Missing {name}",
+        },
+      ],
+    });
+    const { call } = await fixture.signIn();
+
+    const { output } = await call("validate_segment", {
+      project,
+      sourceText: "Hello {name}",
+      targetText: "Bonjour",
+      targetLocale: "fr-FR",
+    });
+    expect(output).toMatchObject({ blockingCount: 1, checks: [{ severity: "error" }] });
+    expect(fixture.sent().find(({ method }) => method === "POST")?.body).toMatchObject({
+      targetText: "Bonjour",
+      acceptedWords: ["Zorbl"],
+    });
+  });
+
+  it("does not check a translation in a project the person cannot open", async () => {
+    fixture.answer("GET /projects", { projects: [] });
+    const { call } = await fixture.signIn("member");
+    const result = await call("validate_segment", {
+      project: "project_secret",
+      sourceText: "Hello",
+      targetText: "Bonjour",
+      targetLocale: "fr-FR",
+    });
+    expect(result).toMatchObject({ isError: true, output: { error: "project_not_found" } });
+    expect(fixture.sent().some(({ path }) => path.startsWith("/internal/"))).toBe(false);
+  });
+
+  it("looks up terms from the project's source locale", async () => {
+    const concordance = { glossaryTerms: [], translationMemoryMatches: [] };
+    fixture.answer(`POST ${CAT}/concordance`, { concordance });
+    const { call } = await fixture.signIn();
+    expect(
+      (await call("concordance", { project, sourceText: "Hello", targetLocale: "fr-FR" })).output,
+    ).toEqual(concordance);
+    expect(fixture.sent()[0]?.body).toEqual({
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "Hello",
+    });
+  });
+});
+
+describe("branch MCP tools", () => {
+  it.each([
+    [
+      "create_branch",
+      { name: "feature", title: "New" },
+      "POST",
+      "",
+      { name: "feature", title: "New" },
+    ],
+    ["update_branch", { branch: "feature", title: null }, "PATCH", "/feature", { title: null }],
+    ["sync_branch", { branch: "feature" }, "POST", "/feature/sync", { strategy: "use_base" }],
+    [
+      "merge_branch",
+      { branch: "feature", strategy: "use_branch" },
+      "POST",
+      "/feature/merge",
+      { strategy: "use_branch" },
+    ],
+  ])("%s", async (tool, args, method, path, body) => {
+    fixture.answer(`${method} ${P}/branches${path}`, { branch: BRANCH });
+    const { call } = await fixture.signIn();
+    expect(await call(tool, { project, ...args })).toMatchObject({
+      isError: false,
+      output: { branch: { name: "feature" } },
+    });
+    expect(fixture.sent()).toEqual([{ method, path: `${P}/branches${path}`, body }]);
+  });
+
+  it("counts what a merge would change", async () => {
+    fixture.answer(`GET ${P}/branches/feature/merge`, {
+      changes: [{ kind: "added" }, { kind: "added" }, { kind: "conflicted" }],
+    });
+    const { call } = await fixture.signIn();
+    expect((await call("branch_changes", { project, branch: "feature" })).output).toEqual({
+      added: 2,
+      changed: 0,
+      conflicted: 1,
+      removed: 0,
+    });
+  });
+
+  it("deletes a branch", async () => {
+    fixture.answer(`DELETE ${P}/branches/feature`);
+    const { call } = await fixture.signIn();
+    expect((await call("delete_branch", { project, branch: "feature" })).output).toEqual({
+      deleted: true,
+      name: "feature",
+    });
+  });
+});
+
+describe("project and glossary MCP tools", () => {
+  it("creates a project, but not into its own source locale", async () => {
+    fixture.answer("POST /projects", { project: PROJECT }, 201);
+    const { call } = await fixture.signIn();
+
+    expect(
+      await call("create_project", {
+        name: "Docs",
+        sourceLocale: "en-US",
+        targetLocales: ["en-us"],
+      }),
+    ).toMatchObject({ isError: true, output: { error: "invalid_input" } });
+    expect(fixture.sent()).toEqual([]);
+
+    const body = { name: "Docs", sourceLocale: "en-US", targetLocales: ["fr-FR"] };
+    expect((await call("create_project", body)).output).toMatchObject({ project: { id: project } });
+    expect(fixture.sent()).toEqual([{ method: "POST", path: "/projects", body }]);
+  });
+
+  it("sends only what changes in a project", async () => {
+    fixture.answer(`PATCH ${P}`, { project: PROJECT });
+    const { call } = await fixture.signIn();
+
+    expect((await call("update_project", { id: project, name: "Docs" })).output.changed).toEqual(
+      [],
+    );
+    expect(fixture.sent()).toEqual([]);
+
+    await call("update_project", {
+      id: project,
+      name: "Docs",
+      addLocales: ["de-DE"],
+      active: false,
+    });
+    expect(fixture.sent()).toEqual([
+      { method: "PATCH", path: P, body: { active: false, targetLocales: ["fr-FR", "de-DE"] } },
+    ]);
+  });
+
+  it("keeps a project's last target locale", async () => {
+    const { call } = await fixture.signIn();
+    expect(await call("update_project", { id: project, removeLocales: ["fr-FR"] })).toMatchObject({
+      isError: true,
+      output: { error: "invalid_input" },
+    });
+  });
+
+  it("creates a glossary for a project", async () => {
+    fixture.answer("POST /glossaries", { glossary: GLOSSARY }, 201);
+    const { call } = await fixture.signIn();
+    await call("create_glossary", { name: "Product", sourceLocale: "en-US", projects: [project] });
+    expect(fixture.sent()).toEqual([
+      {
+        method: "POST",
+        path: "/glossaries",
+        body: { name: "Product", sourceLocale: "en-US", projectIds: [project] },
+      },
+    ]);
+  });
+
+  it("renames a glossary and attaches a project", async () => {
+    fixture.answer("GET /glossaries/glossary_1", { glossary: GLOSSARY });
+    fixture.answer("GET /glossaries/glossary_1/projects", { projects: [] });
+    fixture.answer("POST /glossaries/glossary_1/projects", {
+      projects: [{ projectId: project, projectName: "Docs" }],
+    });
+    fixture.answer("PATCH /glossaries/glossary_1", { glossary: GLOSSARY });
+    const { call } = await fixture.signIn();
+
+    expect(
+      (await call("update_glossary", { id: "glossary_1", name: "Brand", addProjects: [project] }))
+        .output,
+    ).toMatchObject({
+      projects: [{ projectId: project, projectName: "Docs" }],
+      changed: ["name", "projects"],
+    });
+    expect(fixture.sent()).toContainEqual({
+      method: "PATCH",
+      path: "/glossaries/glossary_1",
+      body: { name: "Brand" },
+    });
+  });
+});
+
+describe("string and file MCP tools", () => {
+  const sourcePath = "en.json";
+
+  it("reports each string a status change could not reach", async () => {
+    fixture.answer(
+      `PATCH ${CAT}/translations/status`,
+      { error: "cat_segment_locked", message: "Locked" },
+      409,
+    );
+    const { call } = await fixture.signIn();
+    expect(
+      (
+        await call("bulk_update_status", {
+          project,
+          sourcePath,
+          targetLocale: "fr-FR",
+          externalStringIds: ["a", "b"],
+          status: "approved",
+        })
+      ).output,
+    ).toEqual({
+      updatedCount: 0,
+      failed: ["a", "b"].map((externalStringId) => ({
+        externalStringId,
+        error: "cat_segment_locked",
+        message: "Locked",
+      })),
+    });
+  });
+
+  it.each([
+    [
+      "set_string_hidden",
+      { externalStringIds: ["a"], isHidden: true },
+      "/strings/hidden",
+      { updatedCount: 1, isHidden: true },
+    ],
+    [
+      "set_string_tags",
+      { externalStringIds: ["a"], addTags: ["ui"] },
+      "/strings/tags",
+      { updatedCount: 1, segments: [{ externalStringId: "a", tags: ["ui"] }] },
+    ],
+  ])("%s", async (tool, args, path, answer) => {
+    fixture.answer(`POST ${CAT}${path}`, answer);
+    const { call } = await fixture.signIn();
+    expect(await call(tool, { project, sourcePath, ...args })).toEqual({
+      isError: false,
+      output: answer,
+    });
+    expect(fixture.sent()[0]?.body).toMatchObject({ sourcePath, ...args });
+  });
+
+  it("reads where a string appears", async () => {
+    fixture.answer(`POST ${CAT}/visual-context`, { visualContext: { screenshots: [] } });
+    fixture.answer(`POST ${P}/files/string-context`, {
+      stringContext: { summary: "The page title", cached: true },
+    });
+    const { call } = await fixture.signIn();
+    const string = { project, sourcePath };
+    expect((await call("get_visual_context", { ...string, externalStringId: "a" })).output).toEqual(
+      {
+        screenshots: [],
+      },
+    );
+    expect(
+      (await call("find_string_context", { ...string, key: "title", text: "Docs" })).output,
+    ).toMatchObject({ summary: "The page title" });
+  });
+});
+
+const NEW_TOOLS = [
+  "assign_guideline",
+  "automation",
+  "automation_skills",
+  "automations",
+  "branch_changes",
+  "branches",
+  "bulk_queries",
+  "bulk_update_status",
+  "concordance",
+  "create_automation",
+  "create_branch",
+  "create_dictionary",
+  "create_glossary",
+  "create_issue_column",
+  "create_project",
+  "create_project_template",
+  "delete_automation",
+  "delete_branch",
+  "delete_issue_column",
+  "delete_tm_segment_record",
+  "dictionaries",
+  "dictionary",
+  "editor_behavior",
+  "export_editor_strings",
+  "file_settings",
+  "find_string_context",
+  "get_tm_segment",
+  "get_visual_context",
+  "guidelines",
+  "import_queries",
+  "import_translations",
+  "issue_columns",
+  "issue_templates",
+  "list_activity_logs",
+  "list_revisions",
+  "merge_branch",
+  "project_templates",
+  "qa_promote_findings",
+  "qa_report",
+  "qa_reports",
+  "qa_review_finding",
+  "qa_start",
+  "qa_update_settings",
+  "resolve_comment",
+  "restore_revision",
+  "set_segment_design_url",
+  "set_source_text",
+  "set_string_hidden",
+  "set_string_locked",
+  "set_string_max_length",
+  "set_string_tags",
+  "sync_branch",
+  "translate_file",
+  "translation_memories",
+  "translation_memory",
+  "unassign_guideline",
+  "undo_operation",
+  "update_automation",
+  "update_branch",
+  "update_dictionary",
+  "update_editor_behavior",
+  "update_glossary",
+  "update_issue_column",
+  "update_issue_templates",
+  "update_project",
+  "update_tm_segment",
+  "update_translation_memory_entry",
+  "upload_guideline",
+  "upload_visual_context",
+  "use_translation_as_source",
+  "validate_segment",
+];

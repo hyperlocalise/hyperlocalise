@@ -67,6 +67,7 @@ export type FigmaVisualContextSyncResult = {
   replacedFrame: boolean;
 };
 import type {
+  ProjectFileCatStatusBody,
   ProjectFileCatTargetsInput,
   ProjectFileCatTargetRow,
   ProjectFileContentEditorActivityLogQuery,
@@ -1172,6 +1173,19 @@ export class GoSvcCatApi {
     return this.request.json<CatSendBackResponse>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "send-back"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** Sets a translation's review state without changing its text. */
+  updateStatus(
+    organizationSlug: string,
+    projectId: string,
+    body: ProjectFileCatStatusBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      catPath(organizationSlug, projectId, "translations", "status"),
+      { method: "PATCH", body, ...options },
     );
   }
 

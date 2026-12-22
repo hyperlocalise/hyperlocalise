@@ -13,6 +13,7 @@
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 import type {
   CreateProjectBody,
+  GoSvcRecord,
   GoSvcRequestOptions,
   ApprovedTranslationsOnSourceChange,
   ProjectContentEditorBehavior,
@@ -32,6 +33,9 @@ import type {
   TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
+
+/** How a file's text is split, its placeholder syntax, or its import filters. */
+export type ProjectFileSettingsKind = "segmentation" | "placeholder" | "import";
 
 export class GoSvcProjectApi {
   constructor(private readonly request: GoSvcRequest) {}
@@ -170,15 +174,17 @@ export class GoSvcProjectApi {
     });
   }
 
-  /** Queues the import of a translated file uploaded with `storedFile.startUpload`. */
+  /**
+   * Queues the import of a translated file, uploaded with `storedFile.startUpload` or, from
+   * server code, sent in the request.
+   */
   importTranslations(
     organizationSlug: string,
     projectId: string,
-    body: {
-      uploadId: string;
+    body: ({ uploadId: string } | { contentBase64: string; filename: string }) & {
       sourcePath: string;
       locale: string;
-      status: TranslationImportStatus;
+      status?: TranslationImportStatus;
       branch?: string | null;
       uploadSurface?: "files_page_translation_import";
     } & Partial<TranslationImportProtections>,
@@ -186,6 +192,61 @@ export class GoSvcProjectApi {
   ) {
     return this.request.json<{ import: { id: string } }>(
       orgPath(organizationSlug, "projects", projectId, "files", "translations", "import"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Queues AI translation of a file's newest version into the given languages. */
+  translateFile(
+    organizationSlug: string,
+    projectId: string,
+    body: { sourcePath: string; locales: string[]; branch?: string; forceEmpty?: boolean },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "projects", projectId, "files", "translate"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  fileSettings(
+    organizationSlug: string,
+    projectId: string,
+    query: { sourcePath: string; kind: ProjectFileSettingsKind },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ settings: unknown }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "settings"),
+      { query, ...options },
+    );
+  }
+
+  updateFileSettings(
+    organizationSlug: string,
+    projectId: string,
+    body: { sourcePath: string; kind: ProjectFileSettingsKind; settings: unknown },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "projects", projectId, "files", "settings"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Sends one language of a file as the source of another project, on its default branch. */
+  useTranslationAsSource(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      locale: string;
+      destinationProjectId: string;
+      replaceVersionId?: string;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "projects", projectId, "files", "use-translation-as-source"),
       { method: "POST", body, ...options },
     );
   }
