@@ -25,6 +25,11 @@ export const projectFilesTreeMessages = defineMessages({
     id: "ZsYP7x8uWu",
     description: "Accessible label for the project files tree search input",
   },
+  searchEmpty: {
+    defaultMessage: "No files match this search.",
+    id: "v7stzZ3Xhj",
+    description: "Empty state in the project files tree when no file matches the search",
+  },
   providerFile: {
     defaultMessage: "Provider file",
     id: "P9C1n98DZ2",

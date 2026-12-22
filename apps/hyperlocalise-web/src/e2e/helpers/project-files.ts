@@ -14,7 +14,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Download, Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
@@ -216,4 +216,18 @@ export async function readSourceFiles(projectId: string) {
     )
     .where(eq(schema.repositorySourceFiles.projectId, projectId))
     .orderBy(schema.repositorySourceFiles.sourcePath);
+}
+
+/** Whether a manager hid the file, or null when the project has no such file. */
+export async function readFileHidden(projectId: string, sourcePath: string) {
+  const [row] = await db
+    .select({ isHidden: schema.repositorySourceFiles.isHidden })
+    .from(schema.repositorySourceFiles)
+    .where(
+      and(
+        eq(schema.repositorySourceFiles.projectId, projectId),
+        eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+      ),
+    );
+  return row?.isHidden ?? null;
 }

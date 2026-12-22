@@ -27,6 +27,7 @@ import {
   contentEditorQueuePanelMessages,
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
@@ -684,6 +685,36 @@ export async function openFileFromFilesPanel(page: Page, sourcePath: string) {
     await setDisplaySwitch(page, contentEditorViewMenuMessages.filesPanel, true);
   }
   await fileItem.click({ timeout: EDITOR_TIMEOUT_MS });
+}
+
+/** A file's row in the editor's files panel. */
+export function filesPanelRow(page: Page, sourcePath: string) {
+  return page.locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-item-path="${sourcePath}"]`);
+}
+
+/** Opens the editor's files panel by its tab, unless it is open, and waits for this file in it. */
+export async function showFilesPanel(page: Page, sourcePath: string) {
+  const tab = page.locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-tab][data-tab-id="files"]`);
+  await tab.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+  const isOpen = await tab.evaluate(
+    (element) =>
+      element.hasAttribute("data-tab-selected") &&
+      !element.closest("[data-tabset-id]")?.hasAttribute("data-tabset-collapsed"),
+  );
+  if (!isOpen) await tab.click();
+  await filesPanelRow(page, sourcePath).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+}
+
+/** Chooses an item of a file's ⋯ menu in the files panel, which shows on the row under the pointer. */
+export async function chooseFilesPanelAction(
+  page: Page,
+  sourcePath: string,
+  item: MessageDescriptor,
+) {
+  await filesPanelRow(page, sourcePath).hover();
+  // The file tree library names this button.
+  await page.getByRole("button", { name: "Options", exact: true }).click();
+  await page.getByRole("menuitem", { name: uiText(item), exact: true }).click();
 }
 
 /** Each French translation's text, status and approver, by string key. */
