@@ -16,6 +16,7 @@ import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
@@ -364,31 +365,33 @@ function FileChecklist({
           <FormattedMessage {...messages.filesPickedNone} />
         </Text>
       ) : (
-        <ul className="grid max-h-48 gap-1 overflow-y-auto">
-          {matching.slice(0, LISTED_FILES).map((file) => {
-            const id = `vw-what-file-${file.sourceFileId}`;
-            const checked = picked.includes(file.sourceFileId);
-            return (
-              <li key={file.sourceFileId} className="flex items-center gap-2">
-                <Checkbox
-                  id={id}
-                  checked={checked}
-                  disabled={!checked && picked.length >= MAX_PICKED_FILES}
-                  onCheckedChange={(value) =>
-                    onChange(
-                      value === true
-                        ? [...picked, file.sourceFileId]
-                        : picked.filter((entry) => entry !== file.sourceFileId),
-                    )
-                  }
-                />
-                <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
-                  {file.path}
-                </Label>
-              </li>
-            );
-          })}
-        </ul>
+        <ScrollArea className="max-h-48">
+          <ul className="grid gap-1">
+            {matching.slice(0, LISTED_FILES).map((file) => {
+              const id = `vw-what-file-${file.sourceFileId}`;
+              const checked = picked.includes(file.sourceFileId);
+              return (
+                <li key={file.sourceFileId} className="flex items-center gap-2">
+                  <Checkbox
+                    id={id}
+                    checked={checked}
+                    disabled={!checked && picked.length >= MAX_PICKED_FILES}
+                    onCheckedChange={(value) =>
+                      onChange(
+                        value === true
+                          ? [...picked, file.sourceFileId]
+                          : picked.filter((entry) => entry !== file.sourceFileId),
+                      )
+                    }
+                  />
+                  <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
+                    {file.path}
+                  </Label>
+                </li>
+              );
+            })}
+          </ul>
+        </ScrollArea>
       )}
       <Text size="xsmall" tone="subtle" aria-live="polite">
         <FormattedMessage {...messages.filesPickedCount} values={{ count: picked.length }} />
@@ -401,27 +404,29 @@ function FileChecklist({
               values={{ count: pickedBeyondList.length }}
             />
           </Text>
-          <ul className="grid max-h-24 gap-1 overflow-y-auto">
-            {pickedBeyondList.map((sourceFileId) => {
-              const id = `vw-what-file-${sourceFileId}`;
-              return (
-                <li key={sourceFileId} className="flex items-center gap-2">
-                  <Checkbox
-                    id={id}
-                    checked
-                    onCheckedChange={(value) => {
-                      if (value !== true) {
-                        onChange(picked.filter((entry) => entry !== sourceFileId));
-                      }
-                    }}
-                  />
-                  <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
-                    {sourceFileId}
-                  </Label>
-                </li>
-              );
-            })}
-          </ul>
+          <ScrollArea className="max-h-24">
+            <ul className="grid gap-1">
+              {pickedBeyondList.map((sourceFileId) => {
+                const id = `vw-what-file-${sourceFileId}`;
+                return (
+                  <li key={sourceFileId} className="flex items-center gap-2">
+                    <Checkbox
+                      id={id}
+                      checked
+                      onCheckedChange={(value) => {
+                        if (value !== true) {
+                          onChange(picked.filter((entry) => entry !== sourceFileId));
+                        }
+                      }}
+                    />
+                    <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
+                      {sourceFileId}
+                    </Label>
+                  </li>
+                );
+              })}
+            </ul>
+          </ScrollArea>
         </Box>
       ) : null}
       {unknown.length > 0 ? (
@@ -477,37 +482,36 @@ function LocaleChecklist({
           <FormattedMessage {...messages.languagesLoading} />
         </p>
       ) : listed.length > 0 ? (
-        <ul
-          aria-label={intl.formatMessage(messages.languagesPick)}
-          className="grid max-h-48 gap-1 overflow-y-auto"
-        >
-          {listed.map((code) => {
-            const id = `vw-what-locale-${code}`;
-            return (
-              <li key={code} className="flex items-center gap-2">
-                <Checkbox
-                  id={id}
-                  checked={locales.includes(code)}
-                  onCheckedChange={(value) =>
-                    onChange(
-                      value === true
-                        ? [...locales, code].slice(0, MAX_LOCALES)
-                        : locales.filter((entry) => entry !== code),
-                    )
-                  }
-                />
-                <Label htmlFor={id} className="min-w-0 font-normal">
-                  <Text tagName="span" lineClamp={1} size="inherit">
-                    {localeName(intl, code)}
-                  </Text>
-                  <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
-                    {code}
-                  </Text>
-                </Label>
-              </li>
-            );
-          })}
-        </ul>
+        <ScrollArea className="max-h-48">
+          <ul aria-label={intl.formatMessage(messages.languagesPick)} className="grid gap-1">
+            {listed.map((code) => {
+              const id = `vw-what-locale-${code}`;
+              return (
+                <li key={code} className="flex items-center gap-2">
+                  <Checkbox
+                    id={id}
+                    checked={locales.includes(code)}
+                    onCheckedChange={(value) =>
+                      onChange(
+                        value === true
+                          ? [...locales, code].slice(0, MAX_LOCALES)
+                          : locales.filter((entry) => entry !== code),
+                      )
+                    }
+                  />
+                  <Label htmlFor={id} className="min-w-0 font-normal">
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {localeName(intl, code)}
+                    </Text>
+                    <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
+                      {code}
+                    </Text>
+                  </Label>
+                </li>
+              );
+            })}
+          </ul>
+        </ScrollArea>
       ) : (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.languagesNeedsProject} />

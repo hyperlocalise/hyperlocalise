@@ -26,6 +26,7 @@ import {
   RocketIcon,
 } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -457,24 +458,26 @@ export function CustomerIoResourceTree({
   ) => void;
 }) {
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-      {GROUPS.map((group) => (
-        <div key={group.kind} className="ps-4">
-          <CustomerIoTreeGroup
-            organizationSlug={organizationSlug}
-            group={group}
-            enabled={enabled}
-            connected={connected}
-            selectedIds={selection[group.kind]}
-            actionSelection={actionSelection[group.kind]}
-            disabled={disabled}
-            onToggle={(id) => onToggle(group.kind, id)}
-            onToggleAction={(resourceId, actionId, visibleActionIds) =>
-              onToggleAction(group.kind, resourceId, actionId, visibleActionIds)
-            }
-          />
-        </div>
-      ))}
-    </div>
+    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+      <div className="py-1">
+        {GROUPS.map((group) => (
+          <div key={group.kind} className="ps-4">
+            <CustomerIoTreeGroup
+              organizationSlug={organizationSlug}
+              group={group}
+              enabled={enabled}
+              connected={connected}
+              selectedIds={selection[group.kind]}
+              actionSelection={actionSelection[group.kind]}
+              disabled={disabled}
+              onToggle={(id) => onToggle(group.kind, id)}
+              onToggleAction={(resourceId, actionId, visibleActionIds) =>
+                onToggleAction(group.kind, resourceId, actionId, visibleActionIds)
+              }
+            />
+          </div>
+        ))}
+      </div>
+    </ScrollArea>
   );
 }

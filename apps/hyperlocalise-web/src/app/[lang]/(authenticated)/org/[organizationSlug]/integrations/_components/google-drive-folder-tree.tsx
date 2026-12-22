@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { siGoogledocs, siGoogledrive, siGooglesheets, siGoogleslides } from "simple-icons";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
@@ -602,8 +603,8 @@ export function GoogleDriveFolderTree({
   }
 
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-      {renderTree(roots, "", false)}
-    </div>
+    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+      <div className="py-1">{renderTree(roots, "", false)}</div>
+    </ScrollArea>
   );
 }

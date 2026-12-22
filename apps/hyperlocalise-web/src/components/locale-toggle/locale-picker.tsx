@@ -16,6 +16,7 @@ import { useId, useMemo, useState, type Ref } from "react";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { cn } from "@/lib/primitives/cn";
@@ -69,26 +70,28 @@ export function LocalePicker({
         />
       </InputGroup>
 
-      <div className="-mx-2 min-h-40 overflow-y-auto px-2 pb-1">
-        {groups.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground" role="status">
-            <FormattedMessage {...localeDialogMessages.noResults} values={{ query }} />
-          </p>
-        ) : (
-          <div className="grid gap-x-6 gap-y-6 sm:grid-cols-3">
-            {groups.map(({ group, entries: groupEntries }) => (
-              <LocaleRegionColumn
-                key={group}
-                group={group}
-                entries={groupEntries}
-                activeLocale={activeLocale}
-                disabled={disabled}
-                onSelect={onSelect}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      <ScrollArea overscroll="contain" className="-mx-2 min-h-40">
+        <div className="px-2 pb-1">
+          {groups.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground" role="status">
+              <FormattedMessage {...localeDialogMessages.noResults} values={{ query }} />
+            </p>
+          ) : (
+            <div className="grid gap-x-6 gap-y-6 sm:grid-cols-3">
+              {groups.map(({ group, entries: groupEntries }) => (
+                <LocaleRegionColumn
+                  key={group}
+                  group={group}
+                  entries={groupEntries}
+                  activeLocale={activeLocale}
+                  disabled={disabled}
+                  onSelect={onSelect}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </ScrollArea>
     </div>
   );
 }

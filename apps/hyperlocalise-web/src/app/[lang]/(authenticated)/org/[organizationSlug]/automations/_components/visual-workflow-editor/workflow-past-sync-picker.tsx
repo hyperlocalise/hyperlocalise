@@ -17,6 +17,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
@@ -169,47 +170,49 @@ export function WorkflowPastSyncPicker({
               <FormattedMessage {...messages.empty} />
             </Text>
           ) : (
-            <ul className="grid max-h-72 gap-1 overflow-y-auto">
-              {batches.data.map((batch) => {
-                const source = sourceLabel(intl, batch.source);
-                const files = intl.formatMessage(messages.fileCount, { count: batch.fileCount });
-                const when = intl.formatDate(batch.createdAt, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                });
-                return (
-                  <li key={batch.id}>
-                    <button
-                      type="button"
-                      disabled={use.isPending}
-                      aria-label={intl.formatMessage(messages.useBatch, { source, files, when })}
-                      className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
-                      onClick={() => use.mutate(batch.id)}
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
-                          {source}
-                        </Text>
-                        <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-                          <GitBranchIcon className="size-3.5 shrink-0" aria-hidden />
-                          <Text tagName="span" lineClamp={1} size="inherit">
-                            {batch.branch}
+            <ScrollArea overscroll="contain" className="max-h-72">
+              <ul className="grid gap-1">
+                {batches.data.map((batch) => {
+                  const source = sourceLabel(intl, batch.source);
+                  const files = intl.formatMessage(messages.fileCount, { count: batch.fileCount });
+                  const when = intl.formatDate(batch.createdAt, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  });
+                  return (
+                    <li key={batch.id}>
+                      <button
+                        type="button"
+                        disabled={use.isPending}
+                        aria-label={intl.formatMessage(messages.useBatch, { source, files, when })}
+                        className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+                        onClick={() => use.mutate(batch.id)}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+                            {source}
                           </Text>
-                          {batch.commit ? (
-                            <Text tagName="span" font="mono" size="inherit">
-                              {batch.commit.slice(0, SHORT_COMMIT_LENGTH)}
+                          <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                            <GitBranchIcon className="size-3.5 shrink-0" aria-hidden />
+                            <Text tagName="span" lineClamp={1} size="inherit">
+                              {batch.branch}
                             </Text>
-                          ) : null}
+                            {batch.commit ? (
+                              <Text tagName="span" font="mono" size="inherit">
+                                {batch.commit.slice(0, SHORT_COMMIT_LENGTH)}
+                              </Text>
+                            ) : null}
+                          </span>
                         </span>
-                      </span>
-                      <Text tagName="span" size="xsmall" tone="subtle">
-                        {files} · {when}
-                      </Text>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                        <Text tagName="span" size="xsmall" tone="subtle">
+                          {files} · {when}
+                        </Text>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </ScrollArea>
           )}
           {use.isError ? (
             <Text size="small" tone="critical" role="alert">

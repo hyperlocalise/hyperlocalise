@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -230,7 +231,7 @@ export function GoogleDriveFolderManagement({
               <FormattedMessage {...googleDriveFolderManagementMessages.emptyFolders} />
             </TypographyP>
           ) : (
-            <div className="max-h-72 overflow-y-auto">
+            <ScrollArea className="max-h-72">
               <Rows spacing="1u">
                 {connectedFolders.map((folder) => (
                   <Box
@@ -261,7 +262,7 @@ export function GoogleDriveFolderManagement({
                   </Box>
                 ))}
               </Rows>
-            </div>
+            </ScrollArea>
           )}
         </Rows>
       </Column>

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -831,12 +832,9 @@ export function AutomationDetailPageContent({
                 automationDetailPageContentMessages.searchSourceFilesLabel,
               )}
             />
-            <Box
-              minHeight="0"
-              flexSize="grow"
-              overflow="scrollY"
-              borderRadius="medium"
-              border="standard"
+            <ScrollArea
+              overscroll="contain"
+              className="min-h-0 flex-1 rounded-lg border border-border"
             >
               {sourceFilesQuery.isLoading ? (
                 <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
@@ -905,7 +903,7 @@ export function AutomationDetailPageContent({
                   ) : null}
                 </div>
               )}
-            </Box>
+            </ScrollArea>
             <DialogFooter>
               <Button
                 variant="outline"

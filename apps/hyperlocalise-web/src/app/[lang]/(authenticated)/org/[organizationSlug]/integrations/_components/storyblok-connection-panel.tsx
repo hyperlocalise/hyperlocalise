@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -421,32 +422,34 @@ export function StoryblokConnectionPanel({
             <FieldDescription>
               <FormattedMessage {...messages.foldersDescription} />
             </FieldDescription>
-            <div className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-md border p-3">
-              {folders.map((folder) => {
-                const checked = folderSlugs.includes(folder.fullSlug);
-                return (
-                  <label key={folder.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={checked}
-                      disabled={disabled}
-                      onCheckedChange={(next) => {
-                        setFolderSlugs((current) =>
-                          next === true
-                            ? [...current, folder.fullSlug]
-                            : current.filter((slug) => slug !== folder.fullSlug),
-                        );
-                      }}
-                    />
-                    <span>
-                      {folder.name}{" "}
-                      <Text tagName="span" tone="subtle" size="inherit">
-                        ({folder.fullSlug})
-                      </Text>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+            <ScrollArea overscroll="contain" className="max-h-48 rounded-md border">
+              <div className="flex flex-col gap-2 p-3">
+                {folders.map((folder) => {
+                  const checked = folderSlugs.includes(folder.fullSlug);
+                  return (
+                    <label key={folder.id} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={checked}
+                        disabled={disabled}
+                        onCheckedChange={(next) => {
+                          setFolderSlugs((current) =>
+                            next === true
+                              ? [...current, folder.fullSlug]
+                              : current.filter((slug) => slug !== folder.fullSlug),
+                          );
+                        }}
+                      />
+                      <span>
+                        {folder.name}{" "}
+                        <Text tagName="span" tone="subtle" size="inherit">
+                          ({folder.fullSlug})
+                        </Text>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </ScrollArea>
           </Field>
         ) : null}
 
