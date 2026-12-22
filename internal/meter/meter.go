@@ -57,9 +57,17 @@ func validate(record *billingv1.RecordRequest) error {
 	if record.GetOperationKey() == "" {
 		return errors.New("operation_key is required")
 	}
-	// uuid.Parse also takes forms that PostgreSQL does not.
-	if len(record.GetOrganizationId()) != 36 || uuid.Validate(record.GetOrganizationId()) != nil {
+	if !isUUID(record.GetOrganizationId()) {
 		return errors.New("organization_id must be a UUID")
+	}
+	for name, id := range map[string]string{
+		"interaction_id": record.GetInteractionId(),
+		"actor_user_id":  record.GetActorUserId(),
+		"api_key_id":     record.GetApiKeyId(),
+	} {
+		if id != "" && !isUUID(id) {
+			return fmt.Errorf("%s must be a UUID", name)
+		}
 	}
 	if record.GetLineItemId() == "" {
 		return errors.New("line_item_id is required")
@@ -81,6 +89,9 @@ func validate(record *billingv1.RecordRequest) error {
 	}
 	return validateTokens(record)
 }
+
+// isUUID is stricter than uuid.Validate, which also takes forms that PostgreSQL does not.
+func isUUID(id string) bool { return len(id) == 36 && uuid.Validate(id) == nil }
 
 func validatePeriod(record *billingv1.RecordRequest) error {
 	start, end := record.GetPeriodStart(), record.GetPeriodEnd()

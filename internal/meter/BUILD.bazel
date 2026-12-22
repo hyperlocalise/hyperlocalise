@@ -5,7 +5,8 @@ go_library(
     srcs = [
         "client.go",
         "meter.go",
-        "modes.go",
+        "split.go",
+        "switch.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/meter",
     visibility = ["//:__subpackages__"],
@@ -14,6 +15,7 @@ go_library(
         "//proto/billing/v1/billingv1connect",
         "@com_connectrpc_connect//:connect",
         "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
         "@org_golang_google_protobuf//encoding/protojson",
     ],
@@ -24,11 +26,14 @@ go_test(
     srcs = [
         "client_test.go",
         "meter_test.go",
+        "split_test.go",
+        "switch_test.go",
     ],
     embed = [":meter"],
     deps = [
         "//proto/billing/v1:billing",
         "@com_connectrpc_connect//:connect",
+        "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_stretchr_testify//require",
         "@org_golang_google_protobuf//encoding/protojson",

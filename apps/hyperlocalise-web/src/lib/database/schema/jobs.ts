@@ -371,6 +371,11 @@ export const usageEvents = pgTable(
     }),
     autumnTrackedAt: timestamp("autumn_tracked_at", { withTimezone: true }),
     autumnTrackError: text("autumn_track_error"),
+    /**
+     * The usage meter mode this charge started in: `shadow` or `live`, or null when it was not
+     * recorded by the meter. A retry keeps it, whatever the switch says by then.
+     */
+    meterMode: text("meter_mode").$type<"shadow" | "live">(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
