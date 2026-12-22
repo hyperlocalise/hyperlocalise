@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -101,23 +102,17 @@ export function MemberProjectAccessSheet({
                 </SheetDescription>
               </Rows>
             </SheetHeader>
-            <Box
-              display="flex"
-              minHeight="0"
-              flexSize="grow"
-              flexDirection="column"
-              spacing="2u"
-              overflow="scrollY"
-              padding="3u"
-            >
-              <MemberProjectAccessBody
-                organizationSlug={organizationSlug}
-                member={member}
-                isPending={query.isPending}
-                error={query.isError ? query.error.message : null}
-                data={query.data}
-              />
-            </Box>
+            <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+              <Box display="flex" flexDirection="column" spacing="2u" padding="3u">
+                <MemberProjectAccessBody
+                  organizationSlug={organizationSlug}
+                  member={member}
+                  isPending={query.isPending}
+                  error={query.isError ? query.error.message : null}
+                  data={query.data}
+                />
+              </Box>
+            </ScrollArea>
           </>
         ) : null}
       </SheetContent>

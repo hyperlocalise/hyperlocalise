@@ -42,6 +42,7 @@ import {
   issueSheetTemplates,
 } from "@/lib/projects/issue-sheet/issue-sheet-templates";
 import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -724,449 +725,451 @@ export function IssueSheetCreateIssueDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-3">
-            <Input
-              id="create-issue-title"
-              name="title"
-              value={title}
-              onChange={(event) => setTitle(event.currentTarget.value)}
-              placeholder={intl.formatMessage(messages.titlePlaceholder)}
-              aria-label={intl.formatMessage(messages.titleLabel)}
-              required
-              autoFocus
-              maxLength={256}
-              className="h-auto rounded-none border-0 bg-transparent px-0 py-1 text-base font-medium shadow-none focus-visible:ring-0 md:text-lg"
-            />
+          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+            <div className="space-y-3 px-5 pb-3">
+              <Input
+                id="create-issue-title"
+                name="title"
+                value={title}
+                onChange={(event) => setTitle(event.currentTarget.value)}
+                placeholder={intl.formatMessage(messages.titlePlaceholder)}
+                aria-label={intl.formatMessage(messages.titleLabel)}
+                required
+                autoFocus
+                maxLength={256}
+                className="h-auto rounded-none border-0 bg-transparent px-0 py-1 text-base font-medium shadow-none focus-visible:ring-0 md:text-lg"
+              />
 
-            <MarkdownEditor
-              value={description}
-              onChange={(value) => {
-                setDescription(value);
-                setDescriptionDirty(true);
-              }}
-              disabled={createIssue.isPending}
-              placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
-              ariaLabel={intl.formatMessage(messages.descriptionLabel)}
-              chrome="minimal"
-              imageUpload={{
-                organizationSlug,
-                projectId: resolvedProjectId || null,
-              }}
-              className="min-h-28 bg-transparent px-0"
-            />
-
-            <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.25u" paddingTop="0.5u">
-              <Select
-                value={status}
-                items={statusItems}
-                onValueChange={(value) => {
-                  if (value && issueStatusValues.includes(value as IssueStatusValue)) {
-                    setStatus(value as IssueStatusValue);
-                  }
+              <MarkdownEditor
+                value={description}
+                onChange={(value) => {
+                  setDescription(value);
+                  setDescriptionDirty(true);
                 }}
                 disabled={createIssue.isPending}
-              >
-                <SelectTrigger
-                  aria-label={intl.formatMessage(messages.statusLabel)}
-                  showIcon={false}
-                  className={propertyTriggerClassName}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <IssueStatusIcon status={status} />
-                    {issueStatusLabel(intl, status)}
-                  </span>
-                </SelectTrigger>
-                <SelectContent>
-                  {statusItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value} label={item.label}>
-                      <span className="flex items-center gap-2">
-                        <IssueStatusIcon status={item.value} />
-                        {item.label}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
+                ariaLabel={intl.formatMessage(messages.descriptionLabel)}
+                chrome="minimal"
+                imageUpload={{
+                  organizationSlug,
+                  projectId: resolvedProjectId || null,
+                }}
+                className="min-h-28 bg-transparent px-0"
+              />
 
-              {showPriorityField ? (
+              <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.25u" paddingTop="0.5u">
                 <Select
-                  value={priority}
-                  items={priorityItems}
+                  value={status}
+                  items={statusItems}
                   onValueChange={(value) => {
-                    if (value && issuePriorityValues.includes(value as IssuePriorityValue)) {
-                      setPriority(value as IssuePriorityValue);
+                    if (value && issueStatusValues.includes(value as IssueStatusValue)) {
+                      setStatus(value as IssueStatusValue);
                     }
                   }}
                   disabled={createIssue.isPending}
                 >
                   <SelectTrigger
-                    aria-label={intl.formatMessage(messages.priorityLabel)}
+                    aria-label={intl.formatMessage(messages.statusLabel)}
                     showIcon={false}
                     className={propertyTriggerClassName}
                   >
                     <span className="flex items-center gap-1.5">
-                      <IssuePriorityIcon priority={priority} size="sm" />
-                      {priority}
+                      <IssueStatusIcon status={status} />
+                      {issueStatusLabel(intl, status)}
                     </span>
                   </SelectTrigger>
                   <SelectContent>
-                    {priorityItems.map((item) => (
+                    {statusItems.map((item) => (
                       <SelectItem key={item.value} value={item.value} label={item.label}>
                         <span className="flex items-center gap-2">
-                          <IssuePriorityIcon priority={item.value} size="sm" />
+                          <IssueStatusIcon status={item.value} />
                           {item.label}
                         </span>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              ) : null}
 
-              <Select
-                value={templateKey ?? NO_TEMPLATE_VALUE}
-                items={templateItems}
-                onValueChange={(value) => {
-                  if (!value || value === NO_TEMPLATE_VALUE) {
-                    clearTemplate();
-                    return;
-                  }
-                  selectTemplate(value);
-                }}
-                disabled={createIssue.isPending}
-              >
-                <SelectTrigger
-                  aria-label={intl.formatMessage(messages.setTemplate)}
-                  showIcon={false}
-                  className={propertyTriggerClassName}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <TagIcon className="size-3.5" />
-                    {templateKey
-                      ? issueSheetTemplateLabel(intl, templateKey)
-                      : intl.formatMessage(issueSheetTemplateMessages.noTemplateLabel)}
-                  </span>
-                </SelectTrigger>
-                <SelectContent>
-                  {templateItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value} label={item.label}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                {showPriorityField ? (
+                  <Select
+                    value={priority}
+                    items={priorityItems}
+                    onValueChange={(value) => {
+                      if (value && issuePriorityValues.includes(value as IssuePriorityValue)) {
+                        setPriority(value as IssuePriorityValue);
+                      }
+                    }}
+                    disabled={createIssue.isPending}
+                  >
+                    <SelectTrigger
+                      aria-label={intl.formatMessage(messages.priorityLabel)}
+                      showIcon={false}
+                      className={propertyTriggerClassName}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <IssuePriorityIcon priority={priority} size="sm" />
+                        {priority}
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {priorityItems.map((item) => (
+                        <SelectItem key={item.value} value={item.value} label={item.label}>
+                          <span className="flex items-center gap-2">
+                            <IssuePriorityIcon priority={item.value} size="sm" />
+                            {item.label}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
 
-              {resolvedProjectId ? (
-                <IssueAssigneePicker
-                  value={assigneeUserId}
-                  members={assignableMembersQuery.data?.members ?? []}
-                  isLoading={assignableMembersQuery.isLoading}
-                  disabled={createIssue.isPending}
-                  onChange={(userId) => {
-                    assigneeManuallySetRef.current = true;
-                    setAssigneeUserId(userId);
-                  }}
-                  size="ghost"
-                  triggerClassName={propertyTriggerClassName}
-                />
-              ) : null}
-
-              {showProjectPicker ? (
                 <Select
-                  value={selectedProjectId || null}
-                  items={projectItems}
+                  value={templateKey ?? NO_TEMPLATE_VALUE}
+                  items={templateItems}
                   onValueChange={(value) => {
-                    setSelectedProjectId(value ?? "");
-                    setAssigneeUserId(null);
-                    setCustomValues({});
+                    if (!value || value === NO_TEMPLATE_VALUE) {
+                      clearTemplate();
+                      return;
+                    }
+                    selectTemplate(value);
                   }}
                   disabled={createIssue.isPending}
                 >
                   <SelectTrigger
-                    aria-label={intl.formatMessage(messages.projectLabel)}
+                    aria-label={intl.formatMessage(messages.setTemplate)}
                     showIcon={false}
-                    className={cn(propertyTriggerClassName, "max-w-40")}
+                    className={propertyTriggerClassName}
                   >
-                    <Text tagName="span" lineClamp={1} size="inherit">
-                      {selectedProjectName}
-                    </Text>
+                    <span className="flex items-center gap-1.5">
+                      <TagIcon className="size-3.5" />
+                      {templateKey
+                        ? issueSheetTemplateLabel(intl, templateKey)
+                        : intl.formatMessage(issueSheetTemplateMessages.noTemplateLabel)}
+                    </span>
                   </SelectTrigger>
                   <SelectContent>
-                    {projects?.map((project) => (
-                      <SelectItem key={project.id} value={project.id} label={project.name}>
-                        {project.name}
+                    {templateItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value} label={item.label}>
+                        {item.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              ) : null}
 
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={intl.formatMessage(messages.moreProperties)}
-                      disabled={createIssue.isPending}
-                      className={propertyTriggerClassName}
-                    />
-                  }
-                >
-                  <DotsThreeCircleIcon className="size-4" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-56" sideOffset={6}>
-                  <DropdownMenuGroup>
-                    <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>
-                        <TagIcon className="size-4" />
-                        <FormattedMessage {...messages.setType} />
-                      </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className="min-w-52">
-                        <DropdownMenuRadioGroup
-                          value={issueType}
-                          onValueChange={(value) => {
-                            if (issueTypeValues.includes(value as IssueTypeValue)) {
-                              setIssueType(value as IssueTypeValue);
-                            }
-                          }}
+                {resolvedProjectId ? (
+                  <IssueAssigneePicker
+                    value={assigneeUserId}
+                    members={assignableMembersQuery.data?.members ?? []}
+                    isLoading={assignableMembersQuery.isLoading}
+                    disabled={createIssue.isPending}
+                    onChange={(userId) => {
+                      assigneeManuallySetRef.current = true;
+                      setAssigneeUserId(userId);
+                    }}
+                    size="ghost"
+                    triggerClassName={propertyTriggerClassName}
+                  />
+                ) : null}
+
+                {showProjectPicker ? (
+                  <Select
+                    value={selectedProjectId || null}
+                    items={projectItems}
+                    onValueChange={(value) => {
+                      setSelectedProjectId(value ?? "");
+                      setAssigneeUserId(null);
+                      setCustomValues({});
+                    }}
+                    disabled={createIssue.isPending}
+                  >
+                    <SelectTrigger
+                      aria-label={intl.formatMessage(messages.projectLabel)}
+                      showIcon={false}
+                      className={cn(propertyTriggerClassName, "max-w-40")}
+                    >
+                      <Text tagName="span" lineClamp={1} size="inherit">
+                        {selectedProjectName}
+                      </Text>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projects?.map((project) => (
+                        <SelectItem key={project.id} value={project.id} label={project.name}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={intl.formatMessage(messages.moreProperties)}
+                        disabled={createIssue.isPending}
+                        className={propertyTriggerClassName}
+                      />
+                    }
+                  >
+                    <DotsThreeCircleIcon className="size-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="min-w-56" sideOffset={6}>
+                    <DropdownMenuGroup>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <TagIcon className="size-4" />
+                          <FormattedMessage {...messages.setType} />
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="min-w-52">
+                          <DropdownMenuRadioGroup
+                            value={issueType}
+                            onValueChange={(value) => {
+                              if (issueTypeValues.includes(value as IssueTypeValue)) {
+                                setIssueType(value as IssueTypeValue);
+                              }
+                            }}
+                          >
+                            {issueTypeValues.map((value) => (
+                              <DropdownMenuRadioItem key={value} value={value}>
+                                {issueTypeLabel(intl, value)}
+                              </DropdownMenuRadioItem>
+                            ))}
+                          </DropdownMenuRadioGroup>
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger
+                          disabled={
+                            createIssue.isPending || (!isOrganizationScoped && !resolvedProjectId)
+                          }
                         >
-                          {issueTypeValues.map((value) => (
-                            <DropdownMenuRadioItem key={value} value={value}>
-                              {issueTypeLabel(intl, value)}
+                          <TranslateIcon className="size-4" />
+                          <FormattedMessage {...messages.setLocale} />
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="min-w-52">
+                          <DropdownMenuRadioGroup
+                            aria-label={intl.formatMessage(messages.localeLabel)}
+                            value={targetLocale}
+                            onValueChange={setTargetLocale}
+                          >
+                            <DropdownMenuRadioItem value="">
+                              <FormattedMessage {...issueLocalePickerMessages.clearLocale} />
                             </DropdownMenuRadioItem>
-                          ))}
-                        </DropdownMenuRadioGroup>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuSub>
+                            {buildIssueLocaleOptions(localeOptions, targetLocale).map((locale) => (
+                              <DropdownMenuRadioItem key={locale} value={locale}>
+                                {formatLocaleOptionLabel(intl, locale)}
+                              </DropdownMenuRadioItem>
+                            ))}
+                          </DropdownMenuRadioGroup>
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
 
-                    <DropdownMenuSub>
-                      <DropdownMenuSubTrigger
-                        disabled={
-                          createIssue.isPending || (!isOrganizationScoped && !resolvedProjectId)
-                        }
-                      >
-                        <TranslateIcon className="size-4" />
-                        <FormattedMessage {...messages.setLocale} />
-                      </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className="min-w-52">
-                        <DropdownMenuRadioGroup
-                          aria-label={intl.formatMessage(messages.localeLabel)}
-                          value={targetLocale}
-                          onValueChange={setTargetLocale}
-                        >
-                          <DropdownMenuRadioItem value="">
-                            <FormattedMessage {...issueLocalePickerMessages.clearLocale} />
-                          </DropdownMenuRadioItem>
-                          {buildIssueLocaleOptions(localeOptions, targetLocale).map((locale) => (
-                            <DropdownMenuRadioItem key={locale} value={locale}>
-                              {formatLocaleOptionLabel(intl, locale)}
-                            </DropdownMenuRadioItem>
-                          ))}
-                        </DropdownMenuRadioGroup>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuSub>
-
-                    <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>
-                        <FileIcon className="size-4" />
-                        <FormattedMessage {...messages.setSourcePath} />
-                      </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className="w-72">
-                        <MenuTextField
-                          htmlFor="create-issue-source-path"
-                          label={<FormattedMessage {...messages.sourcePathLabel} />}
-                        >
-                          <Input
-                            id="create-issue-source-path"
-                            name="sourcePath"
-                            value={sourcePath}
-                            onChange={(event) => setSourcePath(event.currentTarget.value)}
-                            placeholder={intl.formatMessage(messages.sourcePathPlaceholder)}
-                            disabled={createIssue.isPending}
-                            autoFocus
-                          />
-                        </MenuTextField>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuSub>
-
-                    <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>
-                        <LinkIcon className="size-4" />
-                        <FormattedMessage {...messages.addLink} />
-                      </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className="w-72">
-                        <div className="space-y-2">
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <FileIcon className="size-4" />
+                          <FormattedMessage {...messages.setSourcePath} />
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="w-72">
                           <MenuTextField
-                            htmlFor="create-issue-link-label"
-                            label={<FormattedMessage {...messages.linkLabelLabel} />}
+                            htmlFor="create-issue-source-path"
+                            label={<FormattedMessage {...messages.sourcePathLabel} />}
                           >
                             <Input
-                              id="create-issue-link-label"
-                              name="linkLabel"
-                              value={linkLabel}
-                              onChange={(event) => setLinkLabel(event.currentTarget.value)}
-                              placeholder={intl.formatMessage(messages.linkLabelPlaceholder)}
+                              id="create-issue-source-path"
+                              name="sourcePath"
+                              value={sourcePath}
+                              onChange={(event) => setSourcePath(event.currentTarget.value)}
+                              placeholder={intl.formatMessage(messages.sourcePathPlaceholder)}
                               disabled={createIssue.isPending}
                               autoFocus
                             />
                           </MenuTextField>
-                          <MenuTextField
-                            htmlFor="create-issue-link-url"
-                            label={<FormattedMessage {...messages.linkUrlLabel} />}
-                          >
-                            <Input
-                              id="create-issue-link-url"
-                              name="linkUrl"
-                              type="url"
-                              value={linkUrl}
-                              onChange={(event) => setLinkUrl(event.currentTarget.value)}
-                              placeholder={intl.formatMessage(messages.linkUrlPlaceholder)}
-                              disabled={createIssue.isPending}
-                            />
-                          </MenuTextField>
-                        </div>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuSub>
-                  </DropdownMenuGroup>
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
 
-                  {compactCustomColumns.length > 0 ? (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuGroup>
-                        {compactCustomColumns.map((column) => {
-                          const setLabel = intl.formatMessage(messages.setColumn, {
-                            label: column.label,
-                          });
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <LinkIcon className="size-4" />
+                          <FormattedMessage {...messages.addLink} />
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="w-72">
+                          <div className="space-y-2">
+                            <MenuTextField
+                              htmlFor="create-issue-link-label"
+                              label={<FormattedMessage {...messages.linkLabelLabel} />}
+                            >
+                              <Input
+                                id="create-issue-link-label"
+                                name="linkLabel"
+                                value={linkLabel}
+                                onChange={(event) => setLinkLabel(event.currentTarget.value)}
+                                placeholder={intl.formatMessage(messages.linkLabelPlaceholder)}
+                                disabled={createIssue.isPending}
+                                autoFocus
+                              />
+                            </MenuTextField>
+                            <MenuTextField
+                              htmlFor="create-issue-link-url"
+                              label={<FormattedMessage {...messages.linkUrlLabel} />}
+                            >
+                              <Input
+                                id="create-issue-link-url"
+                                name="linkUrl"
+                                type="url"
+                                value={linkUrl}
+                                onChange={(event) => setLinkUrl(event.currentTarget.value)}
+                                placeholder={intl.formatMessage(messages.linkUrlPlaceholder)}
+                                disabled={createIssue.isPending}
+                              />
+                            </MenuTextField>
+                          </div>
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                    </DropdownMenuGroup>
 
-                          if (column.type === "select") {
-                            const options = columnSelectOptions(column.config);
-                            return (
-                              <DropdownMenuSub key={column.id}>
-                                <DropdownMenuSubTrigger>
-                                  <IssueColumnIcon iconId={column.icon} className="size-4" />
-                                  {setLabel}
-                                </DropdownMenuSubTrigger>
-                                <DropdownMenuSubContent className="min-w-44">
-                                  <DropdownMenuRadioGroup
-                                    value={customValues[column.key] || ""}
-                                    onValueChange={(next) => {
-                                      setCustomValues((current) => ({
-                                        ...current,
-                                        [column.key]: next,
-                                      }));
-                                    }}
-                                  >
-                                    {options.map((option) => (
-                                      <DropdownMenuRadioItem key={option.id} value={option.id}>
-                                        {option.label}
-                                      </DropdownMenuRadioItem>
-                                    ))}
-                                  </DropdownMenuRadioGroup>
-                                  {customValues[column.key] ? (
-                                    <>
-                                      <DropdownMenuSeparator />
-                                      <DropdownMenuItem
-                                        onClick={() => {
-                                          setCustomValues((current) => {
-                                            const next = { ...current };
-                                            delete next[column.key];
-                                            return next;
-                                          });
-                                        }}
-                                      >
-                                        <FormattedMessage {...messages.clearValue} />
-                                      </DropdownMenuItem>
-                                    </>
-                                  ) : null}
-                                </DropdownMenuSubContent>
-                              </DropdownMenuSub>
-                            );
-                          }
+                    {compactCustomColumns.length > 0 ? (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                          {compactCustomColumns.map((column) => {
+                            const setLabel = intl.formatMessage(messages.setColumn, {
+                              label: column.label,
+                            });
 
-                          if (column.type === "user") {
-                            const members = assignableMembersQuery.data?.members ?? [];
-                            const selectedUserId = customValues[column.key] || null;
-                            return (
-                              <DropdownMenuSub key={column.id}>
-                                <DropdownMenuSubTrigger>
-                                  <IssueColumnIcon iconId={column.icon} className="size-4" />
-                                  {setLabel}
-                                </DropdownMenuSubTrigger>
-                                <DropdownMenuSubContent className="min-w-52">
-                                  <DropdownMenuItem
-                                    onClick={() => {
-                                      setCustomValues((current) => {
-                                        const next = { ...current };
-                                        delete next[column.key];
-                                        return next;
-                                      });
-                                    }}
-                                  >
-                                    <FormattedMessage {...messages.unassigned} />
-                                  </DropdownMenuItem>
-                                  <DropdownMenuSeparator />
-                                  {members.map((member) => (
-                                    <DropdownMenuItem
-                                      key={member.userId}
-                                      onClick={() => {
+                            if (column.type === "select") {
+                              const options = columnSelectOptions(column.config);
+                              return (
+                                <DropdownMenuSub key={column.id}>
+                                  <DropdownMenuSubTrigger>
+                                    <IssueColumnIcon iconId={column.icon} className="size-4" />
+                                    {setLabel}
+                                  </DropdownMenuSubTrigger>
+                                  <DropdownMenuSubContent className="min-w-44">
+                                    <DropdownMenuRadioGroup
+                                      value={customValues[column.key] || ""}
+                                      onValueChange={(next) => {
                                         setCustomValues((current) => ({
                                           ...current,
-                                          [column.key]: member.userId,
+                                          [column.key]: next,
                                         }));
                                       }}
                                     >
-                                      <Text tagName="span" lineClamp={1} size="inherit">
-                                        {member.displayName.trim() || member.email}
-                                      </Text>
-                                      {selectedUserId === member.userId ? (
-                                        <span className="ms-auto text-xs text-muted-foreground">
-                                          ✓
-                                        </span>
-                                      ) : null}
+                                      {options.map((option) => (
+                                        <DropdownMenuRadioItem key={option.id} value={option.id}>
+                                          {option.label}
+                                        </DropdownMenuRadioItem>
+                                      ))}
+                                    </DropdownMenuRadioGroup>
+                                    {customValues[column.key] ? (
+                                      <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                          onClick={() => {
+                                            setCustomValues((current) => {
+                                              const next = { ...current };
+                                              delete next[column.key];
+                                              return next;
+                                            });
+                                          }}
+                                        >
+                                          <FormattedMessage {...messages.clearValue} />
+                                        </DropdownMenuItem>
+                                      </>
+                                    ) : null}
+                                  </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+                              );
+                            }
+
+                            if (column.type === "user") {
+                              const members = assignableMembersQuery.data?.members ?? [];
+                              const selectedUserId = customValues[column.key] || null;
+                              return (
+                                <DropdownMenuSub key={column.id}>
+                                  <DropdownMenuSubTrigger>
+                                    <IssueColumnIcon iconId={column.icon} className="size-4" />
+                                    {setLabel}
+                                  </DropdownMenuSubTrigger>
+                                  <DropdownMenuSubContent className="min-w-52">
+                                    <DropdownMenuItem
+                                      onClick={() => {
+                                        setCustomValues((current) => {
+                                          const next = { ...current };
+                                          delete next[column.key];
+                                          return next;
+                                        });
+                                      }}
+                                    >
+                                      <FormattedMessage {...messages.unassigned} />
                                     </DropdownMenuItem>
-                                  ))}
+                                    <DropdownMenuSeparator />
+                                    {members.map((member) => (
+                                      <DropdownMenuItem
+                                        key={member.userId}
+                                        onClick={() => {
+                                          setCustomValues((current) => ({
+                                            ...current,
+                                            [column.key]: member.userId,
+                                          }));
+                                        }}
+                                      >
+                                        <Text tagName="span" lineClamp={1} size="inherit">
+                                          {member.displayName.trim() || member.email}
+                                        </Text>
+                                        {selectedUserId === member.userId ? (
+                                          <span className="ms-auto text-xs text-muted-foreground">
+                                            ✓
+                                          </span>
+                                        ) : null}
+                                      </DropdownMenuItem>
+                                    ))}
+                                  </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+                              );
+                            }
+
+                            return (
+                              <DropdownMenuSub key={column.id}>
+                                <DropdownMenuSubTrigger>
+                                  <IssueColumnIcon iconId={column.icon} className="size-4" />
+                                  {setLabel}
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent className="w-64">
+                                  <MenuTextField
+                                    htmlFor={`create-issue-custom-${column.key}`}
+                                    label={column.label}
+                                  >
+                                    <Input
+                                      id={`create-issue-custom-${column.key}`}
+                                      value={customValues[column.key] ?? ""}
+                                      onChange={(event) => {
+                                        const nextValue = event.currentTarget.value;
+                                        setCustomValues((current) => ({
+                                          ...current,
+                                          [column.key]: nextValue,
+                                        }));
+                                      }}
+                                      disabled={createIssue.isPending}
+                                      autoFocus
+                                    />
+                                  </MenuTextField>
                                 </DropdownMenuSubContent>
                               </DropdownMenuSub>
                             );
-                          }
-
-                          return (
-                            <DropdownMenuSub key={column.id}>
-                              <DropdownMenuSubTrigger>
-                                <IssueColumnIcon iconId={column.icon} className="size-4" />
-                                {setLabel}
-                              </DropdownMenuSubTrigger>
-                              <DropdownMenuSubContent className="w-64">
-                                <MenuTextField
-                                  htmlFor={`create-issue-custom-${column.key}`}
-                                  label={column.label}
-                                >
-                                  <Input
-                                    id={`create-issue-custom-${column.key}`}
-                                    value={customValues[column.key] ?? ""}
-                                    onChange={(event) => {
-                                      const nextValue = event.currentTarget.value;
-                                      setCustomValues((current) => ({
-                                        ...current,
-                                        [column.key]: nextValue,
-                                      }));
-                                    }}
-                                    disabled={createIssue.isPending}
-                                    autoFocus
-                                  />
-                                </MenuTextField>
-                              </DropdownMenuSubContent>
-                            </DropdownMenuSub>
-                          );
-                        })}
-                      </DropdownMenuGroup>
-                    </>
-                  ) : null}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </Box>
-          </div>
+                          })}
+                        </DropdownMenuGroup>
+                      </>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </Box>
+            </div>
+          </ScrollArea>
 
           <DialogFooter inset="compact" divider layout="row" align="spaceBetween">
             <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">

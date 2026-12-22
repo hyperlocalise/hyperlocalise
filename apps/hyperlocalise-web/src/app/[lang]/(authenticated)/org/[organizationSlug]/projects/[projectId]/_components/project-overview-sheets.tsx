@@ -28,6 +28,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -115,9 +116,11 @@ function OverviewSheet({
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
         </SheetHeader>
-        <Box minHeight="0" flexSize="grow" overflow="scrollY" paddingX="2u" paddingBottom="2u">
-          {children}
-        </Box>
+        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <Box paddingX="2u" paddingBottom="2u">
+            {children}
+          </Box>
+        </ScrollArea>
         {footer ? <SheetFooter>{footer}</SheetFooter> : null}
       </SheetContent>
     </Sheet>

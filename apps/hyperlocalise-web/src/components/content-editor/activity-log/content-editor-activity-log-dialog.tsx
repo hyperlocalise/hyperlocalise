@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ActivityLogList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -147,7 +148,7 @@ export function ContentEditorActivityLogDialog({
 
         <ActivityFilterBar filters={filters} onChange={setFilters} showFileEvents />
 
-        <div className="max-h-[min(28rem,60vh)] overflow-y-auto">
+        <ScrollArea overscroll="contain" className="max-h-[min(28rem,60vh)]">
           {activityQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8">
               <Spinner className="size-4" />
@@ -186,7 +187,7 @@ export function ContentEditorActivityLogDialog({
               variant="plain"
             />
           )}
-        </div>
+        </ScrollArea>
 
         {activityQuery.hasNextPage ? (
           <div className="flex justify-center">

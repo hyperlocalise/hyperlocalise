@@ -32,6 +32,7 @@ import type {
   GlossaryConceptRecord,
   GlossaryTermPageResponse,
 } from "@/lib/glossary/glossary-api.schema";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -662,28 +663,30 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                       <FormattedMessage {...messages.chooseTermLanguageDescription} />
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="grid max-h-[min(60dvh,24rem)] gap-2 overflow-y-auto pe-1">
-                    {availableTermLocales.map((locale) => (
-                      <Button
-                        key={locale}
-                        type="button"
-                        variant="outline"
-                        align="between"
-                        onClick={() => {
-                          if (isCreatingConcept) {
-                            store.addCreatingTerm(locale, `new-${crypto.randomUUID()}`);
-                          } else {
-                            store.startNewTerm(locale);
-                          }
-                        }}
-                      >
-                        <span>{getLocaleLabel(locale)}</span>
-                        <Text tagName="span" size="xsmall" tone="subtle">
-                          {locale}
-                        </Text>
-                      </Button>
-                    ))}
-                  </div>
+                  <ScrollArea className="max-h-[min(60dvh,24rem)]">
+                    <div className="grid gap-2 pe-1">
+                      {availableTermLocales.map((locale) => (
+                        <Button
+                          key={locale}
+                          type="button"
+                          variant="outline"
+                          align="between"
+                          onClick={() => {
+                            if (isCreatingConcept) {
+                              store.addCreatingTerm(locale, `new-${crypto.randomUUID()}`);
+                            } else {
+                              store.startNewTerm(locale);
+                            }
+                          }}
+                        >
+                          <span>{getLocaleLabel(locale)}</span>
+                          <Text tagName="span" size="xsmall" tone="subtle">
+                            {locale}
+                          </Text>
+                        </Button>
+                      ))}
+                    </div>
+                  </ScrollArea>
                 </DialogContent>
               </Dialog>
               <div>

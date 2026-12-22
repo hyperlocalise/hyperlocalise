@@ -17,6 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -217,7 +218,7 @@ export function ContentEditorGoogleDrivePushDialog({
             />
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border">
+        <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
           {filesQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
               <Spinner />
@@ -246,7 +247,7 @@ export function ContentEditorGoogleDrivePushDialog({
               ))}
             </div>
           )}
-        </div>
+        </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             <FormattedMessage {...messages.cancelFileSelection} />

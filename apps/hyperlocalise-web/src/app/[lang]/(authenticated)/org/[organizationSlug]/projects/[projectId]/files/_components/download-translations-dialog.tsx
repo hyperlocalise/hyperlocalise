@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
@@ -323,28 +324,30 @@ export function DownloadTranslationsDialog({
               <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.sourceFilesLabel} />
               </Text>
-              <div className="max-h-48 space-y-2 overflow-y-auto pe-1">
-                {sourcePaths.map((sourcePath) => {
-                  const checked = selectedSourcePaths.includes(sourcePath);
-                  return (
-                    <label
-                      key={sourcePath}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
-                        checked && "border-primary bg-muted/40",
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
-                        checked={checked}
-                        onChange={() => toggleSourcePath(sourcePath)}
-                      />
-                      <span className="min-w-0 font-mono text-xs break-all">{sourcePath}</span>
-                    </label>
-                  );
-                })}
-              </div>
+              <ScrollArea overscroll="contain" className="max-h-48">
+                <div className="space-y-2 pe-1">
+                  {sourcePaths.map((sourcePath) => {
+                    const checked = selectedSourcePaths.includes(sourcePath);
+                    return (
+                      <label
+                        key={sourcePath}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
+                          checked && "border-primary bg-muted/40",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
+                          checked={checked}
+                          onChange={() => toggleSourcePath(sourcePath)}
+                        />
+                        <span className="min-w-0 font-mono text-xs break-all">{sourcePath}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
             </div>
 
             <RadioGroup

@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -185,43 +186,45 @@ function LabelMultiSelect({
         <span className="min-w-0 truncate">{summary}</span>
       </PopoverTrigger>
       <PopoverContent align="start" width="sm" padding="1u">
-        <div className="flex max-h-56 flex-col gap-1 overflow-y-auto overscroll-contain">
-          {isLoading ? (
-            <div className="flex flex-col gap-1" aria-busy="true">
-              <div className="h-8 w-full rounded-md bg-muted/60" />
-              <div className="h-8 w-5/6 rounded-md bg-muted/60" />
-              <div className="h-8 w-2/3 rounded-md bg-muted/60" />
-            </div>
-          ) : labels.length === 0 ? (
-            <p className="px-2 py-1.5 text-sm text-muted-foreground">
-              <FormattedMessage {...messages.noLabels} />
-            </p>
-          ) : (
-            labels.map((label) => {
-              const checked = selected.has(label.id);
-              return (
-                <label
-                  key={label.id}
-                  className="flex min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-md px-2 py-2 text-sm select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [@media(pointer:fine)]:py-1.5"
-                >
-                  <Checkbox
-                    className="shrink-0"
-                    checked={checked}
-                    disabled={!checked && atLimit}
-                    onCheckedChange={(next) => {
-                      onChange(
-                        nextAdvancedQueueFilterLabelIds(selectedIds, label.id, next === true),
-                      );
-                    }}
-                  />
-                  <span className="min-w-0 truncate" title={label.title}>
-                    {label.title}
-                  </span>
-                </label>
-              );
-            })
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="max-h-56">
+          <div className="flex flex-col gap-1">
+            {isLoading ? (
+              <div className="flex flex-col gap-1" aria-busy="true">
+                <div className="h-8 w-full rounded-md bg-muted/60" />
+                <div className="h-8 w-5/6 rounded-md bg-muted/60" />
+                <div className="h-8 w-2/3 rounded-md bg-muted/60" />
+              </div>
+            ) : labels.length === 0 ? (
+              <p className="px-2 py-1.5 text-sm text-muted-foreground">
+                <FormattedMessage {...messages.noLabels} />
+              </p>
+            ) : (
+              labels.map((label) => {
+                const checked = selected.has(label.id);
+                return (
+                  <label
+                    key={label.id}
+                    className="flex min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-md px-2 py-2 text-sm select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [@media(pointer:fine)]:py-1.5"
+                  >
+                    <Checkbox
+                      className="shrink-0"
+                      checked={checked}
+                      disabled={!checked && atLimit}
+                      onCheckedChange={(next) => {
+                        onChange(
+                          nextAdvancedQueueFilterLabelIds(selectedIds, label.id, next === true),
+                        );
+                      }}
+                    />
+                    <span className="min-w-0 truncate" title={label.title}>
+                      {label.title}
+                    </span>
+                  </label>
+                );
+              })
+            )}
+          </div>
+        </ScrollArea>
         {atLimit ? (
           <p className="px-2 pt-2 text-xs text-muted-foreground tabular-nums">
             <FormattedMessage

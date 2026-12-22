@@ -21,6 +21,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -356,21 +357,23 @@ function GuidelineDocumentList({
 
   return (
     <GuidelinePanel>
-      <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
-        {documents.map((document) => (
-          <GuidelineDocumentRow
-            key={document.id}
-            document={document}
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            loadDocument={loadDocument}
-            enabled={enabled}
-            canOpenGuidelinePages={canOpenGuidelinePages}
-            defaultOpen={documents.length === 1}
-            onNavigate={onNavigate}
-          />
-        ))}
-      </ul>
+      <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ul className="divide-y divide-border">
+          {documents.map((document) => (
+            <GuidelineDocumentRow
+              key={document.id}
+              document={document}
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              loadDocument={loadDocument}
+              enabled={enabled}
+              canOpenGuidelinePages={canOpenGuidelinePages}
+              defaultOpen={documents.length === 1}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </ul>
+      </ScrollArea>
       {action ? (
         <div className="flex justify-end border-t border-border bg-muted/40 px-4 py-3">
           {action}
@@ -475,13 +478,15 @@ export function ContentEditorGuidelineSheet({
               />
             ) : styleGuide.content.trim() ? (
               <GuidelinePanel>
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-                  <MarkdownPreview
-                    value={styleGuide.content}
-                    chrome="minimal"
-                    className="bg-transparent"
-                  />
-                </div>
+                <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+                  <div className="px-5 py-5">
+                    <MarkdownPreview
+                      value={styleGuide.content}
+                      chrome="minimal"
+                      className="bg-transparent"
+                    />
+                  </div>
+                </ScrollArea>
                 {canEditStyleGuide ? (
                   <div className="flex justify-end border-t border-border bg-muted/40 px-4 py-3">
                     <GuidelineLink
