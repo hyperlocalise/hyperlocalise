@@ -91,8 +91,8 @@ type BranchRecord struct {
 //
 // Kind is added (the target lacks the key), changed (only the source side changed what it
 // writes), conflicted (both sides changed a value differently, or the target removed a key the
-// source changed) or removed (the source removed a key the target still has; applied, as hiding
-// the key, only when asked).
+// source changed) or removed (the source removed a key the target still shows, by deleting it or
+// by an upload without it, which hides it; applied, as hiding the key, only when asked).
 type MergeChange struct {
 	Kind             string  `json:"kind"`
 	SourcePath       *string `json:"sourcePath"`
@@ -394,7 +394,7 @@ type MergeBranchInput struct {
 
 // MergeBranch copies accepted changes onto the parent and marks the source merged.
 // deleteAfter defaults to true, which removes the source branch's files and keys after moving
-// their history (revisions and comments) onto the matching strings of the target. The source
+// their history (revisions, comments and issue links) onto the matching strings of the target. The source
 // branch's screenshots always move to the target. It returns the screenshot images a merge
 // replaced, which the caller deletes from object storage.
 func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (BranchRecord, []ScreenshotObject, error) {
@@ -434,6 +434,9 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 	}); err != nil {
 		return BranchRecord{}, nil, err
 	}
+	if err := copyAddedFiles(ctx, tx, source, target.Name); err != nil {
+		return BranchRecord{}, nil, err
+	}
 	if err := moveBranchJobs(ctx, tx, input.ProjectID, source.Name, target.Name); err != nil {
 		return BranchRecord{}, nil, err
 	}
@@ -441,11 +444,16 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 	if err != nil {
 		return BranchRecord{}, nil, err
 	}
-	if _, err := tx.Exec(ctx, `
+	marked, err := tx.Exec(ctx, `
 		update project_branches
 		set status = 'merged', merged_at = now(), merged_into_branch_id = $2, is_default = false, updated_at = now()
-		where id = $1`, source.ID, target.ID); err != nil {
+		where id = $1 and status = 'active'`, source.ID, target.ID)
+	if err != nil {
 		return BranchRecord{}, nil, err
+	}
+	if marked.RowsAffected() == 0 {
+		// Another merge of the same branch finished first.
+		return BranchRecord{}, nil, branchErr("cannot_merge_merged_branch")
 	}
 	if err := synced.forget(ctx, tx, source.ID); err != nil {
 		return BranchRecord{}, nil, err
@@ -723,6 +731,16 @@ func mergePair(ctx context.Context, db DB, projectID, sourceName string, targetN
 		return nil, nil, err
 	}
 	if source == nil {
+		var merged bool
+		if err := db.QueryRow(ctx, `
+			select exists(
+				select 1 from project_branches where project_id = $1 and name = $2 and status = 'merged'
+			)`, projectID, NormalizeBranchName(sourceName)).Scan(&merged); err != nil {
+			return nil, nil, err
+		}
+		if merged {
+			return nil, nil, branchErr("cannot_merge_merged_branch")
+		}
 		return nil, nil, branchErr("branch_not_found")
 	}
 	resolved := ""
@@ -844,6 +862,12 @@ type translationSnapshot struct {
 
 func (t translationSnapshot) mergeTranslation() MergeTranslation {
 	return MergeTranslation{Locale: t.locale, Text: t.text, Status: t.status}
+}
+
+// removedByUpload reports whether an upload or a sync without the key hid it. Such a key counts
+// as removed from its branch: ingest keeps the row only so its translations are not lost.
+func (k keySnapshot) removedByUpload() bool {
+	return k.isHidden && k.hiddenBySyncAt != nil
 }
 
 func (k keySnapshot) translation(locale string) *translationSnapshot {
@@ -1015,6 +1039,8 @@ func diffKeySnapshots(fromKeys, toKeys []keySnapshot, baseSide branchBaseSide, b
 		toByID[keyIdentity(key.sourcePath, key.key)] = key
 	}
 	fromIDs := map[string]bool{}
+	// Keys the branch had from its parent and an upload to the branch removed.
+	removedIDs := map[string]bool{}
 	branchRecordedBase := false
 	// A sync reads the base from the branch (the receiving side); a branch made without cloning,
 	// or before bases were recorded, has none, and every parent key it lacks is new to it.
@@ -1035,6 +1061,20 @@ func diffKeySnapshots(fromKeys, toKeys []keySnapshot, baseSide branchBaseSide, b
 			branchRecordedBase = true
 		}
 		to, ok := toByID[identity]
+		if from.removedByUpload() && (baseSide != branchBaseOnTo || !ok) {
+			// One hidden before the branch point was removed on the parent, not here.
+			if baseSide == branchBaseOnFrom && from.baseSourceText != nil && from.hiddenBySyncAt.After(branch.CreatedAt) {
+				removedIDs[identity] = true
+			}
+			continue
+		}
+		if ok && baseSide != branchBaseOnTo && to.removedByUpload() {
+			if baseSide == branchBaseOnFrom && !from.isHidden && !to.hiddenBySyncAt.After(branch.CreatedAt) {
+				// It was removed before the branch point and an upload to the branch brought it back.
+				from.baseSourceText = nil
+			}
+			ok = false
+		}
 		if !ok {
 			if change, include := missingTargetChange(from, baseSide, branch, toRecordedBase, received); include {
 				changes = append(changes, change)
@@ -1098,7 +1138,11 @@ func diffKeySnapshots(fromKeys, toKeys []keySnapshot, baseSide branchBaseSide, b
 	// key it never had.
 	if baseSide == branchBaseOnFrom && branchRecordedBase {
 		for _, to := range toKeys {
-			if fromIDs[keyIdentity(to.sourcePath, to.key)] || to.isHidden || to.createdAt.After(branch.CreatedAt) {
+			identity := keyIdentity(to.sourcePath, to.key)
+			if to.isHidden {
+				continue
+			}
+			if !removedIDs[identity] && (fromIDs[identity] || to.createdAt.After(branch.CreatedAt)) {
 				continue
 			}
 			targetText := to.sourceText
@@ -1121,7 +1165,7 @@ func approvedForNewSource(from translationSnapshot, to *translationSnapshot) boo
 		branchValuesEqual(translationValue(&from), translationValue(to))
 }
 
-// missingTargetChange is the change for a key the receiving side lacks.
+// missingTargetChange is the change for a key the receiving side lacks, or removed by an upload.
 func missingTargetChange(from keySnapshot, baseSide branchBaseSide, branch branchRow, toRecordedBase bool, received map[string]*branchSettings) (MergeChange, bool) {
 	translations := make([]MergeTranslation, 0, len(from.translations))
 	for _, t := range from.translations {
@@ -1273,8 +1317,9 @@ type applyOptions struct {
 	sourceKeys []keySnapshot
 	// propagateRemovals hides on the target the keys a merge's source removed.
 	propagateRemovals bool
-	// keepHidden keeps a key hidden on the target when the source side changed its text. An upload
-	// that drops a string hides it, so a sync must not show again what the branch removed.
+	// keepHidden keeps a key as it is on the target, hidden or shown, when a sync writes source text:
+	// one the branch hid stays hidden, and one an upload to the parent removed stays shown. A merge
+	// shows again a key an upload to the target removed.
 	keepHidden bool
 	// actorUserID is recorded on the revisions; empty records the system.
 	actorUserID string
@@ -1360,20 +1405,7 @@ func applyBranchChanges(
 				id := existing
 				fileID = &id
 			} else {
-				var created string
-				err := db.QueryRow(ctx, `
-					insert into repository_source_files (
-						organization_id, project_id, source_path, branch_name,
-						segmentation_settings, message_format, placeholder_patterns, import_settings,
-						segment_edits, is_hidden
-					)
-					select organization_id, project_id, source_path, $3,
-						segmentation_settings, message_format, placeholder_patterns, import_settings,
-						segment_edits, is_hidden
-					from repository_source_files
-					where project_id = $1 and branch_name = $4 and source_path = $2
-					returning id::text`,
-					projectID, *change.SourcePath, targetBranch, sourceBranch).Scan(&created)
+				created, err := copyBranchFile(ctx, db, projectID, sourceBranch, *change.SourcePath, targetBranch)
 				if errors.Is(err, pgx.ErrNoRows) {
 					err = db.QueryRow(ctx, `
 						insert into repository_source_files (organization_id, project_id, source_path, branch_name)
@@ -1386,9 +1418,6 @@ func applyBranchChanges(
 				}
 				fileID = &created
 				fileIDByPath[*change.SourcePath] = created
-				if err := copyLatestVersion(ctx, db, projectID, sourceBranch, *change.SourcePath, created); err != nil {
-					return err
-				}
 			}
 		}
 		normalized := memoryinterchange.FoldSourceText(snapshot.sourceText)
@@ -1437,13 +1466,14 @@ func applyBranchChanges(
 			_, err = db.Exec(ctx, `
 				update project_translation_keys
 				set source_text = $2, normalized_source_text = $3, context = $4, type = $5,
-					max_length = $6, tags = $7, is_hidden = $8 or ($11 and is_hidden), plural_category = $9,
-					plural_target_only = $10, inline_tags = $12::jsonb,
-					hidden_by_sync_at = case when $11 and is_hidden and not $8 then hidden_by_sync_at else $13 end,
+					max_length = $6, tags = $7, plural_category = $9, plural_target_only = $10,
+					inline_tags = $11::jsonb,
+					is_hidden = case when $12 then is_hidden or ($8 and not $13) else $8 end,
+					hidden_by_sync_at = case when $12 then hidden_by_sync_at else null end,
 					updated_at = now()
 				where id = $1`,
 				keyID, snapshot.sourceText, normalized, settings.Context, snapshot.keyType, settings.MaxLength, settings.Tags, snapshot.isHidden,
-				snapshot.pluralCategory, snapshot.pluralTarget, opts.keepHidden, snapshot.inlineTags, snapshot.hiddenBySyncAt)
+				snapshot.pluralCategory, snapshot.pluralTarget, snapshot.inlineTags, opts.keepHidden, snapshot.removedByUpload())
 		}
 		if err != nil {
 			return err
@@ -1767,12 +1797,14 @@ func writeBranchTranslation(ctx context.Context, db DB, organizationID, projectI
 	return err
 }
 
-// hideRemovedKey hides on the target a key the merged branch removed.
+// hideRemovedKey hides on the target a key the merged branch removed, as an upload without the
+// key does: an upload that has it again shows it again, and merging the target into its own
+// parent carries the removal on.
 func hideRemovedKey(ctx context.Context, db DB, projectID, targetBranch string, change MergeChange) error {
 	_, err := db.Exec(ctx, `
 		update project_translation_keys k
-		set is_hidden = true, updated_at = now()
-		where k.project_id = $1 and k.branch_name = $2 and k.key = $3
+		set is_hidden = true, hidden_by_sync_at = now(), updated_at = now()
+		where k.project_id = $1 and k.branch_name = $2 and k.key = $3 and not k.is_hidden
 			and (select f.source_path from repository_source_files f where f.id = k.repository_source_file_id)
 				is not distinct from $4::text`,
 		projectID, targetBranch, change.Key, change.SourcePath)
@@ -1871,8 +1903,9 @@ func rebaseBranch(ctx context.Context, db DB, projectID, branchName string, pare
 	return nil
 }
 
-// moveBranchHistory moves a merged branch's revisions and comments onto the matching strings of
-// the target before the branch's content is deleted, so its history stays readable there.
+// moveBranchHistory moves a merged branch's revisions, comments, issue links and activity onto the
+// matching strings of the target, and its localized images and videos onto the matching files,
+// before the branch's content is deleted, so they stay with the target.
 func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, targetName string) error {
 	if _, err := db.Exec(ctx, `
 		with pairs as (`+branchKeyPairsSQL+`)
@@ -1892,16 +1925,112 @@ func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, target
 		where c.translation_key_id = p.from_key_id`, projectID, branchName, targetName); err != nil {
 		return fmt.Errorf("move branch comments: %w", err)
 	}
+	if _, err := db.Exec(ctx, `
+		with pairs as (`+branchKeyPairsSQL+`)
+		update issue_sheet_issues i
+		set translation_key_id = p.to_key_id
+		from pairs p
+		where i.translation_key_id = p.from_key_id`, projectID, branchName, targetName); err != nil {
+		return fmt.Errorf("move branch issues: %w", err)
+	}
+	// The editor's Activity panel finds a string's events by its ID. Only the events of work that
+	// moves: a lock or a hidden string on the branch says nothing about the target's string.
+	if _, err := db.Exec(ctx, `
+		with pairs as (`+branchKeyPairsSQL+`)
+		update organization_activity_events e
+		set target_id = p.to_key_id::text,
+			payload = jsonb_set(e.payload, '{segmentId}', to_jsonb(p.to_key_id::text))
+		from pairs p
+		join projects on projects.id = $1
+		where e.organization_id = projects.organization_id and e.target_kind = 'string_segment'
+			and e.payload->>'segmentId' = p.from_key_id::text
+			and e.event_type in (
+				'string_segment_translation_updated', 'string_segment_approved',
+				'string_segment_status_changed', 'string_segment_commented'
+			)`, projectID, branchName, targetName); err != nil {
+		return fmt.Errorf("move branch activity: %w", err)
+	}
+	// A project has one variant per path and locale, whatever the branch, and it goes with the
+	// file row it points at.
+	for _, table := range []string{"project_image_variants", "project_video_variants"} {
+		if _, err := db.Exec(ctx, `
+			update `+table+` v
+			set repository_source_file_id = tf.id
+			from repository_source_files sf
+			join repository_source_files tf on tf.project_id = sf.project_id
+				and tf.branch_name = $3 and tf.source_path = sf.source_path
+			where v.repository_source_file_id = sf.id and sf.project_id = $1 and sf.branch_name = $2`,
+			projectID, branchName, targetName); err != nil {
+			return fmt.Errorf("move branch %s: %w", table, err)
+		}
+	}
 	return nil
+}
+
+// copyAddedFiles gives the target the files uploaded on the branch that no merged string brought
+// along, such as an image or a file without strings. A file that has a string from the branch
+// point is one the target removed since, so it stays removed.
+func copyAddedFiles(ctx context.Context, db DB, source *branchRow, targetBranch string) error {
+	rows, err := db.Query(ctx, `
+		select sf.source_path
+		from repository_source_files sf
+		where sf.project_id = $1 and sf.branch_name = $2 and sf.created_at > $4
+			and not exists (
+				select 1 from repository_source_files tf
+				where tf.project_id = sf.project_id and tf.branch_name = $3 and tf.source_path = sf.source_path
+			)
+			and not exists (
+				select 1 from project_translation_keys k
+				where k.repository_source_file_id = sf.id and k.branch_base_source_text is not null
+			)
+		order by sf.source_path`, source.ProjectID, source.Name, targetBranch, source.CreatedAt)
+	if err != nil {
+		return fmt.Errorf("find files added on the branch: %w", err)
+	}
+	paths, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("scan files added on the branch: %w", err)
+	}
+	for _, path := range paths {
+		if _, err := copyBranchFile(ctx, db, source.ProjectID, source.Name, path, targetBranch); err != nil {
+			return fmt.Errorf("copy file added on the branch: %w", err)
+		}
+	}
+	return nil
+}
+
+// copyBranchFile makes a branch's file on the target branch, with its settings and latest
+// version, and returns the new file's id. It returns pgx.ErrNoRows when the branch has no such file.
+func copyBranchFile(ctx context.Context, db DB, projectID, sourceBranch, sourcePath, targetBranch string) (string, error) {
+	var created string
+	if err := db.QueryRow(ctx, `
+		insert into repository_source_files (
+			organization_id, project_id, source_path, branch_name,
+			segmentation_settings, segment_edits, message_format, placeholder_patterns, import_settings, is_hidden
+		)
+		select organization_id, project_id, source_path, $4,
+			segmentation_settings, segment_edits, message_format, placeholder_patterns, import_settings, is_hidden
+		from repository_source_files
+		where project_id = $1 and branch_name = $2 and source_path = $3
+		returning id::text`,
+		projectID, sourceBranch, sourcePath, targetBranch).Scan(&created); err != nil {
+		return "", err
+	}
+	return created, copyLatestVersion(ctx, db, projectID, sourceBranch, sourcePath, created)
 }
 
 func copyLatestVersion(ctx context.Context, db DB, projectID, sourceBranch, sourcePath, targetFileID string) error {
 	_, err := db.Exec(ctx, `
 		insert into repository_source_file_versions (
 			repository_source_file_id, organization_id, project_id, source_path, stored_file_id,
-			source_hash, ingest_state
+			source_hash, commit_sha, workflow_run_id, uploaded_by_user_id, uploaded_by_api_key_id,
+			upload_surface, keep_approved_translations, ingest_state, ingest_error, ingested_at,
+			ingest_workflow_run_id, sync_report
 		)
-		select $4::uuid, v.organization_id, v.project_id, v.source_path, v.stored_file_id, v.source_hash, v.ingest_state
+		select $4::uuid, v.organization_id, v.project_id, v.source_path, v.stored_file_id,
+			v.source_hash, v.commit_sha, v.workflow_run_id, v.uploaded_by_user_id, v.uploaded_by_api_key_id,
+			v.upload_surface, v.keep_approved_translations, v.ingest_state, v.ingest_error, v.ingested_at,
+			v.ingest_workflow_run_id, v.sync_report
 		from repository_source_files f
 		join lateral (
 			select * from repository_source_file_versions

@@ -79,6 +79,26 @@ export async function readStrings(projectId: string, branchName: string): Promis
   );
 }
 
+/** The keys of the strings hidden on one branch. */
+export async function readHiddenKeys(projectId: string, branchName: string) {
+  const rows = await readStringRows(projectId, branchName);
+  return rows.filter(({ isHidden }) => isHidden).map(({ key }) => key);
+}
+
+/** Whether a branch is active or merged. */
+export async function readBranchStatus(projectId: string, branchName: string) {
+  const [branch] = await db
+    .select({ status: schema.projectBranches.status })
+    .from(schema.projectBranches)
+    .where(
+      and(
+        eq(schema.projectBranches.projectId, projectId),
+        eq(schema.projectBranches.name, branchName),
+      ),
+    );
+  return branch?.status ?? null;
+}
+
 /** When a branch was last synced from its parent, or null when it never was. */
 export async function readLastSyncedAt(projectId: string, branchName: string) {
   const [branch] = await db
@@ -361,18 +381,21 @@ export async function openMergeDialog(
   page: Page,
   branchesPage: Locator,
   branchName: string,
-  counts: { added: number; changed: number; conflicted: number },
+  counts: { added: number; changed: number; conflicted: number; removed?: number },
 ) {
   const dialog = await openDialog(
     page,
     mergeButton(branchesPage, branchName),
     uiText(projectBranchesPageContentMessages.mergeTitle, { name: branchName }),
   );
-  // The whole line, so an extra "removed" does not match.
+  // The whole line, so a "removed" the test did not name does not match.
   const preview = [
     uiText(projectBranchesPageContentMessages.mergeAdded, { added: counts.added }),
     uiText(projectBranchesPageContentMessages.mergeChanged, { changed: counts.changed }),
     uiText(projectBranchesPageContentMessages.mergeConflicted, { conflicted: counts.conflicted }),
+    ...(counts.removed
+      ? [uiText(projectBranchesPageContentMessages.mergeRemoved, { removed: counts.removed })]
+      : []),
   ].join(" · ");
   await dialog
     .getByText(preview, { exact: true })
@@ -380,13 +403,15 @@ export async function openMergeDialog(
   return dialog;
 }
 
-/** Picks what to keep on conflicts in an open merge dialog, and merges the branch. */
-export async function confirmMerge(
-  page: Page,
-  dialog: Locator,
-  branchName: string,
-  choice: MessageDescriptor,
-) {
+/** The switch that hides on the parent what the branch removed. Only there when it removed some. */
+export function hideRemovedSwitch(dialog: Locator) {
+  return dialog.getByRole("switch", {
+    name: uiText(projectBranchesPageContentMessages.mergePropagateRemovals),
+  });
+}
+
+/** Chooses who wins conflicts and presses Merge in the open dialog, without waiting for it. */
+export async function submitMerge(page: Page, dialog: Locator, choice: MessageDescriptor) {
   // The only select in the dialog, and it has no label to find it by.
   await dialog.getByRole("combobox").click();
   await page.getByRole("option", { name: uiText(choice), exact: true }).click();
@@ -396,6 +421,16 @@ export async function confirmMerge(
       exact: true,
     })
     .click();
+}
+
+/** Merges with the open dialog, and waits for the merge to end. */
+export async function confirmMerge(
+  page: Page,
+  dialog: Locator,
+  branchName: string,
+  choice: MessageDescriptor,
+) {
+  await submitMerge(page, dialog, choice);
   await toast(
     page,
     uiText(projectBranchesPageContentMessages.mergeSuccess, { name: branchName }),

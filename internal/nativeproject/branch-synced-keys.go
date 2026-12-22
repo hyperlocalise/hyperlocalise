@@ -105,7 +105,12 @@ func (s syncedKeys) record(ctx context.Context, db DB, branchID string, parentKe
 	for _, parent := range parentKeys {
 		agreed, had := s.settings[parent.id]
 		changed := !had
-		if held, ok := before[keyIdentity(parent.sourcePath, parent.key)]; written[parent.id] ||
+		held, ok := before[keyIdentity(parent.sourcePath, parent.key)]
+		if !had && !ok && parent.removedByUpload() {
+			// The sync left it out, so it is still new to the branch if the parent brings it back.
+			continue
+		}
+		if written[parent.id] ||
 			(agreed == nil && ok && held.settings().equal(parent.settings())) {
 			current := parent.settings()
 			agreed, changed = &current, true

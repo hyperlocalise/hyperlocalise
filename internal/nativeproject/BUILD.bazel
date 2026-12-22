@@ -29,6 +29,7 @@ go_test(
     name = "nativeproject_test",
     srcs = [
         "branch-settings_test.go",
+        "branch_diff_test.go",
         "branch_test.go",
         "branch_three_way_test.go",
         "pretranslation_test.go",

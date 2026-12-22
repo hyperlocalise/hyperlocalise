@@ -93,7 +93,10 @@ export async function saveFileSetting(dialog: Locator, setting: FileSetting) {
   await dialog.waitFor({ state: "hidden", timeout: DIALOG_TIMEOUT_MS });
 }
 
-/** The settings saved for a file on `main`, or on the version branch named here. */
+/**
+ * What is saved for a file on `main`, or on the version branch named here: its settings, and which
+ * version of it the strings were read from.
+ */
 export async function readFileSettings(projectId: string, sourcePath: string, branch = "main") {
   const [file] = await db
     .select({
@@ -121,6 +124,7 @@ export async function readFileStrings(
   projectId: string,
   sourcePath: string,
   targetLocale = "fr-FR",
+  branch = "main",
 ) {
   const rows = await db
     .select({
@@ -149,6 +153,7 @@ export async function readFileStrings(
       and(
         eq(schema.projectTranslationKeys.projectId, projectId),
         eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+        eq(schema.repositorySourceFiles.branchName, branch),
       ),
     )
     .orderBy(schema.projectTranslationKeys.position);
