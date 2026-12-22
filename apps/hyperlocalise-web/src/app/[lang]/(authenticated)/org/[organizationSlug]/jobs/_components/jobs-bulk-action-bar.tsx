@@ -243,15 +243,6 @@ export function JobsBulkActionBar({
               <Command>
                 <CommandInput placeholder={intl.formatMessage(messages.searchMembers)} />
                 <CommandList>
-                  <CommandEmpty>
-                    {membersQuery.isLoading ? (
-                      <FormattedMessage {...messages.membersLoading} />
-                    ) : membersQuery.error ? (
-                      membersQuery.error.message
-                    ) : (
-                      <FormattedMessage {...messages.membersEmpty} />
-                    )}
-                  </CommandEmpty>
                   <CommandGroup>
                     <CommandItem value="__unassign__" onSelect={() => assign(null)}>
                       <FormattedMessage {...messages.unassign} />
@@ -262,7 +253,7 @@ export function JobsBulkActionBar({
                     {members.map((member) => (
                       <CommandItem
                         key={member.workosUserId}
-                        value={`${member.displayName} ${member.email} ${member.workosUserId}`}
+                        value={member.workosUserId}
                         onSelect={() => assign(member.workosUserId)}
                       >
                         <span className="min-w-0 flex-1 truncate">
@@ -277,6 +268,15 @@ export function JobsBulkActionBar({
                     ))}
                   </CommandGroup>
                 </CommandList>
+                <CommandEmpty>
+                  {membersQuery.isLoading ? (
+                    <FormattedMessage {...messages.membersLoading} />
+                  ) : membersQuery.error ? (
+                    membersQuery.error.message
+                  ) : (
+                    <FormattedMessage {...messages.membersEmpty} />
+                  )}
+                </CommandEmpty>
               </Command>
             </PopoverContent>
           </Popover>

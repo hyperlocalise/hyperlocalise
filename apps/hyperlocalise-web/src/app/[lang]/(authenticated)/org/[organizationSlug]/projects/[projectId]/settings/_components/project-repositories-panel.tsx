@@ -236,13 +236,6 @@ export function ProjectRepositoriesPanel({
                 <Command>
                   <CommandInput placeholder={intl.formatMessage(messages.searchRepositories)} />
                   <CommandList>
-                    <CommandEmpty>
-                      {connectedRepositoriesQuery.isError ? (
-                        <FormattedMessage {...messages.repositoriesUnavailable} />
-                      ) : (
-                        <FormattedMessage {...messages.noMoreRepositories} />
-                      )}
-                    </CommandEmpty>
                     {PROVIDER_ORDER.map((provider) => {
                       const items = addable.filter(
                         (repository) => repository.provider === provider,
@@ -254,6 +247,7 @@ export function ProjectRepositoriesPanel({
                             <CommandItem
                               key={repository.selectionKey}
                               value={repository.selectionKey}
+                              keywords={[repository.provider]}
                               onSelect={() => addRepository(repository)}
                             >
                               <RepositoryProviderIcon
@@ -267,6 +261,13 @@ export function ProjectRepositoriesPanel({
                       );
                     })}
                   </CommandList>
+                  <CommandEmpty>
+                    {connectedRepositoriesQuery.isError ? (
+                      <FormattedMessage {...messages.repositoriesUnavailable} />
+                    ) : (
+                      <FormattedMessage {...messages.noMoreRepositories} />
+                    )}
+                  </CommandEmpty>
                 </Command>
               </PopoverContent>
             </Popover>

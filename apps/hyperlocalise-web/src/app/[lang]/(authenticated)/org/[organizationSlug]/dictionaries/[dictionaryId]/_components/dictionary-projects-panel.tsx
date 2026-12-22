@@ -267,12 +267,11 @@ function AssignProjectPicker({
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.search)} />
             <CommandList>
-              <CommandEmpty>{intl.formatMessage(messages.noMatch)}</CommandEmpty>
               <CommandGroup>
                 {assignable.map((project) => (
                   <CommandItem
                     key={project.id}
-                    value={`${project.name} ${project.id}`}
+                    value={project.id}
                     onSelect={() => {
                       onAssign(project.id);
                       setOpen(false);
@@ -291,6 +290,7 @@ function AssignProjectPicker({
                 ))}
               </CommandGroup>
             </CommandList>
+            <CommandEmpty>{intl.formatMessage(messages.noMatch)}</CommandEmpty>
           </Command>
         )}
       </PopoverContent>

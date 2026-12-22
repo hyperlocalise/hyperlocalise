@@ -488,21 +488,17 @@ export function GlossariesPageView({
                       )}
                     />
                     <CommandList
-                      label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
+                      aria-label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
                       aria-multiselectable={true}
                     >
-                      <CommandEmpty>
-                        {intl.formatMessage(glossariesPageViewMessages.projectSelectionEmpty)}
-                      </CommandEmpty>
                       <CommandGroup>
                         {selectableProjects.map((project) => {
                           const checked = createForm.projectIds.includes(project.id);
                           return (
                             <CommandItem
                               key={project.id}
-                              value={`${project.id} ${project.name}`}
-                              data-checked={checked || undefined}
-                              aria-checked={checked}
+                              value={project.id}
+                              checked={checked}
                               onSelect={() =>
                                 onCreateFormChange({
                                   ...createForm,
@@ -520,6 +516,9 @@ export function GlossariesPageView({
                         })}
                       </CommandGroup>
                     </CommandList>
+                    <CommandEmpty>
+                      {intl.formatMessage(glossariesPageViewMessages.projectSelectionEmpty)}
+                    </CommandEmpty>
                   </Command>
                 </PopoverContent>
               </Popover>

@@ -417,13 +417,6 @@ export function CrowdinJobAssigneesField({
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {membersQuery.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               <CommandItem
                 value="clear-all"
@@ -443,8 +436,8 @@ export function CrowdinJobAssigneesField({
                 return (
                   <CommandItem
                     key={member.externalUserId}
-                    value={`${member.externalUserId} ${label} ${member.username}`}
-                    data-checked={checked || undefined}
+                    value={member.externalUserId}
+                    checked={checked}
                     onSelect={() => {
                       const next = toggleValue(draftSelectedIdsRef.current, member.externalUserId);
                       persistAssignees(next);
@@ -474,6 +467,13 @@ export function CrowdinJobAssigneesField({
               })}
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {membersQuery.isLoading ? (
+              <FormattedMessage {...messages.loading} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

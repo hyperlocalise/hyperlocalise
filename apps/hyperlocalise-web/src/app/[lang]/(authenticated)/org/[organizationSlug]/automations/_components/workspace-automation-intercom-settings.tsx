@@ -434,17 +434,16 @@ export function WorkspaceAutomationIntercomSettings({
             <PopoverContent align="start" width="anchor" padding="0">
               <Command>
                 <CommandInput placeholder="Search collections" />
-                <CommandList label="Collections" aria-multiselectable={true}>
-                  <CommandEmpty>No collections found.</CommandEmpty>
+                <CommandList aria-label="Collections" aria-multiselectable={true}>
                   <CommandGroup>
                     {collections.map((collection) => {
                       const checked = form.intercomCollectionIds.includes(collection.id);
                       return (
                         <CommandItem
                           key={collection.id}
-                          value={`${collection.id} ${collection.name}`}
-                          data-checked={checked || undefined}
-                          aria-checked={checked}
+                          value={collection.id}
+                          keywords={[collection.id]}
+                          checked={checked}
                           onSelect={() => toggleCollection(collection.id)}
                         >
                           <span className="truncate">{collection.name}</span>
@@ -453,6 +452,7 @@ export function WorkspaceAutomationIntercomSettings({
                     })}
                   </CommandGroup>
                 </CommandList>
+                <CommandEmpty>No collections found.</CommandEmpty>
               </Command>
             </PopoverContent>
           </Popover>

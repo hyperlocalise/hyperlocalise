@@ -219,17 +219,10 @@ function JobComesAfterPicker({
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {candidates.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               <CommandItem
-                value={`${NONE_VALUE} ${intl.formatMessage(messages.noneOption)}`}
-                data-checked={afterJobId == null || undefined}
+                value={NONE_VALUE}
+                checked={afterJobId == null}
                 onSelect={() => choose(null)}
               >
                 {intl.formatMessage(messages.noneOption)}
@@ -244,8 +237,9 @@ function JobComesAfterPicker({
                     return (
                       <CommandItem
                         key={candidate.id}
-                        value={`${candidate.id} ${label} ${candidate.targetLocales.join(" ")}`}
-                        data-checked={afterJobId === candidate.id || undefined}
+                        value={candidate.id}
+                        keywords={candidate.targetLocales}
+                        checked={afterJobId === candidate.id}
                         onSelect={() => choose(candidate.id)}
                       >
                         <span className="min-w-0 flex-1 truncate">
@@ -263,6 +257,13 @@ function JobComesAfterPicker({
               </>
             ) : null}
           </CommandList>
+          <CommandEmpty>
+            {candidates.isLoading ? (
+              <FormattedMessage {...messages.loading} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

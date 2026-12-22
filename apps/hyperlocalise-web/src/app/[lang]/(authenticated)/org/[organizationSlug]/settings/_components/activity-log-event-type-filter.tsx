@@ -533,9 +533,6 @@ export function ActivityLogEventTypeFilter({
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.searchEventTypes)} />
             <CommandList>
-              <CommandEmpty>
-                <FormattedMessage {...messages.noMatchingEventTypes} />
-              </CommandEmpty>
               {eventTypeGroups.map((group) => (
                 <CommandGroup
                   key={group.label.id}
@@ -552,13 +549,18 @@ export function ActivityLogEventTypeFilter({
                     return (
                       <CommandItem
                         key={eventType}
-                        value={label}
-                        data-checked={isSelected}
-                        aria-checked={isSelected}
+                        value={eventType}
+                        checked={isSelected}
                         onSelect={() => toggleEventType(eventType)}
                         className={cn("gap-3", isSelected && "bg-muted/60")}
                       >
-                        <Checkbox checked={isSelected} tabIndex={-1} aria-label={label} />
+                        {/* The row owns the press and says whether it is checked. */}
+                        <Checkbox
+                          checked={isSelected}
+                          tabIndex={-1}
+                          aria-hidden
+                          className="pointer-events-none"
+                        />
                         <Text tagName="span" lineClamp={1} size="inherit">
                           {label}
                         </Text>
@@ -568,6 +570,9 @@ export function ActivityLogEventTypeFilter({
                 </CommandGroup>
               ))}
             </CommandList>
+            <CommandEmpty>
+              <FormattedMessage {...messages.noMatchingEventTypes} />
+            </CommandEmpty>
           </Command>
         </PopoverContent>
       </Popover>

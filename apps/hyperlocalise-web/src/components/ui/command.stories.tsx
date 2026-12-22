@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { useState } from "react";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import {
   Command,
@@ -23,6 +24,8 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "./command";
+import { Button } from "./button";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 const meta = {
   title: "UI/Command",
@@ -37,7 +40,6 @@ export const Overview: Story = {
     <Command className="max-w-md border shadow-resting">
       <CommandInput placeholder="Search commands..." />
       <CommandList>
-        <CommandEmpty>No commands found.</CommandEmpty>
         <CommandGroup heading="Project">
           <CommandItem value="sync">Sync provider</CommandItem>
           <CommandItem value="review">
@@ -50,9 +52,102 @@ export const Overview: Story = {
           <CommandItem value="pull-request">Create pull request</CommandItem>
         </CommandGroup>
       </CommandList>
+      <CommandEmpty>No commands found.</CommandEmpty>
     </Command>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Sync provider")).toBeInTheDocument();
+    await expect(canvas.getByRole("option", { name: "Sync provider" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await userEvent.type(canvas.getByRole("combobox"), "pull");
+    await expect(canvas.getAllByRole("option")).toHaveLength(1);
+    await expect(canvas.getByRole("group", { name: "Automation" })).toBeVisible();
+  },
+};
+
+const LANGUAGES = [
+  { code: "hy", name: "Armenian" },
+  { code: "bn", name: "Bengali" },
+  { code: "en", name: "English" },
+  { code: "fr", name: "French" },
+  { code: "de", name: "German", disabled: true },
+  { code: "ja", name: "Japanese" },
+];
+
+function LanguagePicker() {
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState("fr");
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<Button variant="outline" />}>
+        {LANGUAGES.find(({ code }) => code === selected)?.name}
+      </PopoverTrigger>
+      <PopoverContent align="start" padding="0">
+        <Command>
+          <CommandInput placeholder="Search languages" />
+          <CommandList>
+            <CommandGroup>
+              {LANGUAGES.map(({ code, name, disabled }) => (
+                <CommandItem
+                  key={code}
+                  value={code}
+                  keywords={[code]}
+                  checked={code === selected}
+                  disabled={disabled}
+                  onSelect={() => {
+                    setSelected(code);
+                    setOpen(false);
+                  }}
+                >
+                  {name}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+          <CommandEmpty>No languages found.</CommandEmpty>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** The list keeps its order while someone types, and Enter chooses the best match. */
+export const PickerInPopover: Story = {
+  render: () => <LanguagePicker />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "French" }));
+    const field = await screen.findByRole("combobox", { name: "Search languages" });
+    await waitFor(() => expect(field).toHaveFocus());
+    await expect(screen.getByRole("option", { name: "French" })).toBeChecked();
+
+    await userEvent.keyboard("en");
+    await expect(screen.getByRole("option", { name: "English" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await userEvent.keyboard("{Enter}");
+    const trigger = await canvas.findByRole("button", { name: "English" });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+
+    await userEvent.click(trigger);
+    await expect(await screen.findByRole("option", { name: "English" })).toBeChecked();
+  },
+};
+
+export const NoMatches: Story = {
+  render: () => (
+    <Command className="max-w-md border shadow-resting" defaultQuery="zzz">
+      <CommandInput placeholder="Search languages" />
+      <CommandList>
+        <CommandItem value="en">English</CommandItem>
+      </CommandList>
+      <CommandEmpty>No languages found.</CommandEmpty>
+    </Command>
+  ),
+  play: async ({ canvas }) => {
+    await expect(within(canvas.getByRole("status")).getByText("No languages found.")).toBeVisible();
+    await expect(canvas.queryByRole("option")).not.toBeInTheDocument();
   },
 };

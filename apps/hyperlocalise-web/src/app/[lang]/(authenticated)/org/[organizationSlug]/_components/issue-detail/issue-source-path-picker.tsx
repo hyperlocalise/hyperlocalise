@@ -81,17 +81,10 @@ export function IssueSourcePathPicker({
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {filesQuery.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               <CommandItem
-                value={`${CLEAR_SOURCE_PATH_VALUE} no file`}
-                data-checked={!value?.trim() || undefined}
+                value={CLEAR_SOURCE_PATH_VALUE}
+                checked={!value?.trim()}
                 onSelect={() => {
                   onChange(null);
                   setOpen(false);
@@ -101,29 +94,13 @@ export function IssueSourcePathPicker({
               </CommandItem>
             </CommandGroup>
             <CommandSeparator />
-            {filesQuery.isError ? (
-              <div className="grid justify-items-center gap-2 px-3 py-4 text-center">
-                <p className="text-sm text-muted-foreground">
-                  <FormattedMessage {...messages.loadError} />
-                </p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    void filesQuery.refetch();
-                  }}
-                >
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              </div>
-            ) : (
+            {filesQuery.isError ? null : (
               <CommandGroup heading={intl.formatMessage(messages.filesGroup)}>
                 {options.map((file) => (
                   <CommandItem
                     key={file.sourcePath}
-                    value={`${file.sourcePath} ${file.filename}`}
-                    data-checked={value === file.sourcePath || undefined}
+                    value={file.sourcePath}
+                    checked={value === file.sourcePath}
                     onSelect={() => {
                       onChange(file.sourcePath);
                       setOpen(false);
@@ -142,6 +119,31 @@ export function IssueSourcePathPicker({
               </CommandGroup>
             )}
           </CommandList>
+          {filesQuery.isError ? (
+            <div className="grid justify-items-center gap-2 px-3 py-4 text-center">
+              <p className="text-sm text-muted-foreground">
+                <FormattedMessage {...messages.loadError} />
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  void filesQuery.refetch();
+                }}
+              >
+                <FormattedMessage {...messages.retry} />
+              </Button>
+            </div>
+          ) : (
+            <CommandEmpty>
+              {filesQuery.isLoading ? (
+                <FormattedMessage {...messages.loading} />
+              ) : (
+                <FormattedMessage {...messages.empty} />
+              )}
+            </CommandEmpty>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

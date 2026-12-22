@@ -312,17 +312,16 @@ function LibraryPicker({
           <PopoverContent align="start" width="anchor" padding="0">
             <Command>
               <CommandInput placeholder="Search" />
-              <CommandList label={label} aria-multiselectable={true}>
-                <CommandEmpty>No items found.</CommandEmpty>
+              <CommandList aria-label={label} aria-multiselectable={true}>
                 <CommandGroup>
                   {items.map((item) => {
                     const checked = selectedIds.includes(item.id);
                     return (
                       <CommandItem
                         key={item.id}
-                        value={`${item.id} ${item.name}`}
-                        data-checked={checked || undefined}
-                        aria-checked={checked}
+                        value={item.id}
+                        keywords={[item.id]}
+                        checked={checked}
                         onSelect={() => onToggle(item.id)}
                       >
                         <span className="truncate">{item.name}</span>
@@ -331,6 +330,7 @@ function LibraryPicker({
                   })}
                 </CommandGroup>
               </CommandList>
+              <CommandEmpty>No items found.</CommandEmpty>
             </Command>
           </PopoverContent>
         </Popover>

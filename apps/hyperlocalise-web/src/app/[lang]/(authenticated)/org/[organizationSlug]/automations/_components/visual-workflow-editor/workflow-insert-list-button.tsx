@@ -93,16 +93,9 @@ export function WorkflowInsertListButton({
         <ListBulletsIcon />
       </PopoverTrigger>
       <PopoverContent align="end" width="lg" padding="0" spacing="0" sideOffset={4}>
-        <Command shouldFilter={false} label={intl.formatMessage(messages.insertListSearch)}>
-          <CommandInput
-            value={search}
-            onValueChange={setSearch}
-            placeholder={intl.formatMessage(messages.insertListSearch)}
-          />
+        <Command filter={false} query={search} onQueryChange={setSearch}>
+          <CommandInput placeholder={intl.formatMessage(messages.insertListSearch)} />
           <CommandList>
-            <CommandEmpty>
-              <FormattedMessage {...messages.insertListEmpty} />
-            </CommandEmpty>
             {groups.map((group) => (
               <CommandGroup key={`${group.list.nodeId}.${group.list.path}`} heading={group.heading}>
                 {group.fields.map((field) => (
@@ -123,6 +116,9 @@ export function WorkflowInsertListButton({
               </CommandGroup>
             ))}
           </CommandList>
+          <CommandEmpty>
+            <FormattedMessage {...messages.insertListEmpty} />
+          </CommandEmpty>
         </Command>
         <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <FormattedMessage

@@ -43,10 +43,6 @@ function memberPrimaryLabel(member: Pick<MemberRecord, "displayName" | "email">)
   return name.length > 0 ? name : member.email;
 }
 
-function memberSearchValue(member: Pick<MemberRecord, "userId" | "displayName" | "email">) {
-  return `${member.userId} ${member.displayName} ${member.email}`;
-}
-
 function isAssignableAutomationOwner(member: MemberRecord) {
   return member.status === "active" && isWorkspaceOperatorRole(member.role);
 }
@@ -141,23 +137,14 @@ export function AutomationOwnerField({
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {membersQuery.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : membersQuery.isError ? (
-                <FormattedMessage {...messages.loadFailed} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup heading={intl.formatMessage(messages.ownersMenu)}>
               {assignableMembers.map((member) => {
                 const label = memberPrimaryLabel(member);
                 return (
                   <CommandItem
                     key={member.userId}
-                    value={memberSearchValue(member)}
-                    data-checked={authorUserId === member.userId || undefined}
+                    value={member.userId}
+                    checked={authorUserId === member.userId}
                     onSelect={() => {
                       setOpen(false);
                       if (member.userId === authorUserId || saveOwner.isPending) {
@@ -179,6 +166,15 @@ export function AutomationOwnerField({
               })}
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {membersQuery.isLoading ? (
+              <FormattedMessage {...messages.loading} />
+            ) : membersQuery.isError ? (
+              <FormattedMessage {...messages.loadFailed} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

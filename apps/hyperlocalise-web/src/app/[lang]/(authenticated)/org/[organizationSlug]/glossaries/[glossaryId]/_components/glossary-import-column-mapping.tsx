@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { CaretUpDownIcon, CheckIcon, WarningIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -165,9 +165,9 @@ function ColumnTargetPicker({
       <CommandItem
         key={`${next.kind}:${next.value ?? ""}`}
         value={`${next.kind}:${next.value ?? ""}`}
+        checked={selected}
         disabled={usedBy !== null}
         onSelect={() => select(next)}
-        className="gap-2"
       >
         <span className="min-w-0 flex-1 truncate">{text}</span>
         {usedBy !== null ? (
@@ -175,7 +175,6 @@ function ColumnTargetPicker({
             <FormattedMessage {...messages.targetInUse} values={{ column: usedBy }} />
           </span>
         ) : null}
-        <CheckIcon aria-hidden className={cn("size-4", !selected && "invisible")} />
       </CommandItem>
     );
   }
@@ -211,16 +210,9 @@ function ColumnTargetPicker({
         <CaretUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
-        <Command shouldFilter={false}>
-          <CommandInput
-            value={query}
-            onValueChange={setQuery}
-            placeholder={intl.formatMessage(messages.targetSearch)}
-          />
+        <Command filter={false} query={query} onQueryChange={setQuery}>
+          <CommandInput placeholder={intl.formatMessage(messages.targetSearch)} />
           <CommandList>
-            <CommandEmpty>
-              <FormattedMessage {...messages.targetEmpty} />
-            </CommandEmpty>
             {locales.length > 0 || typedLocale ? (
               <CommandGroup heading={intl.formatMessage(messages.targetLanguages)}>
                 {locales.map((locale) => {
@@ -253,6 +245,9 @@ function ColumnTargetPicker({
               </CommandGroup>
             ) : null}
           </CommandList>
+          <CommandEmpty>
+            <FormattedMessage {...messages.targetEmpty} />
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

@@ -296,17 +296,14 @@ function AddLanguageMenu({
       <PopoverContent align="start" padding="0">
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchLanguages)} />
-          <CommandList label={intl.formatMessage(messages.addLanguage)}>
-            <CommandEmpty>
-              <FormattedMessage {...messages.noLanguages} />
-            </CommandEmpty>
+          <CommandList aria-label={intl.formatMessage(messages.addLanguage)}>
             <CommandGroup>
               {locales.map((locale) => {
                 const name = formatLocaleDisplayName(intl, locale);
                 return (
                   <CommandItem
                     key={locale}
-                    value={`${name} ${locale}`}
+                    value={locale}
                     onSelect={() => {
                       setOpen(false);
                       onAdd(locale);
@@ -321,6 +318,9 @@ function AddLanguageMenu({
               })}
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            <FormattedMessage {...messages.noLanguages} />
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

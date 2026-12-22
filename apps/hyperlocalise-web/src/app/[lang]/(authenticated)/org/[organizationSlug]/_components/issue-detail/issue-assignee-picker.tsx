@@ -52,12 +52,6 @@ function memberPrimaryLabel(member: Pick<AssignableIssueMember, "displayName" | 
   return name.length > 0 ? name : member.email;
 }
 
-function memberSearchValue(
-  member: Pick<AssignableIssueMember, "userId" | "displayName" | "email">,
-) {
-  return `${member.userId} ${member.displayName} ${member.email}`;
-}
-
 function initials(name: string) {
   return name
     .split(/\s+/)
@@ -230,17 +224,10 @@ export function IssueAssigneePicker({
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               <CommandItem
-                value={`${UNASSIGNED_VALUE} ${unassignedText}`}
-                data-checked={(value == null && !selectedTeam) || undefined}
+                value={UNASSIGNED_VALUE}
+                checked={value == null && !selectedTeam}
                 onSelect={() => {
                   onChange(null);
                   setOpen(false);
@@ -251,8 +238,9 @@ export function IssueAssigneePicker({
               </CommandItem>
               {currentUser ? (
                 <CommandItem
-                  value={`${ASSIGN_TO_ME_VALUE} ${memberSearchValue(currentUser)}`}
-                  data-checked={value === currentUser.userId || undefined}
+                  value={ASSIGN_TO_ME_VALUE}
+                  keywords={[currentUser.displayName, currentUser.email]}
+                  checked={value === currentUser.userId}
                   onSelect={() => {
                     onChange(currentUser.userId);
                     setOpen(false);
@@ -274,8 +262,8 @@ export function IssueAssigneePicker({
                 return (
                   <CommandItem
                     key={member.userId}
-                    value={memberSearchValue(member)}
-                    data-checked={value === member.userId || undefined}
+                    value={member.userId}
+                    checked={value === member.userId}
                     onSelect={() => {
                       onChange(member.userId);
                       setOpen(false);
@@ -305,8 +293,8 @@ export function IssueAssigneePicker({
                   {teams.map((team) => (
                     <CommandItem
                       key={team.id}
-                      value={`team ${team.id} ${team.name}`}
-                      data-checked={selectedTeamId === team.id || undefined}
+                      value={`team:${team.id}`}
+                      checked={selectedTeamId === team.id}
                       onSelect={() => {
                         onSelectTeam(team.id);
                         setOpen(false);
@@ -320,6 +308,13 @@ export function IssueAssigneePicker({
               </>
             ) : null}
           </CommandList>
+          <CommandEmpty>
+            {isLoading ? (
+              <FormattedMessage {...messages.loading} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

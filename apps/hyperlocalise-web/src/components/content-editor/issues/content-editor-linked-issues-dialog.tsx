@@ -231,40 +231,34 @@ export function ContentEditorLinkedIssuesDialog({
                   <FormattedMessage {...messages.linkExisting} />
                 </PopoverTrigger>
                 <PopoverContent width="lg" padding="0" align="start">
-                  <Command shouldFilter={false}>
-                    <CommandInput
-                      placeholder={intl.formatMessage(messages.searchIssues)}
-                      value={linkSearch}
-                      onValueChange={setLinkSearch}
-                    />
+                  <Command filter={false} query={linkSearch} onQueryChange={setLinkSearch}>
+                    <CommandInput placeholder={intl.formatMessage(messages.searchIssues)} />
                     <CommandList>
-                      {searchIssuesQuery.isLoading ? (
-                        <div className="flex justify-center py-6">
-                          <Spinner className="size-4" />
-                        </div>
-                      ) : (
-                        <>
-                          <CommandEmpty>
-                            <FormattedMessage {...messages.noMatches} />
-                          </CommandEmpty>
-                          <CommandGroup>
-                            {linkCandidates.map((issue) => (
-                              <CommandItem
-                                key={issue.id}
-                                value={issue.id}
-                                disabled={linkIssue.isPending}
-                                onSelect={() => linkIssue.mutate(issue.id)}
-                              >
-                                <span className="truncate">{issue.title}</span>
-                                <span className="ms-auto text-xs text-muted-foreground">
-                                  {issue.status}
-                                </span>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </>
+                      {searchIssuesQuery.isLoading ? null : (
+                        <CommandGroup>
+                          {linkCandidates.map((issue) => (
+                            <CommandItem
+                              key={issue.id}
+                              value={issue.id}
+                              disabled={linkIssue.isPending}
+                              onSelect={() => linkIssue.mutate(issue.id)}
+                            >
+                              <span className="truncate">{issue.title}</span>
+                              <span className="ms-auto text-xs text-muted-foreground">
+                                {issue.status}
+                              </span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
                       )}
                     </CommandList>
+                    <CommandEmpty>
+                      {searchIssuesQuery.isLoading ? (
+                        <Spinner className="mx-auto size-4" />
+                      ) : (
+                        <FormattedMessage {...messages.noMatches} />
+                      )}
+                    </CommandEmpty>
                   </Command>
                 </PopoverContent>
               </Popover>

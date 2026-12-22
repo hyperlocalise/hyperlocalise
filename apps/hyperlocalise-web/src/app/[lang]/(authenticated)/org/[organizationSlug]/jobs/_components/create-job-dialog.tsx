@@ -265,7 +265,6 @@ function CreateJobPropertyPicker({
   disabled?: boolean;
   multiple?: boolean;
 }) {
-  const intl = useIntl();
   const [open, setOpen] = useState(false);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -293,14 +292,7 @@ function CreateJobPropertyPicker({
         ) : null}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
-          <CommandList label={ariaLabel} aria-multiselectable={multiple ? true : undefined}>
-            <CommandEmpty>
-              {isLoading ? (
-                <FormattedMessage {...createJobDialogMessages.loading} />
-              ) : (
-                (loadError ?? emptyLabel)
-              )}
-            </CommandEmpty>
+          <CommandList aria-label={ariaLabel} aria-multiselectable={multiple ? true : undefined}>
             {multiple && items.length > 0 ? (
               <>
                 <CommandGroup>
@@ -332,9 +324,8 @@ function CreateJobPropertyPicker({
               <>
                 <CommandGroup>
                   <CommandItem
-                    value={`${intl.formatMessage(createJobDialogMessages.unassigned)} unassigned`}
-                    data-checked={selectedIds.length === 0 || undefined}
-                    aria-checked={selectedIds.length === 0}
+                    value="unassigned"
+                    checked={selectedIds.length === 0}
                     onSelect={() => {
                       onClear?.();
                       setOpen(false);
@@ -352,9 +343,9 @@ function CreateJobPropertyPicker({
                 return (
                   <CommandItem
                     key={item.id}
-                    value={item.searchValue ?? `${item.id} ${item.label} ${item.secondary ?? ""}`}
-                    data-checked={checked || undefined}
-                    aria-checked={checked}
+                    value={item.id}
+                    keywords={item.searchValue ? [item.searchValue] : undefined}
+                    checked={checked}
                     onSelect={() => {
                       onToggle(item.id);
                       if (!multiple) {
@@ -375,6 +366,13 @@ function CreateJobPropertyPicker({
               })}
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {isLoading ? (
+              <FormattedMessage {...createJobDialogMessages.loading} />
+            ) : (
+              (loadError ?? emptyLabel)
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>
