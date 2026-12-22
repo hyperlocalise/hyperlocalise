@@ -79,6 +79,12 @@ export const distributionSettingsDialogMessages = defineMessages({
     id: "wpjRNYABZW",
     description: "Lowercase name of the files setting, used inside a list of changed settings",
   },
+  changeLanguageMapping: {
+    defaultMessage: "language mapping",
+    id: "2eXV2MY4wL",
+    description:
+      "Lowercase name of the language mapping setting, used inside a list of changed settings",
+  },
   unreleasedBadge: {
     defaultMessage: "Unreleased changes",
     id: "Jg9WfMa0ny",

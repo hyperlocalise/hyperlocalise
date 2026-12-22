@@ -1,5 +1,5 @@
 {
-  "id": "3fbb5097-d9d2-4f10-bb54-fd42d0e1ab64",
+  "id": "35ad41ab-fc0e-464e-a6ef-6bb4ed7ce701",
   "prevId": "44832f9a-4539-46e3-adfe-d95c0b4f02b2",
   "version": "7",
   "dialect": "postgresql",
@@ -4979,40 +4979,6 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
-        "default_include_word_forms": {
-          "name": "default_include_word_forms",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "default_case_sensitive": {
-          "name": "default_case_sensitive",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "required_locales": {
-          "name": "required_locales",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "allow_proposals": {
-          "name": "allow_proposals",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "updated_by_user_id": {
-          "name": "updated_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -5112,27 +5078,6 @@
             },
             {
               "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_glossaries_org_updated_at": {
-          "name": "idx_glossaries_org_updated_at",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "updated_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5262,19 +5207,6 @@
           "tableTo": "organization_external_tms_provider_credentials",
           "columnsFrom": [
             "external_provider_credential_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "glossaries_updated_by_user_id_users_id_fk": {
-          "name": "glossaries_updated_by_user_id_users_id_fk",
-          "tableFrom": "glossaries",
-          "tableTo": "users",
-          "columnsFrom": [
-            "updated_by_user_id"
           ],
           "columnsTo": [
             "id"
@@ -5777,13 +5709,6 @@
           "notNull": true,
           "default": false
         },
-        "include_word_forms": {
-          "name": "include_word_forms",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
         "forbidden": {
           "name": "forbidden",
           "type": "boolean",
@@ -5805,18 +5730,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'approved'"
-        },
-        "proposal_source": {
-          "name": "proposal_source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "proposal_reason": {
-          "name": "proposal_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "version": {
           "name": "version",
@@ -9889,18 +9802,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'::jsonb"
-        },
-        "preview": {
-          "name": "preview",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "committed_run_id": {
-          "name": "committed_run_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         },
         "backup_file_id": {
           "name": "backup_file_id",
@@ -31858,7 +31759,7 @@
           "name": "project_id",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "recipient_user_id": {
           "name": "recipient_user_id",
@@ -31892,12 +31793,6 @@
         },
         "translation_comment_id": {
           "name": "translation_comment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "glossary_id": {
-          "name": "glossary_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -32077,21 +31972,6 @@
           "method": "btree",
           "with": {}
         },
-        "idx_issue_notifications_glossary": {
-          "name": "idx_issue_notifications_glossary",
-          "columns": [
-            {
-              "expression": "glossary_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "idx_issue_notifications_email_digest": {
           "name": "idx_issue_notifications_email_digest",
           "columns": [
@@ -32224,19 +32104,6 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "issue_notifications_glossary_id_glossaries_id_fk": {
-          "name": "issue_notifications_glossary_id_glossaries_id_fk",
-          "tableFrom": "issue_notifications",
-          "tableTo": "glossaries",
-          "columnsFrom": [
-            "glossary_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -32245,11 +32112,7 @@
       "checkConstraints": {
         "issue_notifications_single_subject": {
           "name": "issue_notifications_single_subject",
-          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\") = 1"
-        },
-        "issue_notifications_project_or_glossary": {
-          "name": "issue_notifications_project_or_glossary",
-          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null"
+          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\") = 1"
         }
       },
       "isRLSEnabled": false
@@ -41721,6 +41584,27 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
+        },
+        "disabled_locales": {
+          "name": "disabled_locales",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "locale_display_names": {
+          "name": "locale_display_names",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "language_mapping": {
+          "name": "language_mapping",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         },
         "format": {
           "name": "format",

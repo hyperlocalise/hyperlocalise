@@ -21,6 +21,7 @@ import type {
   OtaReleaseHistoryPage,
 } from "@/lib/ota/release-history";
 
+import { deliveryQueryKey } from "./delivery-api";
 import {
   distributionsApi,
   isReleasesAccessDenied,
@@ -54,6 +55,7 @@ export async function invalidateReleaseData(queryClient: QueryClient, scope: Dis
       otaDistributionsQueryKey(scope.organizationSlug, scope.projectId),
       historyQueryKey(scope),
       activityQueryKey(scope),
+      deliveryQueryKey(scope),
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   );
 }

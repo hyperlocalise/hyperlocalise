@@ -25,7 +25,13 @@ import {
 import { validatePublicHttpUrl } from "@/lib/security/ssrf-guard";
 
 import { isOtaReleasePublic } from "./public-check";
-import { probeS3Location, type OtaS3Credentials, type OtaS3Location } from "./s3-store";
+import {
+  classifyS3ProbeError,
+  probeS3Location,
+  type OtaProbeFailureReason,
+  type OtaS3Credentials,
+  type OtaS3Location,
+} from "./s3-store";
 
 const logger = createLogger("ota-destinations");
 
@@ -51,7 +57,7 @@ export type CdnDestinationWriterError =
   | { code: "destination_location_in_use"; distributions: string[] }
   /** Live distributions whose release the proposed public URL does not serve. */
   | { code: "public_url_unverified"; distributions: string[] }
-  | { code: "destination_probe_failed"; message: string }
+  | { code: "destination_probe_failed"; message: string; reason: OtaProbeFailureReason }
   | { code: "crypto_failed" };
 
 function isUniqueViolation(error: unknown) {
@@ -309,7 +315,7 @@ export async function getCdnDestination(
 
 type OtaStorage = Pick<OrganizationCdnDestination, "bucket" | "endpoint">;
 
-const AWS_S3_HOST_PATTERN = /^(?:.+\.)?s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com(\.cn)?$/;
+const AWS_S3_HOST_PATTERN = /^(?:.+\.)?s3(?:-[a-z0-9-]+)?(?:\.[a-z0-9-]+)*\.amazonaws\.com(\.cn)?$/;
 
 /** AWS answers for a bucket at many hosts, and bucket names are unique across them. */
 function storageService(endpoint: string | null): string {
@@ -443,10 +449,12 @@ async function runProbe(
     await (probe ?? probeS3Location)(location);
     return ok(undefined);
   } catch (error) {
-    logger.error("cdn_destination_probe_failed", { error: serializeErrorForLog(error) });
+    const reason = classifyS3ProbeError(error);
+    logger.error("cdn_destination_probe_failed", { reason, error: serializeErrorForLog(error) });
     return err({
       code: "destination_probe_failed",
       message: "Could not access the S3 bucket with these credentials.",
+      reason,
     });
   }
 }
@@ -644,4 +652,49 @@ export async function updateCdnDestination(
     }
     throw error;
   }
+}
+
+/** Checks the bucket again with the saved credentials and records the result. */
+export async function testCdnDestination(input: {
+  organizationId: string;
+  destinationId: string;
+  probe?: CreateCdnDestinationInput["probe"];
+}): Promise<Result<CdnDestinationSummary, CdnDestinationWriterError>> {
+  const existing = await getCdnDestination(input);
+  if (!existing) {
+    return err({ code: "destination_not_found" });
+  }
+  const secret = decryptCdnDestinationSecret(existing);
+  if (!secret.ok) return secret;
+
+  const probed = await runProbe(cdnDestinationToS3Location(existing, secret.value), input.probe);
+  const saved = await db.transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ updatedAt: schema.organizationCdnDestinations.updatedAt })
+      .from(schema.organizationCdnDestinations)
+      .where(eq(schema.organizationCdnDestinations.id, existing.id))
+      .for("update")
+      .limit(1);
+    // An edit that landed during the check has its own, newer result.
+    if (locked?.updatedAt.getTime() !== existing.updatedAt.getTime()) {
+      return null;
+    }
+    const [row] = await tx
+      .update(schema.organizationCdnDestinations)
+      .set({
+        validationStatus: probed.ok ? "valid" : "invalid",
+        validationMessage:
+          !probed.ok && probed.error.code === "destination_probe_failed"
+            ? probed.error.reason
+            : null,
+        lastValidatedAt: new Date(),
+        // A check is not an edit: it must not reorder the list or refuse an edit in progress.
+        updatedAt: existing.updatedAt,
+      })
+      .where(eq(schema.organizationCdnDestinations.id, existing.id))
+      .returning();
+    return row ?? null;
+  });
+  if (!probed.ok) return probed;
+  return saved ? ok(summarize(saved)) : err({ code: "destination_changed" });
 }

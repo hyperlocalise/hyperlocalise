@@ -30,6 +30,7 @@ import {
   toOtaPublicFormat,
   type AndroidResourceNameCollision,
 } from "./formats";
+import { buildOtaLanguageMapping } from "./locale-delivery";
 
 export type OtaSnapshotFile = {
   relativePath: string;
@@ -142,6 +143,8 @@ export function buildOtaManifestSnapshot(input: {
    * locale, so an app that names its locale by the export code finds the right content.
    */
   languageMapping?: Readonly<Record<string, string>>;
+  /** The distribution's own rules, app locale to locale. They win over the export codes. */
+  aliases?: Readonly<Record<string, string>>;
 }): OtaManifestSnapshot {
   const files = input.files.map((file) => file.exportPath);
   const languages = [...input.locales];
@@ -154,11 +157,11 @@ export function buildOtaManifestSnapshot(input: {
     format: toOtaPublicFormat(input.format),
     files,
     languages,
-    language_mapping: Object.fromEntries(
-      Object.entries(input.languageMapping ?? {})
-        .filter(([locale, code]) => languages.includes(locale) && code !== locale)
-        .map(([locale, code]) => [code, locale]),
-    ),
+    language_mapping: buildOtaLanguageMapping({
+      locales: languages,
+      exportCodes: input.languageMapping,
+      aliases: input.aliases,
+    }),
     timestamp: input.timestamp ?? unixTimestampSeconds(),
     content,
   };
@@ -252,6 +255,8 @@ export async function buildOtaReleaseSnapshot(input: {
    */
   approvedTranslationsOnSourceChange: "stay_approved" | "needs_review";
   branchName?: string | null;
+  /** The distribution's own mapping rules, app locale to locale. */
+  aliases?: Readonly<Record<string, string>>;
   db?: DatabaseClient;
 }): Promise<Result<OtaReleaseSnapshot, OtaSnapshotError>> {
   const client = input.db ?? db;
@@ -266,6 +271,7 @@ export async function buildOtaReleaseSnapshot(input: {
     locales: input.locales,
     format: input.format,
     languageMapping: await loadOtaLanguageMapping(input.projectId, client),
+    aliases: input.aliases,
   });
 
   const fileIds = files.map((file) => file.id);

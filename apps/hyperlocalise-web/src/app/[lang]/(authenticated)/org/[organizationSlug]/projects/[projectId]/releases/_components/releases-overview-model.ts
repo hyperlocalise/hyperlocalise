@@ -82,7 +82,7 @@ export type OtaRetiredLocationView = {
   connectionRemoved: boolean;
 };
 
-export type OtaUnreleasedChange = "format" | "locales" | "files";
+export type OtaUnreleasedChange = "format" | "locales" | "files" | "languageMapping";
 
 export type DistributionStatus = "live" | "failed" | "draft" | "revoked";
 
@@ -172,7 +172,7 @@ export function truncateHash(hash: string, head = 6, tail = 4) {
 /** What the Distributions tab has open. In the URL, so other pages can link to a release. */
 export type DistributionLocation = {
   distributionId: string | null;
-  view: "overview" | "history";
+  view: "overview" | "history" | "delivery" | "mapping";
   /** The release compared with the one before it; only within `history`. */
   releaseId: string | null;
 };
@@ -189,10 +189,14 @@ export const ACTIVITY_DISTRIBUTION_SEARCH_PARAM = "activityDistribution";
 export function readDistributionLocation(params: URLSearchParams): DistributionLocation {
   const distributionId = params.get(DISTRIBUTION_LOCATION_PARAMS.distribution) || null;
   const releaseId = params.get(DISTRIBUTION_LOCATION_PARAMS.release) || null;
-  if (!distributionId || params.get(DISTRIBUTION_LOCATION_PARAMS.view) !== "history") {
-    return { distributionId, view: "overview", releaseId: null };
+  const view = params.get(DISTRIBUTION_LOCATION_PARAMS.view);
+  if (distributionId && view === "history") {
+    return { distributionId, view, releaseId };
   }
-  return { distributionId, view: "history", releaseId };
+  if (distributionId && (view === "delivery" || view === "mapping")) {
+    return { distributionId, view, releaseId: null };
+  }
+  return { distributionId, view: "overview", releaseId: null };
 }
 
 export function writeDistributionLocation(params: URLSearchParams, location: DistributionLocation) {
@@ -203,11 +207,11 @@ export function writeDistributionLocation(params: URLSearchParams, location: Dis
     return;
   }
   params.set(DISTRIBUTION_LOCATION_PARAMS.distribution, location.distributionId);
-  if (location.view === "history") {
-    params.set(DISTRIBUTION_LOCATION_PARAMS.view, "history");
-    if (location.releaseId) {
-      params.set(DISTRIBUTION_LOCATION_PARAMS.release, location.releaseId);
-    }
+  if (location.view !== "overview") {
+    params.set(DISTRIBUTION_LOCATION_PARAMS.view, location.view);
+  }
+  if (location.view === "history" && location.releaseId) {
+    params.set(DISTRIBUTION_LOCATION_PARAMS.release, location.releaseId);
   }
 }
 

@@ -27,6 +27,7 @@ import {
   listCdnDestinations,
   sameOtaStorage,
   updateCdnDestination,
+  testCdnDestination,
 } from "./destinations";
 import { createMemoryOtaObjectStore } from "./memory-store";
 import { setOtaPublicReaderForTests } from "./public-check";
@@ -252,10 +253,72 @@ describe("cdn destinations", () => {
     expect(isOk(await edit({ bucket: "acme-other" }))).toBe(true);
   });
 
+  it("keeps working credentials when a replacement fails, and records connection tests", async () => {
+    const { organization, user } = await fixture.createStoredProjectFixture();
+    const created = await createCdnDestination({
+      organizationId: organization.id,
+      actorUserId: user.id,
+      name: "Prod",
+      bucket: "acme-ota-prod",
+      region: "us-east-1",
+      publicBaseUrl: "https://cdn.acme.test",
+      accessKeyId: ACCESS_KEY,
+      secretAccessKey: SECRET_KEY,
+      probe: async () => undefined,
+    });
+    if (!isOk(created)) {
+      throw new Error("expected destination");
+    }
+    const key = { organizationId: organization.id, destinationId: created.value.id };
+    const refuse = (name: string) => async () => {
+      throw Object.assign(new Error(name), { name });
+    };
+
+    const replaced = await updateCdnDestination({
+      ...key,
+      actorUserId: user.id,
+      accessKeyId: "AKIAIOSFODNN7REPLACE",
+      secretAccessKey: "another-secret-access-key",
+      probe: refuse("InvalidAccessKeyId"),
+    });
+    expect(replaced).toMatchObject({
+      error: { code: "destination_probe_failed", reason: "invalid_credentials" },
+    });
+
+    const used: unknown[] = [];
+    const passed = await testCdnDestination({
+      ...key,
+      probe: async (location) => {
+        used.push(location.credentials?.accessKeyId);
+      },
+    });
+    expect(used).toEqual([ACCESS_KEY]);
+    expect(isOk(passed) && passed.value.validationStatus).toBe("valid");
+
+    const failed = await testCdnDestination({ ...key, probe: refuse("AccessDenied") });
+    expect(failed).toMatchObject({ error: { reason: "access_denied" } });
+    const row = await getCdnDestination(key);
+    expect(row).toMatchObject({ validationStatus: "invalid", validationMessage: "access_denied" });
+    // The result is not an edit, so an open form can still save.
+    expect(
+      isOk(
+        await updateCdnDestination({
+          ...key,
+          actorUserId: user.id,
+          name: "Renamed",
+          probe: async () => undefined,
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it("recognises one bucket behind different AWS hosts", () => {
     const at = (endpoint: string | null, bucket = "acme") => ({ bucket, endpoint });
     expect(sameOtaStorage(at(null), at("https://s3.us-east-1.amazonaws.com"))).toBe(true);
     expect(sameOtaStorage(at(null), at("https://s3.dualstack.eu-west-1.amazonaws.com"))).toBe(true);
+    expect(sameOtaStorage(at(null), at("https://s3-us-west-2.amazonaws.com"))).toBe(true);
+    // Repeated hyphens must not make the host check backtrack exponentially.
+    expect(sameOtaStorage(at(null), at(`https://s3-${"--".repeat(100)}.example.com`))).toBe(false);
     expect(sameOtaStorage(at(null), at("https://s3.example.com"))).toBe(false);
     expect(sameOtaStorage(at(null), at(null, "other"))).toBe(false);
     expect(sameOtaStorage(at("https://a.example.com"), at("https://b.example.com"))).toBe(false);

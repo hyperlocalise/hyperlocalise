@@ -556,6 +556,7 @@ export function ReleaseDistributionsTab({
 
       {canManage && isCreateOpen && listQuery.data ? (
         <CreateDistributionDialog
+          canConnectStorage={canManage}
           scope={param}
           data={listQuery.data}
           onDestinationAdded={invalidate}

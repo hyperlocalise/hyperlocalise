@@ -102,6 +102,9 @@ const FIELD_MESSAGES = {
   files: messages.fieldFiles,
   locales: messages.fieldLocales,
   destination: messages.fieldDestination,
+  availability: messages.fieldAvailability,
+  displayNames: messages.fieldDisplayNames,
+  languageMapping: messages.fieldLanguageMapping,
 } as const satisfies Record<OtaDistributionField, MessageDescriptor>;
 
 const EXPERIMENT_PART_MESSAGES: Partial<Record<string, MessageDescriptor>> = {

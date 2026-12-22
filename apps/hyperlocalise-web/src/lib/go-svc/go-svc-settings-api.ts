@@ -229,6 +229,19 @@ export class GoSvcSettingsApi {
     return body.destination;
   }
 
+  /** Checks the bucket with the saved credentials. Rejects with `destination_probe_failed`. */
+  async testCdnDestination(
+    organizationSlug: string,
+    destinationId: string,
+    options: GoSvcRequestOptions = {},
+  ): Promise<CdnDestination> {
+    const body = await this.request.json<{ destination: CdnDestination }>(
+      orgPath(organizationSlug, "cdn-destinations", destinationId, "test"),
+      { ...options, method: "POST" },
+    );
+    return body.destination;
+  }
+
   async getCdnDestinationUsage(
     organizationSlug: string,
     destinationId: string,

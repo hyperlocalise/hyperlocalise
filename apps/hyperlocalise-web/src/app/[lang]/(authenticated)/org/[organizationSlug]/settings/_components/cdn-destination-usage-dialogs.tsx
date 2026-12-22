@@ -63,7 +63,7 @@ function UsageList({
 }: {
   organizationSlug: string;
   heading: MessageDescriptor;
-  help: MessageDescriptor;
+  help?: MessageDescriptor;
   distributions: UsedDistribution[];
 }) {
   const intl = useIntl();
@@ -74,9 +74,11 @@ function UsageList({
   return (
     <section className="grid gap-2" aria-label={headingText}>
       <h3 className="text-sm font-medium">{headingText}</h3>
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...help} />
-      </TypographyP>
+      {help ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...help} />
+        </TypographyP>
+      ) : null}
       <ul className="max-h-60 divide-y overflow-y-auto rounded-lg border">
         {distributions.map((distribution) => (
           <li key={distribution.id} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -144,6 +146,35 @@ function UsageState({
     );
   }
   return children(query.data);
+}
+
+/** The distributions that use a destination, on its page. */
+export function CdnDestinationUsageOverview({
+  organizationSlug,
+  destination,
+}: {
+  organizationSlug: string;
+  destination: CdnDestination;
+}) {
+  const usageQuery = useCdnDestinationUsageQuery(organizationSlug, destination.id);
+  return (
+    <UsageState query={usageQuery}>
+      {(usage) => (
+        <>
+          <UsageList
+            organizationSlug={organizationSlug}
+            heading={messages.activeHeading}
+            distributions={usage.distributions.filter((item) => item.revokedAt === null)}
+          />
+          <UsageList
+            organizationSlug={organizationSlug}
+            heading={messages.revokedHeading}
+            distributions={usage.distributions.filter((item) => item.revokedAt !== null)}
+          />
+        </>
+      )}
+    </UsageState>
+  );
 }
 
 /**

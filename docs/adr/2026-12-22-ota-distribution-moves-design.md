@@ -22,7 +22,7 @@ Until step 5 the old address is the live one, so a failure at any step changes n
 
 The old files stay until a member deletes them, because installed apps still read them. They stop changing: a later release goes to the new address only.
 
-The hosted origin serves any live hash from the database. A distribution moved away from it is therefore still readable there, and its files cannot be retired alone. Only a rotation or a revoke ends that address.
+The hosted origin serves any live hash from the database. A distribution moved away from it is therefore still readable there: the retired location keeps the release and manifest that were live at the move (`served_release_id`, `served_manifest`), so later releases and language changes do not reach the old address. Moves made before those columns existed serve the latest release. The files cannot be retired alone. Only a rotation or a revoke ends that address.
 
 A distribution that was never released has no apps to move. Its destination is changed in settings.
 

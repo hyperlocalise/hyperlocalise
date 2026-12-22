@@ -145,6 +145,29 @@ export const createDistributionDialogMessages = defineMessages({
     id: "UYtpOO7Xzz",
     description: "Button that adds an S3 bucket while creating a distribution",
   },
+  manageStorage: {
+    defaultMessage: "Manage in Integrations",
+    id: "w2Wh9+DXoo",
+    description: "Link that opens the workspace's shared S3 destinations in a new tab",
+  },
+  selectStorageOnly: {
+    defaultMessage:
+      "Choose a saved destination, or ask a workspace admin to connect another bucket.",
+    id: "oLjH7JbbpV",
+    description: "Shown to members who can choose an S3 destination but not add one",
+  },
+  storageVerified: {
+    defaultMessage: "Bucket verified",
+    id: "sVd6jbwNOW",
+    description:
+      "Title of the notice after connecting an S3 bucket from the new distribution dialog",
+  },
+  storageSelected: {
+    defaultMessage:
+      "{name} is selected. Creating this distribution won't publish any translations.",
+    id: "4l6ezbRlsF",
+    description: "Notice after connecting an S3 bucket. The name is the saved destination",
+  },
   nothingPublished: {
     defaultMessage:
       "Creating this distribution won't publish any translations. You can review the first release next.",

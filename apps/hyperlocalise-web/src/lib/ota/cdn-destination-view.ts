@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { CdnDestinationSummary, CdnDestinationWriterError } from "@/lib/ota/destinations";
+import type { OtaProbeFailureReason } from "@/lib/ota/s3-store";
 
 /** A CDN destination as the settings page reads it: never its credentials. */
 export type CdnDestinationView = {
@@ -51,7 +52,7 @@ export type CdnDestinationErrorReply = {
   status: 400 | 404 | 409 | 500 | 503;
   code: CdnDestinationWriterError["code"];
   message?: string;
-  details?: { distributions: string[] };
+  details?: { distributions: string[] } | { reason: OtaProbeFailureReason };
 };
 
 /** The HTTP status and message for a destination writer error, which go-svc passes on. */
@@ -106,6 +107,7 @@ export function cdnDestinationErrorReply(
         status: 503,
         code: error.code,
         message: "Could not access the S3 bucket with these credentials.",
+        details: { reason: error.reason },
       };
     case "crypto_failed":
       return { status: 500, code: error.code };

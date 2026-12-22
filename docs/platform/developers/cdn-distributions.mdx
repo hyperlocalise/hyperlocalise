@@ -94,6 +94,35 @@ Click **Settings** on a distribution to change its name, files, locales, or form
 - Once a distribution has been released, its destination can't be changed in settings, because apps already read it from there. [Move it](#move-to-another-destination) instead.
 - A revoked distribution's settings are read-only.
 
+## Language availability
+
+Open a distribution and select **Delivery** to choose which languages apps can load.
+
+- Turning a language on or off changes the live manifest at once, without a release. Apps notice on their next manifest refresh, and cached copies can last up to an hour. The release `timestamp` stays the same, so an SDK listener does not run for this change.
+- The language's files stay public. An app that already loaded them keeps them until it asks again.
+- A request for a language that is off uses the next match, or the strings bundled in the app.
+- One language must stay on. The setting is kept for later releases.
+- If the manifest can't be updated, the previous setting is restored and you can try again.
+- After a move or a hash rotation, only the current address changes. Old addresses keep the languages they had.
+
+You can also save a display name for each language. Display names are not in the manifest yet, so apps do not receive them.
+
+## Language mapping
+
+**Delivery** → **Language mapping** sends an app locale you do not publish to one you do, such as `es-419` to `es-ES`. Unlike availability, a mapping change is saved first and reaches apps with the **next release**.
+
+The manifest's `language_mapping` holds the rules. Apps look for a language in this order:
+
+1. A mapping rule of the distribution
+2. A project export code, when no rule of the distribution has the same code
+3. The same locale, ignoring capitals, `-` and `_`
+4. A locale with the same base language
+5. The strings bundled in the app
+
+A rule that points to a language that is off is skipped. Two rules can't differ only by capitals, `-` or `_`. A rule that points to a language you removed from the distribution blocks the next release until you change or remove it.
+
+Use **Test a locale** to compare what an app gets now with what it gets after the next release.
+
 ## Review a release
 
 Click **Review and release** to compare what the next release publishes with what apps get now. A first release compares with nothing, so every string shows as added.
@@ -104,7 +133,7 @@ Click **Review and release** to compare what the next release publishes with wha
 - Each string links to the Content Editor. Going back returns to the review with the same filters.
 - Running Hyperlab experiments that serve this distribution are listed, because the release changes what their visitors see. The review also warns when those visitors would lose a locale or get another file format.
 
-Publishing is refused when no file or locale is selected, when nothing in the release is approved yet (apps would get only empty files), or when apps already have exactly this content. If a locale that has strings live would ship an empty file, you must confirm it first. If the content, the settings, the destination or that destination's bucket or public URL change while you review, publishing stops and the comparison reloads.
+Publishing is refused when no file or locale is selected, when nothing in the release is approved yet (apps would get only empty files), when every language is turned off, when a language mapping points to a removed language, or when apps already have exactly this content. If a locale that has strings live would ship an empty file, you must confirm it first. If the content, the settings, the destination or that destination's bucket or public URL change while you review, publishing stops and the comparison reloads.
 
 ## Publish a release
 
@@ -153,14 +182,18 @@ The **Activity** tab lists everything that happened to the project's distributio
 
 ## Custom S3 buckets
 
-Some customers want releases written to their own infrastructure. Open **Settings** → **CDN** in the workspace and add a destination:
+Some customers want releases written to their own infrastructure. Open **Integrations** → **Storage & delivery** and add an **Amazon S3** or **S3-compatible** destination. You can also add one while you create a distribution. It is saved for the whole workspace. Enter:
 
 - S3 bucket name and region
 - HTTPS public base URL (CloudFront, or another HTTPS origin in front of the bucket)
 - Optional HTTPS S3-compatible endpoint and path-style addressing
 - Access key ID and secret access key
 
-Hyperlocalise encrypts the keys, then probes `HeadBucket` plus a short Put/Delete before saving. The IAM user needs `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on that bucket.
+Hyperlocalise encrypts the keys, then lists, writes and deletes a temporary object in the bucket before saving. This does not check the public base URL: open a published manifest to check that. If the check fails, nothing is saved, and a destination you were editing keeps its working settings and credentials. The IAM user needs `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on that bucket.
+
+### Test and edit a destination
+
+**Test connection** repeats the check with the saved credentials. Replace credentials from the destination's page: the new pair is tested first, and the old pair stays in use until it passes. Changing the public base URL is checked against every live release before it is saved.
 
 ### Remove a destination
 

@@ -30,6 +30,9 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   update: vi.fn(),
   usage: vi.fn(),
+  test: vi.fn(),
+  replace: vi.fn(),
+  search: "",
   toastSuccess: vi.fn(),
 }));
 
@@ -41,21 +44,30 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
       deleteCdnDestination: mocks.remove,
       updateCdnDestination: mocks.update,
       getCdnDestinationUsage: mocks.usage,
+      testCdnDestination: mocks.test,
     },
   };
   return { useGoSvcClient: () => ({ client, loading: mocks.session.loading }) };
 });
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: mocks.replace }),
+  useSearchParams: () => new URLSearchParams(mocks.search),
+}));
+
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: vi.fn() } }));
 
-function renderPage() {
+function renderPage({ canManage = true, open = false } = {}) {
+  if (open) {
+    mocks.search = `destination=${cdnDestinationsFixture[0]!.id}`;
+  }
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
-        <CdnDestinationsPageContent organizationSlug="acme" />
+        <CdnDestinationsPageContent organizationSlug="acme" canManage={canManage} />
       </IntlProvider>
     </QueryClientProvider>,
   );
@@ -64,19 +76,21 @@ function renderPage() {
 async function fillAndSave(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("button", { name: "Add destination" }));
   const dialog = within(await screen.findByRole("dialog", { name: "Add S3 destination" }));
-  expect(dialog.getByRole("button", { name: "Save destination" })).toBeDisabled();
-  await user.type(dialog.getByLabelText("Name"), "EU bucket");
+  expect(dialog.getByRole("button", { name: "Verify and connect" })).toBeDisabled();
+  await user.type(dialog.getByLabelText("Destination name"), "EU bucket");
   await user.type(dialog.getByLabelText("Bucket"), "acme-eu");
   await user.type(dialog.getByLabelText("Public base URL"), "https://eu.example.com");
   await user.type(dialog.getByLabelText("Access key ID"), "example-access-key");
   await user.type(dialog.getByLabelText("Secret access key"), "example-secret-key");
-  await user.click(dialog.getByRole("button", { name: "Save destination" }));
+  await user.click(dialog.getByRole("button", { name: "Verify and connect" }));
 }
 
 describe("CdnDestinationsPageContent", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.session.loading = false;
+    mocks.search = "";
+    mocks.test.mockResolvedValue(cdnDestinationsFixture[0]);
     mocks.list.mockResolvedValue(cdnDestinationsFixture);
     mocks.create.mockResolvedValue(cdnDestinationsFixture[0]);
     mocks.remove.mockResolvedValue(undefined);
@@ -94,20 +108,24 @@ describe("CdnDestinationsPageContent", () => {
   it("lists destinations", async () => {
     renderPage();
     expect(await screen.findByText("Customer CDN")).toBeInTheDocument();
-    expect(screen.getByText("acme-ota-prod · eu-west-1 · path-style")).toBeInTheDocument();
-    expect(screen.getByText("…••••MPLE")).toBeInTheDocument();
+    expect(screen.getByText("Amazon S3 · acme-ota-prod · eu-west-1")).toBeInTheDocument();
+    expect(screen.getByText("Bucket verified")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Customer CDN" })).toHaveAttribute(
+      "href",
+      `/org/acme/settings/integrations/storage?destination=${cdnDestinationsFixture[0]!.id}`,
+    );
   });
 
   it("says when there are none", async () => {
     mocks.list.mockResolvedValue([]);
     renderPage();
-    expect(await screen.findByText("No custom buckets yet")).toBeInTheDocument();
+    expect(await screen.findByText("No buckets connected")).toBeInTheDocument();
   });
 
   it("says when they do not load", async () => {
     mocks.list.mockRejectedValue(new Error("boom"));
     renderPage();
-    expect(await screen.findByText("Could not load CDN destinations.")).toBeInTheDocument();
+    expect(await screen.findByText("Could not load storage destinations.")).toBeInTheDocument();
   });
 
   it("saves a destination and closes the dialog", async () => {
@@ -130,18 +148,141 @@ describe("CdnDestinationsPageContent", () => {
     await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
   });
 
-  it("shows why a destination was refused and keeps the dialog open", async () => {
-    mocks.create.mockRejectedValue(
+  it("says why the bucket was refused and keeps what was typed for a retry", async () => {
+    mocks.create.mockRejectedValueOnce(
       new GoSvcClientError({
         code: "destination_probe_failed",
-        message: "The bucket refused the keys.",
+        message: "Could not access the S3 bucket with these credentials.",
+        details: { reason: "access_denied" },
       }),
     );
     const user = userEvent.setup();
     renderPage();
     await fillAndSave(user);
-    expect(await screen.findByText("The bucket refused the keys.")).toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "Add S3 destination" })).toBeInTheDocument();
+    expect(await screen.findByText(/do not have enough access to this bucket/)).toBeInTheDocument();
+    const dialog = within(screen.getByRole("dialog", { name: "Add S3 destination" }));
+    expect(dialog.getByLabelText("Secret access key")).toHaveValue("example-secret-key");
+    await user.click(dialog.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(mocks.create).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells invalid keys from a bucket the keys cannot reach", async () => {
+    mocks.create.mockRejectedValue(
+      new GoSvcClientError({
+        code: "destination_probe_failed",
+        message: "Could not access the S3 bucket with these credentials.",
+        details: { reason: "invalid_credentials" },
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await fillAndSave(user);
+    expect(await screen.findByText(/does not accept these keys/)).toBeInTheDocument();
+  });
+
+  it("puts a save that failed after verification next to the field", async () => {
+    mocks.create.mockRejectedValue(
+      new GoSvcClientError({
+        code: "destination_name_taken",
+        message: "A destination with this name already exists.",
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await fillAndSave(user);
+    const name = await screen.findByLabelText("Destination name");
+    await waitFor(() => expect(name).toBeInvalid());
+    expect(name).toHaveAccessibleDescription(/The bucket is fine/);
+    expect(screen.getByLabelText("Bucket")).toHaveValue("acme-eu");
+  });
+
+  it("checks the format before it calls the server", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Add destination" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Add S3 destination" }));
+    await user.type(dialog.getByLabelText("Destination name"), "EU bucket");
+    await user.type(dialog.getByLabelText("Bucket"), "Not A Bucket");
+    await user.type(dialog.getByLabelText("Public base URL"), "http://eu.example.com");
+    await user.type(dialog.getByLabelText("Access key ID"), "short");
+    await user.type(dialog.getByLabelText("Secret access key"), "example-secret-key");
+    await user.click(dialog.getByRole("button", { name: "Verify and connect" }));
+    expect(dialog.getByLabelText("Bucket")).toBeInvalid();
+    expect(dialog.getByLabelText("Public base URL")).toBeInvalid();
+    expect(dialog.getByLabelText("Access key ID")).toBeInvalid();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("opens the form for compatible storage and asks for its endpoint", async () => {
+    mocks.search = "add=compatible";
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Connect S3-compatible storage" }),
+    );
+    expect(dialog.getByLabelText("S3 endpoint URL")).toBeInTheDocument();
+    expect(dialog.getByRole("switch", { name: "Use path-style URLs" })).toBeChecked();
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    expect(mocks.replace).toHaveBeenCalledWith("/org/acme/settings/integrations/storage");
+  });
+
+  it("only lets members who can change projects manage destinations", async () => {
+    renderPage({ canManage: false });
+    expect(await screen.findByText(/ask a workspace admin/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add destination" })).not.toBeInTheDocument();
+  });
+
+  it("shows a destination without actions to members who cannot change it", async () => {
+    renderPage({ canManage: false, open: true });
+    expect(await screen.findByRole("heading", { name: "Customer CDN" })).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(mocks.usage).not.toHaveBeenCalled();
+  });
+
+  it("tests the connection and retries after a failure", async () => {
+    mocks.test.mockRejectedValueOnce(
+      new GoSvcClientError({
+        code: "destination_probe_failed",
+        message: "Could not access the S3 bucket with these credentials.",
+        details: { reason: "bucket_not_found" },
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage({ open: true });
+    await user.click(await screen.findByRole("button", { name: "Test connection" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText(/There is no bucket with this name/)).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Try again" }));
+    expect(await dialog.findByText("Temporary object deleted")).toBeInTheDocument();
+    expect(dialog.getByText(/The public URL was not tested/)).toBeInTheDocument();
+  });
+
+  it("replaces credentials and clears the old session token", async () => {
+    mocks.update.mockRejectedValueOnce(
+      new GoSvcClientError({
+        code: "destination_probe_failed",
+        message: "Could not access the S3 bucket with these credentials.",
+        details: { reason: "invalid_credentials" },
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage({ open: true });
+    await user.click(await screen.findByRole("button", { name: "Replace credentials" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Replace credentials for Customer CDN?" }),
+    );
+    await user.type(dialog.getByLabelText("Access key ID"), "example-access-key");
+    await user.type(dialog.getByLabelText("Secret access key"), "example-secret-key");
+    await user.click(dialog.getByRole("button", { name: "Verify and replace" }));
+    expect(await dialog.findByText(/does not accept these keys/)).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(mocks.update).toHaveBeenLastCalledWith("acme", cdnDestinationsFixture[0]!.id, {
+      accessKeyId: "example-access-key",
+      secretAccessKey: "example-secret-key",
+      sessionToken: null,
+    });
   });
 
   const usedDistribution = {
@@ -164,13 +305,13 @@ describe("CdnDestinationsPageContent", () => {
   };
 
   async function openRemove(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    await user.click(await screen.findByRole("button", { name: "Remove destination" }));
     return within(await screen.findByRole("dialog", { name: "Remove Customer CDN?" }));
   }
 
   it("removes an unused destination after a confirmation", async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderPage({ open: true });
     const dialog = await openRemove(user);
     expect(await dialog.findByText("No linked distributions")).toBeInTheDocument();
     expect(mocks.remove).not.toHaveBeenCalled();
@@ -187,7 +328,7 @@ describe("CdnDestinationsPageContent", () => {
       leftoverLocationCount: 1,
     });
     const user = userEvent.setup();
-    renderPage();
+    renderPage({ open: true });
     const dialog = await openRemove(user);
     expect(await dialog.findByText("Revoked distributions")).toBeInTheDocument();
     expect(dialog.queryByText("Active distributions")).not.toBeInTheDocument();
@@ -204,9 +345,9 @@ describe("CdnDestinationsPageContent", () => {
       leftoverLocationCount: 0,
     });
     const user = userEvent.setup();
-    renderPage();
+    renderPage({ open: true });
     expect(await screen.findByText("Used by 1 distribution")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "View usage" }));
+    await user.click(screen.getByRole("button", { name: "See what uses it" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Remove Customer CDN?" }));
     expect(await dialog.findByText("This destination is in use")).toBeInTheDocument();
     expect(dialog.getByRole("link", { name: "Open Mobile JSON" })).toHaveAttribute(
@@ -224,7 +365,7 @@ describe("CdnDestinationsPageContent", () => {
       }),
     );
     const user = userEvent.setup();
-    renderPage();
+    renderPage({ open: true });
     const dialog = await openRemove(user);
     await dialog.findByText("No linked distributions");
     mocks.usage.mockResolvedValue({ distributions: [usedDistribution], leftoverLocationCount: 0 });
@@ -248,8 +389,8 @@ describe("CdnDestinationsPageContent", () => {
       }),
     );
     const user = userEvent.setup();
-    renderPage();
-    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    renderPage({ open: true });
+    await user.click(await screen.findByRole("button", { name: "Edit destination" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Edit S3 destination" }));
     expect(await dialog.findByText("Changes apply to 1 distribution")).toBeInTheDocument();
     expect(dialog.getByRole("button", { name: "Verify and save" })).toBeDisabled();
@@ -265,7 +406,7 @@ describe("CdnDestinationsPageContent", () => {
     expect(dialog.getByText("Experiments: Checkout copy")).toBeInTheDocument();
     await user.click(dialog.getByRole("button", { name: "Verify and save" }));
     expect(await dialog.findByText("Affected distributions: Mobile JSON")).toBeInTheDocument();
-    await user.click(dialog.getByRole("button", { name: "Verify and save" }));
+    await user.click(dialog.getByRole("button", { name: "Try again" }));
     await waitFor(() =>
       expect(mocks.update).toHaveBeenLastCalledWith("acme", cdnDestinationsFixture[0]!.id, {
         publicBaseUrl: "https://new.example.com",

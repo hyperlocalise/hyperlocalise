@@ -2000,8 +2000,22 @@
     {
       "idx": 285,
       "version": "7",
-      "when": 1797896968510,
-      "tag": "0285_glossary_review_settings_and_import_preview",
+      "when": 1797897337442,
+      "tag": "0285_aromatic_scrambler",
+      "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1797898792121,
+      "tag": "0286_typical_micromacro",
+      "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1797899767829,
+      "tag": "0287_glossary_review_settings_and_import_preview",
       "breakpoints": true
     }
   ]

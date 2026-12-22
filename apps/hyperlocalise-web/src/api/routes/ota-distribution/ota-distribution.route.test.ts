@@ -469,6 +469,16 @@ describe("otaDistributionRoutes", () => {
     expect(patchedBody.distribution.name).toBe("Web app");
     expect(patchedBody.distribution.format).toBe("android_xml");
     expect(patchedBody.distribution.unreleasedChanges).toEqual(["format", "locales", "files"]);
+
+    // A rule for a locale that is not live yet is part of the next release too.
+    const rule = { param: distributionParam, json: { alias: "de-AT", target: "de-DE" } };
+    const mapping = distributionsApi[":distributionId"]["language-mapping"];
+    expect((await mapping.$post(rule, auth)).status).toBe(200);
+    const mapped = await distributionsApi.$get({ param: routeParam }, auth);
+    expect(await mapped.json()).toMatchObject({
+      distributions: [{ unreleasedChanges: ["format", "locales", "files", "languageMapping"] }],
+    });
+    await mapping[":alias"].$delete({ param: { ...distributionParam, alias: "de-AT" } }, auth);
     expect(patchedBody.distribution.latestRelease?.published).toEqual({
       format: "json",
       locales: ["fr-FR"],
@@ -507,6 +517,101 @@ describe("otaDistributionRoutes", () => {
       distribution: { unreleasedChanges: string[] };
     };
     expect(renamedOnlyBody.distribution.unreleasedChanges).toEqual([]);
+  });
+
+  it("saves delivery settings and refuses people who can only view the project", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const projectResponse = await fixture.createProjectViaApi(identity);
+    const { project } = (await projectResponse.json()) as {
+      project: { id: string; organizationId: string };
+    };
+    const auth = await headers(identity);
+    const routeParam = param(identity, project.id);
+    const [file] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        sourcePath: "messages.json",
+      })
+      .returning();
+    const created = await distributionsApi.$post(
+      {
+        param: routeParam,
+        json: { name: "Web", fileIds: [file!.id], locales: ["fr-FR"], format: "json" },
+      },
+      auth,
+    );
+    const { distribution } = (await created.json()) as { distribution: { id: string } };
+    const target = { ...routeParam, distributionId: distribution.id };
+    const api = distributionsApi[":distributionId"];
+
+    const saved = await api["language-mapping"].$post(
+      { param: target, json: { alias: "fr-CA", target: "fr-FR" } },
+      auth,
+    );
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({
+      delivery: { live: null, mappings: [{ alias: "fr-CA", status: "pending" }] },
+    });
+    const duplicate = await api["language-mapping"].$post(
+      { param: target, json: { alias: "FR_ca", target: "fr-FR" } },
+      auth,
+    );
+    expect(duplicate.status).toBe(409);
+    expect(await duplicate.json()).toMatchObject({ error: "duplicate_alias" });
+
+    const named = await api.locales[":locale"].$patch(
+      { param: { ...target, locale: "fr-FR" }, json: { displayName: "Français" } },
+      auth,
+    );
+    expect(named.status).toBe(200);
+    // Saving the same name or rule again is not an edit.
+    const logged = enqueueConfigurationActivityMock.mock.calls.length;
+    await api.locales[":locale"].$patch(
+      { param: { ...target, locale: "fr-FR" }, json: { displayName: "Français" } },
+      auth,
+    );
+    const unchanged = await api["language-mapping"].$post(
+      { param: target, json: { alias: "fr-CA", target: "fr-FR", replaces: "fr-CA" } },
+      auth,
+    );
+    expect(unchanged.status).toBe(200);
+    expect(enqueueConfigurationActivityMock.mock.calls).toHaveLength(logged);
+    const last = await api.locales[":locale"].$patch(
+      { param: { ...target, locale: "fr-FR" }, json: { enabled: false } },
+      auth,
+    );
+    expect(await last.json()).toMatchObject({ error: "last_enabled_locale" });
+
+    const reader = {
+      ...fixture.createWorkosIdentityWithRole("member"),
+      organization: identity.organization,
+    };
+    const readerAuth = await headers(reader);
+    const [stored] = await db
+      .select({ teamId: schema.projects.teamId })
+      .from(schema.projects)
+      .where(eq(schema.projects.id, project.id));
+    await db.insert(schema.teamMemberships).values({
+      teamId: stored!.teamId!,
+      userId: await fixture.getLocalUserId(reader.user.workosUserId),
+      role: "member",
+    });
+    const readable = await api.delivery.$get({ param: target }, readerAuth);
+    expect(readable.status).toBe(200);
+    const refused = await api["language-mapping"][":alias"].$delete(
+      { param: { ...target, alias: "fr-CA" } },
+      readerAuth,
+    );
+    expect(refused.status).toBe(403);
+    const removed = await api["language-mapping"][":alias"].$delete(
+      { param: { ...target, alias: "fr-CA" } },
+      auth,
+    );
+    expect(await removed.json()).toMatchObject({
+      delivery: { mappings: [], locales: [{ locale: "fr-FR", displayName: "Français" }] },
+    });
   });
 
   it("refuses to move a live distribution to another destination in settings", async () => {

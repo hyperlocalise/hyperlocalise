@@ -37,7 +37,7 @@ vi.mock("@/lib/env", async (importOriginal) => {
   };
 });
 
-import { invalidateOtaCloudFront } from "./s3-store";
+import { classifyS3ProbeError, invalidateOtaCloudFront } from "./s3-store";
 
 afterEach(() => {
   sendMock.mockReset();
@@ -64,5 +64,21 @@ describe("invalidateOtaCloudFront", () => {
     envOverrides.OTA_CLOUDFRONT_DISTRIBUTION_ID = "";
     expect(await invalidateOtaCloudFront(["abc"])).toBe("not_configured");
     expect(sendMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("classifyS3ProbeError", () => {
+  it.each([
+    [{ name: "InvalidAccessKeyId" }, "invalid_credentials"],
+    [{ name: "SignatureDoesNotMatch" }, "invalid_credentials"],
+    [{ name: "AccessDenied" }, "access_denied"],
+    [{ name: "NoSuchBucket" }, "bucket_not_found"],
+    [{ name: "PermanentRedirect" }, "wrong_region"],
+    [{ name: "Error", code: "ENOTFOUND" }, "unreachable"],
+    [{ name: "UnknownError", $metadata: { httpStatusCode: 403 } }, "access_denied"],
+    [{ name: "Error" }, "unknown"],
+    [null, "unknown"],
+  ])("reads %j as %s", (error, reason) => {
+    expect(classifyS3ProbeError(error)).toBe(reason);
   });
 });

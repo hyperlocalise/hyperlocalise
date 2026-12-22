@@ -21,6 +21,7 @@ import type {
 } from "@/lib/database/schema/ota";
 import type { OtaDistribution, OtaRelease } from "@/lib/database/types";
 
+import { releaseLocales } from "./locale-delivery";
 import {
   diffOtaRelease,
   otaWireKey,
@@ -235,14 +236,16 @@ export function toComparableSnapshot(
   previous: StoredRelease | null,
 ): OtaReleaseSnapshot {
   const { contents, manifest } = release;
+  const locales = releaseLocales(manifest);
   const renamed =
     previous !== null &&
     manifest.format === "android-xml" &&
     previous.manifest.format !== "android-xml";
   return {
-    manifest,
+    // A locale that is turned off is still in the release, so it is not a removed one.
+    manifest: { ...manifest, languages: locales },
     files: [],
-    entries: manifest.languages.flatMap((locale) =>
+    entries: locales.flatMap((locale) =>
       manifest.files.map((exportPath) => {
         const path = exportPath.replace(/^\//, "");
         const originals = new Map<string, { key: string; text: string }[]>();

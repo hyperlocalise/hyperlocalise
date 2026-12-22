@@ -38,7 +38,7 @@ describe("settings nav config", () => {
         ["general", "members", "project-templates", "job-templates", "billing", "activity-logs"],
       ],
       ["integrations-features", ["integrations", "ai-engine", "domains", "hyperlab"]],
-      ["developer", ["api-keys", "webhooks", "cdn"]],
+      ["developer", ["api-keys", "webhooks"]],
     ]);
   });
 
@@ -93,11 +93,12 @@ describe("settings nav config", () => {
     expect(visible.flatMap((group) => group.items.map((item) => item.id))).toContain(
       "project-templates",
     );
-    expect(visible.flatMap((group) => group.items.map((item) => item.id))).toContain("cdn");
     expect(resolveActiveSettingsNavItem("/org/acme/settings/project-templates", "acme")).toBe(
       "project-templates",
     );
-    expect(resolveActiveSettingsNavItem("/org/acme/settings/cdn", "acme")).toBe("cdn");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/integrations/storage", "acme")).toBe(
+      "integrations",
+    );
   });
 
   it("shows job templates to every workspace member", () => {

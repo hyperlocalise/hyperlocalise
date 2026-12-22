@@ -98,7 +98,14 @@ export type OtaReviewLocale = {
   excluded: Record<OtaExclusionReason, number>;
 };
 
-export type OtaReviewBlocker = "no_selection" | "no_changes" | "empty_release";
+export type OtaReviewBlocker =
+  | "no_selection"
+  | "no_changes"
+  | "empty_release"
+  /** Every locale in the release is turned off, so apps would get none. */
+  | "no_enabled_locales"
+  /** A mapping rule points to a locale the distribution no longer has. */
+  | "mapping_target_removed";
 
 export type OtaReviewExperiment = {
   experimentId: string;
@@ -145,6 +152,8 @@ export type OtaReviewBaseline = {
   releasedAt: Date;
   manifest: OtaManifestSnapshot;
   contents: OtaReleaseContents;
+  /** See `ota_releases.locales`. */
+  locales?: string[] | null;
 };
 
 function withLeadingSlash(path: string) {
@@ -208,11 +217,15 @@ export function otaWireKey(format: OtaPublicFormat, key: string): string {
 
 /**
  * A stable identity for what a release delivers: format, files, locales, export codes and every
- * file body. The manifest timestamp is left out, so the same content always has the same id.
+ * file body. The manifest timestamp is left out, so the same content always has the same id. So is
+ * which locales are turned off: that changes for the live release without a new one. The order of
+ * `locales` counts, because the SDKs fall back to the first locale of the same language.
  */
 export function otaContentIdentity(
   manifest: Pick<OtaManifestSnapshot, "format" | "files" | "languages" | "language_mapping">,
   contents: OtaReleaseContents,
+  /** Every locale of the release, turned off or not. Left out when none is turned off. */
+  locales?: readonly string[] | null,
 ): string {
   const sortedContents = Object.keys(contents)
     .sort()
@@ -231,7 +244,7 @@ export function otaContentIdentity(
   const canonical = JSON.stringify([
     manifest.format,
     manifest.files,
-    manifest.languages,
+    locales ?? manifest.languages,
     languageMapping,
     sortedContents,
   ]);
@@ -297,6 +310,10 @@ export function diffOtaRelease(input: {
   sourceLocale: string | null;
   /** False when the distribution has no files or locales selected. */
   hasSelection: boolean;
+  /** Locales turned off for apps. */
+  disabledLocales?: readonly string[];
+  /** The distribution's mapping rules, app locale to locale. */
+  aliases?: Readonly<Record<string, string>>;
   experiments?: OtaReviewExperiment[];
 }): OtaReleaseReview {
   const { proposed, baseline } = input;
@@ -536,7 +553,16 @@ export function diffOtaRelease(input: {
     blockers.push("no_selection");
   } else if (publishedEntries === 0) {
     blockers.push("empty_release");
-  } else if (baseline && otaContentIdentity(baseline.manifest, baseline.contents) === previewId) {
+  } else if (
+    proposed.manifest.languages.every((locale) => input.disabledLocales?.includes(locale))
+  ) {
+    blockers.push("no_enabled_locales");
+  } else if (Object.values(input.aliases ?? {}).some((target) => !proposedLocales.has(target))) {
+    blockers.push("mapping_target_removed");
+  } else if (
+    baseline &&
+    otaContentIdentity(baseline.manifest, baseline.contents, baseline.locales) === previewId
+  ) {
     blockers.push("no_changes");
   }
 
@@ -601,6 +627,7 @@ export async function loadOtaReviewBaseline(
       releasedAt: schema.otaReleases.releasedAt,
       manifest: schema.otaReleases.manifest,
       contents: schema.otaReleases.contents,
+      locales: schema.otaReleases.locales,
     })
     .from(schema.otaReleases)
     .where(
@@ -618,6 +645,7 @@ export async function loadOtaReviewBaseline(
         releasedAt: row.releasedAt,
         manifest: row.manifest,
         contents: row.contents,
+        locales: row.locales,
       }
     : null;
 }
@@ -672,6 +700,8 @@ export async function prepareOtaRelease(
     | "format"
     | "branchName"
     | "destinationId"
+    | "disabledLocales"
+    | "languageMapping"
   >,
   client: DatabaseClient = db,
   options: {
@@ -703,6 +733,7 @@ export async function prepareOtaRelease(
     sourceLocale: project.sourceLocale,
     approvedTranslationsOnSourceChange: project.approvedTranslationsOnSourceChange,
     branchName: distribution.branchName,
+    aliases: distribution.languageMapping,
     db: client,
   });
   if (!snapshot.ok) {
@@ -718,6 +749,8 @@ export async function prepareOtaRelease(
     baseline,
     sourceLocale: project.sourceLocale,
     hasSelection: distribution.fileIds.length > 0 && distribution.locales.length > 0,
+    disabledLocales: distribution.disabledLocales,
+    aliases: distribution.languageMapping,
     experiments,
   });
   const destination =

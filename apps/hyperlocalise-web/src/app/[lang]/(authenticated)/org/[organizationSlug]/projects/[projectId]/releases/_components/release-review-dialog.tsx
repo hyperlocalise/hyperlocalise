@@ -111,6 +111,8 @@ const BLOCKER_MESSAGES = {
   no_selection: messages.blockedNoSelection,
   no_changes: messages.blockedNoChanges,
   empty_release: messages.blockedEmpty,
+  no_enabled_locales: messages.blockedNoEnabledLocales,
+  mapping_target_removed: messages.blockedMappingTarget,
 } as const satisfies Record<ReleaseReview["blockers"][number], MessageDescriptor>;
 
 function distributionsApi() {

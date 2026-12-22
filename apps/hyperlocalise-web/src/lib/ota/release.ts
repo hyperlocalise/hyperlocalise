@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isDeepStrictEqual } from "node:util";
+
 import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
@@ -36,6 +38,7 @@ import {
   stageOtaSnapshot,
   readOtaFiles,
   writeOtaFiles,
+  writeOtaManifest,
   type OtaSavedFile,
 } from "./publisher";
 import {
@@ -45,6 +48,7 @@ import {
   type OtaCachePurgeStatus,
   type OtaS3Location,
 } from "./s3-store";
+import { setManifestLocaleEnabled, withEnabledLocales } from "./locale-delivery";
 import {
   otaContentIdentity,
   otaDestinationFingerprint,
@@ -83,6 +87,12 @@ export type OtaPublishError =
   /** Apps still get translations from this address. */
   | { code: "location_still_served" }
   | { code: OtaReviewBlocker }
+  /** The locale is in neither the distribution nor its live release. */
+  | { code: "locale_not_found" }
+  /** Turning it off would leave apps with no locale at all. */
+  | { code: "last_enabled_locale" }
+  /** The live manifest could not be written; apps keep the locales they had. */
+  | { code: "availability_not_applied" }
   /** The content changed after the reviewer saw it. */
   | { code: "preview_stale"; previewId: string }
   /** Locales that have strings live and would ship empty files, unacknowledged. */
@@ -204,7 +214,7 @@ async function loadDistribution(distributionId: string): Promise<OtaDistribution
 }
 
 /** Locks the distribution row until `tx` ends. Publish, rotate and revoke all take this lock. */
-async function lockDistribution(
+export async function lockDistribution(
   distributionId: string,
   tx: DatabaseTransaction,
 ): Promise<OtaDistribution | null> {
@@ -246,10 +256,16 @@ function firstContentPath(manifest: OtaRelease["manifest"]): string | null {
   return null;
 }
 
+/** The settings a release is built from. Availability is not one: the locked row decides it. */
+function releaseSettings(distribution: OtaDistribution) {
+  const { fileIds, locales, format, branchName, languageMapping } = distribution;
+  return { fileIds, locales, format, branchName, languageMapping };
+}
+
 /** The review id a release delivers at the destination as it is set up now. */
 function releasePreviewId(release: OtaRelease, destinationFingerprint: string): string {
   return otaReleasePreviewId(
-    otaContentIdentity(release.manifest, release.contents),
+    otaContentIdentity(release.manifest, release.contents, release.locales),
     destinationFingerprint,
   );
 }
@@ -503,6 +519,15 @@ export async function publishOtaDistributionRelease(input: {
           return err({ code: "live_release_changed" });
         }
       }
+      // Settings saved while the files were staged are not in this snapshot.
+      if (!isDeepStrictEqual(releaseSettings(locked), releaseSettings(distribution))) {
+        return err({ code: "live_release_changed" });
+      }
+      // From the locked row: a locale turned off after the review must not come back.
+      const manifest = withEnabledLocales(snapshot.manifest, locked.disabledLocales);
+      if (manifest.languages.length === 0) {
+        return err({ code: "no_enabled_locales" });
+      }
       const previous = await loadLiveRelease(distribution.id, tx);
       if ((previous?.id ?? null) !== (review.baseline?.releaseId ?? null)) {
         return err({ code: "live_release_changed" });
@@ -515,7 +540,7 @@ export async function publishOtaDistributionRelease(input: {
             store,
             hash: distribution.publicHash,
             format: distribution.format,
-            snapshot,
+            snapshot: { ...snapshot, manifest },
           });
         } catch (error) {
           logger.error("ota_publish_failed", {
@@ -530,8 +555,9 @@ export async function publishOtaDistributionRelease(input: {
         distributionId: distribution.id,
         actorUserId: input.actorUserId,
         artifactPointer: store ? manifestArtifactPointer(distribution.publicHash) : null,
-        manifest: snapshot.manifest,
+        manifest,
         contents: otaSnapshotContents(snapshot),
+        locales: snapshot.manifest.languages,
         changeSummary: otaReleaseChangeSummary(review),
         expectedDestinationId: distribution.destinationId,
         expectedLiveReleaseId: previous?.id ?? null,
@@ -559,13 +585,15 @@ export async function publishOtaDistributionRelease(input: {
 
   if (!released.ok) {
     if (released.error.code === "live_release_changed") {
-      // Another publish went live, or the hash or destination changed, between the review and
+      // Another publish went live, or the settings, hash or destination changed, between the review and
       // the switch. When the live release is this review, report it; otherwise review again.
       const live = await loadLiveRelease(distribution.id);
       if (live && releasePreviewId(live, fingerprint) === review.previewId) {
         return ok(alreadyLive(live));
       }
-      const fresh = await prepareOtaRelease(distribution);
+      const fresh = await prepareOtaRelease(
+        (await loadDistribution(distribution.id)) ?? distribution,
+      );
       return err({
         code: "preview_stale",
         previewId: fresh.ok ? fresh.value.review.previewId : review.previewId,
@@ -582,6 +610,134 @@ export async function publishOtaDistributionRelease(input: {
     cachePurge,
     receipt,
     alreadyPublished: false,
+  });
+}
+
+export type OtaLocaleAvailability = {
+  distribution: OtaDistribution;
+  /** False when the locale is not live yet, so the change waits for the next release. */
+  appliedToLiveRelease: boolean;
+  /** False when the locale already was in this state. */
+  changed: boolean;
+  /** Null when no live file changed. */
+  cachePurge: OtaCachePurgeStatus | null;
+};
+
+/**
+ * Turns a locale on or off for apps without a release. Only the live manifest's `languages`
+ * changes: the locale's files stay public and stay in the release, so turning it back on needs
+ * no new one. Runs under the lock publish takes, and puts the recorded files back on failure.
+ */
+export async function setOtaLocaleAvailability(input: {
+  distributionId: string;
+  locale: string;
+  enabled: boolean;
+  actorUserId: string;
+}): Promise<Result<OtaLocaleAvailability, OtaPublishError>> {
+  const { locale, enabled } = input;
+  const touched: { store: OtaObjectStore; distribution: OtaDistribution }[] = [];
+  const restore = async () => {
+    for (const { store, distribution } of touched) {
+      await restoreRecordedLiveFiles(store, distribution);
+    }
+  };
+
+  type Applied = Omit<OtaLocaleAvailability, "cachePurge">;
+  let applied: Result<Applied, OtaPublishError>;
+  try {
+    applied = await db.transaction(async (tx): Promise<Result<Applied, OtaPublishError>> => {
+      const locked = await lockDistribution(input.distributionId, tx);
+      if (!locked) {
+        return err({ code: "distribution_not_found" });
+      }
+      if (locked.revokedAt) {
+        return err({ code: "revoked" });
+      }
+      const live = await loadLiveRelease(locked.id, tx);
+      const liveLocales = live ? (live.locales ?? live.manifest.languages) : [];
+      const isInLiveRelease = liveLocales.includes(locale);
+      if (!isInLiveRelease && !locked.locales.includes(locale)) {
+        return err({ code: "locale_not_found" });
+      }
+
+      const disabledLocales = locked.disabledLocales.filter((value) => value !== locale);
+      if (!enabled) {
+        disabledLocales.push(locale);
+      }
+      const manifest =
+        live && isInLiveRelease
+          ? setManifestLocaleEnabled(live.manifest, locale, enabled, liveLocales)
+          : null;
+      const isLastSaved =
+        locked.locales.includes(locale) &&
+        locked.locales.every((value) => disabledLocales.includes(value));
+      if (!enabled && (isLastSaved || manifest?.languages.length === 0)) {
+        return err({ code: "last_enabled_locale" });
+      }
+
+      const isSaved = locked.disabledLocales.includes(locale) !== enabled;
+      const isLive =
+        !live || !isInLiveRelease || live.manifest.languages.includes(locale) === enabled;
+      if (isSaved && isLive) {
+        return ok({ distribution: locked, appliedToLiveRelease: isInLiveRelease, changed: false });
+      }
+
+      if (live && manifest && !isLive) {
+        const target = await resolveOtaPublishTarget(locked, tx, { lock: true });
+        if (!target.ok) {
+          return target;
+        }
+        const { store } = target.value;
+        if (store) {
+          touched.push({ store, distribution: locked });
+          try {
+            await writeOtaManifest({ store, hash: locked.publicHash, manifest });
+          } catch (error) {
+            logger.error("ota_locale_availability_failed", {
+              distributionId: locked.id,
+              error: serializeErrorForLog(error),
+            });
+            return err({ code: "availability_not_applied" });
+          }
+        }
+        await tx
+          .update(schema.otaReleases)
+          .set({ manifest, locales: liveLocales })
+          .where(eq(schema.otaReleases.id, live.id));
+      }
+
+      const [updated] = await tx
+        .update(schema.otaDistributions)
+        .set({ disabledLocales, updatedByUserId: input.actorUserId })
+        .where(eq(schema.otaDistributions.id, locked.id))
+        .returning();
+      if (!updated) {
+        throw new Error("The locked distribution was not updated.");
+      }
+      await recordOtaDistributionEvent(tx, {
+        distribution: updated,
+        kind: "updated",
+        actorUserId: input.actorUserId,
+        details: { changedFields: ["availability"] },
+      });
+      return ok({ distribution: updated, appliedToLiveRelease: isInLiveRelease, changed: true });
+    });
+  } catch (error) {
+    await restore();
+    throw error;
+  }
+  if (!applied.ok) {
+    await restore();
+    return applied;
+  }
+  return ok({
+    ...applied.value,
+    cachePurge:
+      touched.length > 0
+        ? await invalidateHostedPrefix(applied.value.distribution, [
+            applied.value.distribution.publicHash,
+          ])
+        : null,
   });
 }
 
@@ -1138,6 +1294,7 @@ export async function moveOtaDistribution(input: {
           publicHash: locked.publicHash,
           reason: "moved",
           hasFiles: true,
+          served: release,
         },
         tx,
       );

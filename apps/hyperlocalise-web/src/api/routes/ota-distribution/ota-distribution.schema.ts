@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 
+import { OTA_MAX_DISPLAY_NAME_LENGTH } from "@/lib/ota/locale-delivery";
 import { OTA_ACTIVITY_CATEGORIES } from "@/lib/ota/release-history";
 
 export const otaDistributionFormatSchema = z.enum(["json", "android_xml", "ios_strings"]);
@@ -110,6 +111,32 @@ export const otaActivityQuerySchema = z.object({
   distributionId: z.uuid().optional(),
   actor: z.uuid().optional(),
   ...historyWindowShape,
+});
+
+export const otaDistributionLocaleParamsSchema = otaDistributionParamsSchema.extend({
+  locale: z.string().min(1).max(64),
+});
+
+/** One change per request, so a failed switch never hides whether the name was saved. */
+export const updateOtaLocaleBodySchema = z.union([
+  z.strictObject({ enabled: z.boolean() }),
+  z.strictObject({
+    /** Null or empty clears the name. */
+    displayName: z.string().trim().max(OTA_MAX_DISPLAY_NAME_LENGTH).nullable(),
+  }),
+]);
+
+export const saveOtaLocaleAliasBodySchema = z.object({
+  /** The locale an app asks for. */
+  alias: z.string().trim().min(1).max(100),
+  /** The distribution locale it gets. */
+  target: z.string().min(1).max(64),
+  /** The rule this one takes the place of. */
+  replaces: z.string().min(1).max(100).optional(),
+});
+
+export const otaLocaleAliasParamsSchema = otaDistributionParamsSchema.extend({
+  alias: z.string().min(1).max(100),
 });
 
 export const otaDistributionReleaseParamsSchema = otaDistributionParamsSchema.extend({

@@ -119,6 +119,18 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "aAQ/X6+obb",
     description: "Why a release cannot be published: every file would be empty",
   },
+  blockedNoEnabledLocales: {
+    defaultMessage:
+      "Every language in this release is turned off. Turn one on in the Delivery tab before releasing.",
+    id: "RONj4rFXqs",
+    description: "Why a release cannot be published: apps would get no language",
+  },
+  blockedMappingTarget: {
+    defaultMessage:
+      "A language mapping points to a language this distribution no longer has. Change or remove it in the Delivery tab before releasing.",
+    id: "TFZAUNJL85",
+    description: "Why a release cannot be published: a mapping rule has no target",
+  },
   blockedTitle: {
     defaultMessage: "Can't release yet",
     id: "Sws9syzzaM",
