@@ -138,11 +138,15 @@ type ButtonProps = Omit<
     "data-slot"?: string;
     onClick?: React.MouseEventHandler<HTMLButtonElement>;
     /**
-     * An action it started is running. Shows a spinner in place of the content, at the same width,
-     * and ignores presses. It keeps focus, so don't also hide or replace the button.
+     * An action it started is running. A spinner takes the place of the leading icon, or covers the
+     * label when there is no icon, so the width holds. Presses are ignored and it keeps focus, so
+     * don't also hide or replace the button.
      */
     pending?: boolean;
-    /** Shown beside the spinner, for an action that takes long enough to need words. */
+    /**
+     * Replaces the label while `pending`, such as "Saving". Work that can take longer than a second
+     * also needs `OperationProgress` next to the button.
+     */
     pendingLabel?: React.ReactNode;
     /**
      * Not needed: the button reads which element it renders, and a link keeps the link role.
@@ -205,7 +209,13 @@ function Button({
   );
 }
 
-/** Lays the spinner over the hidden content, which keeps the button's width and its name. */
+function isLeadingIcon(child: React.ReactNode) {
+  return (
+    React.isValidElement<{ "data-icon"?: string }>(child) &&
+    child.props["data-icon"] === "inline-start"
+  );
+}
+
 function PendingContent({
   label,
   children,
@@ -213,22 +223,30 @@ function PendingContent({
   label: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const layer = "col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center";
+  // The button is already marked busy, so the spinner stays silent.
+  const spinner = { "aria-hidden": true, "aria-label": undefined, role: undefined };
 
-  return (
-    <span className="grid min-w-0 gap-[inherit] *:gap-[inherit]">
-      <span className={cn(layer, "opacity-0")} aria-hidden={label ? true : undefined}>
-        {children}
-      </span>
-      <span
-        className={cn(
-          layer,
-          "transition-opacity duration-feedback ease-out-quint starting:opacity-0",
-        )}
-      >
-        <Spinner aria-hidden aria-label={undefined} role={undefined} />
+  if (label) {
+    return (
+      <>
+        <Spinner {...spinner} data-icon="inline-start" />
         {label}
-      </span>
+      </>
+    );
+  }
+
+  const parts = React.Children.toArray(children);
+  if (parts.some(isLeadingIcon)) {
+    return parts.map((part) =>
+      isLeadingIcon(part) ? <Spinner key="spinner" {...spinner} data-icon="inline-start" /> : part,
+    );
+  }
+
+  // Hidden, not removed: it still sets the button's width and its name.
+  return (
+    <span className="grid min-w-0 place-items-center gap-[inherit] *:col-start-1 *:row-start-1">
+      <span className="inline-flex min-w-0 items-center gap-[inherit] opacity-0">{children}</span>
+      <Spinner {...spinner} />
     </span>
   );
 }

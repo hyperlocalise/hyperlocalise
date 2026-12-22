@@ -27,8 +27,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Spinner } from "@/components/ui/spinner";
-import { cn } from "@/lib/primitives/cn";
 
 type ConfirmDialogContentProps = {
   /** The question, such as "Delete this glossary?". */
@@ -132,26 +130,12 @@ const ConfirmDialogBody = React.memo(
           <AlertDialogAction
             type="button"
             variant={destructive ? "destructive" : "default"}
-            disabled={pending || confirmDisabled}
-            // Keeps the focus while the action runs, so a retry needs no search for the button.
-            focusableWhenDisabled={pending}
-            aria-busy={pending || undefined}
+            pending={pending}
+            disabled={confirmDisabled}
             onClick={onConfirm}
           >
-            {pending ? (
-              <Spinner
-                aria-hidden="true"
-                role={undefined}
-                aria-label={undefined}
-                {...(Icon
-                  ? { "data-icon": "inline-start" }
-                  : { className: "absolute inset-0 m-auto" })}
-              />
-            ) : Icon ? (
-              <Icon data-icon="inline-start" />
-            ) : null}
-            {/* Without an icon the spinner covers the label, so the button keeps its width. */}
-            <span className={cn(pending && !Icon && "opacity-0")}>{confirmLabel}</span>
+            {Icon ? <Icon data-icon="inline-start" /> : null}
+            {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </>

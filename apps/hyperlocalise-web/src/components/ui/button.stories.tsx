@@ -267,7 +267,7 @@ export const Pending: Story = {
         Save
       </Button>
       <Button variant="destructive">Import</Button>
-      <Button variant="destructive" pending pendingLabel="Importing 200 files">
+      <Button variant="destructive" pending pendingLabel="Importing">
         Import
       </Button>
       <Button size="icon" variant="ghost" aria-label="Add">

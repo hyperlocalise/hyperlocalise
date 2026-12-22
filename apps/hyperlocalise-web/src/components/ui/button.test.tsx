@@ -146,11 +146,26 @@ describe("Button", () => {
   it("is named by its pending label while pending", () => {
     render(
       <IntlProvider locale="en">
-        <Button pending pendingLabel="Importing 200 files">
+        <Button pending pendingLabel="Importing">
           Import
         </Button>
       </IntlProvider>,
     );
-    expect(screen.getByRole("button", { name: "Importing 200 files" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Importing" })).toBeInTheDocument();
+  });
+
+  it("puts the spinner in the place of a leading icon and keeps the label in view", () => {
+    render(
+      <IntlProvider locale="en">
+        <Button pending>
+          <svg data-icon="inline-start" data-testid="icon" />
+          Create project
+        </Button>
+      </IntlProvider>,
+    );
+    const button = screen.getByRole("button", { name: "Create project" });
+    expect(screen.queryByTestId("icon")).not.toBeInTheDocument();
+    expect(button.querySelectorAll("svg")).toHaveLength(1);
+    expect(screen.getByText("Create project")).toBe(button);
   });
 });
