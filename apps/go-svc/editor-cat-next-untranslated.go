@@ -57,10 +57,18 @@ func (api *editorCatAPI) findNextUntranslated(r *http.Request, actor editorCatAc
 		}
 		sourceFileID = &id
 	}
-	scope := editorCatQueueScopeSQL(actor, project, query, sourceFileID, allFiles)
+	tx, err := api.beginQueueRead(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	scope, err := api.queueScope(r.Context(), tx, actor, project, query, sourceFileID, allFiles)
+	if err != nil {
+		return nil, err
+	}
 	sql, args := editorCatNextUntranslatedSQL(scope, query, allFiles)
 	var next editorCatNextUntranslated
-	err := api.Pool.QueryRow(r.Context(), sql, args...).Scan(&next.ExternalStringID, &next.Position)
+	err = tx.QueryRow(r.Context(), sql, args...).Scan(&next.ExternalStringID, &next.Position)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -94,10 +102,9 @@ func editorCatNextUntranslatedSQL(scope editorCatQueueScope, query editorCatQueu
         )
         select k.id, k.position
         from (
-            select k.id, k.is_hidden, m.group_identity, row_number() over (order by ` + order + `) - 1 as position
-            from matched m
-            join project_translation_keys k on k.id = m.id` + scope.join + `
-            where m.group_rank = 1
+            select id, is_hidden, group_identity, row_number() over (order by queue_rank) - 1 as position
+            from matched
+            where group_rank = 1
         ) k
         where k.position >= $` + offsetN + ` and not k.is_hidden
             and k.group_identity in (select group_identity from untranslated_groups)

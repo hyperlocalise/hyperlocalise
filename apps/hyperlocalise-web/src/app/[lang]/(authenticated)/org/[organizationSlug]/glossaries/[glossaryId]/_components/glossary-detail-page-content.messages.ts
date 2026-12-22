@@ -83,11 +83,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "tOAFgS8YTm",
     description: "Accepted glossary import file formats",
   },
-  selectGlossaryFile: {
-    defaultMessage: "Select a glossary file",
-    id: "zaVQwg8luK",
-    description: "Prompt inside the glossary file upload area",
-  },
   termActionsColumn: {
     defaultMessage: "Actions",
     id: "iJugkYnd2S",

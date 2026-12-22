@@ -23,8 +23,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { guidelineDocumentDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-detail-content.messages";
 import { guidelineDocumentsSectionMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
-import { knowledgeUploadSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/knowledge-upload-section.messages";
 import { guidelineUploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/upload/_components/guideline-upload.messages";
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -260,9 +260,11 @@ describe("Guideline files", () => {
         buffer: Buffer.from(world.content),
       };
       const refusal = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: uiText(knowledgeUploadSectionMessages.unsupportedFiles) })
-        .first();
+        .getByTestId("page-guideline-upload")
+        .getByRole("alert")
+        .filter({
+          hasText: uiText(fileDropAreaMessages.unsupportedType, { name: spreadsheet.name }),
+        });
       // As above: a file chosen before the page hydrates is ignored.
       await vi.waitFor(
         async () => {

@@ -340,6 +340,13 @@ export const glossaryImportMessages = defineMessages({
     id: "PNysvN3nqe",
     description: "Progress while the import preview is prepared",
   },
+  reviewPreparingSlow: {
+    defaultMessage:
+      "Still comparing. A large glossary can take a few minutes. Nothing changes until you confirm.",
+    id: "GaP1SWFTQ1",
+    description:
+      "Second line under the import preview progress when it takes more than ten seconds",
+  },
   reviewFailedTitle: {
     defaultMessage: "This file can't be imported",
     id: "q01/RydOnn",

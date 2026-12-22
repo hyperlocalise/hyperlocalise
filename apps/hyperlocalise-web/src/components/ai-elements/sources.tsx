@@ -47,14 +47,7 @@ export const SourcesTrigger = ({ className, count, children, ...props }: Sources
 export type SourcesContentProps = ComponentProps<typeof CollapsibleContent>;
 
 export const SourcesContent = ({ className, ...props }: SourcesContentProps) => (
-  <CollapsibleContent
-    className={cn(
-      "mt-3 flex w-fit flex-col gap-2",
-      "collapsible-panel-motion outline-none",
-      className,
-    )}
-    {...props}
-  />
+  <CollapsibleContent className={cn("mt-3 flex w-fit flex-col gap-2", className)} {...props} />
 );
 
 export type SourceProps = ComponentProps<"a">;

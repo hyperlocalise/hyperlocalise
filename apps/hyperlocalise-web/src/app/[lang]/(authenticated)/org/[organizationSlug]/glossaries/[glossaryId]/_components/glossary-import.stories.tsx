@@ -95,13 +95,16 @@ export const MatchColumns: Story = {
       ],
     },
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     onPreview.mockClear();
-    const input = await canvas.findByLabelText("Select a glossary file");
+    await canvas.findByRole("button", { name: "Choose file" });
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
     await expect(canvas.getByRole("button", { name: "Preview import" })).toBeDisabled();
     await userEvent.upload(
       input,
       new File(["en,vi_VN\nCheckout,Thanh toán\n"], "terms.csv", { type: "text/csv" }),
+      // The file input is hidden behind its button.
+      { pointerEventsCheck: 0 },
     );
     const french = await canvas.findByRole("button", {
       name: "What the column Français holds: Choose a language · no exact match",

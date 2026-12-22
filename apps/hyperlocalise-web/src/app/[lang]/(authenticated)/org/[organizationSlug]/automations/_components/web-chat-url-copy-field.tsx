@@ -61,7 +61,7 @@ export function WebChatUrlCopyField({
       />
       <SnippetAddon align="inline-end">
         <SnippetCopyButton
-          aria-label={intl.formatMessage(workspaceAutomationFormMessages.copyChatUrl)}
+          label={intl.formatMessage(workspaceAutomationFormMessages.copyChatUrl)}
         />
       </SnippetAddon>
     </Snippet>

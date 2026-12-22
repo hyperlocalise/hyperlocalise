@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { ViewToolbarControls, ViewToolbarIconButton } from "@/components/ui/view-toolbar";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
@@ -61,7 +62,11 @@ import { ContentEditorViewMenu } from "./content-editor-view-menu";
 import { useContentEditorTagSearch } from "./content-editor-tag-search";
 import { contentEditorTagSearchMessages } from "./content-editor-tag-search.messages";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
-import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import type { ContentEditorBulkAction } from "@/components/content-editor/workspace/store/content-editor-bulk-action-store";
+import {
+  contentEditorBulkBarMessages,
+  contentEditorBulkProgressMessages,
+} from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
 export type ContentEditorQueueFilterSelection = {
@@ -136,6 +141,7 @@ export function ContentEditorQueueToolbar({
   onBulkEditTags,
   onDismissNewTaskHint,
   isBulkActionPending = false,
+  bulkAction = null,
   bulkProgress,
   bulkActionLocale,
   isQueueLoading = false,
@@ -180,7 +186,10 @@ export function ContentEditorQueueToolbar({
   /** Set while the new-task hint shows; called when it is dismissed. */
   onDismissNewTaskHint?: () => void;
   isBulkActionPending?: boolean;
-  bulkProgress?: string;
+  /** The running action, which names the work beside the spinner. */
+  bulkAction?: ContentEditorBulkAction | null;
+  /** Left out when the action is one request, which reports no count. */
+  bulkProgress?: { completed: number; total: number };
   /**
    * Language that Approve, Lock and Unlock act on, named on those actions. Set where several
    * languages are on screen (the multilingual table). Hide and unhide act on every language,
@@ -307,6 +316,7 @@ export function ContentEditorQueueToolbar({
           selectedCount={selectedCount}
           canMutate={bulkTargetsReady && !isBulkActionPending}
           isBulkActionPending={isBulkActionPending}
+          bulkAction={bulkAction}
           bulkProgress={bulkProgress}
           selectAllButton={selectAllButton}
           onClearChecked={onClearChecked}
@@ -472,10 +482,20 @@ export function ContentEditorQueueToolbar({
   );
 }
 
+const BULK_ACTION_LABELS = {
+  approve: contentEditorBulkProgressMessages.approve,
+  skip: contentEditorBulkProgressMessages.skip,
+  hide: contentEditorBulkProgressMessages.hide,
+  unhide: contentEditorBulkProgressMessages.unhide,
+  lock: contentEditorBulkProgressMessages.lock,
+  unlock: contentEditorBulkProgressMessages.unlock,
+} as const satisfies Record<ContentEditorBulkAction, unknown>;
+
 function ContentEditorBulkBar({
   selectedCount,
   canMutate,
   isBulkActionPending,
+  bulkAction = null,
   bulkProgress,
   selectAllButton,
   onClearChecked,
@@ -493,7 +513,10 @@ function ContentEditorBulkBar({
   selectedCount: number;
   canMutate: boolean;
   isBulkActionPending: boolean;
-  bulkProgress?: string;
+  /** The running action, which names the work beside the spinner. */
+  bulkAction?: ContentEditorBulkAction | null;
+  /** Left out when the action is one request, which reports no count. */
+  bulkProgress?: { completed: number; total: number };
   selectAllButton: ReactNode;
   onClearChecked?: () => void;
   onBulkApprove?: () => void;
@@ -605,10 +628,16 @@ function ContentEditorBulkBar({
         </DropdownMenu>
       ) : null}
       {isBulkActionPending ? (
-        <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Spinner className="size-3" />
-          {bulkProgress ? <span className="tabular-nums">{bulkProgress}</span> : null}
-        </span>
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage
+              {...BULK_ACTION_LABELS[bulkAction ?? "approve"]}
+              values={{ count: selectedCount }}
+            />
+          }
+          {...bulkProgress}
+        />
       ) : null}
       <Button
         type="button"

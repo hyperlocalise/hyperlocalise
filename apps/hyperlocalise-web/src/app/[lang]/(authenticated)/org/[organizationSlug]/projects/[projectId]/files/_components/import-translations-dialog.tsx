@@ -12,7 +12,8 @@
  */
 "use client";
 
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { FileDropArea } from "@/components/ui/file-drop-area";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileTextIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -138,10 +139,6 @@ function rowKey(file: File) {
   return `${file.name}:${file.size}:${file.lastModified}`;
 }
 
-function isDraggingFiles(event: DragEvent) {
-  return Array.from(event.dataTransfer.types).includes("Files");
-}
-
 export function ImportTranslationsDialog({
   open,
   onOpenChange,
@@ -158,7 +155,6 @@ export function ImportTranslationsDialog({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ImportFileRow[]>([]);
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
   const [protections, setProtections] = useState<TranslationImportProtections>(
@@ -166,7 +162,6 @@ export function ImportTranslationsDialog({
   );
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
   const [isStarting, setIsStarting] = useState(false);
-  const [isDragOver, setIsDragOver] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const finishedRef = useRef(false);
 
@@ -177,7 +172,6 @@ export function ImportTranslationsDialog({
     setProtections(defaultTranslationImportProtections);
     setImports(initialImports ?? []);
     setIsStarting(false);
-    setIsDragOver(false);
     setFormError(null);
     finishedRef.current = false;
   }, [open, initialImports]);
@@ -356,12 +350,6 @@ export function ImportTranslationsDialog({
     setImports(started);
   };
 
-  const onDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setIsDragOver(false);
-    void addFiles(Array.from(event.dataTransfer.files));
-  };
-
   const blocked = targetLocales.length === 0 || sourcePaths.length === 0;
 
   return (
@@ -419,52 +407,14 @@ export function ImportTranslationsDialog({
               </Text>
             ) : (
               <div className="min-w-0 space-y-3">
-                <input
-                  ref={inputRef}
-                  type="file"
-                  multiple
+                <FileDropArea
                   accept={FILE_ACCEPT}
-                  className="sr-only"
-                  tabIndex={-1}
-                  onChange={(event) => {
-                    void addFiles(Array.from(event.target.files ?? []));
-                    event.currentTarget.value = "";
-                  }}
+                  multiple
+                  maxFiles={MAX_IMPORT_FILES - rows.length}
+                  size="compact"
+                  disabled={isStarting || rows.length >= MAX_IMPORT_FILES}
+                  onFiles={(files) => void addFiles(files)}
                 />
-                <div
-                  onDragOver={(event) => {
-                    if (!isDraggingFiles(event)) return;
-                    event.preventDefault();
-                    setIsDragOver(true);
-                  }}
-                  onDragLeave={() => setIsDragOver(false)}
-                  onDrop={onDrop}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-md border border-dashed border-border px-4 py-4 text-sm text-muted-foreground transition-colors",
-                    isDragOver && "border-primary bg-primary-muted text-foreground",
-                  )}
-                >
-                  <UploadSimpleIcon className="size-4" aria-hidden="true" />
-                  {isDragOver ? (
-                    <FormattedMessage {...messages.dropzoneActive} />
-                  ) : (
-                    <FormattedMessage
-                      {...messages.dropzone}
-                      values={{
-                        choose: (chunks) => (
-                          <Button
-                            type="button"
-                            variant="link"
-                            className="underline-offset-2"
-                            onClick={() => inputRef.current?.click()}
-                          >
-                            {chunks}
-                          </Button>
-                        ),
-                      }}
-                    />
-                  )}
-                </div>
 
                 {rows.length > 0 ? (
                   <List variant="divided" density="compact" frame="outline" maxHeight="medium">

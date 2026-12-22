@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useRef, useState } from "react";
+import { FileDropArea } from "@/components/ui/file-drop-area";
+import { useMemo, useState } from "react";
 import { ArrowLeftIcon, CheckIcon, EyeIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -181,7 +182,6 @@ export function IssueSheetImportDialog({
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<ImportStep>("upload");
   const [csvContent, setCsvContent] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
@@ -206,9 +206,6 @@ export function IssueSheetImportDialog({
     setPreviewRows([]);
     setMappings([]);
     setPreviewResult(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
   };
 
   const close = () => {
@@ -363,35 +360,13 @@ export function IssueSheetImportDialog({
         </DialogHeader>
 
         {step === "upload" ? (
-          <div className="space-y-4">
-            <button
-              type="button"
-              className="flex w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-muted/20 px-6 py-10 text-center"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <UploadSimpleIcon className="size-8 text-muted-foreground" />
-              <div>
-                <TypographyP weight="medium">
-                  <FormattedMessage {...messages.chooseFile} />
-                </TypographyP>
-                <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.fileLimits} />
-                </TypographyP>
-              </div>
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={format ? ISSUE_SHEET_IMPORT_ACCEPT[format] : ISSUE_SHEET_IMPORT_ACCEPT_ALL}
-              className="hidden"
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                if (file) {
-                  void handleFile(file);
-                }
-              }}
-            />
-          </div>
+          <FileDropArea
+            accept={format ? ISSUE_SHEET_IMPORT_ACCEPT[format] : ISSUE_SHEET_IMPORT_ACCEPT_ALL}
+            hint={<FormattedMessage {...messages.fileLimits} />}
+            onFiles={([file]) => {
+              if (file) void handleFile(file);
+            }}
+          />
         ) : null}
 
         {step === "map" ? (

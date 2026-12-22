@@ -296,7 +296,8 @@ describe("GuidelineTextDocumentDialog template", () => {
   });
 
   it("replaces the current file instead of writing editor content", async () => {
-    const user = userEvent.setup();
+    // The file input is hidden behind its button.
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     mocks.getDocument.mockResolvedValue(guidelineDocument({ content: "# Voice" }));
     mocks.replaceDocument.mockResolvedValue(guidelineDocument({ version: 2 }));
     const replacement = new File(["%PDF-1.4"], "legal.pdf", { type: "application/pdf" });

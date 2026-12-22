@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -104,7 +105,6 @@ export function DistributionSettingsDialog({
   canManage,
   onOpenChange,
   onSave,
-  onCopy,
 }: {
   open: boolean;
   distribution: OtaDistributionView;
@@ -115,7 +115,6 @@ export function DistributionSettingsDialog({
   onOpenChange: (open: boolean) => void;
   /** Throws an Error whose message is shown in the dialog when the save fails. */
   onSave: (patch: DistributionSettingsPatch) => Promise<void>;
-  onCopy: (value: string) => void;
 }) {
   const intl = useIntl();
   // Fixed for this editing session: a list refresh must not turn another member's
@@ -256,15 +255,9 @@ export function DistributionSettingsDialog({
                   <FormattedMessage {...messages.publishedTitle} />
                 </Title>
                 {distribution.manifestUrl ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onCopy(distribution.manifestUrl!)}
-                  >
-                    <ArrowSquareOutIcon data-icon="inline-start" />
+                  <CopyButton value={distribution.manifestUrl}>
                     <FormattedMessage {...messages.copyManifestUrl} />
-                  </Button>
+                  </CopyButton>
                 ) : null}
               </Row>
               {published && distribution.latestRelease ? (

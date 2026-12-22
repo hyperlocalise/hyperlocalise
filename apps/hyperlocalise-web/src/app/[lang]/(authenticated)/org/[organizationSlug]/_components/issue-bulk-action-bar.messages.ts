@@ -81,9 +81,9 @@ export const issueBulkActionBarMessages = defineMessages({
     description: "Toast when every issue in a bulk action failed",
   },
   bulkPending: {
-    defaultMessage: "Updating issues...",
-    id: "P/9I6WaWRN",
-    description: "Accessible label while a bulk issue action is running",
+    defaultMessage: "{count, plural, one {Updating # issue} other {Updating # issues}}",
+    id: "RIdPKViD1t",
+    description: "Shown in the issue bulk action bar while the change is saved",
   },
   selectAllLoadedAria: {
     defaultMessage: "Select all loaded issues",

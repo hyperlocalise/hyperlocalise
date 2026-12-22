@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,19 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { defineMessages } from "react-intl";
 
-export const snippetMessages = defineMessages({
-  copied: {
-    id: "4vXdOuz0pQ",
-
-    defaultMessage: "Copied!",
-    description: "Tooltip after snippet text is copied to the clipboard",
-  },
-  copy: {
-    id: "9I//qXyS2N",
-
-    defaultMessage: "Copy",
-    description: "Tooltip and aria label for copying snippet text",
-  },
-});
+/**
+ * Whether a press came from a key. A button turns Enter and Space into a click with no click count.
+ * Actions started from the keyboard don't animate (DESIGN.md, Motion).
+ */
+export function isKeyboardPress(event: Event | undefined): boolean {
+  return event instanceof KeyboardEvent || (event instanceof MouseEvent && event.detail === 0);
+}

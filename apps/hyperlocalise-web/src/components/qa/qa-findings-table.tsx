@@ -42,7 +42,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { OperationProgress } from "@/components/ui/operation-progress";
+import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
@@ -382,28 +385,34 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       await refresh();
     },
   });
-  const bulkIgnore = useMutation({
-    mutationFn: async ({ ids, reason: reviewReason }: { ids: string[]; reason: string }) => {
-      for (let offset = 0; offset < ids.length; offset += BULK_REVIEW_BATCH_SIZE) {
-        await client.qaReport.findings.reviewMany(organizationSlug, {
-          findingIds: ids.slice(offset, offset + BULK_REVIEW_BATCH_SIZE),
+  const bulkRun = useBulkRun<"ignore" | "promote">();
+  const ignoreMany = async (ids: string[], reviewReason: string) => {
+    const result = await bulkRun.run("ignore", {
+      items: ids,
+      batchSize: BULK_REVIEW_BATCH_SIZE,
+      run: (findingIds) =>
+        client.qaReport.findings.reviewMany(organizationSlug, {
+          findingIds,
           status: "ignored",
           reason: reviewReason,
-        });
-      }
-    },
-    onSuccess: async (_, { ids }) => {
-      store.finishBulkIgnore();
-      toast.success(intl.formatMessage(m.bulkIgnored, { count: ids.length }));
-      await refresh();
-    },
-    onError: () => {
-      toast.error(intl.formatMessage(m.reviewError));
-      void refresh();
-    },
-  });
+        }),
+    });
+    // Findings that could not be ignored stay selected, with the form open to try again.
+    store.finishBulkIgnore(result.succeeded);
+    toastBulkResult(intl, result, {
+      success: (count) => intl.formatMessage(m.bulkIgnored, { count }),
+      partial: (counts) => intl.formatMessage(m.bulkIgnoredPartial, counts),
+      failure: (count) => intl.formatMessage(m.bulkIgnoreFailed, { count }),
+      stopped: (counts) => intl.formatMessage(m.bulkIgnoreStopped, counts),
+      onRetry: (failed) => void ignoreMany(failed, reviewReason),
+    });
+    await refresh();
+  };
   const ignoreSelected = (reviewReason: string) =>
-    bulkIgnore.mutate({ ids: selected.map((f) => f.id), reason: reviewReason });
+    void ignoreMany(
+      selected.map((f) => f.id),
+      reviewReason,
+    );
   const ignoreOne = (id: string, reviewReason: string) => {
     review.reset();
     review.mutate({ id, status: "ignored", reason: reviewReason });
@@ -434,7 +443,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         <Button
           size="sm"
           type="submit"
-          disabled={!store.canSubmitIgnore || review.isPending || bulkIgnore.isPending}
+          disabled={!store.canSubmitIgnore || review.isPending || bulkRun.isRunning}
         >
           {intl.formatMessage(m.saveIgnore)}
         </Button>
@@ -444,10 +453,12 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       </div>
     </form>
   );
-  const promote = useMutation({
-    mutationFn: async (ids: string[]) => {
-      for (let offset = 0; offset < ids.length; offset += 100) {
-        const json = { findingIds: ids.slice(offset, offset + 100) };
+  const promoteMany = async (ids: string[]) => {
+    const result = await bulkRun.run("promote", {
+      items: ids,
+      batchSize: BULK_REVIEW_BATCH_SIZE,
+      run: async (findingIds) => {
+        const json = { findingIds };
         if (promoteScope === "project" && projectId)
           await createProjectQaReportClient(client).promoteFindings({
             param: { organizationSlug, projectId },
@@ -458,17 +469,18 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             param: { organizationSlug },
             json,
           });
-      }
-    },
-    onSuccess: async () => {
-      store.clearSelection();
-      await refresh();
-    },
-    onError: () => {
-      toast.error(intl.formatMessage(originalMessages.promoteError));
-      void refresh();
-    },
-  });
+      },
+    });
+    store.setManySelected(result.succeeded, false);
+    toastBulkResult(intl, result, {
+      success: (count) => intl.formatMessage(m.bulkPromoted, { count }),
+      partial: (counts) => intl.formatMessage(m.bulkPromotedPartial, counts),
+      failure: () => intl.formatMessage(originalMessages.promoteError),
+      stopped: (counts) => intl.formatMessage(m.bulkPromoteStopped, counts),
+      onRetry: (failed) => void promoteMany(failed),
+    });
+    await refresh();
+  };
   const segments = buildQaSegments(findings);
   const eligibleIds = new Set(eligible.map((f) => f.id));
   const annotatingRows = segments.find((rows) => segmentId(rows[0]!) === store.annotatingGroupId);
@@ -492,6 +504,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           {canPromote && rows.length > 1 && eligibleIds.has(finding.id) ? (
             <Checkbox
               checked={store.isSelected(finding.id)}
+              disabled={bulkRun.isRunning}
               aria-label={intl.formatMessage(m.select, {
                 key: finding.key,
                 locale: finding.targetLocale,
@@ -624,7 +637,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             <QaIgnoreMenu
               label={intl.formatMessage(m.ignore)}
               variant="ghost"
-              disabled={review.isPending || bulkIgnore.isPending}
+              disabled={review.isPending || bulkRun.isRunning}
               onIgnore={(value) => ignoreOne(finding.id, value)}
               onOther={() => {
                 review.reset();
@@ -682,6 +695,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         {canPromote && eligible.length ? (
           <Checkbox
             aria-label={intl.formatMessage(m.selectAllOpen, { count: eligible.length })}
+            disabled={bulkRun.isRunning}
             checked={
               selected.length === 0
                 ? false
@@ -705,8 +719,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               <Button
                 size="sm"
                 variant="outline"
-                disabled={promote.isPending || bulkIgnore.isPending}
-                onClick={() => promote.mutate(promotable.map((f) => f.id))}
+                disabled={bulkRun.isRunning}
+                onClick={() => void promoteMany(promotable.map((f) => f.id))}
               >
                 {intl.formatMessage(m.createSelected, { count: promotable.length })}
               </Button>
@@ -715,21 +729,37 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               <QaSendToLinearMenu
                 organizationSlug={organizationSlug}
                 findingIds={selected.map((f) => f.id)}
-                disabled={promote.isPending || bulkIgnore.isPending}
+                disabled={bulkRun.isRunning}
                 onSent={(findingIds) => store.setManySelected(findingIds, false)}
               />
             ) : null}
             <QaIgnoreMenu
               label={intl.formatMessage(m.ignoreSelected, { count: selected.length })}
               variant="outline"
-              disabled={promote.isPending || bulkIgnore.isPending}
+              disabled={bulkRun.isRunning}
               onIgnore={ignoreSelected}
               onOther={() => store.startBulkIgnore()}
             />
-            <Button variant="ghost" size="sm" onClick={() => store.clearSelection()}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={bulkRun.isRunning}
+              onClick={() => store.clearSelection()}
+            >
               {intl.formatMessage(m.clearSelection)}
             </Button>
           </div>
+        ) : null}
+        {bulkRun.progress ? (
+          <OperationProgress
+            layout="inline"
+            label={intl.formatMessage(
+              bulkRun.action === "ignore" ? m.bulkIgnoring : m.bulkPromoting,
+            )}
+            {...bulkRun.progress}
+            isStopping={bulkRun.isStopping}
+            onStop={bulkRun.progress.total > BULK_REVIEW_BATCH_SIZE ? bulkRun.stop : undefined}
+          />
         ) : null}
       </div>
       {store.isBulkIgnoring && selected.length
@@ -798,6 +828,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                             ? true
                             : "indeterminate"
                       }
+                      disabled={bulkRun.isRunning}
                       aria-label={intl.formatMessage(originalMessages.selectRow, {
                         key: first.key,
                       })}

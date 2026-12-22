@@ -95,7 +95,8 @@ function dialogTree(
 async function chooseFiles(files: File[]) {
   const input = document.querySelector('input[type="file"]');
   expect(input).toBeInstanceOf(HTMLInputElement);
-  await userEvent.upload(input as HTMLInputElement, files);
+  // The file input is hidden behind its button.
+  await userEvent.upload(input as HTMLInputElement, files, { pointerEventsCheck: 0 });
 }
 
 function jsonFile() {

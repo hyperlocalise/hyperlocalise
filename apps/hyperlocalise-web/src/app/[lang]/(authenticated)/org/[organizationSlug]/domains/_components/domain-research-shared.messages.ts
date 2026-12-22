@@ -111,9 +111,4 @@ export const domainResearchSharedMessages = defineMessages({
     id: "KagGSv+37S",
     description: "Cancel a domains research dialog",
   },
-  copied: {
-    defaultMessage: "Copied",
-    id: "GX2g34x0MG",
-    description: "Clipboard copy confirmation",
-  },
 });

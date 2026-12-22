@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -404,4 +405,77 @@ func TestWordWeightedProgress(t *testing.T) {
 
 func unmarshalBody(body []byte, target any) error {
 	return json.Unmarshal(body, target)
+}
+
+// Storing the word counts of a large project takes many seconds, so the first progress request
+// answers from the counts it made and stores them afterwards.
+func TestProgressDoesNotWaitForWordCountsToBeStored(t *testing.T) {
+	const count = nativeWordCountFillBatchSize + 1
+	api, scope := projectTestAPI(t)
+	_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR","pl-PL"]'::jsonb where id=$1`, scope.ProjectID)
+	require.NoError(t, err)
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
+        select $1, $2, $3, 'k' || i, 'Two {name} words', '' from generate_series(1, $4::int) i`,
+		scope.OrganizationID, scope.ProjectID, fileID, count)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text, plural_category, plural_target_only)
+        values ($1, $2, $3, 'files.few', 'Three more words', '', 'few', true)`,
+		scope.OrganizationID, scope.ProjectID, fileID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status)
+        select organization_id, project_id, id, 'fr-FR', 'Deux mots', 'approved'
+        from project_translation_keys where project_id = $1 and key in ('k1', 'k2')`, scope.ProjectID)
+	require.NoError(t, err)
+
+	// Someone is editing one of the strings: a request that stored its counts first would wait.
+	edit, err := scope.Pool.Begin(t.Context())
+	require.NoError(t, err)
+	defer func() { _ = edit.Rollback(t.Context()) }()
+	_, err = edit.Exec(t.Context(), `update project_translation_keys set source_text = 'Now there are five words' where project_id = $1 and key = 'k1'`, scope.ProjectID)
+	require.NoError(t, err)
+
+	type progressBody struct {
+		Locales []localeProgressRow `json:"locales"`
+		Files   []fileProgressRow   `json:"files"`
+	}
+	read := func(path string) progressBody {
+		t.Helper()
+		answered := make(chan *httptest.ResponseRecorder, 1)
+		go func() { answered <- projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+path)) }()
+		select {
+		case rec := <-answered:
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body progressBody
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			return body
+		case <-time.After(10 * time.Second):
+			t.Fatal("progress waits for word counts to be stored")
+			return progressBody{}
+		}
+	}
+
+	for range 2 {
+		locales := read("/locale-progress").Locales
+		require.Len(t, locales, 2)
+		require.Equal(t, localeProgressCounts{Total: 2 * count, Translated: 4, Approved: 4}, locales[0].Words)
+		require.Equal(t, localeProgressCounts{Total: 2*count + 3}, locales[1].Words, "Polish also has the form only it uses")
+		files := read("/file-progress?locale=fr-FR").Files
+		require.Len(t, files, 1)
+		require.Equal(t, progressPercent(4, 2*count), files[0].ApprovalProgress)
+	}
+
+	require.NoError(t, edit.Commit(t.Context()))
+	require.Eventually(t, func() bool { return !api.savingWordCounts.Load() }, 30*time.Second, 20*time.Millisecond)
+	var stored int
+	var edited *int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select count(source_word_count), max(source_word_count) filter (where key = 'k1')
+        from project_translation_keys where project_id = $1`, scope.ProjectID).Scan(&stored, &edited))
+	require.Equal(t, count, stored, "every string but the edited one")
+	require.Nil(t, edited, "a count of the old text is not stored for the new text")
+	require.Equal(t, 2*count+3, read("/locale-progress").Locales[0].Words.Total)
 }

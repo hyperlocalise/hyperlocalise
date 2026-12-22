@@ -70,6 +70,16 @@ func TestRequestsNeedOneConnectionAtATime(t *testing.T) {
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	})
 
+	t.Run("search the editor's list and find its next untranslated string", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "admin")
+		seedEditorCatCommonWord(t, scope, 3)
+		api.Pool = limitedTestPool(t, 1)
+		for _, query := range []string{"/queue?search=common", "/queue?search=common&grouped=true", "/queue?search=common&offset=100", "/queue?includeTargets=true", "/queue/next-untranslated?search=common"} {
+			rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat"+query+"&sourcePath=*&targetLocale=fr"), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		}
+	})
+
 	t.Run("open a query", func(t *testing.T) {
 		api, scope := issueSheetTestAPI(t, true)
 		api.pool = limitedTestPool(t, 1)

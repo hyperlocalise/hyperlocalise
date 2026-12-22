@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CheckCircleIcon, CopyIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { CheckCircleIcon } from "@phosphor-icons/react";
+import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 
 import type { JsonProblem, JsonResult } from "./hyperlab-json";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
@@ -29,18 +29,6 @@ export function JsonProblemText({ problem }: { problem: JsonProblem }) {
   ) : (
     <FormattedMessage {...messages.invalidJson} />
   );
-}
-
-export function useCopyText() {
-  const intl = useIntl();
-  return async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success(intl.formatMessage(messages.copied));
-    } catch {
-      toast.error(intl.formatMessage(messages.copyFailed));
-    }
-  };
 }
 
 /** A JSON text field with line numbers. It never changes the text unless asked to format it. */
@@ -61,7 +49,6 @@ export function HyperlabJsonEditor({
   onChange: (value: string) => void;
   onFormat: () => void;
 }) {
-  const copy = useCopyText();
   const lines = Math.max(value.split("\n").length, MIN_EDITOR_LINES);
   const statusId = `${id}-status`;
   return (
@@ -78,10 +65,9 @@ export function HyperlabJsonEditor({
             <FormattedMessage {...messages.formatJson} />
           </Button>
         )}
-        <Button type="button" size="sm" variant="outline" onClick={() => void copy(value)}>
-          <CopyIcon data-icon="inline-start" />
+        <CopyButton value={value}>
           <FormattedMessage {...messages.copyJson} />
-        </Button>
+        </CopyButton>
       </div>
       <div
         dir="ltr"

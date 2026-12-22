@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -130,6 +130,23 @@ describe("jobs list bulk actions", () => {
     expect(mocks.toastWarning).toHaveBeenCalledWith(
       "1 job is running or from a connected TMS and is still selected",
     );
+  });
+
+  it("keeps the bar and its count when jobs are unticked while an action runs", async () => {
+    mocks.listMembers.mockResolvedValue({ members: [] });
+    const request = Promise.withResolvers<unknown>();
+    mocks.bulk.mockReturnValue(request.promise);
+    const store = renderJobs({ canManageJobs: true });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_queued" }));
+    await userEvent.click(screen.getByRole("button", { name: "Assign" }));
+    await userEvent.click(await screen.findByText("Unassign"));
+    expect(await screen.findByText("Updating 1 job")).toBeInTheDocument();
+
+    act(() => store.clearSelectedJobs());
+
+    expect(screen.getByText("Updating 1 job")).toBeInTheDocument();
+    request.resolve({ jobs: [{ id: "job_queued", outcome: "updated" }] });
+    await waitFor(() => expect(screen.queryByRole("toolbar")).not.toBeInTheDocument());
   });
 
   it("selects across statuses within a date group and clears selection on the TMS tab", async () => {

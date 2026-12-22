@@ -47,6 +47,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -163,6 +164,7 @@ export function JobsBulkActionBar({
   const members = (membersQuery.data?.members ?? []).filter((member) => member.status === "active");
 
   const runBulkAction = useMutation({
+    onMutate: () => ({ count }),
     mutationFn: async (input: BulkAction) => {
       try {
         const body = await goSvcClient.job.bulk(organizationSlug, {
@@ -206,6 +208,8 @@ export function JobsBulkActionBar({
     },
   });
   const isPending = runBulkAction.isPending;
+  // Jobs can be unticked while the request runs; its own count and progress stay as they were.
+  const pendingCount = runBulkAction.context?.count ?? count;
 
   const assign = (ownerWorkosUserId: string | null) => {
     setAssignOpen(false);
@@ -218,7 +222,7 @@ export function JobsBulkActionBar({
     runBulkAction.mutate({ action: "update", changes: { dueAt } });
   };
 
-  if (count === 0) {
+  if (count === 0 && !isPending) {
     return null;
   }
 
@@ -232,6 +236,14 @@ export function JobsBulkActionBar({
         <span className="text-sm font-medium tabular-nums" aria-live="polite">
           <FormattedMessage {...messages.selectedCount} values={{ count }} />
         </span>
+        {isPending && confirm === null ? (
+          <OperationProgress
+            layout="inline"
+            label={
+              <FormattedMessage {...messages.updatingProgress} values={{ count: pendingCount }} />
+            }
+          />
+        ) : null}
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <Popover open={assignOpen} onOpenChange={setAssignOpen}>
             <PopoverTrigger
@@ -394,6 +406,18 @@ export function JobsBulkActionBar({
               </div>
             ) : null}
           </AlertDialogHeader>
+          {isPending ? (
+            <OperationProgress
+              label={
+                <FormattedMessage
+                  {...(confirm === "delete"
+                    ? messages.deletingProgress
+                    : messages.cancellingProgress)}
+                  values={{ count: pendingCount }}
+                />
+              }
+            />
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>
               <FormattedMessage {...messages.keepJobs} />

@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import { useRef } from "react";
-import { CopyIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -22,6 +21,7 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -43,7 +43,7 @@ import {
   type HyperlabUsage,
 } from "./hyperlab-api";
 import { HyperlabFlagAssignments } from "./hyperlab-flag-assignments";
-import { HyperlabJsonEditor, useCopyText } from "./hyperlab-json-editor";
+import { HyperlabJsonEditor } from "./hyperlab-json-editor";
 import { FLAG_KIND_BADGES } from "./hyperlab-library";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
@@ -78,7 +78,6 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
   const intl = useIntl();
   const queryClient = useQueryClient();
   const client = useHyperlabClient();
-  const copy = useCopyText();
   const { flag: store } = useHyperlabWorkspace();
   const { leaveGuardDialog, leaveTo } = useUnsavedChangesLeaveGuard(store.isDirty);
   const assignments = useRef<HTMLDivElement>(null);
@@ -187,15 +186,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
                 <FormattedMessage {...FLAG_KIND_BADGES[flag.kind]} />
               </Badge>
               <code className="font-mono text-xs break-all">{flag.key}</code>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={intl.formatMessage(messages.copyKey)}
-                onClick={() => void copy(flag.key)}
-              >
-                <CopyIcon />
-              </Button>
+              <CopyButton value={flag.key} label={intl.formatMessage(messages.copyKey)} />
               {store.isDirty ? (
                 <Badge variant="secondary">
                   <FormattedMessage {...messages.unsaved} />
