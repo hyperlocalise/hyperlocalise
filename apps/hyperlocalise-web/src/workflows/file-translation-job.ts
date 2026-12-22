@@ -1047,8 +1047,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     }
 
     const repositorySourcePath =
-      (await getRepositorySourcePathForStoredFileStep(parsedInput.sourceFileId, organizationId)) ??
-      sourceFile.filename;
+      (await getRepositorySourcePathForStoredFileStep(
+        parsedInput.sourceFileId,
+        organizationId,
+        parsedInput.branch,
+      )) ?? sourceFile.filename;
 
     const outputFiles: Array<{ fileId: string; locale: string; filename: string }> = [];
     try {
@@ -1091,6 +1094,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             targetLocale,
             sourceLocale: parsedInput.sourceLocale,
             sourceStoredFileId: parsedInput.sourceFileId,
+            branchName: parsedInput.branch,
             sourceJobId: claim.job.id,
             context: assembled.context,
             instructions: imageInstructions,
@@ -1159,8 +1163,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     }
 
     const repositorySourcePath =
-      (await getRepositorySourcePathForStoredFileStep(parsedInput.sourceFileId, organizationId)) ??
-      sourceFile.filename;
+      (await getRepositorySourcePathForStoredFileStep(
+        parsedInput.sourceFileId,
+        organizationId,
+        parsedInput.branch,
+      )) ?? sourceFile.filename;
 
     const outputFiles: Array<{ fileId: string; locale: string; filename: string }> = [];
     try {
@@ -1172,6 +1179,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           targetLocale,
           sourceLocale: parsedInput.sourceLocale,
           sourceStoredFileId: parsedInput.sourceFileId,
+          branchName: parsedInput.branch,
           sourceJobId: claim.job.id,
         });
         outputFiles.push(output);
@@ -1227,6 +1235,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   const repositorySourcePath = await getRepositorySourcePathForStoredFileStep(
     parsedInput.sourceFileId,
     organizationId,
+    parsedInput.branch,
   );
 
   let sourceContent: Buffer;
@@ -1560,7 +1569,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     // The project file's custom placeholder patterns (`⟦AMOUNT1⟧`): the model is told to copy
     // the tokens, and answers or reused memory that break them are sent back.
     const placeholderPatterns = repositorySourcePath
-      ? await getPlaceholderPatternsForStoredFileStep(parsedInput.sourceFileId, organizationId)
+      ? await getPlaceholderPatternsForStoredFileStep(
+          parsedInput.sourceFileId,
+          organizationId,
+          parsedInput.branch,
+        )
       : [];
     const jobInstructions = joinInstructions(
       instructions,

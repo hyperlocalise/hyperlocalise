@@ -369,3 +369,44 @@ func TestFailRunFailsThePreparingJob(t *testing.T) {
 	require.Contains(t, string(outcomeRaw), codePrepareFailed)
 	require.Equal(t, pipeline.RunFailed, runStatus)
 }
+
+// Branches share stored files, so a moved file has a different path on each branch.
+func TestRepositorySourceFileFollowsTheJobsBranch(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	f := seed(t, pool, `{"greeting": "Hello"}`)
+	store := &postgresStore{pool: pool}
+	fileIDs := map[string]string{}
+	for _, file := range []struct{ branch, path, patterns string }{
+		{"main", "messages.json", `["main"]`},
+		{"release", "checkout/messages.json", `["release"]`},
+	} {
+		var id string
+		require.NoError(t, pool.QueryRow(ctx, `
+insert into repository_source_files (organization_id, project_id, source_path, branch_name, placeholder_patterns)
+values ($1, $2, $3, $4, $5::jsonb) returning id::text`, f.orgID, f.projectID, file.path, file.branch, file.patterns).Scan(&id))
+		mustExec(t, pool, `
+insert into repository_source_file_versions (organization_id, project_id, repository_source_file_id, stored_file_id, source_path)
+values ($1, $2, $3, $4, $5)`, f.orgID, f.projectID, id, f.fileID, file.path)
+		fileIDs[file.branch] = id
+	}
+
+	for _, tc := range []struct{ branch, wantFile, wantPath string }{
+		{"", "main", "messages.json"},
+		{"main", "main", "messages.json"},
+		{"release", "release", "checkout/messages.json"},
+	} {
+		id, path, err := store.repositorySourceFile(ctx, f.orgID, f.fileID, tc.branch)
+		require.NoError(t, err)
+		require.Equal(t, fileIDs[tc.wantFile], id, "branch %q", tc.branch)
+		require.Equal(t, tc.wantPath, path, "branch %q", tc.branch)
+		patterns, err := store.placeholderPatterns(ctx, f.orgID, f.fileID, tc.branch)
+		require.NoError(t, err)
+		require.Equal(t, []string{tc.wantFile}, patterns, "branch %q", tc.branch)
+	}
+
+	id, path, err := store.repositorySourceFile(ctx, f.orgID, f.fileID, "gone")
+	require.NoError(t, err)
+	require.Empty(t, id)
+	require.Empty(t, path, "a branch job never falls back to main")
+}

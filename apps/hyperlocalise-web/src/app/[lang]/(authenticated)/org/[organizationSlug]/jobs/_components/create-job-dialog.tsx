@@ -132,6 +132,11 @@ type CreateJobDialogProps = {
   sourceLocale: string;
   targetLocales: string[];
   /**
+   * The version branch the job is for: its files are listed and its strings translated. The
+   * default branch when empty. Native projects only.
+   */
+  branch?: string | null;
+  /**
    * The project's default job template, preselected under Human steps. The project payload does
    * not expose `default_job_template_id` yet, so callers pass nothing and it starts at None.
    */
@@ -378,6 +383,7 @@ export function CreateJobDialog({
   projectId,
   sourceLocale,
   targetLocales,
+  branch = null,
   defaultJobTemplateId,
   onCreated,
 }: CreateJobDialogProps) {
@@ -433,11 +439,14 @@ export function CreateJobDialog({
   }, [open, targetLocales]);
 
   const nativeFilesQuery = useQuery({
-    queryKey: ["project-files", organizationSlug, projectId, "create-job"],
+    queryKey: ["project-files", organizationSlug, projectId, "create-job", branch],
     enabled: open && !isProviderProject,
     queryFn: async () => {
       try {
-        const body = await goSvcClient.project.files(organizationSlug, projectId, { limit: 500 });
+        const body = await goSvcClient.project.files(organizationSlug, projectId, {
+          limit: 500,
+          ...(branch ? { branch } : {}),
+        });
         return body.files as ProjectFileRecord[];
       } catch (error) {
         throw new Error(
@@ -644,11 +653,19 @@ export function CreateJobDialog({
   // Per-language file progress, for string counts and what is left to do in each file.
   const fileProgressQueries = useQueries({
     queries: selectedLocales.map((locale) => ({
-      queryKey: ["project-file-progress", organizationSlug, projectId, locale, "create-job"],
+      queryKey: [
+        "project-file-progress",
+        organizationSlug,
+        projectId,
+        locale,
+        "create-job",
+        branch,
+      ],
       enabled: open && !isProviderProject,
       staleTime: 30_000,
       queryFn: async () =>
-        (await goSvcClient.project.fileProgress(organizationSlug, projectId, locale)).files,
+        (await goSvcClient.project.fileProgress(organizationSlug, projectId, locale, { branch }))
+          .files,
     })),
   });
   const countsByPath = fileCountsFromProgress(fileProgressQueries.map((query) => query.data ?? []));
@@ -932,6 +949,7 @@ export function CreateJobDialog({
             sourceFileIds: humanStepFiles.map((file) => file.storedFileId),
             sourceLocale,
             targetLocales: selectedLocales,
+            branch,
             steps: overrides.steps,
             dueAt,
           }),
@@ -1017,6 +1035,7 @@ export function CreateJobDialog({
               fileFormat: file.fileFormat,
               sourceLocale,
               targetLocales: selectedLocales,
+              ...(branch ? { branch } : {}),
             };
             const jobId = await postJob({
               type: "file",
@@ -1041,6 +1060,7 @@ export function CreateJobDialog({
                   sourceFileIds: [file.storedFileId],
                   sourceLocale,
                   targetLocales: selectedLocales,
+                  branch,
                   steps: overrides.steps,
                   dueAt,
                   after: jobId,
@@ -1057,6 +1077,7 @@ export function CreateJobDialog({
           sourceLocale,
           targetLocales: selectedLocales,
           sourceFileIds: group.files.map((file) => file.storedFileId),
+          ...(branch ? { branch } : {}),
         };
         const jobId = await postJob({
           type: "keys",
@@ -1499,6 +1520,7 @@ export function CreateJobDialog({
                 sourceFileIds={humanStepFiles.map((file) => file.storedFileId)}
                 sourceLocale={sourceLocale}
                 targetLocales={selectedLocales}
+                branch={branch}
                 dueAt={dueDate ? endOfDay(dueDate).toISOString() : undefined}
                 disabled={createJob.isPending}
               />

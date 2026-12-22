@@ -366,7 +366,7 @@ export function ProjectOverviewPageContentView({
   );
 
   return (
-    <ProjectPageShell>
+    <ProjectPageShell data-testid="page-project-overview">
       <Box paddingX="2u" paddingTop="1u" paddingBottom="4u">
         <Rows spacing="4u">
           {header}
@@ -791,6 +791,7 @@ export function ProjectOverviewPageContent({
         projectId={projectId}
         sourceLocale={sourceLocale}
         targetLocales={targetLocales}
+        branch={isNative ? linkBranch : null}
         defaultJobTemplateId={project?.defaultJobTemplateId ?? null}
         onCreated={async (jobIds) => {
           setCreatedJobIds(new Set(jobIds));

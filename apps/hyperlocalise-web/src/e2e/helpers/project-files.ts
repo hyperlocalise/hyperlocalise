@@ -21,6 +21,7 @@ import type { MessageDescriptor } from "react-intl";
 import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFilesBranchFilterViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -31,9 +32,25 @@ import { uiText } from "./ui-text";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
 
+/** The address of a project's Files page, on `main` or on the version branch named here. */
+function filesPageUrl(project: NativeProjectFixture, branch?: string) {
+  const query = branch ? `?${new URLSearchParams({ branch })}` : "";
+  return e2eUrl(
+    organizationPath(project.organizationSlug, `/projects/${project.projectId}/files${query}`),
+  );
+}
+
+/** Goes to a project's Files page, whatever it shows: the branch may not exist. */
+export async function gotoFilesPage(page: Page, project: NativeProjectFixture, branch?: string) {
+  await page.goto(filesPageUrl(project, branch), {
+    waitUntil: "domcontentloaded",
+    timeout: FILES_PAGE_TIMEOUT_MS,
+  });
+}
+
 /**
- * Opens a project's Files page on `main`, or on the version branch named here, and waits until it
- * lists this file.
+ * Opens a project's Files page and waits until it lists this file. The page shows `main`, or the
+ * version branch named here.
  */
 export async function openFilesPage(
   page: Page,
@@ -41,16 +58,36 @@ export async function openFilesPage(
   sourcePath: string,
   branch?: string,
 ) {
-  const query = branch ? `?${new URLSearchParams({ branch })}` : "";
-  await page.goto(
-    e2eUrl(
-      organizationPath(project.organizationSlug, `/projects/${project.projectId}/files${query}`),
-    ),
-    { waitUntil: "domcontentloaded", timeout: FILES_PAGE_TIMEOUT_MS },
-  );
+  await gotoFilesPage(page, project, branch);
   await fileRow(page, sourcePath).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
   // The file menu does not open before the page hydrates.
   await waitForSettledPage(page);
+}
+
+/** The Files page's branch picker. It shows the branch the page is on. */
+export function filesBranchPicker(page: Page): Locator {
+  return page.getByRole("combobox", {
+    name: uiText(projectFilesBranchFilterViewMessages.branchLabel),
+    exact: true,
+  });
+}
+
+/** Picks a version branch on the open Files page and waits until the page is on it. */
+export async function chooseFilesBranch(page: Page, branch: string) {
+  await filesBranchPicker(page).click();
+  await page.getByRole("option", { name: branch, exact: true }).click();
+  await waitForFilesBranch(page, branch);
+}
+
+/** Waits until the Files page's picker and address both name this branch. */
+export async function waitForFilesBranch(page: Page, branch: string) {
+  await page.waitForURL(
+    (url) => url.pathname.endsWith("/files") && url.searchParams.get("branch") === branch,
+    { timeout: FILES_PAGE_TIMEOUT_MS },
+  );
+  await filesBranchPicker(page)
+    .filter({ hasText: branch })
+    .waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
 }
 
 /** The row of the file at this path in the Files page tree. */
@@ -89,13 +126,15 @@ export async function pickUploadFileInBrowser(
   file: { name: string; mimeType: string; content: string | Buffer },
   branch?: string,
 ) {
-  const query = branch ? `?${new URLSearchParams({ branch })}` : "";
-  await page.goto(
-    e2eUrl(
-      organizationPath(project.organizationSlug, `/projects/${project.projectId}/files${query}`),
-    ),
-    { waitUntil: "domcontentloaded", timeout: FILES_PAGE_TIMEOUT_MS },
-  );
+  await gotoFilesPage(page, project, branch);
+  await pickUploadFile(page, file);
+}
+
+/** Picks a file to upload on the open Files page, to the branch it shows, without uploading it. */
+export async function pickUploadFile(
+  page: Page,
+  file: { name: string; mimeType: string; content: string | Buffer },
+) {
   const addFiles = page.getByRole("button", {
     name: uiText(projectFilesPageContentMessages.addFiles),
     exact: true,
@@ -147,14 +186,16 @@ export async function uploadPickedFile(page: Page, filename: string) {
 
 /**
  * Opens a project's Files page and has the agent translate a file into the languages the dialog
- * suggests. Returns before the job, which runs in the background.
+ * suggests. Returns before the job, which runs in the background. The file is the one on `main`, or
+ * on the version branch named here.
  */
 export async function translateFileInBrowser(
   page: Page,
   project: NativeProjectFixture,
   sourcePath: string,
+  branch?: string,
 ) {
-  await openFilesPage(page, project, sourcePath);
+  await openFilesPage(page, project, sourcePath, branch);
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.translateWithAgent);
   const dialog = page.getByRole("dialog", {
     name: uiText(createTranslationJobDialogMessages.title),
@@ -227,6 +268,21 @@ export async function readSourceFiles(projectId: string) {
     )
     .where(eq(schema.repositorySourceFiles.projectId, projectId))
     .orderBy(schema.repositorySourceFiles.sourcePath);
+}
+
+/** The path of every source file on one branch of a project, in order. */
+export async function readBranchFilePaths(projectId: string, branchName: string) {
+  const rows = await db
+    .select({ sourcePath: schema.repositorySourceFiles.sourcePath })
+    .from(schema.repositorySourceFiles)
+    .where(
+      and(
+        eq(schema.repositorySourceFiles.projectId, projectId),
+        eq(schema.repositorySourceFiles.branchName, branchName),
+      ),
+    )
+    .orderBy(schema.repositorySourceFiles.sourcePath);
+  return rows.map(({ sourcePath }) => sourcePath);
 }
 
 /** Whether a manager hid the file, or null when the project has no such file. */

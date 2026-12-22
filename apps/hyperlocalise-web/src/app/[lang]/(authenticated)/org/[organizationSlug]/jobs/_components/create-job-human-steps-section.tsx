@@ -72,6 +72,7 @@ export function CreateJobHumanStepsSection({
   sourceFileIds,
   sourceLocale,
   targetLocales,
+  branch,
   dueAt,
   disabled,
 }: {
@@ -89,6 +90,7 @@ export function CreateJobHumanStepsSection({
   sourceFileIds: string[];
   sourceLocale: string;
   targetLocales: string[];
+  branch?: string | null;
   dueAt?: string;
   disabled?: boolean;
 }) {
@@ -110,6 +112,7 @@ export function CreateJobHumanStepsSection({
           sourceFileIds,
           sourceLocale,
           targetLocales,
+          branch,
           steps: overrides.steps,
           dueAt,
         })

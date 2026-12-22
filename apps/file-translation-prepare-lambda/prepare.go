@@ -240,7 +240,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 	if err != nil {
 		return prepareOutcome{}, transient("load_source", err)
 	}
-	repositorySourceFileID, repositorySourcePath, err := p.store.repositorySourceFile(ctx, organizationID, input.SourceFileID)
+	repositorySourceFileID, repositorySourcePath, err := p.store.repositorySourceFile(ctx, organizationID, input.SourceFileID, input.Branch)
 	if err != nil {
 		return prepareOutcome{}, transient("load_source", err)
 	}
@@ -308,7 +308,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 
 	patterns := []string{}
 	if repositorySourcePath != "" {
-		if patterns, err = p.store.placeholderPatterns(ctx, organizationID, input.SourceFileID); err != nil {
+		if patterns, err = p.store.placeholderPatterns(ctx, organizationID, input.SourceFileID, input.Branch); err != nil {
 			return prepareOutcome{}, transient("placeholder_patterns", err)
 		}
 	}

@@ -474,18 +474,19 @@ from projects where id = $1 limit 1`, projectID).Scan(&project.Name, &project.Or
 }
 
 // storedFileVersionOrder picks a stored file's project file version as the web app does: the
-// default branch first, then the newest.
+// default branch first, then the newest. Branches share stored files, so a job's branch narrows it.
 const storedFileVersionOrder = `order by case when f.branch_name = 'main' then 0 else 1 end, v.created_at desc, v.id desc limit 1`
 
 // repositorySourceFile is the ID and path of the project file a stored file is a version of, or
-// "" for a file uploaded to the job alone (getRepositorySourceFileVersionForStoredFile).
-func (s *postgresStore) repositorySourceFile(ctx context.Context, organizationID, storedFileID string) (id, sourcePath string, err error) {
+// "" for a file uploaded to the job alone (getRepositorySourceFileVersionForStoredFile). branch is
+// the job's version branch; "" prefers the default branch.
+func (s *postgresStore) repositorySourceFile(ctx context.Context, organizationID, storedFileID, branch string) (id, sourcePath string, err error) {
 	err = s.pool.QueryRow(ctx, `
 select f.id::text, v.source_path
 from repository_source_file_versions v
 join repository_source_files f on f.id = v.repository_source_file_id
-where v.stored_file_id = $1 and v.organization_id = $2
-`+storedFileVersionOrder, storedFileID, organizationID).Scan(&id, &sourcePath)
+where v.stored_file_id = $1 and v.organization_id = $2 and ($3 = '' or f.branch_name = $3)
+`+storedFileVersionOrder, storedFileID, organizationID, nativejob.NormalizeBranchName(branch)).Scan(&id, &sourcePath)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", nil
 	}
@@ -498,14 +499,14 @@ where v.stored_file_id = $1 and v.organization_id = $2
 // placeholderPatterns are the custom placeholder patterns of the project file a stored file is
 // a version of: the file's own, or the project's when it has none
 // (getRepositorySourceFilePlaceholderPatternsForStoredFile).
-func (s *postgresStore) placeholderPatterns(ctx context.Context, organizationID, storedFileID string) ([]string, error) {
+func (s *postgresStore) placeholderPatterns(ctx context.Context, organizationID, storedFileID, branch string) ([]string, error) {
 	var raw []byte
 	err := s.pool.QueryRow(ctx, `
 select coalesce(f.placeholder_patterns, (select p.placeholder_patterns from projects p where p.id = f.project_id))
 from repository_source_file_versions v
 join repository_source_files f on f.id = v.repository_source_file_id
-where v.stored_file_id = $1 and v.organization_id = $2
-`+storedFileVersionOrder, storedFileID, organizationID).Scan(&raw)
+where v.stored_file_id = $1 and v.organization_id = $2 and ($3 = '' or f.branch_name = $3)
+`+storedFileVersionOrder, storedFileID, organizationID, nativejob.NormalizeBranchName(branch)).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return []string{}, nil
 	}

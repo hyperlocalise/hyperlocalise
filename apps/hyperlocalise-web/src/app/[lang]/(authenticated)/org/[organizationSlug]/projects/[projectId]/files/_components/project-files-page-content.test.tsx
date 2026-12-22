@@ -49,7 +49,9 @@ const {
   behaviorMock,
   uploadMutation,
   goSvcClientMock,
+  isBranchMissingMock,
 } = vi.hoisted(() => ({
+  isBranchMissingMock: vi.fn((_input: { branch: string | null; enabled: boolean }) => false),
   uploadMutation: { run: (_input: unknown): Promise<unknown> => Promise.resolve() },
   goSvcClientMock: {
     storedFile: { startUpload: vi.fn() },
@@ -175,6 +177,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 
 vi.mock("./project-files-branch-filter", () => ({
   ProjectFilesBranchFilter: () => null,
+  useIsProjectBranchMissing: isBranchMissingMock,
 }));
 
 vi.mock("../../_components/project-page-shell", () => ({
@@ -395,6 +398,37 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     expect(uploadMutateMock).toHaveBeenCalledWith(
       expect.objectContaining({ files: [upload], deleteMissingKeys: true }),
     );
+  });
+});
+
+describe("ProjectFilesPageContent with a branch that does not exist", () => {
+  afterEach(() => {
+    isBranchMissingMock.mockReset();
+    isBranchMissingMock.mockReturnValue(false);
+    routerReplaceMock.mockReset();
+  });
+
+  it("says so, offers no upload, and goes back to main", async () => {
+    const user = userEvent.setup();
+    searchParamsMock.mockReturnValue("branch=gone");
+    isBranchMissingMock.mockReturnValue(true);
+
+    const { container } = renderWithIntl(
+      <ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />,
+    );
+
+    expect(isBranchMissingMock).toHaveBeenCalledWith(
+      expect.objectContaining({ branch: "gone", enabled: true }),
+    );
+    expect(screen.getByText("Branch not found")).toBeInTheDocument();
+    expect(screen.getByText(/no branch named “gone”/)).toBeInTheDocument();
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: "en-US.json" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "View main" }));
+    expect(routerReplaceMock).toHaveBeenCalledWith("/org/acme/projects/proj_1/files?branch=main", {
+      scroll: false,
+    });
   });
 });
 

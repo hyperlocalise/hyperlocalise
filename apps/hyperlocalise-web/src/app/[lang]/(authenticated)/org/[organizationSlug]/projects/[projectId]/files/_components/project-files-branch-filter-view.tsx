@@ -71,7 +71,11 @@ export function ProjectFilesBranchFilterView({
           onSelectedBranchChange(value === "__all__" ? null : value);
         }}
       >
-        <SelectTrigger size="sm" className="h-8 w-36 max-w-full">
+        <SelectTrigger
+          size="sm"
+          className="h-8 w-36 max-w-full"
+          aria-label={intl.formatMessage(messages.branchLabel)}
+        >
           <SelectValue placeholder={intl.formatMessage(messages.allBranches)} />
         </SelectTrigger>
         <SelectContent>
