@@ -101,6 +101,7 @@ go_library(
         "//internal/i18n/qaenforce",
         "//internal/i18n/segmentvalidate",
         "//internal/keymeta",
+        "//internal/memoryimport",
         "//internal/nativejob",
         "//internal/nativeproject",
         "//internal/objectstore",

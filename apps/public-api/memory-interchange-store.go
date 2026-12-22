@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryimport"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -174,20 +175,16 @@ func (s *postgresStore) importMemoryEntries(ctx context.Context, actor principal
 		return memoryImportResult{}, fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	for _, candidate := range candidates {
-		action, err := upsertMemoryCandidate(ctx, tx, actor, memory.ID, result.ImportBatchID, candidate, input.Options)
-		if err != nil {
-			return memoryImportResult{}, err
-		}
-		switch action {
-		case memoryinterchange.ImportActionCreate:
-			result.Created++
-		case memoryinterchange.ImportActionUpdate:
-			result.Updated++
-		default:
-			result.Skipped++
-		}
+	counts, err := memoryimport.Import{
+		MemoryID: memory.ID, BatchID: result.ImportBatchID, UserID: actor.UserID, Options: input.Options,
+		// A stable external key wins over source-text matching, so a corrected source updates the
+		// same unit instead of colliding on the unique (memory_id, external_key) index.
+		MatchExternalKeys: true,
+	}.Apply(ctx, tx, candidates)
+	if err != nil {
+		return memoryImportResult{}, fmt.Errorf("save memory entries: %w", err)
 	}
+	result.Created, result.Updated, result.Skipped = counts.Created, counts.Updated, counts.Skipped
 	result.ImportAttemptID, err = recordMemoryImportAttempt(ctx, tx, actor, memory.ID, input, result)
 	if err != nil {
 		return memoryImportResult{}, err
@@ -208,76 +205,6 @@ func (s *postgresStore) importMemoryEntries(ctx context.Context, actor principal
 		return memoryImportResult{}, fmt.Errorf("commit memory import: %w", err)
 	}
 	return result, nil
-}
-
-func upsertMemoryCandidate(ctx context.Context, tx pgx.Tx, actor principal, memoryID, batchID string, candidate memoryinterchange.Candidate, options memoryinterchange.ImportOptions) (memoryinterchange.ImportAction, error) {
-	normalized := memoryinterchange.NormalizeSourceText(candidate.SourceText)
-	reviewStatus := options.StatusFor(candidate)
-	metadata := memoryinterchange.ImportMetadataJSON(candidate)
-	contextKey := memoryinterchange.CandidateContextKey(candidate)
-	// A stable external key wins over source-text matching, so a corrected source updates the
-	// same unit instead of colliding on the unique (memory_id, external_key) index. Source-text
-	// matching uses the unit's x-context (context_key), so a homograph in another context is a
-	// separate row and a re-import finds the same unit instead of hitting the unique index.
-	var existingID, existingTargetLocale string
-	var matchedByExternalKey bool
-	err := tx.QueryRow(ctx, `SELECT id, target_locale, coalesce($5::text IS NOT NULL AND external_key = $5, false) FROM memory_entries
-		WHERE memory_id = $1 AND (
-			($5::text IS NOT NULL AND external_key = $5)
-			OR (source_locale = $2 AND target_locale = $3 AND normalized_source_text = $4 AND context_key = $6)
-		)
-		ORDER BY (external_key IS NOT DISTINCT FROM $5) DESC
-		LIMIT 1
-		FOR UPDATE`, memoryID, candidate.SourceLocale, candidate.TargetLocale, normalized, candidate.ExternalKey, contextKey).Scan(&existingID, &existingTargetLocale, &matchedByExternalKey)
-	if errors.Is(err, pgx.ErrNoRows) {
-		// review_status is always explicit: the column default (approved) must not apply to
-		// imported text.
-		if _, err := tx.Exec(ctx, `INSERT INTO memory_entries (
-				memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
-				match_score, provenance, created_by_user_id, import_batch_id, external_key,
-				review_status, reviewed_by_user_id, reviewed_at, metadata
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, 'import', $8, $9, $10, $11,
-				CASE WHEN $11 = 'approved' THEN $8::uuid END, CASE WHEN $11 = 'approved' THEN now() END, $12::jsonb)`,
-			memoryID, candidate.SourceLocale, candidate.TargetLocale, candidate.SourceText, normalized,
-			candidate.TargetText, candidate.MatchScore, actor.UserID, batchID, candidate.ExternalKey,
-			reviewStatus, metadata); err != nil {
-			return "", fmt.Errorf("insert memory entry: %w", err)
-		}
-		return memoryinterchange.ImportActionCreate, nil
-	}
-	if err != nil {
-		return "", fmt.Errorf("find memory entry: %w", err)
-	}
-	if matchedByExternalKey && existingTargetLocale != candidate.TargetLocale {
-		// The file uses one key for several languages. Import the unit without the key rather than
-		// replacing another language's entry.
-		candidate.ExternalKey = nil
-		return upsertMemoryCandidate(ctx, tx, actor, memoryID, batchID, candidate, options)
-	}
-	if !matchedByExternalKey && !options.Overwrite() {
-		// Add mode keeps an existing entry with the same source.
-		return memoryinterchange.ImportActionSkip, nil
-	}
-	// The new text has not been reviewed, so the status is reset rather than kept.
-	if _, err := tx.Exec(ctx, `UPDATE memory_entries SET
-			source_locale = $3, target_locale = $4, source_text = $5, normalized_source_text = $6,
-			target_text = $7, match_score = $8, provenance = 'import', modified_by_user_id = $9,
-			import_batch_id = $10,
-			external_key = CASE WHEN EXISTS (
-				SELECT 1 FROM memory_entries o WHERE o.memory_id = $2 AND o.external_key = $11 AND o.id <> $1
-			) THEN external_key ELSE COALESCE($11, external_key) END,
-			review_status = $12,
-			reviewed_by_user_id = CASE WHEN $12 = 'approved' THEN $9::uuid END,
-			reviewed_at = CASE WHEN $12 = 'approved' THEN now() END,
-			metadata = COALESCE(metadata, '{}'::jsonb) || $13::jsonb,
-			version = version + 1, updated_at = now()
-		WHERE id = $1 AND memory_id = $2`,
-		existingID, memoryID, candidate.SourceLocale, candidate.TargetLocale, candidate.SourceText, normalized,
-		candidate.TargetText, candidate.MatchScore, actor.UserID, batchID, candidate.ExternalKey,
-		reviewStatus, metadata); err != nil {
-		return "", fmt.Errorf("update memory entry: %w", err)
-	}
-	return memoryinterchange.ImportActionUpdate, nil
 }
 
 // recordMemoryImportAttempt mirrors go-svc's persistMemoryImportAttempt, so the run shows in the
@@ -316,11 +243,12 @@ func recordMemoryImportAttempt(ctx context.Context, tx pgx.Tx, actor principal, 
 	).Scan(&attemptID); err != nil {
 		return "", fmt.Errorf("record import attempt: %w", err)
 	}
+	issues := make([]memoryinterchange.Issue, 0, len(result.Issues))
 	for _, issue := range result.Issues {
-		if _, err := tx.Exec(ctx, `INSERT INTO memory_import_attempt_diagnostics (attempt_id, severity, code, message, unit_index, tuid)
-			VALUES ($1, $2, $3, $4, $5, $6)`, attemptID, issue.Severity, issue.Code, issue.Message, issue.UnitIndex, issue.Tuid); err != nil {
-			return "", fmt.Errorf("record import diagnostic: %w", err)
-		}
+		issues = append(issues, memoryinterchange.Issue(issue))
+	}
+	if err := memoryimport.RecordIssues(ctx, tx, attemptID, issues); err != nil {
+		return "", fmt.Errorf("record import diagnostics: %w", err)
 	}
 	return attemptID, nil
 }

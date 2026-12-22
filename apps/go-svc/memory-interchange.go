@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryimport"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
 )
@@ -45,18 +46,6 @@ type memoryPromotePayload struct {
 	SourceLocale string  `json:"sourceLocale"`
 	TargetLocale *string `json:"targetLocale"`
 	SourcePath   *string `json:"sourcePath"`
-}
-
-type memoryImportCandidate struct {
-	SourceLocale string
-	TargetLocale string
-	SourceText   string
-	TargetText   string
-	MatchScore   int
-	ExternalKey  *string
-	UnitIndex    int
-	Tuid         *string
-	Parsed       memoryinterchange.Candidate
 }
 
 type memoryImportIssue struct {
@@ -146,10 +135,6 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 		candidates = candidates[:maxUnits]
 		issues = append(issues, memoryImportIssue{Severity: "warning", Code: "truncated_units", Message: "Import truncated to maxUnits"})
 	}
-	created := 0
-	updated := 0
-	skipped := 0
-	sourceExistsSkipped := 0
 	failed := 0
 	warned := 0
 	for _, issue := range issues {
@@ -167,63 +152,43 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 	}
 	tx := begun
 	defer func() { _ = tx.Rollback(ctx) }()
-	db := dictionaryDB(tx)
 	var createdEntries []memoryEntryRecord
-	for _, candidate := range candidates {
-		normalized := normalizeMemorySourceText(candidate.SourceText)
-		reviewStatus := importOptions.StatusFor(candidate.Parsed)
-		metadata := memoryinterchange.ImportMetadataJSON(candidate.Parsed)
-		var existingID, existingTargetText string
-		// An imported unit matches the entry with the same context: its x-context prop, stored in
-		// metadata.context, is part of the entry's context_key.
-		err := db.QueryRow(ctx, `select id, target_text from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4 and context_key=$5`, m.ID, candidate.SourceLocale, candidate.TargetLocale, normalized, memoryinterchange.CandidateContextKey(candidate.Parsed)).Scan(&existingID, &existingTargetText)
-		action := "create"
-		if err == nil {
-			action = "update"
-		} else if !errorsIsNoRows(err) {
-			return nil, 0, err
-		}
-		if action == "update" && !importOptions.Overwrite() {
-			// Add mode keeps the existing entry. A different translation it leaves out is
-			// reported, so a re-import does not drop it silently.
-			skipped++
-			if existingTargetText != candidate.TargetText {
-				sourceExistsSkipped++
-				if sourceExistsSkipped <= memoryinterchange.MAX_SOURCE_EXISTS_ISSUES {
-					issues = append(issues, memoryImportIssueFrom(memoryinterchange.SourceExistsIssue(candidate.Parsed)))
-					warned++
-				}
+	sourceExistsSkipped := 0
+	// An imported unit matches the entry with the same source and context: its x-context prop,
+	// stored in metadata.context, is part of the entry's context_key.
+	applied, err := memoryimport.Import{
+		MemoryID: m.ID, BatchID: batchID, UserID: actor.userID, Options: importOptions,
+		Created: func(ctx context.Context, ids []string) error {
+			entries, err := memoryEntriesByID(ctx, tx, ids)
+			createdEntries = append(createdEntries, entries...)
+			return err
+		},
+		// Add mode keeps the existing entry. A different translation it leaves out is reported, so
+		// a re-import does not drop it silently.
+		Skipped: func(candidate memoryinterchange.Candidate, existingTargetText string) {
+			if existingTargetText == candidate.TargetText {
+				return
 			}
-			continue
-		}
-		if action == "create" {
-			entry, insertErr := scanMemoryEntry(db.QueryRow(ctx, `insert into memory_entries as e (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, created_by_user_id, import_batch_id, external_key, review_status, reviewed_by_user_id, reviewed_at, metadata) values ($1,$2,$3,$4,$5,$6,$7,'import',$8,$9,$10,$11,case when $11='approved' then $8::uuid end,case when $11='approved' then now() end,$12::jsonb) returning `+memoryEntryColumns,
-				m.ID, candidate.SourceLocale, candidate.TargetLocale, candidate.SourceText, normalized, candidate.TargetText, candidate.MatchScore, actor.userID, batchID, candidate.ExternalKey, reviewStatus, metadata))
-			if insertErr != nil {
-				return nil, 0, insertErr
+			sourceExistsSkipped++
+			if sourceExistsSkipped <= memoryinterchange.MAX_SOURCE_EXISTS_ISSUES {
+				issues = append(issues, memoryImportIssueFrom(memoryinterchange.SourceExistsIssue(candidate)))
+				warned++
 			}
-			createdEntries = append(createdEntries, entry)
-			created++
-		} else {
-			// New text has not been reviewed: reset the status instead of keeping it.
-			_, updateErr := db.Exec(ctx, `update memory_entries set target_text=$5, match_score=$6, provenance='import', modified_by_user_id=$7, import_batch_id=$8, external_key=coalesce($9,external_key), review_status=$10, reviewed_by_user_id=case when $10='approved' then $7::uuid end, reviewed_at=case when $10='approved' then now() end, metadata=coalesce(metadata,'{}'::jsonb) || $11::jsonb, version=version+1, updated_at=now() where id=$1 and memory_id=$2 and source_locale=$3 and target_locale=$4`,
-				existingID, m.ID, candidate.SourceLocale, candidate.TargetLocale, candidate.TargetText, candidate.MatchScore, actor.userID, batchID, candidate.ExternalKey, reviewStatus, metadata)
-			if updateErr != nil {
-				return nil, 0, updateErr
-			}
-			updated++
-		}
+		},
+	}.Apply(ctx, tx, candidates)
+	if err != nil {
+		return nil, 0, err
 	}
 	if omitted := sourceExistsSkipped - memoryinterchange.MAX_SOURCE_EXISTS_ISSUES; omitted > 0 {
 		issues = append(issues, memoryImportIssueFrom(memoryinterchange.SourceExistsSummaryIssue(omitted)))
 		warned++
 	}
 	report := map[string]any{
-		"totalRead": len(candidates), "created": created, "updated": updated, "variantCreated": 0,
-		"skipped": skipped, "warned": warned, "failed": failed, "issues": issues,
+		"totalRead": len(candidates), "created": applied.Created, "updated": applied.Updated, "variantCreated": 0,
+		"skipped": applied.Skipped, "warned": warned, "failed": failed, "issues": issues,
 		"headerSrclang": headerSrclang, "truncatedIssues": false,
 	}
-	attemptID, persistErr := api.persistMemoryImportAttempt(ctx, db, actor, m, payload, format, report, issues, headerSrclang, importOptions)
+	attemptID, persistErr := api.persistMemoryImportAttempt(ctx, tx, actor, m, payload, format, report, issues, headerSrclang, importOptions)
 	if persistErr != nil {
 		return nil, 0, persistErr
 	}
@@ -231,10 +196,19 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 		return nil, 0, err
 	}
 	return map[string]any{
-		"memoryEntries": createdEntries, "imported": created, "skipped": skipped,
+		"memoryEntries": createdEntries, "imported": applied.Created, "skipped": applied.Skipped,
 		"importBatchId": batchID, "importAttemptId": attemptID,
 		"report": report,
 	}, 201, nil
+}
+
+// memoryEntriesByID reads entries in the order of ids.
+func memoryEntriesByID(ctx context.Context, tx pgx.Tx, ids []string) ([]memoryEntryRecord, error) {
+	rows, err := tx.Query(ctx, `select `+memoryEntryColumns+` from unnest($1::uuid[]) with ordinality as i(id, position) join memory_entries e on e.id=i.id order by i.position`, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (memoryEntryRecord, error) { return scanMemoryEntry(row) })
 }
 
 func memoryImportIssueFrom(issue memoryinterchange.Issue) memoryImportIssue {
@@ -244,7 +218,7 @@ func memoryImportIssueFrom(issue memoryinterchange.Issue) memoryImportIssue {
 	}
 }
 
-func parseMemoryImport(format, content string) ([]memoryImportCandidate, []memoryImportIssue, *string) {
+func parseMemoryImport(format, content string) ([]memoryinterchange.Candidate, []memoryImportIssue, *string) {
 	parsed, issues, header, err := memoryinterchange.Parse(format, content)
 	if err != nil {
 		return nil, []memoryImportIssue{{Severity: "error", Code: "invalid_format", Message: err.Error()}}, nil
@@ -253,18 +227,14 @@ func parseMemoryImport(format, content string) ([]memoryImportCandidate, []memor
 	for _, issue := range issues {
 		outIssues = append(outIssues, memoryImportIssueFrom(issue))
 	}
-	candidates := make([]memoryImportCandidate, 0, len(parsed))
+	candidates := make([]memoryinterchange.Candidate, 0, len(parsed))
 	for _, row := range parsed {
 		if format == memoryinterchange.FormatCSV {
 			// This path matches entries by source and context only, so a key that another entry
 			// already holds would break the insert.
 			row.ExternalKey = nil
 		}
-		candidates = append(candidates, memoryImportCandidate{
-			SourceLocale: row.SourceLocale, TargetLocale: row.TargetLocale,
-			SourceText: row.SourceText, TargetText: row.TargetText, MatchScore: row.MatchScore,
-			ExternalKey: row.ExternalKey, UnitIndex: row.UnitIndex, Tuid: row.Tuid, Parsed: row,
-		})
+		candidates = append(candidates, row)
 	}
 	return candidates, outIssues, header
 }
@@ -275,7 +245,7 @@ func memoryImportAttemptStatus(report map[string]any) string {
 	return memoryinterchange.ImportStatus(totalRead, failed)
 }
 
-func (api *memoryAPI) persistMemoryImportAttempt(ctx context.Context, db dictionaryDB, actor memoryActor, m memoryRecord, payload memoryImportPayload, format string, report map[string]any, issues []memoryImportIssue, headerSrclang *string, importOptions memoryinterchange.ImportOptions) (string, error) {
+func (api *memoryAPI) persistMemoryImportAttempt(ctx context.Context, tx pgx.Tx, actor memoryActor, m memoryRecord, payload memoryImportPayload, format string, report map[string]any, issues []memoryImportIssue, headerSrclang *string, importOptions memoryinterchange.ImportOptions) (string, error) {
 	options, _ := json.Marshal(map[string]any{"reviewStatus": importOptions.ReviewStatus, "conflictMode": importOptions.ConflictMode})
 	counts, _ := json.Marshal(report)
 	sum := sha256.Sum256([]byte(payload.Content))
@@ -287,17 +257,18 @@ func (api *memoryAPI) persistMemoryImportAttempt(ctx context.Context, db diction
 		failureCode, failureMessage = &code, &message
 	}
 	var attemptID string
-	err := db.QueryRow(ctx, `insert into memory_import_attempts (organization_id, memory_id, created_by_user_id, status, format, options, source_filename, source_byte_size, source_sha256, counts, header_srclang, failure_code, failure_message, completed_at) values ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10::jsonb,$11,$12,$13,now()) returning id`,
+	err := tx.QueryRow(ctx, `insert into memory_import_attempts (organization_id, memory_id, created_by_user_id, status, format, options, source_filename, source_byte_size, source_sha256, counts, header_srclang, failure_code, failure_message, completed_at) values ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10::jsonb,$11,$12,$13,now()) returning id`,
 		actor.organizationID, m.ID, actor.userID, status, format, options, payload.SourceFilename, payload.SourceByteSize, sha, counts, headerSrclang, failureCode, failureMessage,
 	).Scan(&attemptID)
 	if err != nil {
 		return "", err
 	}
+	reported := make([]memoryinterchange.Issue, 0, len(issues))
 	for _, issue := range issues {
-		if _, err := db.Exec(ctx, `insert into memory_import_attempt_diagnostics (attempt_id, severity, code, message, unit_index, tuid) values ($1,$2,$3,$4,$5,$6)`,
-			attemptID, issue.Severity, issue.Code, issue.Message, issue.UnitIndex, issue.Tuid); err != nil {
-			return "", err
-		}
+		reported = append(reported, memoryinterchange.Issue(issue))
+	}
+	if err := memoryimport.RecordIssues(ctx, tx, attemptID, reported); err != nil {
+		return "", err
 	}
 	return attemptID, nil
 }
