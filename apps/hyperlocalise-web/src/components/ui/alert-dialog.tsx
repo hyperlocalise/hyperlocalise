@@ -17,7 +17,12 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
+import {
+  ModalPanelContext,
+  ModalPortalContext,
+  useModalPanel,
+  usePopoutPortalContainer,
+} from "@/components/ui/popout-document";
 import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
 function AlertDialog({ onOpenChange, ...props }: AlertDialogPrimitive.Root.Props) {
@@ -73,15 +78,19 @@ function AlertDialogContent({
   className,
   portalContainer,
   size = "default",
+  children,
+  ref,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   portalContainer?: AlertDialogPrimitive.Portal.Props["container"];
   size?: "default" | "sm";
 }) {
+  const [panel, panelRef] = useModalPanel(ref);
   return (
     <AlertDialogPortal container={portalContainer}>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
+        ref={panelRef}
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
@@ -89,7 +98,9 @@ function AlertDialogContent({
           className,
         )}
         {...props}
-      />
+      >
+        <ModalPanelContext value={panel}>{children}</ModalPanelContext>
+      </AlertDialogPrimitive.Popup>
     </AlertDialogPortal>
   );
 }

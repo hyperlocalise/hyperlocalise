@@ -29,7 +29,7 @@ import {
   ReactNodeViewRenderer,
   type NodeViewProps,
 } from "@tiptap/react";
-import { createElement, useState, type ReactNode } from "react";
+import { createElement, useState, type ReactElement } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -168,7 +168,7 @@ function MdxSourcePopover({
 }: {
   value: string;
   onApply: (value: string) => void;
-  trigger: ReactNode;
+  trigger: ReactElement;
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
@@ -181,7 +181,7 @@ function MdxSourcePopover({
         if (next) setDraft(value);
       }}
     >
-      <PopoverTrigger render={<span />}>{trigger}</PopoverTrigger>
+      <PopoverTrigger render={trigger} />
       <PopoverContent align="start" width="2xl">
         <PopoverTitle className="text-sm">
           {intl.formatMessage(messages.mdxEditSource)}

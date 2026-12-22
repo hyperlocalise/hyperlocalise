@@ -22,7 +22,12 @@ import { Button } from "@/components/ui/button";
 import { XIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { dialogMessages } from "@/components/ui/dialog.messages";
-import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
+import {
+  ModalPanelContext,
+  ModalPortalContext,
+  useModalPanel,
+  usePopoutPortalContainer,
+} from "@/components/ui/popout-document";
 import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
 function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
@@ -97,6 +102,7 @@ function DialogContent({
   portalContainer,
   children,
   showCloseButton = true,
+  ref,
   ...props
 }: DialogPrimitive.Popup.Props & {
   portalContainer?: DialogPrimitive.Portal.Props["container"];
@@ -112,10 +118,12 @@ function DialogContent({
   spacing?: LayoutSpace;
   showCloseButton?: boolean;
 }) {
+  const [panel, panelRef] = useModalPanel(ref);
   return (
     <DialogPortal container={portalContainer}>
       <DialogOverlay />
       <DialogPrimitive.Popup
+        ref={panelRef}
         data-slot="dialog-content"
         className={cn(
           "fixed top-1/2 start-1/2 z-dialog grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-lg bg-surface-raised text-sm text-popover-foreground shadow-raised ring-1 ring-border transition-[opacity,scale] duration-enter ease-out-quint data-ending-style:duration-exit motion-reduce:transition-opacity outline-none data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95",
@@ -127,7 +135,7 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <ModalPanelContext value={panel}>{children}</ModalPanelContext>
         {showCloseButton && (
           <Tooltip>
             <TooltipTrigger

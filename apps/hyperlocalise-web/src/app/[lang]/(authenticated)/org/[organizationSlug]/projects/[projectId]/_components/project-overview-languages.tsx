@@ -67,14 +67,6 @@ import {
 import { projectOverviewLanguagesMessages as messages } from "./project-overview-languages.messages";
 import { APPROVED_TONE_CLASS, AWAITING_TONE_CLASS } from "./project-overview-word-progress";
 
-// Popovers that look like a menu. HL-1799 moves this look into the shared popover.
-export const MENU_CONTENT_CLASS_NAME = cn(
-  "z-popover max-h-(--available-height) min-w-52 overflow-y-auto rounded-2xl bg-popover/95 p-1 text-popover-foreground shadow-floating ring-1 ring-border outline-none backdrop-blur-xl",
-  "transition-opacity duration-100 ease-out-quint data-starting-style:opacity-0 data-ending-style:opacity-0",
-  // A sheet on small touch screens.
-  "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:p-3",
-);
-
 export type LanguageRowAction =
   | { kind: "inspect-job"; job: ApiJob }
   | { kind: "view-run"; job: ApiJob }
