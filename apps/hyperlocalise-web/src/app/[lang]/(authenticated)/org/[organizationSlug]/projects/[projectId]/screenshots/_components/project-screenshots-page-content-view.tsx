@@ -17,8 +17,8 @@ import {
   CheckCircleIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
+  EyeIcon,
   FunnelSimpleIcon,
-  InfoIcon,
   MagnifyingGlassIcon,
   SparkleIcon,
   GitBranchIcon,
@@ -39,7 +39,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -65,6 +65,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -97,6 +98,15 @@ import { projectScreenshotsPageContentMessages as messages } from "./project-scr
 const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/webp";
 const SKELETON_CARDS = 6;
 const SCREENSHOT_GRID = "grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3";
+// Shared by the cards and their placeholders, so the grid keeps its height when it loads.
+// Every row has a fixed height and never wraps.
+const CARD_CLASS = "relative flex flex-col overflow-hidden rounded-xl border bg-card";
+const CARD_PREVIEW_CLASS = "relative aspect-[16/10] bg-muted";
+const CARD_DETAILS_CLASS = "flex flex-col gap-1.5 p-3";
+const CARD_NAME_ROW_CLASS = "flex h-8 min-w-0 items-center justify-between gap-2";
+const CARD_STRINGS_ROW_CLASS = "flex h-6 min-w-0 items-center gap-2";
+const CARD_ORIGIN_ROW_CLASS =
+  "flex h-5 min-w-0 items-center gap-x-1.5 text-xs text-muted-foreground";
 
 export type ProjectScreenshotsQueryState = {
   search: string;
@@ -300,20 +310,22 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
         actions={
           <>
             {branchPicker}
-            {canManage && !showEmptyProject ? uploadButton : null}
+            {canManage && showEmptyProject ? null : (
+              <HeaderActionSlot>
+                {canManage ? (
+                  uploadButton
+                ) : isLoading ? (
+                  <Skeleton className="rounded-lg" />
+                ) : isError ? null : (
+                  <ViewOnlyButton />
+                )}
+              </HeaderActionSlot>
+            )}
           </>
         }
       />
 
       {!showEmptyProject ? coverageCard : null}
-      {!canManage ? (
-        <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2.5 text-sm text-info">
-          <InfoIcon className="mt-0.5 size-4 shrink-0" />
-          <p>
-            <FormattedMessage {...messages.readOnlyNotice} />
-          </p>
-        </div>
-      ) : null}
 
       {canManage ? (
         <>
@@ -426,6 +438,8 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                 </span>
               )}
             </div>
+          ) : isLoading ? (
+            <SelectionRowSkeleton />
           ) : null}
 
           {isError ? (
@@ -447,7 +461,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           ) : isLoading ? (
             <div className={SCREENSHOT_GRID} aria-busy="true">
               {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-                <Skeleton key={index} className="aspect-[5/4] w-full rounded-xl" />
+                <ScreenshotCardSkeleton key={index} />
               ))}
             </div>
           ) : screenshots.length === 0 ? (
@@ -639,6 +653,71 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
         </AlertDialogContent>
       </AlertDialog>
     </ProjectPageShell>
+  );
+}
+
+/** Always as large as the Upload button, whatever fills it, so the header never moves. */
+function HeaderActionSlot({ children }: { children: ReactNode }) {
+  return (
+    <div data-slot="screenshots-header-action" className="grid *:[grid-area:1/1]">
+      <span aria-hidden="true" className={cn(buttonVariants(), "invisible")}>
+        <UploadSimpleIcon />
+        <FormattedMessage {...messages.uploadButton} />
+      </span>
+      {children}
+    </div>
+  );
+}
+
+function ViewOnlyButton() {
+  return (
+    <Popover>
+      <PopoverTrigger render={<Button variant="outline" />}>
+        <EyeIcon />
+        <FormattedMessage {...messages.viewOnly} />
+      </PopoverTrigger>
+      <PopoverContent align="end">
+        <p>
+          <FormattedMessage {...messages.readOnlyNotice} />
+        </p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function SelectionRowSkeleton() {
+  return (
+    <div
+      data-slot="screenshots-selection-skeleton"
+      aria-hidden="true"
+      className="flex min-h-8 items-center gap-2"
+    >
+      <Skeleton className="size-4 rounded" />
+      <Skeleton className="h-3.5 w-28 rounded" />
+      <Skeleton className="ms-auto h-3.5 w-24 rounded" />
+    </div>
+  );
+}
+
+function ScreenshotCardSkeleton() {
+  return (
+    <div data-slot="screenshot-card-skeleton" aria-hidden="true" className={CARD_CLASS}>
+      <div className={CARD_PREVIEW_CLASS}>
+        <Skeleton className="size-full rounded-none" />
+      </div>
+      <div className={CARD_DETAILS_CLASS}>
+        <div className={CARD_NAME_ROW_CLASS}>
+          <Skeleton className="h-4 w-2/5 rounded" />
+          <Skeleton className="size-5 rounded" />
+        </div>
+        <div className={CARD_STRINGS_ROW_CLASS}>
+          <Skeleton className="h-3.5 w-1/4 rounded" />
+        </div>
+        <div className={CARD_ORIGIN_ROW_CLASS}>
+          <Skeleton className="h-3 w-3/5 rounded" />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1012,20 +1091,22 @@ function ScreenshotCard({
   const intl = useIntl();
   const name = screenshotName(screenshot, intl);
   const date = intl.formatDate(screenshot.createdAt, { dateStyle: "medium" });
+  const added = screenshot.createdBy?.name
+    ? intl.formatMessage(messages.addedBy, { name: screenshot.createdBy.name, date })
+    : intl.formatMessage(messages.addedAt, { date });
   const boundTotal = screenshot.manualBindingsCount + screenshot.autoBindingsCount;
+  const matchStatusLabel = intl.formatMessage(
+    matchStatus === "queued" ? messages.statusMatchQueued : messages.statusMatching,
+  );
 
   return (
-    <li
-      className={cn(
-        "group relative flex flex-col overflow-hidden rounded-xl border bg-card",
-        isSelected && "border-primary ring-1 ring-primary",
-      )}
-    >
-      <div className="relative aspect-[16/10] bg-muted">
+    <li className={cn("group", CARD_CLASS, isSelected && "border-primary ring-1 ring-primary")}>
+      <div className={CARD_PREVIEW_CLASS}>
+        {/* Out of flow: a tall image would otherwise stretch the preview past 16:10. */}
         {/* Signed object-storage URLs; next/image would proxy and cache them past expiry. */}
         <button
           type="button"
-          className="block size-full cursor-zoom-in p-5 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
+          className="absolute inset-0 block size-full cursor-zoom-in p-5 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
           onClick={onOpen}
           disabled={!onOpen}
           aria-label={intl.formatMessage(canManage ? messages.openEditMode : messages.openViewer, {
@@ -1041,7 +1122,7 @@ function ScreenshotCard({
             className="size-full object-contain"
           />
         </button>
-        <div className="absolute start-2 top-2 rounded bg-background/90 p-1">
+        <div className="absolute start-2 top-2 flex rounded bg-background/90 p-1">
           <Checkbox
             checked={isSelected}
             onCheckedChange={onToggleSelected}
@@ -1049,8 +1130,8 @@ function ScreenshotCard({
           />
         </div>
       </div>
-      <div className="flex flex-col gap-1.5 p-3">
-        <div className="flex min-w-0 items-center justify-between gap-2">
+      <div className={CARD_DETAILS_CLASS}>
+        <div className={CARD_NAME_ROW_CLASS}>
           <p className="truncate text-sm font-semibold" title={name}>
             {name}
           </p>
@@ -1098,14 +1179,14 @@ function ScreenshotCard({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="flex min-h-6 flex-wrap items-center gap-2">
+        <div className={CARD_STRINGS_ROW_CLASS}>
           {boundTotal === 0 ? (
             <Badge variant="outline">
               <FormattedMessage {...messages.noStrings} />
             </Badge>
           ) : null}
           {screenshot.manualBindingsCount > 0 ? (
-            <span className="text-sm">
+            <span className="shrink-0 text-sm">
               <FormattedMessage
                 {...messages.manualCount}
                 values={{ count: screenshot.manualBindingsCount }}
@@ -1120,27 +1201,22 @@ function ScreenshotCard({
               />
             </Badge>
           ) : null}
+          {matchStatus ? (
+            <p
+              className="ms-auto flex min-w-0 items-center gap-1.5 text-xs font-medium text-info"
+              role="status"
+              title={matchStatusLabel}
+            >
+              <Spinner className="size-3 shrink-0" />
+              <span className="truncate">{matchStatusLabel}</span>
+            </p>
+          ) : null}
         </div>
-        {matchStatus ? (
-          <p className="flex items-center gap-1.5 text-xs font-medium text-info" role="status">
-            <Spinner className="size-3" />
-            <FormattedMessage
-              {...(matchStatus === "queued" ? messages.statusMatchQueued : messages.statusMatching)}
-            />
-          </p>
-        ) : null}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
-          <span>{sourceLabel(screenshot.source, intl)}</span>
+        <div className={CARD_ORIGIN_ROW_CLASS}>
+          <span className="shrink-0">{sourceLabel(screenshot.source, intl)}</span>
           <span aria-hidden="true">·</span>
-          <span className="truncate">
-            {screenshot.createdBy?.name ? (
-              <FormattedMessage
-                {...messages.addedBy}
-                values={{ name: screenshot.createdBy.name, date }}
-              />
-            ) : (
-              <FormattedMessage {...messages.addedAt} values={{ date }} />
-            )}
+          <span className="truncate" title={added}>
+            {added}
           </span>
           {screenshot.branchName ? (
             <Badge variant="outline" title={screenshot.branchName}>

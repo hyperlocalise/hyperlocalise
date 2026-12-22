@@ -107,4 +107,59 @@ export const contentEditorHtmlPreviewMessages = defineMessages({
     description:
       "Alt text of the screenshot shown in the Content Editor when a captured page cannot be previewed live",
   },
+  layoutChecking: {
+    defaultMessage: "Checking if the translation fits…",
+    id: "GPMd0L+cOX",
+    description:
+      "Shown briefly under the rendered page preview in the Content Editor after each edit, until the layout check finishes",
+  },
+  layoutClipped: {
+    defaultMessage:
+      "{count, plural, one {The translation is cut off in # place in {title} at {viewport}. The source text fits there.} other {The translation is cut off in # places in {title} at {viewport}. The source text fits there.}}",
+    id: "VApPCS27gK",
+    description:
+      "Result of the layout check under the rendered page preview in the Content Editor. {title} is the screen's name (such as a Storybook story), {viewport} the screen size it was captured at, such as 375×667, and # how many places on the page this applies to. Shown when part of the translation is hidden",
+  },
+  layoutEllipsis: {
+    defaultMessage:
+      "{count, plural, one {The translation is shortened with an ellipsis in # place in {title} at {viewport}. The source text fits there.} other {The translation is shortened with an ellipsis in # places in {title} at {viewport}. The source text fits there.}}",
+    id: "JFG7a4LegI",
+    description:
+      "Result of the layout check under the rendered page preview in the Content Editor. {title} is the screen's name (such as a Storybook story), {viewport} the screen size it was captured at, such as 375×667, and # how many places on the page this applies to. Shown when the page ends the translation with an ellipsis (…)",
+  },
+  layoutOverflow: {
+    defaultMessage:
+      "{count, plural, one {The translation runs outside its box in # place in {title} at {viewport}. The source text fits there.} other {The translation runs outside its box in # places in {title} at {viewport}. The source text fits there.}}",
+    id: "OsPBJYv3Ge",
+    description:
+      "Result of the layout check under the rendered page preview in the Content Editor. {title} is the screen's name (such as a Storybook story), {viewport} the screen size it was captured at, such as 375×667, and # how many places on the page this applies to. Shown when the translation is visible but sticks out of its button, card or screen",
+  },
+  layoutExisting: {
+    defaultMessage:
+      "{count, plural, one {The translation doesn't fit in # place in {title} at {viewport}, but neither does the source text.} other {The translation doesn't fit in # places in {title} at {viewport}, but neither does the source text.}}",
+    id: "Jj3ayNGzYe",
+    description:
+      "Result of the layout check under the rendered page preview in the Content Editor. {title} is the screen's name (such as a Storybook story), {viewport} the screen size it was captured at, such as 375×667, and # how many places on the page this applies to. Shown when the page's layout is too small for the source text as well",
+  },
+  layoutUnknownFonts: {
+    defaultMessage:
+      "{count, plural, one {Can't tell if the translation fits in # place in {title} at {viewport}, because the page's font isn't available.} other {Can't tell if the translation fits in # places in {title} at {viewport}, because the page's font isn't available.}}",
+    id: "/1/5GI8Aqk",
+    description:
+      "Result of the layout check under the rendered page preview in the Content Editor. {title} is the screen's name (such as a Storybook story), {viewport} the screen size it was captured at, such as 375×667, and # how many places on the page this applies to. Shown when a missing font makes the measurement unreliable",
+  },
+  layoutUnknownGeometry: {
+    defaultMessage:
+      "{count, plural, one {Can't tell if the translation fits in # place in {title} at {viewport}, because the text there is hidden or can't be measured.} other {Can't tell if the translation fits in # places in {title} at {viewport}, because the text there is hidden or can't be measured.}}",
+    id: "tJijZMnoko",
+    description:
+      "Result of the layout check under the rendered page preview in the Content Editor. {title} is the screen's name (such as a Storybook story), {viewport} the screen size it was captured at, such as 375×667, and # how many places on the page this applies to. Shown when the text's position on the page cannot be measured",
+  },
+  layoutFits: {
+    defaultMessage:
+      "{count, plural, one {The translation fits in # place in {title} at {viewport}.} other {The translation fits in # places in {title} at {viewport}.}}",
+    id: "265kEQTnXh",
+    description:
+      "Result of the layout check under the rendered page preview in the Content Editor. {title} is the screen's name (such as a Storybook story), {viewport} the screen size it was captured at, such as 375×667, and # how many places on the page this applies to. Shown when the translation fits everywhere on the page",
+  },
 });

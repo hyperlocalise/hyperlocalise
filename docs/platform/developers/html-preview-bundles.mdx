@@ -170,6 +170,24 @@ The page cannot run scripts or load anything but the bundle's own files, and it 
 
 For the preview to update a node, the node's element must hold the string as one run of text. Icons and wrapper elements around it are fine, but a string split across formatted text, such as `Save <strong>50%</strong> today`, cannot be updated as you type. In that case, and when the page no longer has the node or cannot be loaded, the editor shows the fallback screenshot when there is one. Editing and approving always work.
 
+### Check that the translation fits
+
+Under the page, the editor says whether the translation fits, and names the screen and viewport it checked. It lays the page out with the source text and with the draft, so it only warns about problems the translation causes:
+
+| Result | Meaning |
+| --- | --- |
+| Cut off | Part of the translation is hidden. |
+| Shortened with an ellipsis | The page ends the translation with `…`. |
+| Runs outside its box | The translation is visible, but sticks out of its button, card or screen. |
+| Neither does the source text | The layout is too small for the source text as well. |
+| Can't tell | A font is missing, or the text is hidden, rotated or clipped to a shape. |
+
+Places with a warning get a dashed orange outline. The warning clears once a shorter draft fits. Text that wraps, or that sits in an area that scrolls, is not a problem.
+
+The result holds for the viewport on screen only. Switch viewports to check the others. Warnings are advice: they never block saving or approving.
+
+To get reliable results, include the fonts your page uses in the bundle. Characters those fonts don't cover are drawn in a font from the reviewer's computer, so their width can differ from your app.
+
 ## Skip unchanged screens
 
 Every bundle has a digest that ignores timestamps and zip settings. Before uploading from CI, send the digests of your captures to `POST …/captures/digest-check?branch=<branch>`. Up to 500 at a time:

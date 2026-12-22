@@ -43,13 +43,21 @@ export const HTML_PREVIEW_IFRAME_SANDBOX = "allow-same-origin";
 
 /** Set on the elements of the string being edited. */
 export const HTML_PREVIEW_ACTIVE_ATTRIBUTE = "data-hl-preview-active";
+/** Set on the elements of the string being edited that the translation does not fit. */
+export const HTML_PREVIEW_WARNING_ATTRIBUTE = "data-hl-preview-warning";
 /** Set on the style element the renderer adds, so it is never mistaken for the page's. */
 export const HTML_PREVIEW_STYLE_ATTRIBUTE = "data-hl-preview-style";
 
 // An outline only: it neither changes layout nor repaints the page's own colours.
 const HIGHLIGHT_CSS =
   `[${HTML_PREVIEW_ACTIVE_ATTRIBUTE}]{outline:2px solid rgb(22 163 74)!important;` +
-  "outline-offset:2px!important}";
+  "outline-offset:2px!important}" +
+  `[${HTML_PREVIEW_WARNING_ATTRIBUTE}]{outline:3px dashed rgb(217 119 6)!important}`;
+
+// A scrollbar would narrow the page below its captured width, and a transition would have
+// layout checks measure where an element starts, not where it ends up.
+const LAYOUT_CSS =
+  "html{scrollbar-width:none!important}" + "*,*::before,*::after{transition:none!important}";
 
 // Elements that run code, embed other documents, change how URLs resolve or animate SVG
 // attributes into URLs. Removed with their content.
@@ -338,7 +346,7 @@ export function buildHtmlPreviewDocument(
   referrer.setAttribute("content", "no-referrer");
   const highlight = doc.createElement("style");
   highlight.setAttribute(HTML_PREVIEW_STYLE_ATTRIBUTE, "");
-  highlight.textContent = HIGHLIGHT_CSS;
+  highlight.textContent = HIGHLIGHT_CSS + LAYOUT_CSS;
   // The policy goes first, so it governs everything the parser reads after it.
   head.prepend(policy, referrer);
   head.append(highlight);
