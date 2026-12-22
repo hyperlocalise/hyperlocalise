@@ -16,6 +16,9 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { operationProgressMessages as messages } from "@/components/ui/operation-progress.messages";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
@@ -77,35 +80,33 @@ export function OperationProgress({
   const inline = layout === "inline";
   const hasTotal = completed !== undefined && total !== undefined && total > 0;
 
-  return (
-    <div
-      data-slot="operation-progress"
-      className={cn(
-        "min-w-0 text-start",
-        inline ? "flex flex-wrap items-center gap-x-3 gap-y-1" : "grid gap-2",
-      )}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <Spinner role="presentation" aria-label={undefined} aria-hidden className="shrink-0" />
-        <Text id={labelId} role="status" tagName="span" size="small" breakBehavior="anywhere">
-          {label}
-        </Text>
-        {showsDetail && completed !== undefined ? (
-          <Text
-            tagName="span"
-            size="small"
-            tone="subtle"
-            numeric="tabular"
-            className={cn("shrink-0", !inline && "ms-auto")}
-          >
-            {hasTotal ? (
-              <FormattedMessage {...messages.count} values={{ completed, total }} />
-            ) : (
-              <FormattedMessage {...messages.countSoFar} values={{ completed }} />
-            )}
+  const content = (
+    <>
+      <Row
+        spacing="1u"
+        alignX="spaceBetween"
+        alignY="center"
+        width={inline ? "auto" : "full"}
+        minWidth="0"
+      >
+        <Row spacing="1u" alignY="center" width="auto" minWidth="0">
+          <Spinner role="presentation" aria-label={undefined} aria-hidden className="shrink-0" />
+          <Text id={labelId} role="status" tagName="span" size="small" breakBehavior="anywhere">
+            {label}
           </Text>
+        </Row>
+        {showsDetail && completed !== undefined ? (
+          <Box flexSize="fixed">
+            <Text tagName="span" size="small" tone="subtle" numeric="tabular">
+              {hasTotal ? (
+                <FormattedMessage {...messages.count} values={{ completed, total }} />
+              ) : (
+                <FormattedMessage {...messages.countSoFar} values={{ completed }} />
+              )}
+            </Text>
+          </Box>
         ) : null}
-      </div>
+      </Row>
       {showsDetail && hasTotal ? (
         <Progress
           value={Math.min(100, (completed / total) * 100)}
@@ -124,7 +125,7 @@ export function OperationProgress({
         </Text>
       ) : null}
       {onStop && showsDetail ? (
-        <div>
+        <Row spacing="0" width="auto">
           <Button
             type="button"
             variant="outline"
@@ -134,8 +135,25 @@ export function OperationProgress({
           >
             <FormattedMessage {...(isStopping ? messages.stopping : messages.stop)} />
           </Button>
-        </div>
+        </Row>
       ) : null}
-    </div>
+    </>
+  );
+
+  return inline ? (
+    <Row
+      spacing="1u"
+      wrap="wrap"
+      constrainChildren={false}
+      alignY="center"
+      width="auto"
+      minWidth="0"
+    >
+      {content}
+    </Row>
+  ) : (
+    <Rows spacing="1u" minWidth="0">
+      {content}
+    </Rows>
   );
 }

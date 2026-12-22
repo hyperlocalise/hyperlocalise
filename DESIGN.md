@@ -51,7 +51,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`project-screenshots-page-content.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.tsx).
   <!-- 2026-12-22: same request -->
 
-- **Offer Stop when more than one request is left to send. It takes effect after the current request, and what is saved stays saved. While a run is going, disable the controls that would start another one or change the selection, and do not let its dialog close.**
+- **Offer Stop when more than one request is left to send. It takes effect after the current request, and what is saved stays saved. While a run is going, disable the controls that would start another one or change the selection, do not let its dialog close, and keep its progress on screen even when nothing is selected.**
   Why: long runs started by mistake need a way out, and a closed dialog hides work that is still going on.
   Example: the delete dialog in [`tm-entry-explorer.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.tsx).
   <!-- 2026-12-22: same request -->

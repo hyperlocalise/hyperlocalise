@@ -404,11 +404,11 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
         <>
           <Toolbar query={query} onQueryChange={onQueryChange} files={files} />
 
-          {!isError && (screenshots.length > 0 || selectedIds.size > 0) ? (
+          {bulkRun !== null || (!isError && (screenshots.length > 0 || selectedIds.size > 0)) ? (
             <div
               className={cn(
                 "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 text-sm",
-                selectedIds.size > 0 &&
+                (selectedIds.size > 0 || bulkRun !== null) &&
                   "rounded-lg border border-primary/20 bg-primary-muted px-3 py-2",
               )}
             >
@@ -416,6 +416,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                 <label className="flex items-center gap-2">
                   <Checkbox
                     checked={allOnPageSelected}
+                    disabled={bulkRun !== null}
                     indeterminate={selectedOnPage.length > 0 && !allOnPageSelected}
                     onCheckedChange={toggleAllOnPage}
                     aria-label={intl.formatMessage(messages.selectAll)}
@@ -432,13 +433,20 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                   <span className="font-medium text-primary">
                     <FormattedMessage {...messages.selected} values={{ count: selectedIds.size }} />
                   </span>
-                  <Button size="sm" variant="ghost" onClick={() => onSelectedIdsChange(new Set())}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={bulkRun !== null}
+                    onClick={() => onSelectedIdsChange(new Set())}
+                  >
                     <FormattedMessage {...messages.clearSelection} />
                   </Button>
-                  {/* A retry from the toast runs with no dialog open, so it shows here. */}
-                  {matchTarget === null && deleteTarget === null
-                    ? renderBulkProgress("inline")
-                    : null}
+                </>
+              ) : null}
+              {/* A retry from the toast runs with no dialog open, and maybe nothing selected. */}
+              {matchTarget === null && deleteTarget === null ? renderBulkProgress("inline") : null}
+              {selectedIds.size > 0 ? (
+                <>
                   <div className="ms-auto flex flex-wrap items-center gap-2">
                     {canManage ? (
                       <Button
@@ -535,6 +543,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                   screenshot={screenshot}
                   canManage={canManage}
                   isSelected={selectedIds.has(screenshot.id)}
+                  isBulkRunning={bulkRun !== null}
                   matchStatus={
                     matchStatusById[screenshot.id] ?? screenshot.activeMatchProcess?.status ?? null
                   }
@@ -1115,6 +1124,7 @@ function ScreenshotCard({
   screenshot,
   canManage,
   isSelected,
+  isBulkRunning,
   matchStatus,
   onToggleSelected,
   onOpen,
@@ -1125,6 +1135,7 @@ function ScreenshotCard({
   screenshot: ProjectScreenshot;
   canManage: boolean;
   isSelected: boolean;
+  isBulkRunning: boolean;
   matchStatus: ProjectScreenshotMatchStatus | null;
   onToggleSelected: () => void;
   onOpen?: () => void;
@@ -1172,6 +1183,7 @@ function ScreenshotCard({
         <div className="absolute start-2 top-2 flex rounded bg-background/90 p-1">
           <Checkbox
             checked={isSelected}
+            disabled={isBulkRunning}
             onCheckedChange={onToggleSelected}
             aria-label={intl.formatMessage(messages.selectScreenshot, { name })}
           />
@@ -1214,11 +1226,18 @@ function ScreenshotCard({
                   <DropdownMenuItem onClick={onRename}>
                     <FormattedMessage {...messages.rename} />
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={onMatch} disabled={matchStatus !== null}>
+                  <DropdownMenuItem
+                    onClick={onMatch}
+                    disabled={isBulkRunning || matchStatus !== null}
+                  >
                     <FormattedMessage {...messages.matchOne} />
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={isBulkRunning}
+                    onClick={onDelete}
+                  >
                     <FormattedMessage {...messages.deleteOne} />
                   </DropdownMenuItem>
                 </>

@@ -164,6 +164,7 @@ export function JobsBulkActionBar({
   const members = (membersQuery.data?.members ?? []).filter((member) => member.status === "active");
 
   const runBulkAction = useMutation({
+    onMutate: () => ({ count }),
     mutationFn: async (input: BulkAction) => {
       try {
         const body = await goSvcClient.job.bulk(organizationSlug, {
@@ -207,6 +208,8 @@ export function JobsBulkActionBar({
     },
   });
   const isPending = runBulkAction.isPending;
+  // Jobs can be unticked while the request runs; its own count and progress stay as they were.
+  const pendingCount = runBulkAction.context?.count ?? count;
 
   const assign = (ownerWorkosUserId: string | null) => {
     setAssignOpen(false);
@@ -219,7 +222,7 @@ export function JobsBulkActionBar({
     runBulkAction.mutate({ action: "update", changes: { dueAt } });
   };
 
-  if (count === 0) {
+  if (count === 0 && !isPending) {
     return null;
   }
 
@@ -236,7 +239,9 @@ export function JobsBulkActionBar({
         {isPending && confirm === null ? (
           <OperationProgress
             layout="inline"
-            label={<FormattedMessage {...messages.updatingProgress} values={{ count }} />}
+            label={
+              <FormattedMessage {...messages.updatingProgress} values={{ count: pendingCount }} />
+            }
           />
         ) : null}
         <div className="ms-auto flex flex-wrap items-center gap-2">
@@ -408,7 +413,7 @@ export function JobsBulkActionBar({
                   {...(confirm === "delete"
                     ? messages.deletingProgress
                     : messages.cancellingProgress)}
-                  values={{ count }}
+                  values={{ count: pendingCount }}
                 />
               }
             />

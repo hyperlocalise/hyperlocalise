@@ -142,12 +142,19 @@ export function GlossaryImportReview({
           <div>{chooseAnotherFile}</div>
         </>
       ) : !preview ? (
-        <div className="flex justify-center rounded-xl border border-border px-4 py-16">
+        <Box
+          display="flex"
+          alignX="center"
+          border="standard"
+          borderRadius="panel"
+          paddingX="2u"
+          paddingY="8u"
+        >
           <OperationProgress
             label={<FormattedMessage {...messages.reviewPreparing} />}
             slowHint={<FormattedMessage {...messages.reviewPreparingSlow} />}
           />
-        </div>
+        </Box>
       ) : (
         <>
           <PreviewCounts run={run} />

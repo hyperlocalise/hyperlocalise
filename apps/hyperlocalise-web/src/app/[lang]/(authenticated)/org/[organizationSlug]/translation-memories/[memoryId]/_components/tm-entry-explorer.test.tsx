@@ -681,6 +681,8 @@ describe("TmEntryExplorer", () => {
     await user.click(screen.getByRole("button", { name: "Approve" }));
 
     expect(await screen.findByText("2,000 of 5,000")).toBeInTheDocument();
+    // The selection is locked, so the bar with the count and Stop cannot go away.
+    expect(screen.getByRole("button", { name: "Clear selection" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Stop" }));
     expect(screen.getByRole("button", { name: "Stopping…" })).toBeDisabled();
     finishSecondBatch({ bulkReview: { updated: 2000, hasMore: true } });

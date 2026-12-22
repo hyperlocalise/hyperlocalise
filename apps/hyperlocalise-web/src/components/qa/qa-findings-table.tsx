@@ -385,11 +385,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       await refresh();
     },
   });
-  const bulkRun = useBulkRun();
-  const [bulkAction, setBulkAction] = useState<"ignore" | "promote">("ignore");
+  const bulkRun = useBulkRun<"ignore" | "promote">();
   const ignoreMany = async (ids: string[], reviewReason: string) => {
-    setBulkAction("ignore");
-    const result = await bulkRun.run({
+    const result = await bulkRun.run("ignore", {
       items: ids,
       batchSize: BULK_REVIEW_BATCH_SIZE,
       run: (findingIds) =>
@@ -457,8 +455,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     </form>
   );
   const promoteMany = async (ids: string[]) => {
-    setBulkAction("promote");
-    const result = await bulkRun.run({
+    const result = await bulkRun.run("promote", {
       items: ids,
       batchSize: BULK_REVIEW_BATCH_SIZE,
       run: async (findingIds) => {
@@ -509,6 +506,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           {canPromote && rows.length > 1 && eligibleIds.has(finding.id) ? (
             <Checkbox
               checked={store.isSelected(finding.id)}
+              disabled={bulkRun.isRunning}
               aria-label={intl.formatMessage(m.select, {
                 key: finding.key,
                 locale: finding.targetLocale,
@@ -699,6 +697,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         {canPromote && eligible.length ? (
           <Checkbox
             aria-label={intl.formatMessage(m.selectAllOpen, { count: eligible.length })}
+            disabled={bulkRun.isRunning}
             checked={
               selected.length === 0
                 ? false
@@ -756,7 +755,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         {bulkRun.progress ? (
           <OperationProgress
             layout="inline"
-            label={intl.formatMessage(bulkAction === "ignore" ? m.bulkIgnoring : m.bulkPromoting)}
+            label={intl.formatMessage(
+              bulkRun.action === "ignore" ? m.bulkIgnoring : m.bulkPromoting,
+            )}
             {...bulkRun.progress}
             isStopping={bulkRun.isStopping}
             onStop={bulkRun.progress.total > BULK_REVIEW_BATCH_SIZE ? bulkRun.stop : undefined}
@@ -829,6 +830,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                             ? true
                             : "indeterminate"
                       }
+                      disabled={bulkRun.isRunning}
                       aria-label={intl.formatMessage(originalMessages.selectRow, {
                         key: first.key,
                       })}

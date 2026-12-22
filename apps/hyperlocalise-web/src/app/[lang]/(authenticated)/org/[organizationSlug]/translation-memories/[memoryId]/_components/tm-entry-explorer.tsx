@@ -145,6 +145,13 @@ function sharedLocalePair(
   return shared ? { sourceLocale, targetLocale } : null;
 }
 
+type TmEntryReviewRun = {
+  reviewStatus: "approved" | "rejected";
+  target: TmEntryBulkTarget;
+  count: number;
+  totalKnown: boolean;
+};
+
 export const TmEntryExplorer = observer(function TmEntryExplorer({
   organizationSlug,
   memoryId,
@@ -385,18 +392,18 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   };
 
   const bulkReview = useMutation({
-    mutationFn: (reviewStatus: "approved" | "rejected") =>
+    mutationFn: ({ reviewStatus, target }: TmEntryReviewRun) =>
       bulkReviewTmEntries({
         client: goSvcClient,
         organizationSlug,
         memoryId,
-        target: bulkTarget,
+        target,
         reviewStatus,
         fallbackMessage: intl.formatMessage(messages.bulkReviewFailed),
         onProgress: recordBulkDone,
         signal: beginBulk(),
       }),
-    onSuccess: async (result, reviewStatus) => {
+    onSuccess: async (result, { reviewStatus }) => {
       await invalidateMemoryEntries();
       toast.success(
         intl.formatMessage(
@@ -506,10 +513,17 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const deletePreview = cleanupRequest || matchingScope ? [] : selectedVisibleEntries;
   // Matching deletes run in batches, so they show progress and can stop between batches.
   const bulkDeleteBatched = cleanupRequest !== null || matchingScope;
-  // Entries that already have the new status are left out, so the whole list is the total only
-  // when it is filtered to another status.
-  const reviewTotalKnown =
-    state.reviewStatus !== undefined && state.reviewStatus !== bulkReview.variables;
+  // What a review runs on is fixed when it starts: the filters can change while it is going.
+  const reviewRun = bulkReview.isPending ? bulkReview.variables : null;
+  const startReview = (reviewStatus: TmEntryReviewRun["reviewStatus"]) =>
+    bulkReview.mutate({
+      reviewStatus,
+      target: bulkTarget,
+      count: selectionCount,
+      // Entries that already have the new status are left out, so the whole list is the total only
+      // when it is filtered to another status.
+      totalKnown: state.reviewStatus !== undefined && state.reviewStatus !== reviewStatus,
+    });
 
   return (
     <section className="grid gap-4" aria-labelledby="tm-entries-heading">
@@ -542,14 +556,21 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         reviewCounts={{ pending: pendingDraftCount, rejected: rejectedCount }}
       />
 
-      {canSelectEntries && selectionCount > 0 ? (
+      {canSelectEntries && (selectionCount > 0 || reviewRun) ? (
         <div
           className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2"
           role="region"
           aria-label={intl.formatMessage(messages.selectionBarLabel)}
         >
           <TypographyP size="small" weight="medium" aria-live="polite">
-            {matchingScope ? (
+            {reviewRun ? (
+              <FormattedMessage
+                {...(reviewRun.target.kind === "matching"
+                  ? messages.allMatchingSelected
+                  : messages.selectedCount)}
+                values={{ count: reviewRun.count }}
+              />
+            ) : matchingScope ? (
               <FormattedMessage {...messages.allMatchingSelected} values={{ count: total }} />
             ) : allVisibleSelected && canSelectAllMatching ? (
               <FormattedMessage
@@ -569,6 +590,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               size="sm"
               variant="link"
 
+              disabled={bulkBusy}
               onClick={() => store.selectAllMatching()}
             >
               <FormattedMessage {...messages.selectAllMatching} values={{ count: total }} />
@@ -579,21 +601,30 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             size="sm"
             variant="link"
             tone="muted"
+            disabled={bulkBusy}
             onClick={() => store.clearSelection()}
           >
             <FormattedMessage {...messages.clearSelection} />
           </Button>
-          {bulkReview.isPending ? (
+          {reviewRun ? (
             <OperationProgress
               layout="inline"
               label={intl.formatMessage(
-                bulkReview.variables === "approved"
+                reviewRun.reviewStatus === "approved"
                   ? messages.bulkApproving
                   : messages.bulkRejecting,
               )}
-              completed={matchingScope ? bulkDone : undefined}
-              total={matchingScope && reviewTotalKnown ? total : undefined}
-              onStop={matchingScope && total > TM_ENTRY_BULK_BATCH_SIZE ? stopBulk : undefined}
+              completed={reviewRun.target.kind === "matching" ? bulkDone : undefined}
+              total={
+                reviewRun.target.kind === "matching" && reviewRun.totalKnown
+                  ? reviewRun.count
+                  : undefined
+              }
+              onStop={
+                reviewRun.target.kind === "matching" && reviewRun.count > TM_ENTRY_BULK_BATCH_SIZE
+                  ? stopBulk
+                  : undefined
+              }
               isStopping={bulkStopping}
             />
           ) : null}
@@ -605,7 +636,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   size="sm"
                   variant="outline"
                   disabled={bulkBusy}
-                  onClick={() => bulkReview.mutate("approved")}
+                  onClick={() => startReview("approved")}
                 >
                   <FormattedMessage {...messages.approveSelected} />
                 </Button>
@@ -614,7 +645,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   size="sm"
                   variant="outline"
                   disabled={bulkBusy}
-                  onClick={() => bulkReview.mutate("rejected")}
+                  onClick={() => startReview("rejected")}
                 >
                   <FormattedMessage {...messages.rejectSelected} />
                 </Button>
@@ -711,6 +742,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             {canSelectEntries ? (
               <Checkbox
                 checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
+                disabled={bulkBusy}
                 onCheckedChange={(checked) => {
                   store.setVisibleSelection(visibleEntryIds, checked === true);
                 }}
@@ -748,6 +780,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:hidden">
               <Checkbox
                 checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
+                disabled={bulkBusy}
                 onCheckedChange={(checked) => {
                   store.setVisibleSelection(visibleEntryIds, checked === true);
                 }}
@@ -794,6 +827,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   >
                     <Checkbox
                       checked={isChecked}
+                      disabled={bulkBusy}
                       onCheckedChange={(checked) => {
                         if (matchingScope) {
                           store.setVisibleSelection(visibleEntryIds, true);

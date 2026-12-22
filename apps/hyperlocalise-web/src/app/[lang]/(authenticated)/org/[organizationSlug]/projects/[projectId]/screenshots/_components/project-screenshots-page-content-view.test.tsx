@@ -117,4 +117,17 @@ describe("ProjectScreenshotsPageContentView", () => {
     expect(viewOnlyButton()).toBeNull();
     expect(uploadButton()).toBeNull();
   });
+
+  it("shows a retry's progress with nothing selected, and locks the selection", async () => {
+    const onStop = vi.fn();
+    const progress = { completed: 1, failed: 0, total: 4 };
+    render(view({ bulkRun: { action: "delete", progress, isStopping: false, onStop } }));
+
+    expect(screen.getByText("Deleting screenshots")).toBeVisible();
+    for (const checkbox of screen.getAllByRole("checkbox")) {
+      expect(checkbox).toHaveAttribute("aria-disabled", "true");
+    }
+    await userEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
 });

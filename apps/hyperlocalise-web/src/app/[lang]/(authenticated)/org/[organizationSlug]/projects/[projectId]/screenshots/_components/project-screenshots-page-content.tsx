@@ -105,8 +105,7 @@ export function ProjectScreenshotsPageContent({
     kind: "project",
   });
   const [tracked, setTracked] = useState<Record<string, TrackedMatch>>({});
-  const bulkRun = useBulkRun();
-  const [bulkAction, setBulkAction] = useState<"match" | "delete">("match");
+  const bulkRun = useBulkRun<"match" | "delete">();
   const [isDownloading, setIsDownloading] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
 
@@ -364,9 +363,8 @@ export function ProjectScreenshotsPageContent({
     });
 
   const onMatch = async (screenshotIds: string[], scope: ProjectScreenshotMatchScope) => {
-    setBulkAction("match");
     const body = matchScopeBody(scope);
-    const result = await bulkRun.run({
+    const result = await bulkRun.run("match", {
       items: screenshotIds,
       concurrency: BULK_CONCURRENCY,
       run: async ([screenshotId]) => {
@@ -432,8 +430,7 @@ export function ProjectScreenshotsPageContent({
   };
 
   const onDelete = async (screenshotIds: string[]) => {
-    setBulkAction("delete");
-    const result = await bulkRun.run({
+    const result = await bulkRun.run("delete", {
       items: screenshotIds,
       concurrency: BULK_CONCURRENCY,
       run: ([screenshotId]) =>
@@ -517,9 +514,9 @@ export function ProjectScreenshotsPageContent({
         onSearchKeys={onSearchKeys}
         onMatch={onMatch}
         bulkRun={
-          bulkRun.progress
+          bulkRun.action && bulkRun.progress
             ? {
-                action: bulkAction,
+                action: bulkRun.action,
                 progress: bulkRun.progress,
                 isStopping: bulkRun.isStopping,
                 onStop: bulkRun.stop,
