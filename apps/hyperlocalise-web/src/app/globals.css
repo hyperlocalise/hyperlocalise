@@ -794,25 +794,27 @@ html {
   }
 }
 
-/* Opens and closes a Base UI Collapsible panel by height. Transitions, not keyframes, so a second
-   click mid-open reverses from where it is. Reduced motion keeps the fade and drops the height. */
+/* Opens and closes a Collapsible panel by height. Transitions, not keyframes, so a second
+   click mid-open reverses from where it is. Reduced motion keeps the fade and drops the height.
+   The panel clips only while it moves, so focus rings and shadows inside an open one stay whole.
+   flow-root keeps the content's outer margins inside the measured height. */
 @utility collapsible-panel-motion {
+  display: flow-root;
   height: var(--collapsible-panel-height);
-  overflow: hidden;
   transition:
     height var(--duration-move) var(--ease-out-quint),
-    margin-block var(--duration-move) var(--ease-out-quint),
-    opacity var(--duration-enter) var(--ease-out-quint);
-  /* The panel's own margin closes with it. Padding can't: it is part of the measured height, so put
-     it on an element inside the panel. */
+    opacity var(--duration-enter) var(--ease-out-quint),
+    overflow var(--duration-move) step-end allow-discrete;
   &[data-starting-style],
   &[data-ending-style] {
     height: 0;
-    margin-block: 0;
+    overflow: hidden;
     opacity: 0;
   }
   &[data-ending-style] {
-    transition-duration: var(--duration-exit);
+    transition:
+      height var(--duration-exit) var(--ease-out-quint),
+      opacity var(--duration-exit) var(--ease-out-quint);
   }
   @media (prefers-reduced-motion: reduce) {
     transition: opacity var(--duration-enter) var(--ease-out-quint);

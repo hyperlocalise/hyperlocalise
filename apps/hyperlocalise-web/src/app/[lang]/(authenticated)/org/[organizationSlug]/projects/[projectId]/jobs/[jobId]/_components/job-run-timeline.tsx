@@ -770,137 +770,135 @@ export function JobRunTimeline({
         )}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        {open && (
-          <ol className="mt-2">
-            {groups.map(({ step, context, reuse }) => {
-              const active =
-                !!selected &&
-                [step, ...context, ...reuse].some((event) => event.id === selected.step.id);
-              const error = failed(step);
-              const pending =
-                running &&
-                (step.type === "locale_progress" || step.type === "locale_retrying") &&
-                run.steps.findLast((event) => event.locale === step.locale) === step;
-              const reuseCount = reuse.reduce(
-                (sum, event) =>
-                  event.type === "translations_reused" ? sum + event.payload.reusedCount : sum,
-                0,
-              );
-              const Status = error
-                ? WarningCircleIcon
-                : step.type === "locale_retrying"
-                  ? ClockIcon
-                  : pending
-                    ? CircleDashedIcon
-                    : CheckCircleIcon;
-              const detail =
-                context.length > 1
-                  ? contextSummary(context)
-                  : reuse.length > 1
-                    ? reuse
-                        .map((event) =>
-                          event.type === "translations_reused"
-                            ? event.locale + " · " + event.payload.reusedCount
-                            : "",
-                        )
-                        .join("   /   ")
-                    : stepDetail(step, run);
-              return (
-                <li key={context[0]?.id ?? step.id} className="group/step">
-                  <button
-                    type="button"
-                    aria-expanded={active}
-                    aria-controls={active ? inspectorId : undefined}
-                    onClick={(e) => {
-                      setPayloadOpen(false);
-                      trigger.current = e.currentTarget;
-                      onSelect(active ? null : step.id);
-                      if (!active) {
-                        const keyboard = e.detail === 0;
-                        requestAnimationFrame(() => {
-                          const panel = inspectorRef.current;
-                          if (keyboard) panel?.focus({ preventScroll: true });
-                          panel?.scrollIntoView?.({ block: "nearest" });
-                        });
-                      }
-                    }}
-                    className="grid w-full grid-cols-[auto_1.75rem_minmax(0,1fr)] items-center rounded-lg text-start focus-visible:ring-2 focus-visible:ring-ring"
+        <ol className="mt-2">
+          {groups.map(({ step, context, reuse }) => {
+            const active =
+              !!selected &&
+              [step, ...context, ...reuse].some((event) => event.id === selected.step.id);
+            const error = failed(step);
+            const pending =
+              running &&
+              (step.type === "locale_progress" || step.type === "locale_retrying") &&
+              run.steps.findLast((event) => event.locale === step.locale) === step;
+            const reuseCount = reuse.reduce(
+              (sum, event) =>
+                event.type === "translations_reused" ? sum + event.payload.reusedCount : sum,
+              0,
+            );
+            const Status = error
+              ? WarningCircleIcon
+              : step.type === "locale_retrying"
+                ? ClockIcon
+                : pending
+                  ? CircleDashedIcon
+                  : CheckCircleIcon;
+            const detail =
+              context.length > 1
+                ? contextSummary(context)
+                : reuse.length > 1
+                  ? reuse
+                      .map((event) =>
+                        event.type === "translations_reused"
+                          ? event.locale + " · " + event.payload.reusedCount
+                          : "",
+                      )
+                      .join("   /   ")
+                  : stepDetail(step, run);
+            return (
+              <li key={context[0]?.id ?? step.id} className="group/step">
+                <button
+                  type="button"
+                  aria-expanded={active}
+                  aria-controls={active ? inspectorId : undefined}
+                  onClick={(e) => {
+                    setPayloadOpen(false);
+                    trigger.current = e.currentTarget;
+                    onSelect(active ? null : step.id);
+                    if (!active) {
+                      const keyboard = e.detail === 0;
+                      requestAnimationFrame(() => {
+                        const panel = inspectorRef.current;
+                        if (keyboard) panel?.focus({ preventScroll: true });
+                        panel?.scrollIntoView?.({ block: "nearest" });
+                      });
+                    }
+                  }}
+                  className="grid w-full grid-cols-[auto_1.75rem_minmax(0,1fr)] items-center rounded-lg text-start focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <time
+                    dateTime={step.createdAt}
+                    title={time(step.createdAt) + " UTC"}
+                    className="min-w-12 font-mono text-xs tabular-nums text-muted-foreground"
+                    dir="ltr"
                   >
-                    <time
-                      dateTime={step.createdAt}
-                      title={time(step.createdAt) + " UTC"}
-                      className="min-w-12 font-mono text-xs tabular-nums text-muted-foreground"
-                      dir="ltr"
-                    >
-                      {start ? elapsed(start, step.createdAt) : time(step.createdAt)}
-                    </time>
-                    <span className="relative flex h-full items-center justify-center before:absolute before:inset-y-0 before:w-px before:bg-border group-first/step:before:top-1/2 group-last/step:before:bottom-1/2">
-                      <Status
-                        aria-hidden
-                        className={cn(
-                          "relative size-5 bg-card p-0.5",
-                          error
-                            ? "text-destructive"
-                            : pending || active
-                              ? "text-primary"
-                              : "text-success",
-                        )}
-                      />
-                    </span>
-                    <span
+                    {start ? elapsed(start, step.createdAt) : time(step.createdAt)}
+                  </time>
+                  <span className="relative flex h-full items-center justify-center before:absolute before:inset-y-0 before:w-px before:bg-border group-first/step:before:top-1/2 group-last/step:before:bottom-1/2">
+                    <Status
+                      aria-hidden
                       className={cn(
-                        "my-0.5 flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 sm:px-3",
-                        active
-                          ? error
-                            ? "bg-destructive-muted"
-                            : "bg-primary-muted"
-                          : "hover:bg-muted",
+                        "relative size-5 bg-card p-0.5",
+                        error
+                          ? "text-destructive"
+                          : pending || active
+                            ? "text-primary"
+                            : "text-success",
                       )}
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm wrap-anywhere">
-                        <span
-                          className={cn(
-                            "font-medium",
-                            error ? "text-destructive" : (active || pending) && "text-primary",
-                          )}
-                        >
-                          {reuse.length > 1 ? (
-                            <FormattedMessage
-                              {...messages.reuseTotal}
-                              values={{ count: reuseCount }}
-                            />
-                          ) : step.type === "locale_retrying" && !pending ? (
-                            <FormattedMessage
-                              {...messages.retryFinished}
-                              values={{ locale: step.locale }}
-                            />
-                          ) : context.length > 1 ? (
-                            <FormattedMessage {...messages.context} />
-                          ) : (
-                            stepMessage(step)
-                          )}
-                        </span>
-                        {detail && (
-                          <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
-                            {detail}
-                          </Text>
+                    />
+                  </span>
+                  <span
+                    className={cn(
+                      "my-0.5 flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 sm:px-3",
+                      active
+                        ? error
+                          ? "bg-destructive-muted"
+                          : "bg-primary-muted"
+                        : "hover:bg-muted",
+                    )}
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm wrap-anywhere">
+                      <span
+                        className={cn(
+                          "font-medium",
+                          error ? "text-destructive" : (active || pending) && "text-primary",
+                        )}
+                      >
+                        {reuse.length > 1 ? (
+                          <FormattedMessage
+                            {...messages.reuseTotal}
+                            values={{ count: reuseCount }}
+                          />
+                        ) : step.type === "locale_retrying" && !pending ? (
+                          <FormattedMessage
+                            {...messages.retryFinished}
+                            values={{ locale: step.locale }}
+                          />
+                        ) : context.length > 1 ? (
+                          <FormattedMessage {...messages.context} />
+                        ) : (
+                          stepMessage(step)
                         )}
                       </span>
-                      <CaretRightIcon
-                        aria-hidden
-                        className={cn(
-                          "size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
-                          active && !host && "rotate-90",
-                        )}
-                      />
+                      {detail && (
+                        <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
+                          {detail}
+                        </Text>
+                      )}
                     </span>
-                  </button>
-                  {active && placed(step.id)}
-                </li>
-              );
-            })}
-          </ol>
-        )}
+                    <CaretRightIcon
+                      aria-hidden
+                      className={cn(
+                        "size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
+                        active && !host && "rotate-90",
+                      )}
+                    />
+                  </span>
+                </button>
+                {active && placed(step.id)}
+              </li>
+            );
+          })}
+        </ol>
         {selected && !current && placed(selected.step.id)}
       </CollapsibleContent>
     </Collapsible>
