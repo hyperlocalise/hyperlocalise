@@ -161,16 +161,13 @@ async function openSkillCategory(
   body: ReturnType<typeof within>,
   userEvent: {
     click: (element: Element) => Promise<void>;
-    keyboard: (text: string) => Promise<void>;
-    hover: (element: Element) => Promise<void>;
   },
   category: string,
 ) {
   if (canvas.getByRole("button", { name: "Add Skill" }).getAttribute("aria-expanded") !== "true") {
     await userEvent.click(canvas.getByRole("button", { name: "Add Skill" }));
   }
-  await userEvent.hover(await body.findByRole("menuitem", { name: category }));
-  await userEvent.keyboard("{ArrowRight}");
+  await userEvent.click(await body.findByRole("menuitem", { name: category }));
 }
 
 const meta = {
@@ -454,7 +451,8 @@ export const DisconnectedSkillIsGreyedOut: Story = {
     );
     const slack = body.getByRole("menuitem", { name: /^Post results to Slack/ });
     await expect(within(slack).getByText("Connect Slack first")).toBeInTheDocument();
-    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.keyboard("{Escape}{Escape}");
+    await waitFor(() => expect(body.queryByRole("menu")).not.toBeInTheDocument());
     await openSkillCategory(canvas, body, userEvent, "Research");
     await expect(
       await body.findByRole("menuitem", { name: /^Research the web/ }),

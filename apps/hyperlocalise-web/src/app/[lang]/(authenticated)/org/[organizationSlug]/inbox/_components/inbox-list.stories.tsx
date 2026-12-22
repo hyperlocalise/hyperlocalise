@@ -277,6 +277,7 @@ export const FilterEmptyState: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Unread" }));
     await userEvent.click(canvas.getByRole("button", { name: "Filter by type" }));
     await userEvent.click(await body.findByRole("menuitemradio", { name: "Email" }));
+    await userEvent.keyboard("{Escape}");
     await expect(canvas.getByText("No inbox items match these filters.")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
