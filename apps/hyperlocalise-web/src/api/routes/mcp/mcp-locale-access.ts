@@ -13,7 +13,9 @@
 
 import { mcpToolError } from "@/api/routes/mcp/mcp-tool-result";
 import {
+  grantScopeAllowsAny,
   grantScopeAllowsLocale,
+  grantScopeAllowsLocales,
   type ProjectGrantAction,
 } from "@/lib/projects/access/project-grant-policy";
 import type { ProjectAccessLevel } from "@/lib/projects/access/project-grant-scope";
@@ -43,6 +45,31 @@ export function projectAllowsLocale(
   return (
     project.targetLocales.includes(locale) && accessAllowsLocale(project.access, action, locale)
   );
+}
+
+/**
+ * Whether the caller may create or change an issue in this language, as go-svc's
+ * `allowsQueryEdit` decides it. An issue with no language needs edit access to any language.
+ */
+export function accessAllowsIssueEdit(
+  access: ProjectAccessLevel,
+  locale: string | null | undefined,
+): boolean {
+  if (access.kind === "full") {
+    return true;
+  }
+  const trimmed = locale?.trim();
+  return trimmed
+    ? grantScopeAllowsLocale(access.scope, "edit", trimmed)
+    : grantScopeAllowsAny(access.scope, "edit");
+}
+
+/**
+ * Whether the caller may change the project as a whole, such as creating or changing its jobs, as
+ * go-svc's `managedWorkflowProject` decides it.
+ */
+export function accessAllowsProjectManagement(access: ProjectAccessLevel): boolean {
+  return access.kind === "full" || grantScopeAllowsLocales(access.scope, "manage", []);
 }
 
 export function mcpLocaleForbidden() {
