@@ -163,7 +163,7 @@ export const PickerInDialog: Story = {
     await userEvent.keyboard("en");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(field).toHaveValue(""));
-    await expect(screen.getByRole("listbox")).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("listbox")).toBeVisible());
 
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
