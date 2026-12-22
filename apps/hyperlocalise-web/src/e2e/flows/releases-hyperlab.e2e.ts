@@ -36,7 +36,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import { signInMember } from "../helpers/content-editor-fixture";
-import { openMembersPage, orgRequest } from "../helpers/members";
+import { orgRequest } from "../helpers/members";
 import {
   changeTranslation,
   createLiveDistribution,
@@ -48,20 +48,12 @@ import {
   publicStatus,
   RELEASE_TIMEOUT_MS,
   seedExperiment,
+  signInWithHyperlab,
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
-import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT = 150_000;
-const HYPERLAB_FLAG = "workspace-hyperlab";
 const JAPAN = { type: "attribute", name: "country", match: "exact", value: "JP" };
-
-/** An admin of a workspace with Hyperlab, and what they send go-svc as themselves. */
-async function signInWithHyperlab(page: Page) {
-  const identity = await loginAsAdmin(page);
-  await enableWorkspaceFlag(identity, HYPERLAB_FLAG);
-  return { identity, authorization: await openMembersPage(page, identity) };
-}
 
 const experimentLink = (page: Page, name: string) =>
   page.getByTestId("page-project-releases").getByRole("link", { name, exact: true });
@@ -205,7 +197,12 @@ describe("Releases: experiments", () => {
         .getByText(uiText(reviewMessages.publishedTitle, { sequence: 2 }))
         .waitFor({ timeout: RELEASE_TIMEOUT_MS });
 
-      await openHyperlab(page, project.organizationSlug, `experiments/${experimentId}`);
+      await openHyperlab(
+        page,
+        project.organizationSlug,
+        `experiments/${experimentId}`,
+        "page-hyperlab-experiment-detail",
+      );
       await page
         .getByRole("group", { name: "treatment", exact: true })
         .getByText(uiText(experimentMessages.packRelease, { sequence: 2, locales: "fr-FR" }))
@@ -239,7 +236,12 @@ describe("Releases: experiments", () => {
         .waitFor({ timeout: RELEASE_TIMEOUT_MS });
       expect(await publicStatus(pack.manifestUrl)).toBe(404);
 
-      await openHyperlab(page, project.organizationSlug, `experiments/${experimentId}`);
+      await openHyperlab(
+        page,
+        project.organizationSlug,
+        `experiments/${experimentId}`,
+        "page-hyperlab-experiment-detail",
+      );
       const treatment = page.getByRole("group", { name: "treatment", exact: true });
       const revoked = treatment.getByText(uiText(experimentMessages.packRevoked), { exact: true });
       const issue = page.getByText(
@@ -388,7 +390,8 @@ describe("Releases: who may do what", () => {
       expect(
         await page.getByRole("button", { name: uiText(hyperlabMessages.activate) }).count(),
       ).toBe(0);
-      await openHyperlab(page, slug, "experiments/new");
+      // The server sends people who may not create one back to the list.
+      await openHyperlab(page, slug, "experiments/new", "page-hyperlab-experiments");
       expect(new URL(page.url()).pathname).toMatch(/\/hyperlab\/experiments$/);
 
       // Hiding a button is not a permission check.

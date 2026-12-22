@@ -18,6 +18,7 @@ import { expect } from "vite-plus/test";
 import { distributionDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-detail.messages";
 import { releaseReviewDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
+import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { db, schema } from "@/lib/database/client";
 import {
   encryptProviderCredential,
@@ -25,12 +26,13 @@ import {
 } from "@/lib/security/provider-credential-crypto";
 
 import { e2eUrl, organizationPath } from "../constants";
-import { openPage, waitForSettledPage } from "../fixtures/browser";
+import { loginAsAdmin, openPage, waitForSettledPage } from "../fixtures/browser";
 import { seedSourceFile, type SeededString } from "./content-editor-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
-import { orgRequest } from "./members";
+import { openMembersPage, orgRequest } from "./members";
 import { uiText } from "./ui-text";
+import { enableWorkspaceFlag } from "./workspace-flags";
 
 /** Time for the server to compare, upload or move a release. */
 export const RELEASE_TIMEOUT_MS = 30_000;
@@ -75,29 +77,46 @@ export async function provisionReleasesFixture(
   return { ...project, fileId: file!.id };
 }
 
-/** Opens a project's Releases page, such as with `{ tab: "experiments" }`. */
+/** An admin of a workspace with Hyperlab, and what they send go-svc as themselves. */
+export async function signInWithHyperlab(page: Page) {
+  const identity = await loginAsAdmin(page);
+  await enableWorkspaceFlag(identity, "workspace-hyperlab");
+  return { identity, authorization: await openMembersPage(page, identity) };
+}
+
+/**
+ * Opens a project's Releases page, such as with `{ tab: "experiments" }`. For a language other than
+ * English, set the account's language first with `setAppearance`.
+ */
 export async function openReleases(
   page: Page,
   project: NativeProjectFixture,
   query: Record<string, string> = {},
+  locale: AppLocale = DEFAULT_APP_LOCALE,
 ) {
   const search = new URLSearchParams(query).toString();
   await openPage(
     page,
-    organizationPath(
-      project.organizationSlug,
-      `/projects/${project.projectId}/releases${search ? `?${search}` : ""}`,
+    rewriteAppLocalePath(
+      organizationPath(
+        project.organizationSlug,
+        `/projects/${project.projectId}/releases${search ? `?${search}` : ""}`,
+      ),
+      locale,
     ),
     "page-project-releases",
   );
   await waitForSettledPage(page);
 }
 
-/** Opens a Hyperlab page, such as `experiments/new`, and waits until it has loaded. */
-export async function openHyperlab(page: Page, organizationSlug: string, path: string) {
-  await page.goto(e2eUrl(organizationPath(organizationSlug, `/hyperlab/${path}`)), {
-    waitUntil: "domcontentloaded",
-  });
+/** Opens a Hyperlab page, such as `experiments/new`, and waits for the page with this test ID. */
+export async function openHyperlab(
+  page: Page,
+  organizationSlug: string,
+  path: string,
+  testId: `page-hyperlab${string}`,
+) {
+  await openPage(page, organizationPath(organizationSlug, `/hyperlab/${path}`), testId);
   await waitForSettledPage(page);
 }
 

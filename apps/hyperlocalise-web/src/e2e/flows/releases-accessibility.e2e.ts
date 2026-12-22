@@ -26,19 +26,23 @@ import { distributionSettingsDialogMessages as settingsMessages } from "@/app/[l
 import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
 import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
+import type { AppLocale } from "@/lib/app-i18n/locales";
 
-import { e2eUrl } from "../constants";
-import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { errorAlerts } from "../helpers/alerts";
 import { seedTranslations } from "../helpers/content-editor-fixture";
+import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import {
   changeTranslation,
   createLiveDistribution,
+  evenVariants,
   openReleases,
   openReview,
   provisionReleasesFixture,
   RELEASE_TIMEOUT_MS,
+  seedExperiment,
   setAppearance,
+  signInWithHyperlab,
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
 
@@ -254,8 +258,7 @@ describe("Releases: layout", () => {
   });
 
   /** A live distribution whose next release has a very long translation in it. */
-  async function openLongReview(page: Page) {
-    const identity = await loginAsAdmin(page);
+  async function openLongReview(page: Page, identity: EmulatorIdentity) {
     const project = await provisionReleasesFixture(identity);
     const name = `A distribution with a long name ${LONG_WORD.slice(0, 60)}`;
     const { id } = await createLiveDistribution(page, project, { name });
@@ -263,15 +266,56 @@ describe("Releases: layout", () => {
     return { project, id, name };
   }
 
+  /** An experiment with a long name that uses this distribution and one of another project. */
+  async function seedLongExperiment(
+    page: Page,
+    { identity, authorization }: Awaited<ReturnType<typeof signInWithHyperlab>>,
+    distributionId: string,
+  ) {
+    const other = await provisionReleasesFixture(identity, { namePrefix: "Other" });
+    const otherPack = await createLiveDistribution(page, other, { name: "Other pack" });
+    const name = `An experiment with a long name ${LONG_WORD.slice(0, 60)}`;
+    await seedExperiment(authorization, other.organizationSlug, {
+      name,
+      variants: evenVariants("long", { control: distributionId, treatment: otherPack.id }),
+    });
+    return name;
+  }
+
+  /** The list with this experiment fits, and only its table may scroll sideways. */
+  async function expectExperimentsFit(page: Page, name: string, locale?: AppLocale) {
+    const content = page.getByTestId("page-project-releases");
+    await content.getByRole("link", { name, exact: true }).waitFor();
+    await expectNoSidewaysScroll(page);
+    for (const control of [
+      content.getByRole("searchbox"),
+      content.getByRole("combobox", {
+        name: uiText(overviewMessages.experimentScopeLabel, undefined, locale),
+      }),
+      content.getByRole("button", {
+        name: uiText(overviewMessages.openInHyperlab, undefined, locale),
+      }),
+    ]) {
+      await expectInsideWindow(page, control);
+    }
+  }
+
   it("fits a phone, with long names and translations", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
-    const { project, id, name } = await openLongReview(page);
+    const session = await signInWithHyperlab(page);
+    const { project, id, name } = await openLongReview(page, session.identity);
+    const experiment = await seedLongExperiment(page, session, id);
     await page.setViewportSize(PHONE);
 
-    for (const tab of ["distributions", "experiments", "activity"]) {
+    for (const tab of ["distributions", "activity"]) {
       await openReleases(page, project, { tab });
       await expectNoSidewaysScroll(page);
     }
+    await openReleases(page, project, { tab: "experiments" });
+    await expectExperimentsFit(page, experiment);
+    const row = page.getByRole("row").filter({ hasText: experiment });
+    await row.getByText(uiText(overviewMessages.usesThisProject)).waitFor();
+    await row.getByText(uiText(overviewMessages.experimentSpansProjects, { count: 2 })).waitFor();
     await openReleases(page, project, { distribution: id });
     await page.getByTestId("distribution-detail").waitFor();
     await expectNoSidewaysScroll(page);
@@ -378,22 +422,18 @@ describe("Releases: layout", () => {
 
   it("has room for longer interface languages", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
-    const identity = await loginAsAdmin(page);
-    const project = await provisionReleasesFixture(identity);
+    const session = await signInWithHyperlab(page);
+    const project = await provisionReleasesFixture(session.identity);
     const { id } = await createLiveDistribution(page, project, { name: "Lang" });
+    const experiment = await seedLongExperiment(page, session, id);
 
     await setAppearance(project, { locale: "de-DE" });
 
     for (const viewport of [DESKTOP, PHONE]) {
       await page.setViewportSize(viewport);
-      for (const query of ["", "?tab=experiments", `?distribution=${id}`]) {
-        await page.goto(
-          e2eUrl(
-            `/de-DE/org/${project.organizationSlug}/projects/${project.projectId}/releases${query}`,
-          ),
-        );
-        await page.getByTestId("page-project-releases").waitFor();
-        await waitForSettledPage(page);
+      const queries: Record<string, string>[] = [{}, { distribution: id }, { tab: "experiments" }];
+      for (const query of queries) {
+        await openReleases(page, project, query, "de-DE");
         await page
           .getByRole("tab", {
             name: uiText(overviewMessages.tabDistributions, undefined, "de-DE"),
@@ -402,6 +442,7 @@ describe("Releases: layout", () => {
           .waitFor();
         await expectNoSidewaysScroll(page);
       }
+      await expectExperimentsFit(page, experiment, "de-DE");
     }
   });
 });
