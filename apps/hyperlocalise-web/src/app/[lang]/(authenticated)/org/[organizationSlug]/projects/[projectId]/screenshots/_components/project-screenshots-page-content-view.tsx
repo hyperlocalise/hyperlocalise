@@ -599,7 +599,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           if (!open) setDeleteTarget(null);
         }}
       >
-        <AlertDialogContent className="rounded-xl">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
               <FormattedMessage
@@ -697,7 +697,7 @@ function SelectionRowSkeleton() {
     >
       <Skeleton shape="tile" size={4} />
       <Skeleton shape="tile" height={3.5} width={28} />
-      <Skeleton shape="tile" height={3.5} width={24} className="ms-auto" />
+      <Skeleton shape="tile" height={3.5} width={24} align="end" />
     </div>
   );
 }
@@ -706,7 +706,7 @@ function ScreenshotCardSkeleton() {
   return (
     <div data-slot="screenshot-card-skeleton" aria-hidden="true" className={CARD_CLASS}>
       <div className={CARD_PREVIEW_CLASS}>
-        <Skeleton className="size-full rounded-none" />
+        <Skeleton shape="square" width="full" height="full" />
       </div>
       <div className={CARD_DETAILS_CLASS}>
         <div className={CARD_NAME_ROW_CLASS}>

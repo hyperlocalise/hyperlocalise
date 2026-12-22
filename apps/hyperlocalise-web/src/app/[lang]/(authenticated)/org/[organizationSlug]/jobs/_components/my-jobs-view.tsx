@@ -513,8 +513,8 @@ function MyJobsLoading() {
       {Array.from({ length: 5 }).map((_, index) => (
         <div key={index} className="flex items-center gap-3 px-3 py-3">
           <Skeleton shape="round" size={4} />
-          <Skeleton height={4} width={64} className="max-w-[50%]" />
-          <Skeleton height={4} width={16} className="ms-auto" />
+          <Skeleton height={4} width={64} maxWidth="1/2" />
+          <Skeleton height={4} width={16} align="end" />
           <Skeleton height={7} width={24} />
         </div>
       ))}

@@ -208,7 +208,7 @@ function BranchSwitcher({
 
 function Dot() {
   return (
-    <span aria-hidden className="text-muted-foreground/60">
+    <span aria-hidden className="text-subtle-foreground">
       ·
     </span>
   );
@@ -473,11 +473,7 @@ export function ProjectOverviewHeader({
             </Row>
           ) : null}
         </div>
-        {isLoading ? (
-          <Skeleton height={9} width={56} className="hidden sm:block" />
-        ) : (
-          desktopActions
-        )}
+        {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
       </div>
     </Rows>
   );

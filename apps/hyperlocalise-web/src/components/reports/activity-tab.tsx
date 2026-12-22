@@ -76,10 +76,10 @@ export function ActivityTab({
         </ReportSectionState>
       )}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <ReportSectionState query={activity} showFailure={false} skeletonHeight={280}>
+        <ReportSectionState query={activity} showFailure={false} skeletonHeight={70}>
           {(data) => <FinishedWordsChart data={data} onChange={onChange} />}
         </ReportSectionState>
-        <ReportSectionState query={activity} showFailure={false} skeletonHeight={280}>
+        <ReportSectionState query={activity} showFailure={false} skeletonHeight={70}>
           {(data) => <FinishedByLanguage data={data} />}
         </ReportSectionState>
       </div>

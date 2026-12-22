@@ -193,13 +193,8 @@ export function ContentEditorFileTreePicker({
         <FilePickerIcon className="size-4 text-muted-foreground" />
         <span className="min-w-0 truncate">{triggerLabel}</span>
       </DialogTrigger>
-      <DialogContent
-        size="3xl"
-        padding="0"
-        spacing="0"
-        className="flex h-[min(720px,calc(100svh-2rem))] flex-col overflow-hidden"
-      >
-        <DialogHeader className="shrink-0 gap-2 px-6 pt-6 pe-12 pb-4">
+      <DialogContent size="3xl" padding="0" spacing="0" scroll="body" height="tall">
+        <DialogHeader inset="standard">
           <DialogTitle>
             <FormattedMessage {...contentEditorHeaderPickersMessages.chooseSourceFileTitle} />
           </DialogTitle>
@@ -254,7 +249,7 @@ export function ContentEditorFileTreePicker({
           </div>
         </div>
 
-        <DialogFooter className="shrink-0 gap-2 border-t border-border px-6 pt-4 pb-6 sm:justify-end">
+        <DialogFooter inset="standard" divider>
           <Button variant="outline" onClick={() => setOpen(false)}>
             <FormattedMessage {...contentEditorHeaderPickersMessages.cancel} />
           </Button>

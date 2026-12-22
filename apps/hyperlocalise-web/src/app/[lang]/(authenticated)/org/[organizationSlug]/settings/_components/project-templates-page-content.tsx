@@ -38,6 +38,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-template-options";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
+import { List, ListItem } from "@/components/ui/list";
 
 import { defaultJobTemplateSelectMessages } from "../../projects/_components/default-job-template-select.messages";
 import { ProjectTemplateDialog } from "./project-template-dialog";
@@ -236,72 +237,83 @@ export function ProjectTemplatesPageContent({
           </Text>
         </div>
       ) : (
-        <ul className="grid gap-3">
+        <List spacing="1.5u">
           {templates.map((template) => (
-            <li
-              key={template.id}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-border p-4"
-            >
-              <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
-                <Box minWidth="0">
-                  <Text lineClamp={1} weight="medium" size="inherit">
-                    {template.name}
-                  </Text>
-                  {template.description ? (
-                    <Text size="small" tone="subtle">
-                      {template.description}
+            <ListItem key={template.id}>
+              <Box borderRadius="panel" border="standard" padding="2u">
+                <Row
+                  spacing="2u"
+                  alignX="spaceBetween"
+                  alignY="start"
+                  wrap="wrap"
+                  constrainChildren={false}
+                >
+                  <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
+                    <Box minWidth="0">
+                      <Text lineClamp={1} weight="medium" size="inherit">
+                        {template.name}
+                      </Text>
+                      {template.description ? (
+                        <Text size="small" tone="subtle">
+                          {template.description}
+                        </Text>
+                      ) : null}
+                    </Box>
+                    <Text size="small">
+                      {intl.formatMessage(messages.locales, {
+                        source: template.sourceLocale,
+                        targets: intl.formatList(template.targetLocales, { type: "conjunction" }),
+                      })}
                     </Text>
+                    <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+                      {template.memoryIds.map((id) => (
+                        <Badge key={id} variant="secondary">
+                          {intl.formatMessage(messages.memoryBadge, {
+                            name:
+                              memoryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
+                          })}
+                        </Badge>
+                      ))}
+                      {template.glossaryIds.map((id) => (
+                        <Badge key={id} variant="outline">
+                          {intl.formatMessage(messages.glossaryBadge, {
+                            name:
+                              glossaryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
+                          })}
+                        </Badge>
+                      ))}
+                    </Row>
+                  </Box>
+                  {canManage ? (
+                    <Box display="flex" flexSize="fixed" spacing="1u">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!resources}
+                        onClick={() => openEdit(template)}
+                      >
+                        <PencilSimpleIcon data-icon="inline-start" />
+                        <FormattedMessage {...messages.edit} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={intl.formatMessage(messages.deleteLabel, {
+                          name: template.name,
+                        })}
+                        onClick={() => setDeleting(template)}
+                      >
+                        <TrashIcon />
+                      </Button>
+                    </Box>
                   ) : null}
-                </Box>
-                <Text size="small">
-                  {intl.formatMessage(messages.locales, {
-                    source: template.sourceLocale,
-                    targets: intl.formatList(template.targetLocales, { type: "conjunction" }),
-                  })}
-                </Text>
-                <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
-                  {template.memoryIds.map((id) => (
-                    <Badge key={id} variant="secondary">
-                      {intl.formatMessage(messages.memoryBadge, {
-                        name: memoryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
-                      })}
-                    </Badge>
-                  ))}
-                  {template.glossaryIds.map((id) => (
-                    <Badge key={id} variant="outline">
-                      {intl.formatMessage(messages.glossaryBadge, {
-                        name: glossaryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
-                      })}
-                    </Badge>
-                  ))}
                 </Row>
               </Box>
-              {canManage ? (
-                <Box display="flex" flexSize="fixed" spacing="1u">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!resources}
-                    onClick={() => openEdit(template)}
-                  >
-                    <PencilSimpleIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.edit} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={intl.formatMessage(messages.deleteLabel, { name: template.name })}
-                    onClick={() => setDeleting(template)}
-                  >
-                    <TrashIcon />
-                  </Button>
-                </Box>
-              ) : null}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
 
       <ProjectTemplateDialog

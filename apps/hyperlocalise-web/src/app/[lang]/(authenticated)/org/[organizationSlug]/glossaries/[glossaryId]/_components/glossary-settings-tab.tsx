@@ -38,6 +38,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
+import { List, ListItem } from "@/components/ui/list";
 
 import { projectPriorityLabel } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectMessages } from "./glossary-projects-dialog.messages";
@@ -182,19 +183,18 @@ export function GlossarySettingsTab({
       </SettingsSection>
       <SettingsSection title={messages.priorityTitle} description={messages.priorityDescription}>
         {projects.length > 0 ? (
-          <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+          <List variant="divided" density="compact" frame="outline" size="small">
             {projects.map((project) => (
-              <li
-                key={project.projectId}
-                className="flex items-center justify-between gap-3 px-3 py-2"
-              >
-                <span className="min-w-0 truncate">{project.projectName}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {projectPriorityLabel(project.glossaries ?? [], glossary.id, intl)}
-                </span>
-              </li>
+              <ListItem key={project.projectId}>
+                <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+                  <span className="min-w-0 truncate">{project.projectName}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {projectPriorityLabel(project.glossaries ?? [], glossary.id, intl)}
+                  </span>
+                </Row>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ) : (
           <Text size="small" tone="subtle">
             <FormattedMessage {...projectMessages.empty} />

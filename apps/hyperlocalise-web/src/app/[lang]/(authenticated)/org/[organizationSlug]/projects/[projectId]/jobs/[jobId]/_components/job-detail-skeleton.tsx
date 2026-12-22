@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { jobDetailSkeletonMessages as messages } from "./job-detail-skeleton.messages";
@@ -22,7 +23,7 @@ function PropertyRowSkeleton() {
   return (
     <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 py-2">
       <Skeleton height={5} width={20} />
-      <Skeleton height={5} width="full" className="max-w-40" />
+      <Skeleton height={5} width="full" maxWidth={40} />
     </div>
   );
 }
@@ -39,7 +40,7 @@ export function JobDetailSkeleton() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-4">
           <Skeleton height={4} width={14} />
-          <Skeleton height={8} width="full" className="max-w-md" />
+          <Skeleton height={8} width="full" maxWidth={112} />
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Skeleton height={5} width={32} />
             <Skeleton height={5} width={28} />
@@ -56,12 +57,18 @@ export function JobDetailSkeleton() {
         <div className="flex min-w-0 flex-col gap-5">
           <section className="rounded-lg border border-border bg-card p-5">
             <Skeleton height={5} width={24} />
-            <Skeleton height={20} width="full" className="mt-4" />
+            <Box paddingTop="2u">
+              <Skeleton height={20} width="full" />
+            </Box>
           </section>
           <section className="rounded-lg border border-border bg-card p-5">
             <Skeleton height={5} width={28} />
-            <Skeleton height={10} width="full" className="mt-4" />
-            <Skeleton height={48} width="full" className="mt-3" />
+            <Box paddingTop="2u">
+              <Skeleton height={10} width="full" />
+            </Box>
+            <Box paddingTop="1.5u">
+              <Skeleton height={48} width="full" />
+            </Box>
           </section>
           <section>
             <Skeleton height={5} width={24} />

@@ -37,7 +37,7 @@ function VisualContextSkeleton() {
   return (
     <div className="space-y-3">
       <Skeleton shape="round" height={3} width={32} />
-      <Skeleton width="full" className="aspect-[9/16]" />
+      <Skeleton width="full" aspectRatio="9/16" />
     </div>
   );
 }

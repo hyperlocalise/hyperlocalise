@@ -210,7 +210,7 @@ export function ContentEditorLinkedIssuesDialog({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent size="lg" scroll="body" padding="0" spacing="0">
-          <DialogHeader className="border-b border-border px-6 py-4">
+          <DialogHeader inset="standard" divider>
             <DialogTitle>
               <FormattedMessage {...messages.title} />
             </DialogTitle>

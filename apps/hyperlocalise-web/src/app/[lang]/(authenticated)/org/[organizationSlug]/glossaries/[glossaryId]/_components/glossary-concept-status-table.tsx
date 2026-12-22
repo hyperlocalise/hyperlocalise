@@ -49,9 +49,19 @@ import {
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
+import { List, ListItem } from "@/components/ui/list";
 
 import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { glossaryConceptStatusTableMessages as messages } from "./glossary-concept-status-table.messages";
@@ -378,125 +388,115 @@ export function GlossaryConceptStatusTable({
   const stop = (event: MouseEvent) => event.stopPropagation();
   return (
     <Box overflow="hidden" borderRadius="panel" border="standard">
-      <Box overflow="scrollX">
-        <table
-          className={cn(
-            "w-full table-fixed text-start text-sm",
-            targetLanguages.length > 1 && "min-w-[760px]",
-          )}
-        >
-          <thead className="bg-muted text-xs font-medium text-muted-foreground">
-            <tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:font-medium">
-              {selectable ? (
-                <th className="w-11 ps-4!">
-                  <Checkbox
-                    className="flex"
-                    aria-label={intl.formatMessage(messages.selectAllOnPage)}
-                    checked={allSelected ? true : someSelected ? "indeterminate" : false}
-                    disabled={concepts.length === 0}
-                    onCheckedChange={onTogglePage}
-                  />
-                </th>
-              ) : null}
-              {/* With no target languages, the source column takes the free width. */}
-              <th className={cn(targetLanguages.length > 0 && "w-[30%]", !selectable && "ps-4!")}>
-                {intl.formatMessage(messages.sourceTermColumn, { locale: sourceLanguage.locale })}
-              </th>
-              {targetLanguages.map((language) => (
-                <th key={language.locale}>{language.name}</th>
-              ))}
-              <th className="w-28">
-                <FormattedMessage {...messages.reviewColumn} />
-              </th>
-              <th className="w-11" />
-            </tr>
-          </thead>
-          <tbody>
-            {concepts.map((concept) => {
-              const selected = isSelected(concept.id);
-              const termsFor = (locale: string) =>
-                concept.terms.filter((term) => term.locale === locale);
-              const sourceTerms = termsFor(sourceLanguage.locale);
-              return (
-                <tr
-                  key={concept.id}
-                  className={cn(
-                    "cursor-pointer border-t border-border align-top hover:bg-muted/40 [&>td]:px-3 [&>td]:py-2",
-                    selected && "bg-primary-muted/60 hover:bg-primary-muted",
+      <Table layout="fixed" minWidth={targetLanguages.length > 1 ? "xlarge" : "none"} rowHover>
+        <TableHeader background="muted">
+          <TableRow>
+            {selectable ? (
+              <TableHead width="icon">
+                <Checkbox
+                  className="flex"
+                  aria-label={intl.formatMessage(messages.selectAllOnPage)}
+                  checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                  disabled={concepts.length === 0}
+                  onCheckedChange={onTogglePage}
+                />
+              </TableHead>
+            ) : null}
+            {/* With no target languages, the source column takes the free width. */}
+            <TableHead width={targetLanguages.length > 0 ? "third" : "fill"}>
+              {intl.formatMessage(messages.sourceTermColumn, { locale: sourceLanguage.locale })}
+            </TableHead>
+            {targetLanguages.map((language) => (
+              <TableHead key={language.locale}>{language.name}</TableHead>
+            ))}
+            <TableHead width="narrow">
+              <FormattedMessage {...messages.reviewColumn} />
+            </TableHead>
+            <TableHead width="icon" hideLabel>
+              <FormattedMessage {...messages.actionsColumn} />
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {concepts.map((concept) => {
+            const selected = isSelected(concept.id);
+            const termsFor = (locale: string) =>
+              concept.terms.filter((term) => term.locale === locale);
+            const sourceTerms = termsFor(sourceLanguage.locale);
+            return (
+              <TableRow
+                key={concept.id}
+                selected={selected}
+                alignY="top"
+                onClick={() => onOpen(concept.id)}
+              >
+                {selectable ? (
+                  <TableCell onClick={stop}>
+                    <Checkbox
+                      className="mt-0.5 flex"
+                      aria-label={intl.formatMessage(messages.selectConcept, {
+                        term: concept.primaryTerm,
+                      })}
+                      checked={selected}
+                      onCheckedChange={() => onToggleSelected(concept.id)}
+                    />
+                  </TableCell>
+                ) : null}
+                <TableRowHeader weight="regular">
+                  {sourceTerms.length > 0 ? (
+                    <TermCell terms={sourceTerms} emphasize />
+                  ) : (
+                    <Text tagName="span" size="small" weight="semibold" tone="content">
+                      {concept.primaryTerm}
+                    </Text>
                   )}
-                  onClick={() => onOpen(concept.id)}
-                >
-                  {selectable ? (
-                    <td className="ps-4!" onClick={stop}>
-                      <Checkbox
-                        className="mt-0.5 flex"
-                        aria-label={intl.formatMessage(messages.selectConcept, {
-                          term: concept.primaryTerm,
-                        })}
-                        checked={selected}
-                        onCheckedChange={() => onToggleSelected(concept.id)}
-                      />
-                    </td>
+                  {concept.definition ? (
+                    <p
+                      className="mt-0.5 truncate ps-3 text-xs text-muted-foreground"
+                      title={concept.definition}
+                    >
+                      {concept.definition}
+                    </p>
                   ) : null}
-                  <td className={cn(!selectable && "ps-4!")}>
-                    {sourceTerms.length > 0 ? (
-                      <TermCell terms={sourceTerms} emphasize />
-                    ) : (
-                      <Text tagName="span" size="small" weight="semibold" tone="content">
-                        {concept.primaryTerm}
-                      </Text>
-                    )}
-                    {concept.definition ? (
-                      <p
-                        className="mt-0.5 truncate ps-3 text-xs text-muted-foreground"
-                        title={concept.definition}
-                      >
-                        {concept.definition}
-                      </p>
-                    ) : null}
-                  </td>
-                  {targetLanguages.map((language) => (
-                    <td key={language.locale}>
-                      <TermCell terms={termsFor(language.locale)} />
-                    </td>
-                  ))}
-                  <td>
-                    <ReviewBadge status={concept.reviewStatus} />
-                  </td>
-                  <td className="text-end" onClick={stop}>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        aria-label={intl.formatMessage(messages.rowActions, {
-                          term: concept.primaryTerm,
-                        })}
-                        className="-my-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                      >
-                        <DotsThreeIcon weight="bold" className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => onOpen(concept.id)}>
-                          <FormattedMessage {...messages.openConcept} />
-                        </DropdownMenuItem>
-                        {canDelete ? (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => onDelete(concept)}
-                            >
-                              <FormattedMessage {...messages.deleteConcept} />
-                            </DropdownMenuItem>
-                          </>
-                        ) : null}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </Box>
+                </TableRowHeader>
+                {targetLanguages.map((language) => (
+                  <TableCell key={language.locale}>
+                    <TermCell terms={termsFor(language.locale)} />
+                  </TableCell>
+                ))}
+                <TableCell>
+                  <ReviewBadge status={concept.reviewStatus} />
+                </TableCell>
+                <TableCell align="end" onClick={stop}>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      aria-label={intl.formatMessage(messages.rowActions, {
+                        term: concept.primaryTerm,
+                      })}
+                      className="-my-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <DotsThreeIcon weight="bold" className="size-4" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => onOpen(concept.id)}>
+                        <FormattedMessage {...messages.openConcept} />
+                      </DropdownMenuItem>
+                      {canDelete ? (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem variant="destructive" onClick={() => onDelete(concept)}>
+                            <FormattedMessage {...messages.deleteConcept} />
+                          </DropdownMenuItem>
+                        </>
+                      ) : null}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
       {footer}
     </Box>
   );
@@ -664,24 +664,28 @@ export function DeleteConceptsDialog({
             {intl.formatMessage(messages.deleteDialogDescription, { glossaryName })}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border text-sm">
+        <List variant="divided" density="compact" frame="outline" size="small">
           {listed.map((concept) => (
-            <li key={concept.id} className="flex items-center justify-between gap-3 px-3 py-2">
-              <span className="min-w-0 truncate font-medium">{concept.primaryTerm}</span>
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {intl.formatMessage(messages.deleteDialogTermCount, { count: concept.termCount })}
-              </span>
-            </li>
+            <ListItem key={concept.id}>
+              <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+                <span className="min-w-0 truncate font-medium">{concept.primaryTerm}</span>
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  {intl.formatMessage(messages.deleteDialogTermCount, { count: concept.termCount })}
+                </span>
+              </Row>
+            </ListItem>
           ))}
           {rest.length > 0 ? (
-            <li className="px-3 py-2 text-xs text-muted-foreground">
-              {intl.formatMessage(messages.deleteDialogMore, {
-                count: rest.length,
-                names: intl.formatList(rest.map((concept) => concept.primaryTerm)),
-              })}
-            </li>
+            <ListItem>
+              <Text size="xsmall" tone="subtle">
+                {intl.formatMessage(messages.deleteDialogMore, {
+                  count: rest.length,
+                  names: intl.formatList(rest.map((concept) => concept.primaryTerm)),
+                })}
+              </Text>
+            </ListItem>
           ) : null}
-        </ul>
+        </List>
         <p className="flex items-start gap-2 rounded-lg bg-destructive-muted px-3 py-2 text-xs text-destructive">
           <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
           <FormattedMessage {...messages.deleteDialogWarning} />

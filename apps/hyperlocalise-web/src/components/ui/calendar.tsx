@@ -95,10 +95,10 @@ function Calendar({
           "inline-flex size-8 items-center justify-center rounded-md hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none",
         selected: "bg-accent text-accent-foreground first:rounded-s-md last:rounded-e-md",
         range_start:
-          "rounded-s-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid/80",
+          "rounded-s-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid-hover",
         range_middle: "rounded-none bg-accent text-accent-foreground",
         range_end:
-          "rounded-e-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid/80",
+          "rounded-e-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid-hover",
         today: "font-semibold",
         outside: "text-muted-foreground",
         disabled: "text-muted-foreground opacity-40",

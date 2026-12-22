@@ -48,6 +48,8 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
+import { List, ListItem } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 
 import {
   GlossaryProjectsDialogStore,
@@ -138,9 +140,9 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
             />
           </Field>
           {shown.length > 0 ? (
-            <ul className="grid gap-0.5">
+            <List spacing="0.25u">
               {shown.map((project) => (
-                <li key={project.id}>
+                <ListItem key={project.id}>
                   <Button
                     type="button"
                     variant="ghost"
@@ -155,9 +157,9 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
                       {project.name}
                     </Text>
                   </Button>
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           ) : (
             <Text size="small" tone="subtle">
               <FormattedMessage
@@ -180,7 +182,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
             <FormattedMessage {...messages.assigned} />
           </Title>
           {store.projects.length > 0 ? (
-            <ul className="divide-y divide-border rounded-lg border border-border">
+            <List variant="divided" density="compact" frame="outline">
               {store.projects.map((project) => (
                 <ProjectRow
                   key={project.projectId}
@@ -190,7 +192,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
                   glossaryLocales={glossaryLocales}
                 />
               ))}
-            </ul>
+            </List>
           ) : (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.empty} />
@@ -267,79 +269,81 @@ const ProjectRow = observer(function ProjectRow({
   const canOrder = project.order.length > 1;
 
   return (
-    <li className="grid gap-3 px-3 py-2.5">
-      <Row spacing="1.5u" alignY="start" width="auto">
-        <FolderSimpleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-        <Column alignY="start">
-          <Text size="small" weight="medium" breakBehavior="anywhere">
-            {project.projectName}
-          </Text>
-          <Text size="small" wrapStyle="pretty" tone="subtle">
-            {project.isNew
-              ? intl.formatMessage(messages.newProjectHelp)
-              : projectCoverageLabel(project.targetLocales, glossaryLocales, intl)}
-          </Text>
-        </Column>
-        {project.isNew ? (
-          <Badge variant="secondary">
-            <FormattedMessage {...messages.newProject} />
-          </Badge>
-        ) : canOrder ? (
+    <ListItem>
+      <Rows spacing="1.5u">
+        <Row spacing="1.5u" alignY="start" width="auto">
+          <FolderSimpleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <Column alignY="start">
+            <Text size="small" weight="medium" breakBehavior="anywhere">
+              {project.projectName}
+            </Text>
+            <Text size="small" wrapStyle="pretty" tone="subtle">
+              {project.isNew
+                ? intl.formatMessage(messages.newProjectHelp)
+                : projectCoverageLabel(project.targetLocales, glossaryLocales, intl)}
+            </Text>
+          </Column>
+          {project.isNew ? (
+            <Badge variant="secondary">
+              <FormattedMessage {...messages.newProject} />
+            </Badge>
+          ) : canOrder ? (
+            <Button
+              type="button"
+              variant="quiet"
+              size="xs"
+              aria-expanded={expanded}
+              aria-label={intl.formatMessage(messages.showOrder, { name: project.projectName })}
+              onClick={() => store.toggleExpanded(project.projectId)}
+            >
+              {projectPriorityLabel(project.order, glossaryId, intl)}
+              <CaretDownIcon
+                data-icon="inline-end"
+                className={cn("transition-transform", expanded && "rotate-180")}
+              />
+            </Button>
+          ) : (
+            <span className="shrink-0 py-0.5 text-xs text-muted-foreground">
+              <FormattedMessage {...messages.onlyGlossary} />
+            </span>
+          )}
           <Button
             type="button"
             variant="quiet"
             size="xs"
-            aria-expanded={expanded}
-            aria-label={intl.formatMessage(messages.showOrder, { name: project.projectName })}
-            onClick={() => store.toggleExpanded(project.projectId)}
+            aria-label={intl.formatMessage(messages.removeLabel, { name: project.projectName })}
+            onClick={() => store.remove(project.projectId)}
           >
-            {projectPriorityLabel(project.order, glossaryId, intl)}
-            <CaretDownIcon
-              data-icon="inline-end"
-              className={cn("transition-transform", expanded && "rotate-180")}
-            />
+            <FormattedMessage {...messages.remove} />
           </Button>
-        ) : (
-          <span className="shrink-0 py-0.5 text-xs text-muted-foreground">
-            <FormattedMessage {...messages.onlyGlossary} />
-          </span>
-        )}
-        <Button
-          type="button"
-          variant="quiet"
-          size="xs"
-          aria-label={intl.formatMessage(messages.removeLabel, { name: project.projectName })}
-          onClick={() => store.remove(project.projectId)}
-        >
-          <FormattedMessage {...messages.remove} />
-        </Button>
-      </Row>
-      {expanded && canOrder ? (
-        <div className="grid gap-2 ps-7">
-          <Text size="small" wrapStyle="pretty" tone="subtle">
-            <FormattedMessage {...messages.orderHelp} />
-          </Text>
-          <Reorder.Group
-            as="ol"
-            axis="y"
-            values={project.order}
-            onReorder={(order: GlossaryInOrder[]) => store.setOrder(project.projectId, order)}
-            className="grid gap-1.5"
-          >
-            {project.order.map((glossary, index) => (
-              <GlossaryOrderItem
-                key={glossary.glossaryId}
-                glossary={glossary}
-                rank={index + 1}
-                total={project.order.length}
-                isCurrent={glossary.glossaryId === glossaryId}
-                onMove={(offset) => store.move(project.projectId, glossary.glossaryId, offset)}
-              />
-            ))}
-          </Reorder.Group>
-        </div>
-      ) : null}
-    </li>
+        </Row>
+        {expanded && canOrder ? (
+          <div className="grid gap-2 ps-7">
+            <Text size="small" wrapStyle="pretty" tone="subtle">
+              <FormattedMessage {...messages.orderHelp} />
+            </Text>
+            <Reorder.Group
+              as="ol"
+              axis="y"
+              values={project.order}
+              onReorder={(order: GlossaryInOrder[]) => store.setOrder(project.projectId, order)}
+              className="grid gap-1.5"
+            >
+              {project.order.map((glossary, index) => (
+                <GlossaryOrderItem
+                  key={glossary.glossaryId}
+                  glossary={glossary}
+                  rank={index + 1}
+                  total={project.order.length}
+                  isCurrent={glossary.glossaryId === glossaryId}
+                  onMove={(offset) => store.move(project.projectId, glossary.glossaryId, offset)}
+                />
+              ))}
+            </Reorder.Group>
+          </div>
+        ) : null}
+      </Rows>
+    </ListItem>
   );
 });
 

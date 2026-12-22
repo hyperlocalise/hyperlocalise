@@ -111,7 +111,7 @@ export function DomainMetricCard({
                     background: "var(--popover)",
                     color: "var(--popover-foreground)",
                     border: "1px solid var(--border)",
-                    borderRadius: "var(--radius)",
+                    borderRadius: "var(--radius-lg)",
                   }}
                 />
                 <Line

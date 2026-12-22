@@ -216,7 +216,7 @@ export function DeleteSharedItem({
       <AlertDialog open={open} onOpenChange={(next) => !deleteMutation.isPending && setOpen(next)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="break-words">
+            <AlertDialogTitle>
               <FormattedMessage
                 {...(inUse ? messages.blockedTitle : messages.deleteTitle)}
                 values={{ name }}

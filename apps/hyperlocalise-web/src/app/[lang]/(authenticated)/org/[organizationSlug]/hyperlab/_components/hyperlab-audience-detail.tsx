@@ -517,9 +517,9 @@ function AudienceReviewDialog({
 
   return (
     <AlertDialog open onOpenChange={(open) => !open && !isPending && onCancel()}>
-      <AlertDialogContent className="sm:max-w-xl">
+      <AlertDialogContent size="xl">
         <AlertDialogHeader>
-          <AlertDialogTitle className="break-words">
+          <AlertDialogTitle>
             <FormattedMessage {...messages.confirmTitle} values={{ name }} />
           </AlertDialogTitle>
           <AlertDialogDescription>

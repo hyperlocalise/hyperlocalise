@@ -25,7 +25,15 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Box } from "@/components/ui/layout/box";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type {
@@ -66,50 +74,46 @@ export function GlossaryImportColumnMapping({
   onTargetChange: (header: string, target: GlossaryImportColumnTarget) => void;
 }) {
   return (
-    <Box overflow="scrollX" borderRadius="panel" border="standard">
-      <table className="w-full min-w-[640px] table-fixed text-sm">
-        <thead className="bg-muted/40 text-start text-xs text-muted-foreground">
-          <tr>
-            <th scope="col" className="w-1/5 px-3 py-2 text-start font-medium">
-              <FormattedMessage {...messages.columnHeader} />
-            </th>
-            <th scope="col" className="px-3 py-2 text-start font-medium">
-              <FormattedMessage {...messages.sampleHeader} />
-            </th>
-            <th scope="col" className="w-1/2 px-3 py-2 text-start font-medium">
-              <FormattedMessage {...messages.targetHeader} />
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {inspection.columns.map((column) => {
-            const target = targets.get(column.header);
-            return (
-              <tr key={column.header} className={cn(!target && "bg-warning-muted/40")}>
-                <th scope="row" className="px-3 py-2.5 text-start font-medium wrap-anywhere">
-                  {column.header}
-                </th>
-                <td className="px-3 py-2.5 text-muted-foreground">
-                  <Text tagName="span" lineClamp={2} breakBehavior="anywhere" size="inherit">
-                    {column.sample.join(" · ")}
-                  </Text>
-                </td>
-                <td className="px-3 py-2.5">
-                  <ColumnTargetPicker
-                    header={column.header}
-                    target={target}
-                    inspection={inspection}
-                    columnUsing={columnUsing}
-                    disabled={disabled}
-                    onChange={(next) => onTargetChange(column.header, next)}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </Box>
+    <Table layout="fixed" minWidth="large" frame="outline">
+      <TableHeader background="muted">
+        <TableRow>
+          <TableHead width="quarter">
+            <FormattedMessage {...messages.columnHeader} />
+          </TableHead>
+          <TableHead>
+            <FormattedMessage {...messages.sampleHeader} />
+          </TableHead>
+          <TableHead width="half">
+            <FormattedMessage {...messages.targetHeader} />
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {inspection.columns.map((column) => {
+          const target = targets.get(column.header);
+          return (
+            <TableRow key={column.header} background={target ? "none" : "warning"}>
+              <TableRowHeader overflow="anywhere">{column.header}</TableRowHeader>
+              <TableCell tone="subtle">
+                <Text tagName="span" lineClamp={2} breakBehavior="anywhere" size="inherit">
+                  {column.sample.join(" · ")}
+                </Text>
+              </TableCell>
+              <TableCell>
+                <ColumnTargetPicker
+                  header={column.header}
+                  target={target}
+                  inspection={inspection}
+                  columnUsing={columnUsing}
+                  disabled={disabled}
+                  onChange={(next) => onTargetChange(column.header, next)}
+                />
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }
 

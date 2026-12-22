@@ -467,7 +467,7 @@ export function ContentEditorFindReplaceDialog({
           </p>
         ) : null}
 
-        <DialogFooter className="flex-wrap gap-2">
+        <DialogFooter wrap>
           {confirming ? (
             <>
               <Button type="button" variant="outline" onClick={() => setConfirming(false)}>

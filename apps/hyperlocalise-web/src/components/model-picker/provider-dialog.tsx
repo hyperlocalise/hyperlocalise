@@ -142,10 +142,9 @@ export function ProviderDialog({
         if (!open) close();
       }}
     >
-      <DialogContent className="sm:max-w-[476px]">
+      <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {provider && <ProviderLogo provider={provider} large />}
+          <DialogTitle icon={provider ? <ProviderLogo provider={provider} large /> : undefined}>
             {provider
               ? t(
                   saved
