@@ -144,9 +144,9 @@ function jobActivityActor(input: { apiKeyId?: string | null; createdByUserId?: s
 /**
  * Refuses a translation of a workbook whose Import filters leave a target locale with no column
  * to write to (no header row and no mapped target column): the job would fail once it ran.
- * go-svc refuses the same jobs from the New job dialog.
+ * The app's job route uses it too, and go-svc's `checkExcelTargetColumns` refuses the same jobs.
  */
-async function checkExcelTargetColumns(input: {
+export async function checkExcelTargetColumns(input: {
   organizationId: string;
   projectId: string;
   sourcePath: string;

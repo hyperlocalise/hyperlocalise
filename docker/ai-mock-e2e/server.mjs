@@ -5,6 +5,7 @@
 // - a chat message "hello" is answered "Mock reply to: hello"
 // - a source text or chat message that contains MOCK_AI_FAIL gets an error, as a refused call would
 // - MOCK_AI_FAIL_de-DE in a file's string fails its translation to de-DE only
+// - a source text that contains MOCK_AI_KEEP comes back unchanged, as a product name would
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 import { LLMock } from "./dist/index.js";
 
@@ -18,7 +19,8 @@ function textOf(message) {
     : content.map((part) => part.text ?? "").join("\n");
 }
 
-const translate = (locale, source) => `[${locale}] ${source}`;
+const translate = (locale, source) =>
+  source.includes("MOCK_AI_KEEP") ? source : `[${locale}] ${source}`;
 const json = (value) => ({ content: JSON.stringify(value) });
 const line = (text, label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1].trim();
 
