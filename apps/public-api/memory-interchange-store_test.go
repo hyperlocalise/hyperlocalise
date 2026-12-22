@@ -176,3 +176,60 @@ func TestMemoryImportKeepsOtherLanguagesWhenAKeyRepeats(t *testing.T) {
 	require.NoError(t, f.pool.QueryRow(t.Context(), `SELECT count(*) FROM memory_entries WHERE memory_id = $1`, memoryID).Scan(&count))
 	require.Equal(t, 2, count)
 }
+
+// Exports of entries without a key must not carry one: a numbered tuid would make the entries of
+// two exports look like the same unit, so the second import would replace unrelated entries.
+func TestMemoryImportsOfTwoExportsDoNotReplaceEachOther(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	memory := func(rows ...string) string {
+		t.Helper()
+		id := uuid.NewString()
+		f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status) VALUES ($1, $2, 'Product UI', 'native', 'active')`,
+			id, f.actor.OrganizationID)
+		if len(rows) > 0 {
+			csv := "source_locale,target_locale,source_text,target_text\n" + strings.Join(rows, "\n")
+			_, err := f.store.importMemoryEntries(ctx, f.actor, id, memoryImportInput{Format: "csv", Content: csv, Options: memoryinterchange.DefaultImportOptions()})
+			require.NoError(t, err)
+		}
+		return id
+	}
+	merged := memory()
+	for _, source := range []string{memory("en,fr,Save,Enregistrer"), memory("en,fr,Cancel,Annuler")} {
+		file, err := f.store.exportMemoryEntries(ctx, f.actor, source, memoryExportQuery{Format: "tmx"})
+		require.NoError(t, err)
+		result, err := f.store.importMemoryEntries(ctx, f.actor, merged, memoryImportInput{Format: "tmx", Content: string(file.Body), Options: memoryinterchange.DefaultImportOptions()})
+		require.NoError(t, err)
+		require.Equal(t, 1, result.Created, "%+v", result)
+	}
+	var entries []string
+	require.NoError(t, f.pool.QueryRow(ctx, `SELECT array_agg(source_text || ' > ' || target_text ORDER BY source_text) FROM memory_entries WHERE memory_id = $1`, merged).Scan(&entries))
+	require.Equal(t, []string{"Cancel > Annuler", "Save > Enregistrer"}, entries)
+}
+
+func TestMemoryImportStatusOfUnreadableFiles(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	memoryID := uuid.NewString()
+	f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status) VALUES ($1, $2, 'Product UI', 'native', 'active')`,
+		memoryID, f.actor.OrganizationID)
+	unit := `<tu><tuv xml:lang="en"><seg>Home</seg></tuv><tuv xml:lang="fr"><seg>Accueil</seg></tuv></tu>`
+	for name, tc := range map[string]struct {
+		content string
+		status  string
+	}{
+		"damaged file":           {`<tmx version="1.4"><header srclang="en"/><body><tu>`, "failed"},
+		"one bad unit of two":    {`<tmx version="1.4"><header srclang="en"/><body><tu></tu>` + unit + `</body></tmx>`, "partially_successful"},
+		"a file without entries": {`<tmx version="1.4"><header srclang="en"/><body></body></tmx>`, "completed"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			result, err := f.store.importMemoryEntries(ctx, f.actor, memoryID, memoryImportInput{Format: "tmx", Content: tc.content, Options: memoryinterchange.DefaultImportOptions()})
+			require.NoError(t, err)
+			var status string
+			var failureCode *string
+			require.NoError(t, f.pool.QueryRow(ctx, `SELECT status, failure_code FROM memory_import_attempts WHERE id = $1`, result.ImportAttemptID).Scan(&status, &failureCode))
+			require.Equal(t, tc.status, status, "%+v", result)
+			require.Equal(t, tc.status == "failed", failureCode != nil)
+		})
+	}
+}
