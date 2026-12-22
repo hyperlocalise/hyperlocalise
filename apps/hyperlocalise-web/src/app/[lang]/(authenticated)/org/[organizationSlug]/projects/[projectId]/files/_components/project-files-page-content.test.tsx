@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, type ReactElement, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -189,6 +189,47 @@ vi.mock("../../_components/project-page-shell", () => ({
 }));
 
 import { ProjectFilesPageContent } from "./project-files-page-content";
+
+describe("ProjectFilesPageContent source language check", () => {
+  function sourceOnlyXliff(sourceLanguage: string, padding = "") {
+    return new File(
+      [
+        `<xliff version="1.2"><file source-language="${sourceLanguage}"><body><trans-unit id="a"><source>Text</source></trans-unit></body></file></xliff>`,
+        padding,
+      ],
+      "messages.xliff",
+    );
+  }
+
+  async function pick(file: File) {
+    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [file] },
+    });
+    return screen.findByRole("button", { name: "Upload" });
+  }
+
+  it.each([
+    ["a file with no translations", ""],
+    ["a file too large for the translation preview", " ".repeat(21 * 1024 * 1024)],
+  ])("blocks %s in another source language", async (_name, padding) => {
+    const upload = await pick(sourceOnlyXliff("de-DE", padding));
+
+    expect(await screen.findByText(/source language is de-DE/)).toBeInTheDocument();
+    expect(upload).toBeDisabled();
+  });
+
+  it("enables Upload only once the source language is read", async () => {
+    const file = sourceOnlyXliff("en-US");
+    const header = Promise.withResolvers<string>();
+    vi.spyOn(file, "slice").mockReturnValue({ text: () => header.promise } as Blob);
+    const upload = await pick(file);
+
+    expect(upload).toBeDisabled();
+    header.resolve(await file.text());
+    await waitFor(() => expect(upload).toBeEnabled());
+  });
+});
 
 describe("ProjectFilesPageContent CAT entry UX", () => {
   beforeEach(() => {

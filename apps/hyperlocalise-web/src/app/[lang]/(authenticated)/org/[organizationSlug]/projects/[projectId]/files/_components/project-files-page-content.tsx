@@ -46,6 +46,7 @@ import {
   inspectBilingualFile,
   isDifferentLanguage,
   matchProjectLocale,
+  readFileSourceLocale,
   type BilingualFileSummary,
 } from "@/lib/projects/files/bilingual-file-inspection";
 import {
@@ -116,8 +117,6 @@ export type BilingualUploadOption = {
   locales: Array<{ locale: string; translatedUnits: number }>;
   /** Locales the file translates that the project does not. */
   skippedLocales: string[];
-  /** The file's source language when it is not the project's: its text is not source text here. */
-  wrongSourceLocale: string | null;
   include: boolean;
 };
 
@@ -126,7 +125,6 @@ export function bilingualUploadOption(
   summary: BilingualFileSummary,
   targetLocales: readonly string[],
   include: boolean,
-  projectSourceLocale: string | null = null,
 ): BilingualUploadOption {
   const locales: BilingualUploadOption["locales"] = [];
   const skippedLocales: string[] = [];
@@ -139,16 +137,7 @@ export function bilingualUploadOption(
       skippedLocales.push(target.locale);
     }
   }
-  const wrongSourceLocale = isDifferentLanguage(summary.sourceLocale, projectSourceLocale)
-    ? summary.sourceLocale
-    : null;
-  return {
-    summary,
-    locales,
-    skippedLocales,
-    wrongSourceLocale,
-    include: include && locales.length > 0 && !wrongSourceLocale,
-  };
+  return { summary, locales, skippedLocales, include: include && locales.length > 0 };
 }
 
 function ProjectFileDialogHost({
@@ -412,6 +401,10 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const [bilingualSummaries, setBilingualSummaries] = useState<
     ReadonlyMap<string, BilingualFileSummary>
   >(() => new Map());
+  /** The source locale each picked file names, or null. A file not in here is still being read. */
+  const [fileSourceLocales, setFileSourceLocales] = useState<ReadonlyMap<string, string | null>>(
+    () => new Map(),
+  );
   const [bilingualExcluded, setBilingualExcluded] = useState<ReadonlySet<string>>(() => new Set());
   const [bilingualImportStatus, setBilingualImportStatus] = useState<TranslationImportStatus>(
     defaultTranslationImportStatus,
@@ -428,7 +421,11 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     void Promise.all(
       files.map(
         async (file) =>
-          [fileKey(file), await inspectBilingualFile(file).catch(() => null)] as const,
+          [
+            fileKey(file),
+            await inspectBilingualFile(file).catch(() => null),
+            await readFileSourceLocale(file).catch(() => null),
+          ] as const,
       ),
     ).then((entries) => {
       if (cancelled) return;
@@ -437,6 +434,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         if (summary) summaries.set(key, summary);
       }
       setBilingualSummaries(summaries);
+      setFileSourceLocales(new Map(entries.map(([key, , sourceLocale]) => [key, sourceLocale])));
     });
     return () => {
       cancelled = true;
@@ -654,6 +652,20 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     () => resolvedFiles.filter((entry) => !entry.provider).map((entry) => entry.sourcePath),
     [resolvedFiles],
   );
+  // A provider project's files belong to its TMS, which knows their languages.
+  const isCheckingSelectedFiles =
+    !isProviderProject &&
+    (projectQuery.isLoading || selectedFiles.some((file) => !fileSourceLocales.has(fileKey(file))));
+  const wrongSourceLocales = useMemo(() => {
+    const wrong = new Map<string, string>();
+    if (isProviderProject) return wrong;
+    for (const [key, locale] of fileSourceLocales) {
+      if (locale && isDifferentLanguage(locale, projectQuery.data?.sourceLocale)) {
+        wrong.set(key, locale);
+      }
+    }
+    return wrong;
+  }, [fileSourceLocales, isProviderProject, projectQuery.data?.sourceLocale]);
   const bilingualUploads = useMemo(() => {
     const uploads = new Map<string, BilingualUploadOption>();
     if (isProviderProject) return uploads;
@@ -663,8 +675,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         bilingualUploadOption(
           summary,
           projectTargetLocales ?? [],
-          !bilingualExcluded.has(key),
-          projectQuery.data?.sourceLocale,
+          !bilingualExcluded.has(key) && !wrongSourceLocales.has(key),
         ),
       );
     }
@@ -673,8 +684,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     bilingualExcluded,
     bilingualSummaries,
     isProviderProject,
-    projectQuery.data?.sourceLocale,
     projectTargetLocales,
+    wrongSourceLocales,
   ]);
   const contentEditorOpenHint = selectedFileForTree
     ? (() => {
@@ -863,6 +874,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         deleteMissingKeys={deleteMissingKeys}
         onDeleteMissingKeysChange={setDeleteMissingKeys}
         bilingualUploads={bilingualUploads}
+        wrongSourceLocales={wrongSourceLocales}
+        isCheckingSelectedFiles={isCheckingSelectedFiles}
         bilingualImportStatus={bilingualImportStatus}
         onBilingualImportStatusChange={setBilingualImportStatus}
         bilingualImportProtections={bilingualImportProtections}
@@ -952,6 +965,8 @@ export function ProjectFilesPageContentView({
   deleteMissingKeys = false,
   onDeleteMissingKeysChange,
   bilingualUploads,
+  wrongSourceLocales,
+  isCheckingSelectedFiles = false,
   bilingualImportStatus = defaultTranslationImportStatus,
   onBilingualImportStatusChange,
   bilingualImportProtections = defaultTranslationImportProtections,
@@ -993,6 +1008,13 @@ export function ProjectFilesPageContentView({
   onDeleteMissingKeysChange?: (remove: boolean) => void;
   /** Bilingual XLIFF files among the selection, keyed by `fileKey`. */
   bilingualUploads?: ReadonlyMap<string, BilingualUploadOption>;
+  /**
+   * The source locale of each selected file whose source language is not the project's, keyed by
+   * `fileKey`. Its text is not source text here, so it blocks the upload.
+   */
+  wrongSourceLocales?: ReadonlyMap<string, string>;
+  /** The selected files' source languages are still being read; upload waits for them. */
+  isCheckingSelectedFiles?: boolean;
   bilingualImportStatus?: TranslationImportStatus;
   onBilingualImportStatusChange?: (status: TranslationImportStatus) => void;
   bilingualImportProtections?: TranslationImportProtections;
@@ -1016,9 +1038,7 @@ export function ProjectFilesPageContentView({
   const projectCapabilities = getProjectWorkspaceCapabilities({ projectId });
   const isProviderProject = isProviderProjectProp ?? projectCapabilities.isProviderProject;
   const canUploadFiles = projectCapabilities.canUploadFiles;
-  const hasWrongSourceLocale = selectedFiles.some(
-    (file) => bilingualUploads?.get(fileKey(file))?.wrongSourceLocale,
-  );
+  const hasWrongSourceLocale = selectedFiles.some((file) => wrongSourceLocales?.has(fileKey(file)));
 
   return (
     <ProjectPageShell className="gap-4">
@@ -1084,7 +1104,7 @@ export function ProjectFilesPageContentView({
             </div>
             <Button
               type="button"
-              disabled={isUploading || hasWrongSourceLocale}
+              disabled={isUploading || isCheckingSelectedFiles || hasWrongSourceLocale}
               onClick={onUploadSelectedFiles}
               className="w-full sm:w-fit"
             >
@@ -1139,6 +1159,7 @@ export function ProjectFilesPageContentView({
           <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-background">
             {selectedFiles.map((file) => {
               const bilingual = bilingualUploads?.get(fileKey(file));
+              const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
               return (
                 <li key={fileKey(file)} className="px-3 py-2">
                   <div className="flex items-center justify-between gap-3">
@@ -1191,11 +1212,21 @@ export function ProjectFilesPageContentView({
                       <FormattedMessage {...messages.remove} />
                     </Button>
                   </div>
-                  {bilingual ? (
+                  {wrongSourceLocale ? (
+                    <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
+                      <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                      <FormattedMessage
+                        {...messages.bilingualWrongSource}
+                        values={{
+                          fileLocale: wrongSourceLocale,
+                          projectLocale: projectSourceLocale,
+                        }}
+                      />
+                    </p>
+                  ) : bilingual ? (
                     <BilingualUploadControl
                       file={file}
                       option={bilingual}
-                      projectSourceLocale={projectSourceLocale}
                       disabled={isUploading}
                       onIncludeChange={(include) => onBilingualIncludeChange?.(file, include)}
                     />
@@ -1288,13 +1319,11 @@ export function ProjectFilesPageContentView({
 function BilingualUploadControl({
   file,
   option,
-  projectSourceLocale,
   disabled,
   onIncludeChange,
 }: {
   file: File;
   option: BilingualUploadOption;
-  projectSourceLocale?: string | null;
   disabled: boolean;
   onIncludeChange: (include: boolean) => void;
 }) {
@@ -1305,18 +1334,6 @@ function BilingualUploadControl({
     option.skippedLocales.length > 0
       ? intl.formatList(option.skippedLocales, { type: "conjunction" })
       : null;
-
-  if (option.wrongSourceLocale) {
-    return (
-      <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
-        <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        <FormattedMessage
-          {...messages.bilingualWrongSource}
-          values={{ fileLocale: option.wrongSourceLocale, projectLocale: projectSourceLocale }}
-        />
-      </p>
-    );
-  }
 
   if (option.locales.length === 0) {
     return (

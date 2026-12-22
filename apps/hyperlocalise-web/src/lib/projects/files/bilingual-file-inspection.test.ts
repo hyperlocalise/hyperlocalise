@@ -21,6 +21,7 @@ import {
   matchProjectLocale,
   matchProjectLocaleInFilename,
   matchSourcePathForTranslationFile,
+  readFileSourceLocale,
   xliffUnitKeyAliases,
 } from "./bilingual-file-inspection";
 
@@ -252,6 +253,33 @@ describe("inspectBilingualFile", () => {
     );
     await expect(inspectBilingualFile(new File([empty], "messages.xliff"))).resolves.toBeNull();
     await expect(inspectBilingualFile(new File([XLIFF_12], "messages.json"))).resolves.toBeNull();
+  });
+});
+
+describe("readFileSourceLocale", () => {
+  const PADDING = " ".repeat(21 * 1024 * 1024);
+
+  it("reads files too large for the translation preview", async () => {
+    const xliff = new File([XLIFF_12, PADDING], "messages.xlf");
+    const catalog = new File([XCSTRINGS, PADDING], "Localizable.xcstrings");
+    await expect(inspectBilingualFile(xliff)).resolves.toBeNull();
+    await expect(readFileSourceLocale(xliff)).resolves.toBe(
+      inspectBilingualXliff(XLIFF_12)?.sourceLocale,
+    );
+    await expect(readFileSourceLocale(catalog)).resolves.toBe("en");
+  });
+
+  it("reads past a long comment before the first tag", async () => {
+    const comment = `<!-- ${"x".repeat(100 * 1024)} -->`;
+    const file = new File(
+      [comment, '<xliff version="2.0" srcLang="de-DE"></xliff>'],
+      "messages.xliff",
+    );
+    await expect(readFileSourceLocale(file)).resolves.toBe("de-DE");
+  });
+
+  it("gives null for other formats", async () => {
+    await expect(readFileSourceLocale(new File([XLIFF_12], "messages.json"))).resolves.toBeNull();
   });
 });
 

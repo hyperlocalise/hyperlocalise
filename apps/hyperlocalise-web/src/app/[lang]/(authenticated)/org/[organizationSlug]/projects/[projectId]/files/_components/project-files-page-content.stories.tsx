@@ -245,22 +245,7 @@ export const ReadyToUploadBilingualWrongSource: Story = {
   args: {
     selectedFiles: [bilingualUploadFile],
     projectSourceLocale: "de-DE",
-    bilingualUploads: new Map([
-      [
-        uploadKey(bilingualUploadFile),
-        bilingualUploadOption(
-          {
-            format: "xliff",
-            sourceLocale: "en-US",
-            totalUnits: 150,
-            targets: [{ locale: "fr-FR", translatedUnits: 142 }],
-          },
-          PROJECT_LOCALES,
-          true,
-          "de-DE",
-        ),
-      ],
-    ]),
+    wrongSourceLocales: new Map([[uploadKey(bilingualUploadFile), "en-US"]]),
     onImportTranslations: () => undefined,
   },
   play: async ({ canvas }) => {
