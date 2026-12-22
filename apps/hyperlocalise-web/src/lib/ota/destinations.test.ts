@@ -316,6 +316,9 @@ describe("cdn destinations", () => {
     const at = (endpoint: string | null, bucket = "acme") => ({ bucket, endpoint });
     expect(sameOtaStorage(at(null), at("https://s3.us-east-1.amazonaws.com"))).toBe(true);
     expect(sameOtaStorage(at(null), at("https://s3.dualstack.eu-west-1.amazonaws.com"))).toBe(true);
+    expect(sameOtaStorage(at(null), at("https://s3-us-west-2.amazonaws.com"))).toBe(true);
+    // Repeated hyphens must not make the host check backtrack exponentially.
+    expect(sameOtaStorage(at(null), at(`https://s3-${"--".repeat(100)}.example.com`))).toBe(false);
     expect(sameOtaStorage(at(null), at("https://s3.example.com"))).toBe(false);
     expect(sameOtaStorage(at(null), at(null, "other"))).toBe(false);
     expect(sameOtaStorage(at("https://a.example.com"), at("https://b.example.com"))).toBe(false);
