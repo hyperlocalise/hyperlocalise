@@ -164,16 +164,6 @@ export const qaMessages = defineMessages({
     description: "QA copy run ID action",
     id: "G73Dfp2P/t",
   },
-  copiedRunId: {
-    defaultMessage: "Copied",
-    description: "QA run ID copy confirmation",
-    id: "mGopK1fIld",
-  },
-  copyRunIdFailed: {
-    defaultMessage: "Could not copy. Select the run ID instead.",
-    description: "QA run ID copy failure",
-    id: "kxPNFiSAfY",
-  },
   scanStopped: {
     defaultMessage: "QA scan stopped",
     description: "QA scan heading when a member stopped the scan",

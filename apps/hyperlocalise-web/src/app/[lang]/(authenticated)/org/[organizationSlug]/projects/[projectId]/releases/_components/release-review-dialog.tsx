@@ -14,13 +14,7 @@
  */
 import { useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowSquareOutIcon,
-  CheckCircleIcon,
-  CopyIcon,
-  FlaskIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, CheckCircleIcon, FlaskIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -28,6 +22,7 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -55,7 +50,6 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 
-import { copyToClipboard } from "./copyable-value";
 import { releaseReviewDialogMessages as messages } from "./release-review-dialog.messages";
 import {
   ALL_REVIEW_LOCALES,
@@ -597,20 +591,14 @@ function ReceiptRow({
     <div className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-3">
       <dt className="text-xs text-muted-foreground">{labelText}</dt>
       <dd className="flex min-w-0 items-center gap-1">
-        <span className={copyable ? "min-w-0 font-mono text-xs break-all" : "text-sm"}>
+        <span className={copyable ? "min-w-0 flex-1 font-mono text-xs break-all" : "text-sm"}>
           {value}
         </span>
         {copyable ? (
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            className="ms-auto"
-            aria-label={intl.formatMessage(messages.copyValue, { label: labelText })}
-            onClick={() => void copyToClipboard(intl, value)}
-          >
-            <CopyIcon />
-          </Button>
+          <CopyButton
+            value={value}
+            label={intl.formatMessage(messages.copyValue, { label: labelText })}
+          />
         ) : null}
         {href ? (
           <Button

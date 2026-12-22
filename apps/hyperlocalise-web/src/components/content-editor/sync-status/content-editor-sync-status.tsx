@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { editText } from "@/lib/harmonia/replica";
 import { cn } from "@/lib/primitives/cn";
@@ -27,7 +28,6 @@ import type { ContentEditorEditsStore } from "../project-file/live-sync/content-
 import { useContentEditorUnsentEdits } from "../project-file/live-sync/use-content-editor-unsent-edits";
 import { useContentEditorWorkspace } from "../workspace/content-editor-workspace-context";
 import { contentEditorSyncStatusMessages as messages } from "./content-editor-sync-status.messages";
-import { useCopyText } from "./use-copy-text";
 
 /** An edit is normally confirmed well within this, and then says nothing. */
 export const UNSYNCED_NOTICE_DELAY_MS = 1_000;
@@ -46,7 +46,6 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
   // Calls store methods: the React Compiler would cache their answers.
   "use no memo";
   const intl = useIntl();
-  const copyText = useCopyText();
   const unsynced = edits.unsyncedCount;
   // Text that no input may hold any more: refused by the server, or typed in a deleted string.
   const kept = [
@@ -131,14 +130,9 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
                       </p>
                       <p className="text-xs text-pretty text-muted-foreground">{reason}</p>
                       <div className="flex gap-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          onClick={() => void copyText(text)}
-                        >
+                        <CopyButton value={text} size="xs">
                           {intl.formatMessage(messages.copy)}
-                        </Button>
+                        </CopyButton>
                         <Button type="button" variant="ghost" size="xs" onClick={dismiss}>
                           {intl.formatMessage(messages.dismiss)}
                         </Button>

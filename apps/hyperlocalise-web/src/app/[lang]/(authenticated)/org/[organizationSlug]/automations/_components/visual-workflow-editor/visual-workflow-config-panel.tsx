@@ -18,7 +18,6 @@ import {
 } from "@/lib/projects/jobs/different-reviewer";
 import { useQuery } from "@tanstack/react-query";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -46,7 +45,6 @@ import type {
 import {
   ArrowsClockwiseIcon,
   CaretDownIcon,
-  CopyIcon,
   ArrowLeftIcon,
   CaretUpIcon,
   TrashIcon,
@@ -58,6 +56,7 @@ import {
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Combobox,
@@ -6047,14 +6046,6 @@ function WebhookTriggerFields({
   });
   const url = urlQuery.data;
 
-  async function copyUrl() {
-    if (!url) {
-      return;
-    }
-    await navigator.clipboard.writeText(url);
-    toast.success(intl.formatMessage(messages.webhookCopied));
-  }
-
   return (
     <div className="grid gap-1.5">
       <Label htmlFor="vw-webhook-url">{intl.formatMessage(messages.webhookUrl)}</Label>
@@ -6076,25 +6067,12 @@ function WebhookTriggerFields({
               font="mono"
               onFocus={(event) => event.currentTarget.select()}
             />
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    disabled={!url}
-                    aria-label={intl.formatMessage(messages.webhookCopy)}
-                    onClick={() => void copyUrl()}
-                  >
-                    <CopyIcon />
-                  </Button>
-                }
-              />
-              <TooltipContent side="bottom">
-                <FormattedMessage {...messages.webhookCopy} />
-              </TooltipContent>
-            </Tooltip>
+            <CopyButton
+              value={url ?? ""}
+              label={intl.formatMessage(messages.webhookCopy)}
+              variant="outline"
+              disabled={!url}
+            />
           </div>
           <p className="text-xs text-muted-foreground">
             <FormattedMessage {...messages.webhookUrlHint} />

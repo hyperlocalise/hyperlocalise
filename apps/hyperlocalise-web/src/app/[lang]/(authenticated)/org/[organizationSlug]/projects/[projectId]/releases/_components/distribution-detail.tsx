@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyField } from "@/components/ui/copy-button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -41,7 +42,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 
-import { CopyableValue } from "./copyable-value";
 import {
   MoveDistributionDialog,
   RevokeDistributionDialog,
@@ -307,8 +307,14 @@ export function DistributionDetail({
 
           {distribution.manifestUrl ? (
             <Section title={messages.publicAccess}>
-              <CopyableValue label={messages.manifestUrl} value={distribution.manifestUrl} />
-              <CopyableValue label={messages.publicHash} value={distribution.publicHash} />
+              <CopyField
+                label={intl.formatMessage(messages.manifestUrl)}
+                value={distribution.manifestUrl}
+              />
+              <CopyField
+                label={intl.formatMessage(messages.publicHash)}
+                value={distribution.publicHash}
+              />
             </Section>
           ) : null}
 

@@ -14,13 +14,7 @@
  */
 import { useState, type SyntheticEvent } from "react";
 import Link from "next/link";
-import {
-  ArrowSquareOutIcon,
-  CheckIcon,
-  CopyIcon,
-  PlusIcon,
-  ProhibitIcon,
-} from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -38,6 +32,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   Dialog,
   DialogContent,
@@ -271,7 +266,7 @@ export function CreateHyperlabKeyDialog({
   const client = useHyperlabClient();
   const [name, setName] = useState("");
   const [revealed, setRevealed] = useState<RevealedKey | null>(null);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [hasCopied, setHasCopied] = useState(false);
   const [confirmingDismiss, setConfirmingDismiss] = useState(false);
 
   const createMutation = useMutation({
@@ -296,7 +291,7 @@ export function CreateHyperlabKeyDialog({
     if (createMutation.isPending && !revealed) {
       return;
     }
-    if (revealed && copyState !== "copied") {
+    if (revealed && !hasCopied) {
       setConfirmingDismiss(true);
       return;
     }
@@ -307,15 +302,6 @@ export function CreateHyperlabKeyDialog({
     event.preventDefault();
     if (name.trim() && !createMutation.isPending) {
       createMutation.mutate();
-    }
-  }
-
-  async function copySecret(secret: string) {
-    try {
-      await navigator.clipboard.writeText(secret);
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
     }
   }
 
@@ -346,16 +332,14 @@ export function CreateHyperlabKeyDialog({
                     autoComplete="off"
                     onFocus={(event) => event.target.select()}
                   />
-                  <Button type="button" onClick={() => void copySecret(revealed.secret)}>
-                    {copyState === "copied" ? (
-                      <CheckIcon data-icon="inline-start" />
-                    ) : (
-                      <CopyIcon data-icon="inline-start" />
-                    )}
-                    <FormattedMessage
-                      {...(copyState === "copied" ? messages.copied : messages.copy)}
-                    />
-                  </Button>
+                  <CopyButton
+                    value={revealed.secret}
+                    onCopied={() => setHasCopied(true)}
+                    variant="default"
+                    size="default"
+                  >
+                    <FormattedMessage {...messages.copy} />
+                  </CopyButton>
                 </div>
                 <FieldDescription>
                   <FormattedMessage
@@ -364,20 +348,10 @@ export function CreateHyperlabKeyDialog({
                   />
                 </FieldDescription>
               </Field>
-              <span className="sr-only" role="status">
-                {copyState === "copied" ? intl.formatMessage(messages.copied) : null}
-              </span>
-              {copyState === "failed" ? (
-                <Alert variant="destructive" announce="urgent">
-                  <AlertDescription>
-                    <FormattedMessage {...messages.copyFailed} />
-                  </AlertDescription>
-                </Alert>
-              ) : null}
               <DialogFooter>
                 <Button
                   type="button"
-                  variant={copyState === "copied" ? "default" : "outline"}
+                  variant={hasCopied ? "default" : "outline"}
                   onClick={requestClose}
                 >
                   <FormattedMessage {...messages.done} />

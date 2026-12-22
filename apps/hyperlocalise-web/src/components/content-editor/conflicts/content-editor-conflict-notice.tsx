@@ -18,10 +18,10 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 
 import type { ContentEditorCellNotice } from "../project-file/live-sync/content-editor-conflicts-store";
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
-import { useCopyText } from "../sync-status/use-copy-text";
 import { contentEditorConflictNoticeMessages as messages } from "./content-editor-conflict-notice.messages";
 
 /**
@@ -56,7 +56,6 @@ const DeletedNotice = observer(function DeletedNotice({
 }) {
   "use no memo";
   const intl = useIntl();
-  const copyText = useCopyText();
   const text = useContentEditorLiveSync()?.edits.conflicts.unsavedText(notice);
   return (
     <div data-testid="content-editor-conflict-notice" className={noticeClassName}>
@@ -65,9 +64,9 @@ const DeletedNotice = observer(function DeletedNotice({
       </p>
       {text ? (
         <div>
-          <Button type="button" variant="outline" size="xs" onClick={() => void copyText(text)}>
+          <CopyButton value={text} size="xs">
             {intl.formatMessage(messages.copyMine)}
-          </Button>
+          </CopyButton>
         </div>
       ) : null}
     </div>

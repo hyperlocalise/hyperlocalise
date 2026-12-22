@@ -13,11 +13,12 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { ArrowLeftIcon, CopyIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Table,
@@ -41,7 +42,6 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import type { OtaHistoryChange, OtaReleaseComparison } from "@/lib/ota/release-history";
 import { cn } from "@/lib/primitives/cn";
 
-import { copyToClipboard } from "./copyable-value";
 import { ReleaseName } from "./distribution-history";
 import { isReleasesAccessDenied, type DistributionsScope } from "./distributions-api";
 import { releaseDistributionsTabMessages as tabMessages } from "./release-distributions-tab.messages";
@@ -162,15 +162,9 @@ function ComparisonBody({
           </TypographyP>
         </div>
         {release.isLive && manifestUrl ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void copyToClipboard(intl, manifestUrl)}
-          >
-            <CopyIcon data-icon="inline-start" />
+          <CopyButton value={manifestUrl}>
             <FormattedMessage {...messages.copyManifestUrl} />
-          </Button>
+          </CopyButton>
         ) : null}
       </header>
 

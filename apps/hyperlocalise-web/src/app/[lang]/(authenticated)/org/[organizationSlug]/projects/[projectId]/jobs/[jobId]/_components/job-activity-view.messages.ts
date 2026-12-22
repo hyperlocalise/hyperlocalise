@@ -538,16 +538,6 @@ export const jobActivityViewMessages = defineMessages({
     id: "kOlZ7l0Hag",
     description: "Job activity timeline · copy",
   },
-  copied: {
-    defaultMessage: "Diagnostics copied",
-    id: "J/e9de4vFg",
-    description: "Job activity timeline · copied",
-  },
-  copyFailed: {
-    defaultMessage: "Couldn’t copy diagnostics. Select the event data to copy it manually.",
-    id: "beOwaFXMos",
-    description: "Job activity timeline · copyFailed",
-  },
   close: {
     defaultMessage: "Close event details",
     id: "O+GkueeKIs",

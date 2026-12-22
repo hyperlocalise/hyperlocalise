@@ -14,7 +14,7 @@
  */
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowSquareOutIcon, BookOpenIcon, CopyIcon, FileTextIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, BookOpenIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -22,6 +22,7 @@ import { buildHyperlabKeysPath, buildHyperlabPath } from "@/components/app-shell
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton, CopyField } from "@/components/ui/copy-button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -41,7 +42,6 @@ import { Row } from "@/components/ui/layout/row";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../../../_components/overview/overview-developer-resource-urls";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
-import { copyToClipboard, CopyableValue } from "./copyable-value";
 import { distributionIntegrationMessages as messages } from "./distribution-integration.messages";
 import { distributionsApi, requireOk, type DistributionsScope } from "./distributions-api";
 import {
@@ -176,6 +176,7 @@ function IntegrationSetup({
   distribution: OtaDistributionView;
   integration: OtaIntegration;
 }) {
+  const intl = useIntl();
   const [chosenLocale, setLocale] = useState<string | null>(null);
   const locales = integration.locales.map((item) => item.locale);
   // The live release may have dropped the chosen locale since.
@@ -206,11 +207,14 @@ function IntegrationSetup({
             )}
           </div>
         </div>
-        <CopyableValue label={messages.publicManifest} value={integration.manifestUrl} />
-        <CopyableValue label={messages.hash} value={integration.publicHash} />
+        <CopyField
+          label={intl.formatMessage(messages.publicManifest)}
+          value={integration.manifestUrl}
+        />
+        <CopyField label={intl.formatMessage(messages.hash)} value={integration.publicHash} />
         {integration.hosted ? null : (
           <>
-            <CopyableValue label={messages.baseUrl} value={integration.baseUrl} />
+            <CopyField label={intl.formatMessage(messages.baseUrl)} value={integration.baseUrl} />
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.customBase} />
             </TypographyP>
@@ -388,16 +392,13 @@ function CodeBlock({ snippet }: { snippet: Snippet }) {
     <figure className="min-w-0 overflow-hidden rounded-lg border bg-muted/40" dir="ltr">
       <figcaption className="flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-xs text-muted-foreground">
         {snippet.fileName}
-        <Button
-          type="button"
-          size="sm"
+        <CopyButton
+          value={snippet.code}
+          label={intl.formatMessage(messages.copyLabel, { name: snippet.fileName })}
           variant="ghost"
-          aria-label={intl.formatMessage(messages.copyLabel, { name: snippet.fileName })}
-          onClick={() => void copyToClipboard(intl, snippet.code)}
         >
-          <CopyIcon data-icon="inline-start" />
           <FormattedMessage {...messages.copy} />
-        </Button>
+        </CopyButton>
       </figcaption>
       <pre className="overflow-x-auto p-3 font-mono text-xs leading-5" tabIndex={0}>
         <code>{snippet.code}</code>

@@ -19,12 +19,12 @@ import {
   CheckCircleIcon,
   CircleDashedIcon,
   ClockIcon,
-  CopyIcon,
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { JobEventPayloads, JobEventRecord } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -432,7 +432,6 @@ function EventInspector({
   onClose: () => void;
 }) {
   const intl = useIntl();
-  const [copy, setCopy] = useState<"copied" | "copyFailed" | null>(null);
   const heading = failed(step)
     ? messages.failureDetails
     : context.length
@@ -452,26 +451,18 @@ function EventInspector({
   );
   const reasons =
     step.type === "job_failed" || step.type === "locale_failed" ? failureReasons(step.payload) : [];
-  async function copyDiagnostics() {
-    try {
-      await navigator.clipboard.writeText(
-        JSON.stringify(
-          {
-            event: diagnosticRecord(step),
-            progress: progress.map(diagnosticRecord),
-            retries: retries.map(diagnosticRecord),
-            context: context.map(diagnosticRecord),
-            reuse: reuse.map(diagnosticRecord),
-          },
-          null,
-          2,
-        ),
-      );
-      setCopy("copied");
-    } catch {
-      setCopy("copyFailed");
-    }
-  }
+  const diagnostics = () =>
+    JSON.stringify(
+      {
+        event: diagnosticRecord(step),
+        progress: progress.map(diagnosticRecord),
+        retries: retries.map(diagnosticRecord),
+        context: context.map(diagnosticRecord),
+        reuse: reuse.map(diagnosticRecord),
+      },
+      null,
+      2,
+    );
   return (
     <section
       aria-label={intl.formatMessage(heading)}
@@ -635,16 +626,9 @@ function EventInspector({
           )}
         </pre>
       </details>
-      <Button variant="outline" size="sm" onClick={copyDiagnostics}>
-        <CopyIcon />
+      <CopyButton value={diagnostics}>
         <FormattedMessage {...messages.copy} />
-      </Button>
-      <div
-        role="status"
-        className={cn("text-xs empty:hidden", copy === "copyFailed" && "text-destructive")}
-      >
-        {copy && <FormattedMessage {...messages[copy]} />}
-      </div>
+      </CopyButton>
     </section>
   );
 }

@@ -349,9 +349,4 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     id: "PB265CvM2+",
     description: "Accessible label for copying one fixed outgoing address",
   },
-  egressCopied: {
-    defaultMessage: "Copied.",
-    id: "mNWMrFeNih",
-    description: "Toast after copying a fixed outgoing address",
-  },
 });
