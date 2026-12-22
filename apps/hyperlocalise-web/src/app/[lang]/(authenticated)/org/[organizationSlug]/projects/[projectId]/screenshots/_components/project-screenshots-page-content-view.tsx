@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useRef, useState, type DragEvent, type ReactNode } from "react";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { FileDropArea } from "@/components/ui/file-drop-area";
+import { useState, type ReactNode } from "react";
 import {
   CheckCircleIcon,
   DotsThreeIcon,
@@ -747,25 +749,8 @@ function UploadDialog({
   matchAfterUploadScope: ProjectScreenshotMatchScope;
   onEditScope: () => void;
 }) {
-  const intl = useIntl();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-
-  const onDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setIsDragging(false);
-    const files = [...event.dataTransfer.files];
-    if (files.length > 0) onUploadFiles(files);
-  };
-
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) setIsDragging(false);
-        onOpenChange(nextOpen);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg" scroll="content" spacing="2u">
         <DialogHeader>
           <DialogTitle>
@@ -782,47 +767,14 @@ function UploadDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div
-          onDragOver={(event) => {
-            event.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-              setIsDragging(false);
-          }}
-          onDrop={onDrop}
-          className={cn(
-            "flex flex-col items-center gap-2 rounded-xl border border-dashed bg-muted px-6 py-6 text-center transition-colors",
-            isDragging && "border-primary bg-primary-muted",
-          )}
-        >
-          <span className="grid size-11 place-items-center rounded-lg bg-primary-muted text-primary">
-            <UploadSimpleIcon className="size-5" />
-          </span>
-          <p className="font-medium">
-            <FormattedMessage {...messages.dropTitle} />
-          </p>
-          <p className="text-sm text-muted-foreground">
-            <FormattedMessage {...messages.dropHint} />
-          </p>
-          <Button size="sm" variant="outline" onClick={() => inputRef.current?.click()}>
-            <FormattedMessage {...messages.chooseFiles} />
-          </Button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept={ACCEPTED_IMAGE_TYPES}
-            multiple
-            hidden
-            aria-label={intl.formatMessage(messages.uploadButton)}
-            onChange={(event) => {
-              const files = [...(event.target.files ?? [])];
-              event.target.value = "";
-              if (files.length > 0) onUploadFiles(files);
-            }}
-          />
-        </div>
+        <FileDropArea
+          accept={ACCEPTED_IMAGE_TYPES}
+          maxSize={VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES}
+          multiple
+          title={<FormattedMessage {...messages.dropTitle} />}
+          hint={<FormattedMessage {...messages.dropHint} />}
+          onFiles={onUploadFiles}
+        />
 
         <div className="flex flex-col gap-2 border-t pt-4 text-sm">
           <label className="flex items-start gap-2">

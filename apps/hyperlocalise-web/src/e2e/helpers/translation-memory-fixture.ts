@@ -501,7 +501,7 @@ export async function startMemoryImport(
       uiText(panelMessages.importConflictModeOverwrite),
     );
   }
-  await dialog.getByLabel(uiText(panelMessages.importLabel), { exact: true }).setInputFiles(file);
+  await dialog.locator('input[type="file"]').setInputFiles(file);
   return waitForReport(page);
 }
 

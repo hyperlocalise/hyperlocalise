@@ -94,9 +94,7 @@ async function importMemoryInApp(page: Page, project: NativeProjectFixture, memo
   });
   await dialog.waitFor({ state: "visible" });
   // Choosing the file uploads it and starts a preview.
-  await dialog
-    .getByLabel(uiText(tmImportExportPanelMessages.importLabel), { exact: true })
-    .setInputFiles(csvFile("memory.csv", MEMORY_ROWS));
+  await dialog.locator('input[type="file"]').setInputFiles(csvFile("memory.csv", MEMORY_ROWS));
   const attemptId = await waitForPathId(page, /\/translation-memories\/[^/]+\/imports\/[^/]+$/);
   await page
     .getByTestId("page-translation-memory-import")

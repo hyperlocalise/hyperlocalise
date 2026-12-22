@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileDropArea } from "@/components/ui/file-drop-area";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
-import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -34,7 +34,6 @@ import type { GlossaryImportMode, TmsGlossariesResponse } from "@/lib/go-svc/go-
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
-import { cn } from "@/lib/primitives/cn";
 
 import { GLOSSARY_IMPORT_MODES } from "../store/glossary-import-page-store";
 import {
@@ -404,6 +403,9 @@ function RadioCards<Value extends string>({
   );
 }
 
+const GLOSSARY_FILE_ACCEPT =
+  ".csv,.tbx,.xlsx,text/csv,application/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
 const FileStep = observer(function FileStep({
   disabled,
   uploading,
@@ -419,73 +421,34 @@ const FileStep = observer(function FileStep({
   const intl = useIntl();
   const store = useGlossaryImportPageStore();
   const upload = store.upload;
-  const locked = disabled || uploading !== null;
 
   return (
     <Box tagName="section" display="grid" spacing="2u">
-      <div>
-        <input
-          id="glossary-file-import"
-          type="file"
-          accept=".csv,.tbx,.xlsx,text/csv,application/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          className="peer sr-only"
-          aria-label={intl.formatMessage(detailMessages.selectGlossaryFile)}
-          disabled={locked}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            // Lets the person choose the same file again after correcting it.
-            event.target.value = "";
-            if (file) onFile(file);
-          }}
-        />
-        <label
-          htmlFor="glossary-file-import"
-          className={cn(
-            "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-6 text-center transition-colors peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50",
-            upload ? "py-5" : "min-h-36 py-8",
-            locked ? "cursor-default" : "cursor-pointer hover:bg-muted/40",
-          )}
-          aria-busy={uploading !== null}
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault();
-            const file = event.dataTransfer.files[0];
-            if (file && !locked) onFile(file);
-          }}
-        >
-          {uploading !== null ? (
-            <Spinner className="size-5" />
+      <FileDropArea
+        accept={GLOSSARY_FILE_ACCEPT}
+        maxSize={MAX_FILE_BYTES}
+        size={upload ? "compact" : "default"}
+        disabled={disabled}
+        busy={uploading !== null}
+        title={
+          uploading !== null ? (
+            <FormattedMessage {...messages.readingFile} values={{ filename: uploading }} />
           ) : (
-            <UploadSimpleIcon aria-hidden className="size-5" />
-          )}
-          <Text
-            tagName="span"
-            size="small"
-            weight="medium"
-            breakBehavior="anywhere"
-            tone="content"
-            aria-live="polite"
-          >
-            {uploading !== null ? (
-              <FormattedMessage {...messages.readingFile} values={{ filename: uploading }} />
-            ) : (
-              (upload?.filename ?? <FormattedMessage {...detailMessages.selectGlossaryFile} />)
-            )}
-          </Text>
-          <Text tagName="span" size="xsmall" tone="subtle">
-            {upload ? (
-              <FormattedMessage {...messages.chooseAnotherFile} />
-            ) : (
-              <FormattedMessage {...detailMessages.importFormats} />
-            )}
-          </Text>
-        </label>
-      </div>
-      {error ? (
-        <Text size="small" tone="critical" role="alert">
-          {error}
-        </Text>
-      ) : null}
+            upload?.filename
+          )
+        }
+        hint={
+          upload ? (
+            <FormattedMessage {...messages.chooseAnotherFile} />
+          ) : (
+            <FormattedMessage {...detailMessages.importFormats} />
+          )
+        }
+        error={error}
+        onFiles={([file]) => {
+          if (file) onFile(file);
+        }}
+      />
       {upload && !store.needsMapping ? (
         <Box display="grid" spacing="0.5u">
           <Text size="small">
