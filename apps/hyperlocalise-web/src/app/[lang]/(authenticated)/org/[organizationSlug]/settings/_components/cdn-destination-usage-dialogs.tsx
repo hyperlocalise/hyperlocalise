@@ -35,6 +35,9 @@ import { Text, Title } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { CdnDestination, CdnDestinationUsage } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { cdnDestinationsPageContentMessages as messages } from "./cdn-destinations-page-content.messages";
 
@@ -82,39 +85,41 @@ function UsageList({
           <FormattedMessage {...help} />
         </Text>
       ) : null}
-      <ul className="max-h-60 divide-y overflow-y-auto rounded-lg border">
+      <List variant="divided" density="compact" frame="outline" maxHeight="medium">
         {distributions.map((distribution) => (
-          <li key={distribution.id} className="flex items-center justify-between gap-3 px-3 py-2">
-            <Box display="grid" minWidth="0" spacing="0.25u">
-              <Link
-                className="truncate text-sm font-medium underline-offset-4 hover:underline"
-                aria-label={intl.formatMessage(messages.openDistribution, {
-                  name: distribution.name,
-                })}
-                href={distributionHref(organizationSlug, distribution)}
-              >
-                {distribution.name}
-              </Link>
-              <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
-                {distribution.projectName}
-              </Text>
-            </Box>
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {distribution.lastReleasedAt && distribution.lastReleaseSequence !== null ? (
-                <FormattedMessage
-                  {...messages.lastRelease}
-                  values={{
-                    sequence: distribution.lastReleaseSequence,
-                    date: intl.formatDate(distribution.lastReleasedAt, { dateStyle: "medium" }),
-                  }}
-                />
-              ) : (
-                <FormattedMessage {...messages.neverReleased} />
-              )}
-            </span>
-          </li>
+          <ListItem key={distribution.id}>
+            <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+              <Box display="grid" minWidth="0" spacing="0.25u">
+                <Link
+                  className="truncate text-sm font-medium underline-offset-4 hover:underline"
+                  aria-label={intl.formatMessage(messages.openDistribution, {
+                    name: distribution.name,
+                  })}
+                  href={distributionHref(organizationSlug, distribution)}
+                >
+                  {distribution.name}
+                </Link>
+                <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
+                  {distribution.projectName}
+                </Text>
+              </Box>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {distribution.lastReleasedAt && distribution.lastReleaseSequence !== null ? (
+                  <FormattedMessage
+                    {...messages.lastRelease}
+                    values={{
+                      sequence: distribution.lastReleaseSequence,
+                      date: intl.formatDate(distribution.lastReleasedAt, { dateStyle: "medium" }),
+                    }}
+                  />
+                ) : (
+                  <FormattedMessage {...messages.neverReleased} />
+                )}
+              </span>
+            </Row>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </Box>
   );
 }
@@ -217,7 +222,7 @@ export function RemoveCdnDestinationDialog({
     >
       <DialogContent scroll="content">
         <DialogHeader>
-          <DialogTitle className="break-words">
+          <DialogTitle>
             <FormattedMessage {...messages.removeTitle} values={{ name: destination.name }} />
           </DialogTitle>
           <DialogDescription>
@@ -339,41 +344,45 @@ export function CdnDestinationEditImpact({
                       : messages.impactOther)}
                 />
               </p>
-              <ul className="grid max-h-60 gap-2 overflow-y-auto">
+              <List spacing="1u" maxHeight="medium">
                 {active.map((item) => (
-                  <li key={item.id} className="grid gap-1">
-                    <Text tagName="span" weight="medium" size="inherit">
-                      {item.name} · {item.projectName}
-                    </Text>
-                    {baseUrlChanged && change.publicBaseUrl && item.lastReleaseSequence !== null ? (
-                      <dl className="grid gap-x-2 text-xs sm:grid-cols-[auto_1fr]">
-                        <dt>
-                          <FormattedMessage {...messages.oldUrl} />
-                        </dt>
-                        <dd className="font-mono break-all">
-                          {manifestUrl(destination.publicBaseUrl, item.publicHash)}
-                        </dd>
-                        <dt>
-                          <FormattedMessage {...messages.newUrl} />
-                        </dt>
-                        <dd className="font-mono break-all">
-                          {manifestUrl(change.publicBaseUrl, item.publicHash)}
-                        </dd>
-                      </dl>
-                    ) : null}
-                    {item.experimentNames.length > 0 ? (
-                      <Text tagName="span" size="xsmall">
-                        <FormattedMessage
-                          {...messages.impactExperiments}
-                          values={{
-                            names: intl.formatList(item.experimentNames, { type: "conjunction" }),
-                          }}
-                        />
+                  <ListItem key={item.id}>
+                    <Rows spacing="0.5u">
+                      <Text tagName="span" weight="medium" size="inherit">
+                        {item.name} · {item.projectName}
                       </Text>
-                    ) : null}
-                  </li>
+                      {baseUrlChanged &&
+                      change.publicBaseUrl &&
+                      item.lastReleaseSequence !== null ? (
+                        <dl className="grid gap-x-2 text-xs sm:grid-cols-[auto_1fr]">
+                          <dt>
+                            <FormattedMessage {...messages.oldUrl} />
+                          </dt>
+                          <dd className="font-mono break-all">
+                            {manifestUrl(destination.publicBaseUrl, item.publicHash)}
+                          </dd>
+                          <dt>
+                            <FormattedMessage {...messages.newUrl} />
+                          </dt>
+                          <dd className="font-mono break-all">
+                            {manifestUrl(change.publicBaseUrl, item.publicHash)}
+                          </dd>
+                        </dl>
+                      ) : null}
+                      {item.experimentNames.length > 0 ? (
+                        <Text tagName="span" size="xsmall">
+                          <FormattedMessage
+                            {...messages.impactExperiments}
+                            values={{
+                              names: intl.formatList(item.experimentNames, { type: "conjunction" }),
+                            }}
+                          />
+                        </Text>
+                      ) : null}
+                    </Rows>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             </AlertDescription>
           </Alert>
         );

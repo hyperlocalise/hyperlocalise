@@ -120,18 +120,13 @@ export type VoiceSelectorContentProps = ComponentProps<typeof DialogContent> & {
   title?: ReactNode;
 };
 
-export const VoiceSelectorContent = ({
-  className,
-  children,
-  title,
-  ...props
-}: VoiceSelectorContentProps) => {
+export const VoiceSelectorContent = ({ children, title, ...props }: VoiceSelectorContentProps) => {
   const intl = useIntl();
   const resolvedTitle = title ?? intl.formatMessage(voiceSelectorMessages.title);
 
   return (
-    <DialogContent aria-describedby={undefined} className={cn("p-0", className)} {...props}>
-      <DialogTitle className="sr-only">{resolvedTitle}</DialogTitle>
+    <DialogContent aria-describedby={undefined} padding="0" {...props}>
+      <DialogTitle visuallyHidden>{resolvedTitle}</DialogTitle>
       <Command className="**:data-[slot=command-input-wrapper]:h-auto">{children}</Command>
     </DialogContent>
   );

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen } from "storybook/test";
 
 import { Button } from "./button";
 import {
@@ -77,5 +77,27 @@ export const Overview: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Delete French translations?")).toBeInTheDocument();
+  },
+};
+
+export const Wide: Story = {
+  render: () => (
+    <AlertDialog defaultOpen>
+      <AlertDialogContent size="xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Change the audience rules?</AlertDialogTitle>
+          <AlertDialogDescription>
+            People who no longer match leave the audience straight away.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction>Change rules</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  ),
+  play: async () => {
+    await expect(await screen.findByRole("alertdialog")).toHaveClass("sm:max-w-xl");
   },
 };

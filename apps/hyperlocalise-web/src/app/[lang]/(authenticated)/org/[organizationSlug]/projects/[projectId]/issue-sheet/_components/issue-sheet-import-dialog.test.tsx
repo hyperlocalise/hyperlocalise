@@ -55,7 +55,7 @@ describe("IssueSheetImportDialog", () => {
     chooseFile("Summary,Product area,Theme\nLabel is cut off,Checkout,Layout");
 
     const shown = async (header: string) => {
-      const row = (await screen.findByRole("cell", { name: header })).closest("tr")!;
+      const row = (await screen.findByRole("rowheader", { name: header })).closest("tr")!;
       return within(row)
         .getAllByRole("combobox")
         .map((select) => select.querySelector("[data-slot=select-value]")?.textContent);

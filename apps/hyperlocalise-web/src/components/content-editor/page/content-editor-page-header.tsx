@@ -131,7 +131,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
             onTargetLocaleChange={actions.onLocaleChange}
           />
         ) : page.showFileSidebar && !showFilePicker ? (
-          <Skeleton shape="control" height={8} width={32} className="hidden lg:block" />
+          <Skeleton shape="control" height={8} width={32} hideBelow="large" />
         ) : null}
 
         {showChromeShortcuts &&

@@ -262,15 +262,15 @@ function GroupVariantsSkeleton({
   return (
     <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2", className)} aria-busy>
       <div className={cn("flex items-center", compact ? "h-(--editor-line-height)" : "min-h-8")}>
-        <Skeleton className={cn("w-40", compact ? "h-3" : "h-4")} />
+        <Skeleton width={40} height={compact ? 3 : 4} />
       </div>
       <div className="divide-y divide-border rounded-lg border border-border">
         {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
           <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
             <Skeleton height={4} width={28} />
             {compact ? null : <Skeleton height={3} width={44} />}
-            <Skeleton className={cn("w-full rounded-md", compact ? "h-8" : "h-10")} />
-            <Skeleton className={cn("w-40", compact ? "h-6" : "h-8")} />
+            <Skeleton shape="tile" width="full" height={compact ? 8 : 10} />
+            <Skeleton width={40} height={compact ? 6 : 8} />
           </div>
         ))}
       </div>
@@ -604,7 +604,7 @@ const VariantEditor = observer(function VariantEditor({
         <ul className="space-y-0.5 text-muted-foreground text-xs">
           {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (
             <li key={occurrence.id} className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate font-mono text-foreground/80">{occurrence.key}</span>
+              <span className="truncate font-mono text-muted-foreground">{occurrence.key}</span>
               <span className="truncate">{occurrence.sourcePath}</span>
               {occurrence.isLocked && unlockedCount > 0 ? (
                 <LockSimpleIcon className="size-3 shrink-0" aria-label={lockedLabel} />

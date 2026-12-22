@@ -56,8 +56,8 @@ function IssueRowSkeleton() {
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
       <Skeleton shape="round" size={5} />
-      <Skeleton height={4} width={64} className="max-w-[50%]" />
-      <Skeleton height={4} width={16} className="ms-auto" />
+      <Skeleton height={4} width={64} maxWidth="1/2" />
+      <Skeleton height={4} width={16} align="end" />
       <Skeleton shape="round" size={6} />
       <Skeleton height={4} width={10} />
     </div>

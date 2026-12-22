@@ -32,7 +32,6 @@ import {
   PopoverHeader,
   PopoverTitle,
 } from "@/components/ui/popover";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   resolveOnboardingTarget,
@@ -165,7 +164,7 @@ function OnboardingCard(props: StepFrameProps) {
       <DialogContent
         showCloseButton={false}
         data-onboarding-step={step.id}
-        className={cn(size === "wide" && "sm:max-w-3xl")}
+        size={size === "wide" ? "3xl" : "md"}
       >
         <DialogHeader>
           <DialogTitle>
@@ -178,7 +177,7 @@ function OnboardingCard(props: StepFrameProps) {
           ) : null}
         </DialogHeader>
         {Content ? <Content controls={controls} /> : null}
-        <DialogFooter className="items-center sm:items-center">
+        <DialogFooter>
           <OnboardingStepActions {...props} />
         </DialogFooter>
       </DialogContent>
@@ -227,6 +226,10 @@ function OnboardingCoachMark(props: StepFrameProps & { step: OnboardingCoachMark
     () => (element && step.position === "inside" ? insideAnchor(element) : element),
     [element, step.position],
   );
+  // Opens once it has mounted: a popover that starts open doesn't take focus, so a screen reader
+  // wouldn't announce it.
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(anchor !== null), [anchor]);
   if (!found) {
     return null;
   }
@@ -236,8 +239,7 @@ function OnboardingCoachMark(props: StepFrameProps & { step: OnboardingCoachMark
   }
   return (
     <Popover
-      open
-      modal={false}
+      open={open}
       onOpenChange={(open, details) => {
         // Escape skips; clicks elsewhere leave the tour open, so people can try things.
         if (!open && details.reason === "escape-key") onSkip();

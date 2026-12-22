@@ -60,6 +60,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { JOB_CHANGE_EVENT_TYPES } from "@/lib/job-change-events/job-change-events-contract";
 import type { WebhookDeliverySummary } from "@/lib/outbound-webhooks/webhook-endpoints";
 import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
+import { List, ListItem } from "@/components/ui/list";
 
 import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
 import { webhooksPageContentMessages as messages } from "./webhooks-page-content.messages";
@@ -235,139 +236,143 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
           ) : endpoints.length === 0 ? (
             <WebhookEmptyState onAdd={() => setIsCreateOpen(true)} />
           ) : (
-            <ul className="divide-y rounded-lg border">
+            <List variant="divided" frame="outline">
               {endpoints.map((endpoint) => (
-                <li key={endpoint.id} className="grid gap-3 p-4">
-                  <Row
-                    spacing="1.5u"
-                    alignX="spaceBetween"
-                    alignY="start"
-                    wrap="wrap"
-                    constrainChildren={false}
-                    width="auto"
-                  >
-                    <Box display="grid" minWidth="0" spacing="0.5u">
-                      <Text tagName="span" lineClamp={1} font="mono" size="small">
-                        {endpoint.url}
-                      </Text>
-                      {endpoint.description ? (
-                        <Text size="small" tone="subtle">
-                          {endpoint.description}
+                <ListItem key={endpoint.id}>
+                  <Box display="grid" spacing="1.5u">
+                    <Row
+                      spacing="1.5u"
+                      alignX="spaceBetween"
+                      alignY="start"
+                      wrap="wrap"
+                      constrainChildren={false}
+                      width="auto"
+                    >
+                      <Box display="grid" minWidth="0" spacing="0.5u">
+                        <Text tagName="span" lineClamp={1} font="mono" size="small">
+                          {endpoint.url}
                         </Text>
-                      ) : null}
-                      <Row
-                        spacing="0.75u"
-                        alignY="center"
-                        wrap="wrap"
-                        constrainChildren={false}
-                        width="auto"
-                      >
-                        <EndpointStatusBadge endpoint={endpoint} />
-                        {endpoint.projectId ? (
-                          <Badge variant="outline">
-                            {projectNameById.get(endpoint.projectId) ?? endpoint.projectId}
-                          </Badge>
+                        {endpoint.description ? (
+                          <Text size="small" tone="subtle">
+                            {endpoint.description}
+                          </Text>
                         ) : null}
-                        {endpoint.previousSecretExpiresAt ? (
-                          <Badge variant="outline">
-                            <FormattedMessage
-                              {...messages.previousSecretActive}
-                              values={{
-                                date: intl.formatDate(endpoint.previousSecretExpiresAt, {
-                                  dateStyle: "medium",
-                                  timeStyle: "short",
-                                }),
-                              }}
-                            />
-                          </Badge>
-                        ) : null}
-                        {endpoint.eventTypes.length === 0 ? (
-                          <Badge variant="outline">
-                            <FormattedMessage {...messages.allEvents} />
-                          </Badge>
-                        ) : (
-                          endpoint.eventTypes.map((eventType) => (
-                            <Badge key={eventType} variant="outline">
-                              <FormattedMessage {...EVENT_LABELS[eventType]} />
+                        <Row
+                          spacing="0.75u"
+                          alignY="center"
+                          wrap="wrap"
+                          constrainChildren={false}
+                          width="auto"
+                        >
+                          <EndpointStatusBadge endpoint={endpoint} />
+                          {endpoint.projectId ? (
+                            <Badge variant="outline">
+                              {projectNameById.get(endpoint.projectId) ?? endpoint.projectId}
                             </Badge>
-                          ))
-                        )}
+                          ) : null}
+                          {endpoint.previousSecretExpiresAt ? (
+                            <Badge variant="outline">
+                              <FormattedMessage
+                                {...messages.previousSecretActive}
+                                values={{
+                                  date: intl.formatDate(endpoint.previousSecretExpiresAt, {
+                                    dateStyle: "medium",
+                                    timeStyle: "short",
+                                  }),
+                                }}
+                              />
+                            </Badge>
+                          ) : null}
+                          {endpoint.eventTypes.length === 0 ? (
+                            <Badge variant="outline">
+                              <FormattedMessage {...messages.allEvents} />
+                            </Badge>
+                          ) : (
+                            endpoint.eventTypes.map((eventType) => (
+                              <Badge key={eventType} variant="outline">
+                                <FormattedMessage {...EVENT_LABELS[eventType]} />
+                              </Badge>
+                            ))
+                          )}
+                        </Row>
+                      </Box>
+                      <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={!endpoint.enabled || sendTest.isPending}
+                          onClick={() => sendTest.mutate(endpoint.id)}
+                        >
+                          <FormattedMessage {...messages.sendTest} />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={toggleEndpoint.isPending}
+                          onClick={() =>
+                            toggleEndpoint.mutate({
+                              endpointId: endpoint.id,
+                              enabled: !endpoint.enabled,
+                            })
+                          }
+                        >
+                          <FormattedMessage
+                            {...(endpoint.enabled
+                              ? messages.disableEndpoint
+                              : messages.enableEndpoint)}
+                          />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={rotateSecret.isPending}
+                          onClick={() => rotateSecret.mutate(endpoint.id)}
+                        >
+                          <FormattedMessage {...messages.rotateSecret} />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            setExpandedId((current) =>
+                              current === endpoint.id ? null : endpoint.id,
+                            )
+                          }
+                        >
+                          <FormattedMessage
+                            {...(expandedId === endpoint.id
+                              ? messages.hideDeliveries
+                              : messages.showDeliveries)}
+                          />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => setDeletingId(endpoint.id)}
+                        >
+                          <FormattedMessage {...messages.deleteEndpoint} />
+                        </Button>
                       </Row>
-                    </Box>
-                    <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={!endpoint.enabled || sendTest.isPending}
-                        onClick={() => sendTest.mutate(endpoint.id)}
-                      >
-                        <FormattedMessage {...messages.sendTest} />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={toggleEndpoint.isPending}
-                        onClick={() =>
-                          toggleEndpoint.mutate({
-                            endpointId: endpoint.id,
-                            enabled: !endpoint.enabled,
-                          })
-                        }
-                      >
-                        <FormattedMessage
-                          {...(endpoint.enabled
-                            ? messages.disableEndpoint
-                            : messages.enableEndpoint)}
-                        />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={rotateSecret.isPending}
-                        onClick={() => rotateSecret.mutate(endpoint.id)}
-                      >
-                        <FormattedMessage {...messages.rotateSecret} />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() =>
-                          setExpandedId((current) => (current === endpoint.id ? null : endpoint.id))
-                        }
-                      >
-                        <FormattedMessage
-                          {...(expandedId === endpoint.id
-                            ? messages.hideDeliveries
-                            : messages.showDeliveries)}
-                        />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => setDeletingId(endpoint.id)}
-                      >
-                        <FormattedMessage {...messages.deleteEndpoint} />
-                      </Button>
                     </Row>
-                  </Row>
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.endpointActionHelp} />
-                  </Text>
-                  {expandedId === endpoint.id ? (
-                    <EndpointDeliveries
-                      organizationSlug={organizationSlug}
-                      endpointId={endpoint.id}
-                      endpointEnabled={endpoint.enabled}
-                    />
-                  ) : null}
-                </li>
+                    <Text size="small" tone="subtle">
+                      <FormattedMessage {...messages.endpointActionHelp} />
+                    </Text>
+                    {expandedId === endpoint.id ? (
+                      <EndpointDeliveries
+                        organizationSlug={organizationSlug}
+                        endpointId={endpoint.id}
+                        endpointEnabled={endpoint.enabled}
+                      />
+                    ) : null}
+                  </Box>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
         </section>
       </Rows>
@@ -583,61 +588,65 @@ function EndpointDeliveries({
   }
 
   return (
-    <ul className="grid gap-1 rounded-md bg-muted/40 p-2 text-xs">
-      {deliveries.map((delivery) => (
-        <li key={delivery.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Text tagName="span" font="mono" size="inherit">
-            {delivery.eventType}
-          </Text>
-          <Badge
-            variant={
-              delivery.status === "succeeded"
-                ? "success"
-                : delivery.status === "pending"
-                  ? "warning"
-                  : "destructive"
-            }
-          >
-            <FormattedMessage {...DELIVERY_STATUS_LABELS[delivery.status]} />
-          </Badge>
-          <Text tagName="span" tone="subtle" size="inherit">
-            <FormattedMessage
-              {...messages.deliveryAttempts}
-              values={{ count: delivery.attemptCount }}
-            />
-          </Text>
-          {delivery.lastResponseStatus || delivery.lastError ? (
-            <Text tagName="span" font="mono" tone="subtle" size="inherit">
-              {delivery.lastResponseStatus ?? delivery.lastError}
-            </Text>
-          ) : null}
-          <Text tagName="span" tone="subtle" size="inherit">
-            {intl.formatDate(delivery.createdAt, { dateStyle: "medium", timeStyle: "short" })}
-          </Text>
-          {delivery.status !== "pending" && delivery.eventId !== null && endpointEnabled ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              disabled={redeliver.isPending}
-              onClick={() => redeliver.mutate(delivery.id)}
-            >
-              <FormattedMessage {...messages.redeliver} />
-            </Button>
-          ) : (
-            <Text tagName="span" tone="subtle" size="inherit">
-              <FormattedMessage
-                {...(delivery.eventId === null
-                  ? messages.testRedeliveryUnavailable
-                  : delivery.status === "pending"
-                    ? messages.pendingRedeliveryUnavailable
-                    : messages.disabledRedeliveryUnavailable)}
-              />
-            </Text>
-          )}
-        </li>
-      ))}
-    </ul>
+    <Box background="muted" padding="1u" borderRadius="standard">
+      <List spacing="0.5u" size="xsmall">
+        {deliveries.map((delivery) => (
+          <ListItem key={delivery.id}>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Text tagName="span" font="mono" size="inherit">
+                {delivery.eventType}
+              </Text>
+              <Badge
+                variant={
+                  delivery.status === "succeeded"
+                    ? "success"
+                    : delivery.status === "pending"
+                      ? "warning"
+                      : "destructive"
+                }
+              >
+                <FormattedMessage {...DELIVERY_STATUS_LABELS[delivery.status]} />
+              </Badge>
+              <Text tagName="span" tone="subtle" size="inherit">
+                <FormattedMessage
+                  {...messages.deliveryAttempts}
+                  values={{ count: delivery.attemptCount }}
+                />
+              </Text>
+              {delivery.lastResponseStatus || delivery.lastError ? (
+                <Text tagName="span" font="mono" tone="subtle" size="inherit">
+                  {delivery.lastResponseStatus ?? delivery.lastError}
+                </Text>
+              ) : null}
+              <Text tagName="span" tone="subtle" size="inherit">
+                {intl.formatDate(delivery.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+              </Text>
+              {delivery.status !== "pending" && delivery.eventId !== null && endpointEnabled ? (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  disabled={redeliver.isPending}
+                  onClick={() => redeliver.mutate(delivery.id)}
+                >
+                  <FormattedMessage {...messages.redeliver} />
+                </Button>
+              ) : (
+                <Text tagName="span" tone="subtle" size="inherit">
+                  <FormattedMessage
+                    {...(delivery.eventId === null
+                      ? messages.testRedeliveryUnavailable
+                      : delivery.status === "pending"
+                        ? messages.pendingRedeliveryUnavailable
+                        : messages.disabledRedeliveryUnavailable)}
+                  />
+                </Text>
+              )}
+            </div>
+          </ListItem>
+        ))}
+      </List>
+    </Box>
   );
 }
 

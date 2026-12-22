@@ -146,7 +146,7 @@ export function EditTimeDialog({
           </Field>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
         </div>
-        <DialogFooter className="sm:justify-between">
+        <DialogFooter align="spaceBetween">
           <Button
             variant="destructive"
             disabled={busy}

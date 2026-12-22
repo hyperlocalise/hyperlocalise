@@ -153,7 +153,7 @@ export function QuoteDialog({
           </Field>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
         </div>
-        <DialogFooter className="flex-row flex-wrap justify-end gap-2">
+        <DialogFooter layout="row" wrap>
           <Button variant="outline" disabled={pending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>

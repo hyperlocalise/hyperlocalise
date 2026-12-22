@@ -160,8 +160,8 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
       )}
       aria-hidden="true"
     >
-      <Skeleton className={cn("rounded-full", compact ? "size-2.5" : "size-3")} />
-      <Skeleton className={cn("h-2.5", compact ? "w-14" : "w-20")} />
+      <Skeleton shape="round" size={compact ? 2.5 : 3} />
+      <Skeleton height={2.5} width={compact ? 14 : 20} />
     </span>
   );
 }
@@ -178,21 +178,21 @@ function ConceptListSkeleton() {
           <Skeleton shape="round" height={5} width={24} />
         </Row>
         <Skeleton height={8} width={64} />
-        <Skeleton height={4} width="full" className="max-w-2xl" />
+        <Skeleton height={4} width="full" maxWidth={168} />
         <Skeleton height={7} width={72} />
       </Rows>
       <Box tagName="section" display="grid" spacing="2u">
         <Row spacing="2u" alignX="spaceBetween" alignY="start" width="auto">
           <Box display="grid" spacing="1u">
             <Skeleton height={4} width={24} />
-            <Skeleton height={3} width={72} className="max-w-full" />
+            <Skeleton height={3} width={72} maxWidth="full" />
           </Box>
           <Skeleton height={9} width={32} />
         </Row>
         <Box overflow="hidden" borderRadius="medium" border="standard">
           <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted/30 px-3 py-3">
             {Array.from({ length: 5 }).map((_, index) => (
-              <Skeleton key={index} height={3} width={20} className="max-w-full" />
+              <Skeleton key={index} height={3} width={20} maxWidth="full" />
             ))}
           </div>
           {Array.from({ length: 10 }).map((_, index) => (
@@ -201,13 +201,13 @@ function ConceptListSkeleton() {
               className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border px-3 py-4 last:border-b-0"
             >
               <Row spacing="1u" alignY="center" width="auto">
-                <Skeleton height={4} width={36} className="max-w-full" />
+                <Skeleton height={4} width={36} maxWidth="full" />
                 <TermStatusSkeleton compact />
               </Row>
-              <Skeleton height={4} width="full" className="max-w-xs" />
-              <Skeleton height={4} width={24} className="max-w-full" />
-              <Skeleton height={4} width={28} className="max-w-full" />
-              <Skeleton height={4} width={28} className="max-w-full" />
+              <Skeleton height={4} width="full" maxWidth={80} />
+              <Skeleton height={4} width={24} maxWidth="full" />
+              <Skeleton height={4} width={28} maxWidth="full" />
+              <Skeleton height={4} width={28} maxWidth="full" />
             </div>
           ))}
         </Box>

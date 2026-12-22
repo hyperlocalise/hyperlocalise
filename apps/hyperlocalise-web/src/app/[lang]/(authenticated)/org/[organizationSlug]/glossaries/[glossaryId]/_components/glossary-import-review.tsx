@@ -25,6 +25,15 @@ import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
 import type {
   GlossaryImportPreview,
@@ -33,6 +42,7 @@ import type {
 } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import { glossaryImportFieldMessage, glossaryImportSkipMessage } from "./glossary-import-labels";
 import { glossaryImportMessages as messages } from "./glossary-import.messages";
@@ -169,24 +179,26 @@ export function GlossaryImportReview({
                 <FormattedMessage {...messages.beforeTitle} />
               </AlertTitle>
               <AlertDescription>
-                <ul className="grid list-disc gap-1 ps-4">
-                  <li>
+                <List marker="disc" spacing="0.5u">
+                  <ListItem>
                     <FormattedMessage {...messages.beforeNothingChanged} />
-                  </li>
+                  </ListItem>
                   {isReplace(run) ? (
-                    <Text tagName="li" tone="critical" size="inherit">
-                      <FormattedMessage {...messages.beforeReplace} />
-                    </Text>
+                    <ListItem>
+                      <Text tagName="span" tone="critical" size="inherit">
+                        <FormattedMessage {...messages.beforeReplace} />
+                      </Text>
+                    </ListItem>
                   ) : null}
                   {preview.skipped.length > 0 ? (
-                    <li>
+                    <ListItem>
                       <FormattedMessage {...messages.beforeSkipped} />
-                    </li>
+                    </ListItem>
                   ) : null}
-                  <li>
+                  <ListItem>
                     <FormattedMessage {...messages.beforeStale} />
-                  </li>
-                </ul>
+                  </ListItem>
+                </List>
               </AlertDescription>
             </Alert>
           )}
@@ -257,22 +269,18 @@ function PreviewCounts({ run }: { run: GlossaryInterchangeRun }) {
 
 function PreviewTable({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
   return (
-    <Box overflow="scrollX" borderRadius="panel" border="standard">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead className="bg-muted/40 text-xs text-muted-foreground">
-          <tr>
-            {headers.map((header, index) => (
-              // The headers of a table never change order.
-              // eslint-disable-next-line react/no-array-index-key
-              <th key={index} scope="col" className="px-3 py-2 text-start font-medium">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">{children}</tbody>
-      </table>
-    </Box>
+    <Table minWidth="large" frame="outline">
+      <TableHeader background="muted">
+        <TableRow>
+          {headers.map((header, index) => (
+            // The headers of a table never change order.
+            // eslint-disable-next-line react/no-array-index-key
+            <TableHead key={index}>{header}</TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>{children}</TableBody>
+    </Table>
   );
 }
 
@@ -308,19 +316,19 @@ function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
           {rows.map((row, index) => (
             // New concepts have no ID yet, and two may share a primary term.
             // eslint-disable-next-line react/no-array-index-key
-            <tr key={index} className="align-top">
-              <th scope="row" className="w-1/4 px-3 py-2.5 text-start font-medium wrap-anywhere">
+            <TableRow key={index} alignY="top">
+              <TableRowHeader width="quarter" overflow="anywhere">
                 {row.primaryTerm}
-              </th>
-              <td className="px-3 py-2.5">
+              </TableRowHeader>
+              <TableCell>
                 <Badge variant={KIND_BADGES[row.kind].variant}>
                   <FormattedMessage {...KIND_BADGES[row.kind].message} />
                 </Badge>
-              </td>
-              <td className="w-3/5 px-3 py-2.5">
+              </TableCell>
+              <TableCell>
                 <ChangeList row={row} />
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
         </PreviewTable>
       )}
@@ -335,39 +343,41 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
   const hidden = row.changes.length - visible.length;
   return (
     <div className="grid justify-items-start gap-1.5">
-      <ul className="grid gap-1.5">
+      <List spacing="0.75u">
         {visible.map((change, index) => {
           const field = glossaryImportFieldMessage(change.field);
           const fieldLabel = field ? intl.formatMessage(field) : change.field;
           return (
             // eslint-disable-next-line react/no-array-index-key
-            <li key={index} className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
-              </Text>
-              {change.before !== null ? (
-                <del
-                  className="text-muted-foreground"
-                  aria-label={intl.formatMessage(messages.changeBefore, { value: change.before })}
-                >
-                  {change.before}
-                </del>
-              ) : null}
-              {change.before !== null && change.after !== null ? (
-                <ArrowRightIcon aria-hidden className="size-3 self-center rtl:rotate-180" />
-              ) : null}
-              {change.after !== null ? (
-                <ins
-                  className="no-underline"
-                  aria-label={intl.formatMessage(messages.changeAfter, { value: change.after })}
-                >
-                  {change.after}
-                </ins>
-              ) : null}
-            </li>
+            <ListItem key={index}>
+              <span className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
+                </Text>
+                {change.before !== null ? (
+                  <del
+                    className="text-muted-foreground"
+                    aria-label={intl.formatMessage(messages.changeBefore, { value: change.before })}
+                  >
+                    {change.before}
+                  </del>
+                ) : null}
+                {change.before !== null && change.after !== null ? (
+                  <ArrowRightIcon aria-hidden className="size-3 self-center rtl:rotate-180" />
+                ) : null}
+                {change.after !== null ? (
+                  <ins
+                    className="no-underline"
+                    aria-label={intl.formatMessage(messages.changeAfter, { value: change.after })}
+                  >
+                    {change.after}
+                  </ins>
+                ) : null}
+              </span>
+            </ListItem>
           );
         })}
-      </ul>
+      </List>
       {hidden > 0 ? (
         <Button type="button" variant="link" size="sm" onClick={() => setExpanded(true)}>
           <FormattedMessage {...messages.moreChanges} values={{ count: hidden }} />
@@ -396,15 +406,15 @@ function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"]
           return (
             // One file row can hold several skipped terms.
             // eslint-disable-next-line react/no-array-index-key
-            <tr key={index} className="align-top">
-              <td className="w-16 px-3 py-2.5 text-muted-foreground tabular-nums">
+            <TableRow key={index} alignY="top">
+              <TableCell numeric align="start" width="icon" tone="subtle">
                 {entry.sourceRow === null ? "–" : intl.formatNumber(entry.sourceRow)}
-              </td>
-              <td className="w-1/3 px-3 py-2.5 font-medium wrap-anywhere">{entry.term || "–"}</td>
-              <td className="px-3 py-2.5">
-                {reason ? <FormattedMessage {...reason} /> : entry.message}
-              </td>
-            </tr>
+              </TableCell>
+              <TableCell weight="medium" overflow="anywhere">
+                {entry.term || "–"}
+              </TableCell>
+              <TableCell>{reason ? <FormattedMessage {...reason} /> : entry.message}</TableCell>
+            </TableRow>
           );
         })}
       </PreviewTable>

@@ -121,7 +121,7 @@ export function ContentEditorGroupCopyNotes({
               const limit = copyCharacterLimit(copy);
               return (
                 <li key={copy.id} className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate font-mono text-foreground/80">{copy.key}</span>
+                  <span className="truncate font-mono text-muted-foreground">{copy.key}</span>
                   <span className="truncate">{copy.sourcePath}</span>
                   {limit !== undefined ? (
                     <Badge variant="outline" size="sm" className="ml-auto h-4 px-1 font-normal">

@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { Fragment } from "react";
 import { ArrowLeftIcon, CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -21,10 +20,17 @@ import { Button } from "@/components/ui/button";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableGroupRow,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import {
   groupRolePermissionRows,
   ROLE_PERMISSION_MATRIX_ROLES,
@@ -42,7 +48,6 @@ import { rolePermissionsPageViewMessages as messages } from "./role-permissions-
 
 const ROLE_COLUMN_COUNT = ROLE_PERMISSION_MATRIX_ROLES.length;
 const MATRIX_COLUMN_COUNT = ROLE_COLUMN_COUNT + 1;
-const ROLE_COLUMN_WIDTH = "1/12" as const;
 
 const groupMessages = {
   work: messages.groupWork,
@@ -94,64 +99,23 @@ function PermissionMark({ allowed }: { allowed: boolean }) {
   );
 }
 
-function MatrixHeaderRow() {
-  const intl = useIntl();
-
-  return (
-    <Columns spacing="1u" alignY="center" role="row">
-      <Column width="fluid" role="columnheader">
-        <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
-          <FormattedMessage {...messages.columnPermission} />
-        </span>
-      </Column>
-      {ROLE_PERMISSION_MATRIX_ROLES.map((role) => (
-        <Column key={role} width={ROLE_COLUMN_WIDTH} role="columnheader">
-          <Row spacing="0" align="center" alignY="center">
-            <span className="text-center text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
-              {getRoleLabel(role, intl)}
-            </span>
-          </Row>
-        </Column>
-      ))}
-    </Columns>
-  );
-}
-
-function MatrixGroupHeader({ groupId }: { groupId: RolePermissionGroupId }) {
-  return (
-    <Columns spacing="0" role="row">
-      <Column width="fluid" role="columnheader" aria-colspan={MATRIX_COLUMN_COUNT}>
-        <Box background="muted" paddingX="1.5u" paddingY="1u" borderRadius="standard">
-          <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
-            <FormattedMessage {...groupMessages[groupId]} />
-          </Text>
-        </Box>
-      </Column>
-    </Columns>
-  );
-}
-
 function MatrixPermissionRow({ row }: { row: RolePermissionRow }) {
   return (
-    <Columns spacing="1u" alignY="center" role="row">
-      <Column width="fluid" role="rowheader">
+    <TableRow>
+      <TableRowHeader>
         <Rows spacing="0.5u">
-          <Text tagName="span" weight="medium" tone="content" size="inherit">
-            <FormattedMessage {...rowMessages[row.id]} />
-          </Text>
-          <span className="font-mono text-2xs leading-4 text-muted-foreground">
+          <FormattedMessage {...rowMessages[row.id]} />
+          <span className="font-mono text-2xs leading-4 font-normal text-muted-foreground">
             {row.capability}
           </span>
         </Rows>
-      </Column>
+      </TableRowHeader>
       {ROLE_PERMISSION_MATRIX_ROLES.map((role) => (
-        <Column key={role} width={ROLE_COLUMN_WIDTH} role="cell">
-          <Row spacing="0" align="center" alignY="center">
-            <PermissionMark allowed={roleHasPermissionRow(role, row.capability)} />
-          </Row>
-        </Column>
+        <TableCell key={role} align="center">
+          <PermissionMark allowed={roleHasPermissionRow(role, row.capability)} />
+        </TableCell>
       ))}
-    </Columns>
+    </TableRow>
   );
 }
 
@@ -179,22 +143,35 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
         <PageHeader title={intl.formatMessage(messages.pageTitle)} />
       </Rows>
 
-      <Rows
-        spacing="1u"
-        role="table"
+      <Table
+        layout="fixed"
+        minWidth="xlarge"
+        frame="outline"
         aria-label={intl.formatMessage(messages.matrixAriaLabel)}
-        aria-colcount={MATRIX_COLUMN_COUNT}
       >
-        <MatrixHeaderRow />
+        <TableHeader>
+          <TableRow>
+            <TableHead width="third">
+              <FormattedMessage {...messages.columnPermission} />
+            </TableHead>
+            {ROLE_PERMISSION_MATRIX_ROLES.map((role) => (
+              <TableHead key={role} align="center">
+                {getRoleLabel(role, intl)}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
         {groups.map((group) => (
-          <Fragment key={group.id}>
-            <MatrixGroupHeader groupId={group.id} />
+          <TableBody key={group.id}>
+            <TableGroupRow colSpan={MATRIX_COLUMN_COUNT}>
+              <FormattedMessage {...groupMessages[group.id]} />
+            </TableGroupRow>
             {group.rows.map((row) => (
               <MatrixPermissionRow key={row.id} row={row} />
             ))}
-          </Fragment>
+          </TableBody>
         ))}
-      </Rows>
+      </Table>
 
       <Text size="small" tone="subtle">
         <FormattedMessage {...messages.vendorNote} />

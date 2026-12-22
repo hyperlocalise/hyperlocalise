@@ -21,6 +21,8 @@ import { aiGroupLabel } from "@/components/reports/ai-usage-labels";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import { billingSettingsContentMessages as messages } from "./billing-settings-content.messages";
 import { BillingCard, BillingCardHeader, formatBillingUsd } from "./billing-card";
@@ -105,30 +107,31 @@ export function BillingAiUsageCard({
           <FormattedMessage {...messages.aiCreditByFeatureEmpty} />
         </p>
       ) : (
-        <ul className="flex flex-col">
-          {rows.map((row) => {
-            const share = total > 0 ? Math.min(100, (row.charge / total) * 100) : 0;
-            return (
-              <li
-                key={row.key}
-                className="flex h-8.5 items-center gap-3 border-t border-border text-sm"
-              >
-                <span className="w-37 shrink-0 truncate font-medium text-foreground">
-                  {row.label}
-                </span>
-                <span
-                  aria-hidden
-                  className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-xs bg-secondary"
-                >
-                  <span className="h-full bg-dew-700" style={{ width: `${share}%` }} />
-                </span>
-                <span className="w-16.5 shrink-0 text-end font-semibold text-foreground tabular-nums">
-                  {formatBillingUsd(intl, row.charge)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <Box border="top">
+          <List variant="divided" density="compact" size="small">
+            {rows.map((row) => {
+              const share = total > 0 ? Math.min(100, (row.charge / total) * 100) : 0;
+              return (
+                <ListItem key={row.key}>
+                  <Row spacing="1.5u" alignY="center">
+                    <span className="w-37 shrink-0 truncate font-medium text-foreground">
+                      {row.label}
+                    </span>
+                    <span
+                      aria-hidden
+                      className="flex h-1 min-w-0 flex-1 overflow-hidden rounded-xs bg-secondary"
+                    >
+                      <span className="h-full bg-primary-solid" style={{ width: `${share}%` }} />
+                    </span>
+                    <span className="w-16.5 shrink-0 text-end font-semibold text-foreground tabular-nums">
+                      {formatBillingUsd(intl, row.charge)}
+                    </span>
+                  </Row>
+                </ListItem>
+              );
+            })}
+          </List>
+        </Box>
       )}
     </BillingCard>
   );

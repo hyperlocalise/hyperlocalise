@@ -4,6 +4,7 @@ go_library(
     name = "nativeproject",
     srcs = [
         "branch.go",
+        "branch-apply.go",
         "branch-settings.go",
         "branch-synced-keys.go",
         "branch_three_way.go",

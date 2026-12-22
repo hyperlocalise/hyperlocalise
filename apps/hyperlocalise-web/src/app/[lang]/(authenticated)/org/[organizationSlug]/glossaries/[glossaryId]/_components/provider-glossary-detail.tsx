@@ -28,6 +28,15 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text, TypographyH1 } from "@/components/ui/typography";
 import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
 
@@ -38,8 +47,8 @@ import { useGlossary } from "./use-glossary";
 function ProviderGlossaryDetailSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
-      <Skeleton height={12} width={96} className="max-w-full" />
-      <Skeleton height={4} width="full" className="max-w-2xl" />
+      <Skeleton height={12} width={96} maxWidth="full" />
+      <Skeleton height={4} width="full" maxWidth={168} />
       <Skeleton shape="control" height={48} width="full" />
     </main>
   );
@@ -165,57 +174,49 @@ export function ProviderGlossaryDetail({
               isRetrying={conceptsQuery.isFetching}
             />
           ) : (
-            <Box overflow="scrollX" borderRadius="medium" border="standard">
-              <table className="w-full min-w-[640px] text-start text-sm">
-                <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2">{sourceLanguage.name}</th>
-                    <th className="px-3 py-2">
-                      <FormattedMessage {...messages.definitionLabel} />
-                    </th>
-                    <th className="px-3 py-2">
-                      <FormattedMessage {...messages.subjectLabel} />
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(conceptsQuery.data ?? []).map((concept) => {
-                    const primary = selectGlossaryPrimaryTerm(
-                      concept.terms.map((term) => ({
-                        id: term.id,
-                        locale: term.locale,
-                        text: term.term,
-                        status: term.status as GlossaryTermStatus,
-                      })),
-                      glossary.sourceLocale,
-                    );
-                    return (
-                      <tr
-                        key={concept.id}
-                        className="cursor-pointer border-b border-border last:border-b-0 hover:bg-muted/20"
-                        onClick={() => router.push(conceptHref(concept.id))}
-                      >
-                        <td className="px-3 py-3 font-medium">
-                          <Link
-                            href={conceptHref(concept.id)}
-                            className="hover:underline"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            {primary?.text ?? concept.primaryTerm}
-                          </Link>
-                        </td>
-                        <td className="max-w-xs truncate px-3 py-3 text-muted-foreground">
-                          {concept.definition || "—"}
-                        </td>
-                        <td className="px-3 py-3 text-muted-foreground">
-                          {concept.subject || "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </Box>
+            <Table minWidth="large" frame="outline" rowHover>
+              <TableHeader background="muted">
+                <TableRow>
+                  <TableHead>{sourceLanguage.name}</TableHead>
+                  <TableHead>
+                    <FormattedMessage {...messages.definitionLabel} />
+                  </TableHead>
+                  <TableHead>
+                    <FormattedMessage {...messages.subjectLabel} />
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(conceptsQuery.data ?? []).map((concept) => {
+                  const primary = selectGlossaryPrimaryTerm(
+                    concept.terms.map((term) => ({
+                      id: term.id,
+                      locale: term.locale,
+                      text: term.term,
+                      status: term.status as GlossaryTermStatus,
+                    })),
+                    glossary.sourceLocale,
+                  );
+                  return (
+                    <TableRow key={concept.id} onClick={() => router.push(conceptHref(concept.id))}>
+                      <TableRowHeader>
+                        <Link
+                          href={conceptHref(concept.id)}
+                          className="hover:underline"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          {primary?.text ?? concept.primaryTerm}
+                        </Link>
+                      </TableRowHeader>
+                      <TableCell tone="subtle" overflow="truncate" maxWidth="large">
+                        {concept.definition || "—"}
+                      </TableCell>
+                      <TableCell tone="subtle">{concept.subject || "—"}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
         </Box>
       ) : (

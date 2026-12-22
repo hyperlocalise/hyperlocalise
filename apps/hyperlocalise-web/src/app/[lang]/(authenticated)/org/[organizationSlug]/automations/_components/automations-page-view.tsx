@@ -162,12 +162,10 @@ function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
               <Skeleton shape="round" height={3} width="2/5" />
             </div>
           </div>
-          {showProject ? (
-            <Skeleton shape="round" height={4} width={20} className="hidden sm:block" />
-          ) : null}
-          <Skeleton shape="round" height={5} width={16} className="hidden sm:block" />
+          {showProject ? <Skeleton shape="round" height={4} width={20} hideBelow="small" /> : null}
+          <Skeleton shape="round" height={5} width={16} hideBelow="small" />
           <Skeleton shape="round" height={5} width={14} />
-          <Skeleton shape="round" height={4} width={12} className="hidden sm:block" />
+          <Skeleton shape="round" height={4} width={12} hideBelow="small" />
         </div>
       ))}
     </div>

@@ -31,6 +31,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
 import type { CdnDestination } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 
 import {
   ReplaceCredentialsDialog,
@@ -212,7 +214,7 @@ export function CdnDestinationsPageContent({
                 </div>
               ) : (
                 <Box display="grid" spacing="1.5u">
-                  <ul className="divide-y rounded-lg border">
+                  <List variant="divided" frame="outline" itemHover>
                     {listQuery.data.map((destination) => (
                       <DestinationRow
                         key={destination.id}
@@ -220,7 +222,7 @@ export function CdnDestinationsPageContent({
                         destination={destination}
                       />
                     ))}
-                  </ul>
+                  </List>
                   <Text size="small" tone="subtle">
                     <FormattedMessage {...messages.verificationNote} />
                   </Text>
@@ -255,29 +257,31 @@ function DestinationRow({
   destination: CdnDestination;
 }) {
   return (
-    <li className="relative flex items-center gap-3 p-4 hover:bg-gray-alpha-100">
-      <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
-        <Link
-          className="text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
-          href={storageSettingsPath(organizationSlug, { destination: destination.id })}
-        >
-          {destination.name}
-        </Link>
-        <Text size="xsmall" tone="subtle" breakBehavior="word">
-          <FormattedMessage {...providerMessage(destination)} /> · {destination.bucket} ·{" "}
-          {destination.region}
-        </Text>
-        <code className="truncate font-mono text-xs">{destination.publicBaseUrl}</code>
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <DestinationStatus destination={destination} />
-          <DestinationUsageBadges destination={destination} />
-        </Row>
-      </Box>
-      <CaretRightIcon
-        aria-hidden
-        className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
-      />
-    </li>
+    <ListItem>
+      <Row spacing="1.5u" alignY="center">
+        <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
+          <Link
+            className="text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+            href={storageSettingsPath(organizationSlug, { destination: destination.id })}
+          >
+            {destination.name}
+          </Link>
+          <Text size="xsmall" tone="subtle" breakBehavior="word">
+            <FormattedMessage {...providerMessage(destination)} /> · {destination.bucket} ·{" "}
+            {destination.region}
+          </Text>
+          <code className="truncate font-mono text-xs">{destination.publicBaseUrl}</code>
+          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+            <DestinationStatus destination={destination} />
+            <DestinationUsageBadges destination={destination} />
+          </Row>
+        </Box>
+        <CaretRightIcon
+          aria-hidden
+          className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+        />
+      </Row>
+    </ListItem>
   );
 }
 
@@ -364,7 +368,7 @@ function DestinationDetail({
         </Alert>
       ) : null}
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-lg border p-4 text-sm sm:grid-cols-[max-content_1fr]">
+      <DescriptionList frame="outline">
         <DetailRow label={messages.detailBucket}>
           <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
             {destination.bucket}
@@ -402,7 +406,7 @@ function DestinationDetail({
             ) : null}
           </Row>
         </DetailRow>
-      </dl>
+      </DescriptionList>
 
       <Box
         tagName="section"
@@ -492,14 +496,7 @@ function DestinationDetail({
 }
 
 function DetailRow({ label, children }: { label: MessageDescriptor; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted-foreground">
-        <FormattedMessage {...label} />
-      </dt>
-      <dd className="min-w-0">{children}</dd>
-    </>
-  );
+  return <DescriptionItem label={<FormattedMessage {...label} />}>{children}</DescriptionItem>;
 }
 
 function DestinationUsageBadges({ destination }: { destination: CdnDestination }) {

@@ -17,7 +17,8 @@ import type { DatabaseTransaction } from "@/lib/database/client";
 /**
  * Rows a transaction may log per project before the `sync_changes` triggers write one reset
  * marker in their place. Mirrors `sync_changes_reset_threshold()` in
- * `drizzle/0241_sync_changes_triggers.sql`; HL-1137 sets the final number.
+ * `drizzle/0241_sync_changes_triggers.sql`. Logging this many rows adds about 0.1 s to a write
+ * (HL-1137), so a lower number would only make clients re-snapshot more often.
  */
 export const SYNC_CHANGES_RESET_THRESHOLD = 5000;
 

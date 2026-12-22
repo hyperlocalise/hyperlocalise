@@ -296,6 +296,12 @@ export const distributionDeliveryMessages = defineMessages({
     id: "8oF/VLahaY",
     description: "Table column with the language an app gets",
   },
+  columnActions: {
+    defaultMessage: "Actions",
+    id: "iIJbhFMMcl",
+    description:
+      "Screen reader name of the language mapping table column that holds each row's buttons",
+  },
   columnStatus: {
     defaultMessage: "Status",
     id: "WDdaX84yqv",

@@ -284,7 +284,7 @@ export function GuidelineTextDocumentDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="4xl" scroll="body">
-        <DialogHeader className="shrink-0">
+        <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...(editing ? messages.editTitle : messages.createTitle)} />
           </DialogTitle>
@@ -361,7 +361,7 @@ export function GuidelineTextDocumentDialog({
             </Field>
           ) : null}
         </div>
-        <DialogFooter className="shrink-0">
+        <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>

@@ -108,7 +108,7 @@ function DropdownMenuItem({
       onClick={disabled ? undefined : onClick}
       className={cn(
         ITEM_CLASS_NAME,
-        "data-destructive:text-destructive data-destructive:data-highlighted:bg-destructive/10 data-destructive:data-highlighted:text-destructive dark:data-destructive:data-highlighted:bg-destructive/20",
+        "data-destructive:text-destructive data-destructive:data-highlighted:bg-destructive-muted data-destructive:data-highlighted:text-destructive",
         className,
       )}
       {...props}
@@ -256,7 +256,7 @@ function ComingSoonBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "ms-auto inline-flex shrink-0 items-center rounded-full border border-border bg-muted px-1.5 py-0.5 text-[0.625rem] leading-none font-medium text-muted-foreground",
+        "ms-auto inline-flex shrink-0 items-center rounded-full border border-border bg-muted px-1.5 py-0.5 text-2xs leading-none font-medium text-muted-foreground",
         className,
       )}
     >

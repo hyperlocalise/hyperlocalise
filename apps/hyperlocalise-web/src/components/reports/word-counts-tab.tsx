@@ -238,7 +238,7 @@ function VolumeChart({
         </>
       }
     >
-      <ReportSectionState query={series} skeletonHeight={224}>
+      <ReportSectionState query={series} skeletonHeight={56}>
         {(shown) => {
           // A first week or month can start in the year before the period does.
           const withYear = spansYears({
@@ -410,7 +410,7 @@ export function WordCountsTab({
       <ReportSectionState
         query={counts}
         isEmpty={(data) => data.rows.length === 0}
-        skeletonHeight={320}
+        skeletonHeight={80}
       >
         {(data) => {
           // Labels follow the counts on screen, which stay while the next ones load.

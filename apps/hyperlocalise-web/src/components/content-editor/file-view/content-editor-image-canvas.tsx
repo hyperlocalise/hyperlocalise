@@ -86,7 +86,7 @@ export function ImageCanvas({
         {compareSrc && !comparisonFailed ? (
           <>
             <div
-              className="pointer-events-none absolute inset-0 bg-muted"
+              className="pointer-events-none absolute inset-0 bg-muted-opaque"
               style={{ clipPath: `inset(0 0 0 ${reveal}%)` }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- Authenticated project asset. */}

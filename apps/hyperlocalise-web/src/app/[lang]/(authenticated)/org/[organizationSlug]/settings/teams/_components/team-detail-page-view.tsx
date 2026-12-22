@@ -66,6 +66,7 @@ import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-r
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
 import type { TeamProjectGrant } from "@/lib/go-svc/go-svc-project-grant-api";
+import { List, ListItem } from "@/components/ui/list";
 
 import type { OrganizationMemberDirectoryEntry, TeamDetail, TeamMemberRow } from "./teams-api";
 import { createTeamFormFromSummary } from "./team-form";
@@ -565,26 +566,31 @@ export function TeamDetailPageView({
           <Text size="small" tone="subtle">
             <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsDescription} />
           </Text>
-          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+          <List variant="divided" frame="outline">
             {sharedProjects.map((shared) => (
-              <li
-                key={shared.grantId}
-                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3"
-              >
-                <OrgNavLink
-                  href={`/org/${organizationSlug}/projects/${shared.projectId}`}
-                  className="min-w-0 flex-1 truncate text-sm leading-[18px] text-primary underline-offset-4 hover:underline"
+              <ListItem key={shared.grantId}>
+                <Row
+                  spacing="1u"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
                 >
-                  {shared.projectName}
-                </OrgNavLink>
-                <Text tagName="span" size="small" tone="subtle">
-                  {shared.locales.length === 0
-                    ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
-                    : shared.locales.join(", ")}
-                </Text>
-              </li>
+                  <OrgNavLink
+                    href={`/org/${organizationSlug}/projects/${shared.projectId}`}
+                    className="min-w-0 flex-1 truncate text-sm leading-[18px] text-primary underline-offset-4 hover:underline"
+                  >
+                    {shared.projectName}
+                  </OrgNavLink>
+                  <Text tagName="span" size="small" tone="subtle">
+                    {shared.locales.length === 0
+                      ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
+                      : shared.locales.join(", ")}
+                  </Text>
+                </Row>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         </Rows>
       ) : null}
 
@@ -657,7 +663,7 @@ export function TeamDetailPageView({
               members: pageState.members,
               isVendorTeam: team?.isVendor === true,
             }) ? (
-              <DialogDescription className="text-destructive">
+              <DialogDescription tone="critical">
                 <FormattedMessage {...teamDetailPageViewMessages.lastVendorManagerWarning} />
               </DialogDescription>
             ) : null}

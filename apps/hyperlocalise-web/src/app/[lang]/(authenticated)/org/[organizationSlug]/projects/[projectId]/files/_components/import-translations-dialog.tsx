@@ -367,8 +367,7 @@ export function ImportTranslationsDialog({
         {showResults ? (
           <>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <TranslationImportsTitleIcon phase={phase} />
+              <DialogTitle icon={<TranslationImportsTitleIcon phase={phase} />}>
                 <FormattedMessage
                   {...(phase === "working"
                     ? messages.resultsTitleWorking

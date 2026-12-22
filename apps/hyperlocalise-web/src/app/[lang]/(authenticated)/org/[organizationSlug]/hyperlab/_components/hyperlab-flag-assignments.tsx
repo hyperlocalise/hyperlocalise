@@ -390,7 +390,7 @@ function AssignmentDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle className="break-all">
+            <DialogTitle>
               {target ? (
                 <FormattedMessage
                   {...messages.editAssignmentTitle}
@@ -632,7 +632,7 @@ function RemoveAssignmentDialog({
     <AlertDialog open onOpenChange={(open) => !open && !mutation.isPending && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="break-words">
+          <AlertDialogTitle>
             <FormattedMessage
               {...messages.removeTitle}
               values={{ flag: flag.key, variant: variant.key }}

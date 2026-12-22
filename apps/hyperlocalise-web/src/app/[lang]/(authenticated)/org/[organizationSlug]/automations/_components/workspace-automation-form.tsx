@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowClockwiseIcon,
   BinocularsIcon,
@@ -750,10 +750,11 @@ function GithubRepositorySelect({
   repositories: GithubRepositoryOption[];
 }) {
   const intl = useIntl();
+  const triggerId = useId();
 
   return (
     <div className="grid gap-1.5">
-      <Label className="text-xs text-muted-foreground">
+      <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
         <FormattedMessage {...workspaceAutomationFormMessages.repositoryLabel} />
       </Label>
       <Select
@@ -770,7 +771,7 @@ function GithubRepositorySelect({
         }}
         disabled={disabled || repositories.length === 0}
       >
-        <SelectTrigger size="sm" width="full">
+        <SelectTrigger id={triggerId} size="sm" width="full">
           <span className="truncate">
             {repositories.length === 0
               ? intl.formatMessage(workspaceAutomationFormMessages.connectGithubForRepository)
@@ -810,11 +811,12 @@ function GitlabProjectSelect({
   projects: GitlabProjectOption[];
 }) {
   const intl = useIntl();
+  const triggerId = useId();
   const selectedValue = formGitlabProjectValue(form);
 
   return (
     <div className="grid gap-1.5">
-      <Label className="text-xs text-muted-foreground">
+      <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
         <FormattedMessage {...workspaceAutomationFormMessages.gitlabProjectLabel} />
       </Label>
       <Select
@@ -831,7 +833,7 @@ function GitlabProjectSelect({
         }}
         disabled={disabled || projects.length === 0}
       >
-        <SelectTrigger size="sm" width="full">
+        <SelectTrigger id={triggerId} size="sm" width="full">
           <span className="truncate">
             {projects.length === 0
               ? intl.formatMessage(
@@ -885,6 +887,7 @@ function BitbucketRepositorySelect({
   repositories: BitbucketRepositoryOption[];
 }) {
   const intl = useIntl();
+  const triggerId = useId();
   const selectedValue = form.bitbucketRepositoryFullName;
   const emptyMessage = loadFailed
     ? workspaceAutomationFormMessages.bitbucketRepositoriesLoadFailed
@@ -894,7 +897,7 @@ function BitbucketRepositorySelect({
 
   return (
     <div className="grid gap-1.5">
-      <Label className="text-xs text-muted-foreground">
+      <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
         <FormattedMessage {...workspaceAutomationFormMessages.bitbucketRepositoryLabel} />
       </Label>
       <Select
@@ -911,7 +914,7 @@ function BitbucketRepositorySelect({
         }}
         disabled={disabled || repositories.length === 0}
       >
-        <SelectTrigger size="sm" width="full">
+        <SelectTrigger id={triggerId} size="sm" width="full">
           <span className="truncate">
             {repositories.length === 0
               ? intl.formatMessage(emptyMessage)

@@ -21,7 +21,12 @@ import { Button } from "@/components/ui/button";
 import { XIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { sheetMessages } from "@/components/ui/sheet.messages";
-import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
+import {
+  ModalPanelContext,
+  ModalPortalContext,
+  useModalPanel,
+  usePopoutPortalContainer,
+} from "@/components/ui/popout-document";
 import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
 function Sheet({ onOpenChange, ...props }: SheetPrimitive.Root.Props) {
@@ -72,16 +77,19 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  ref,
   ...props
 }: SheetPrimitive.Popup.Props & {
   portalContainer?: SheetPrimitive.Portal.Props["container"];
   side?: "top" | "right" | "bottom" | "left";
   showCloseButton?: boolean;
 }) {
+  const [panel, panelRef] = useModalPanel(ref);
   return (
     <SheetPortal container={portalContainer}>
       <SheetOverlay />
       <SheetPrimitive.Popup
+        ref={panelRef}
         data-slot="sheet-content"
         data-side={side}
         className={cn(
@@ -90,7 +98,7 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
+        <ModalPanelContext value={panel}>{children}</ModalPanelContext>
         {showCloseButton && (
           <Tooltip>
             <TooltipTrigger
