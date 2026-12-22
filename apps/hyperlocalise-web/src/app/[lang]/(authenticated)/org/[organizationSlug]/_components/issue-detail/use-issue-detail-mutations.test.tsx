@@ -296,6 +296,10 @@ describe("useIssueDetailMutations", () => {
       ),
     );
     const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      issueDetailQueryKey(organizationSlug, projectId, issue.identifier),
+      issue,
+    );
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const { result } = renderHook(
       () => useIssueDetailMutations({ organizationSlug, projectId, issueId: issue.identifier }),
@@ -305,7 +309,7 @@ describe("useIssueDetailMutations", () => {
       invalidate.mock.calls.filter(
         ([filters]) =>
           JSON.stringify(filters?.queryKey) ===
-          JSON.stringify(issueFeedQueryKey(organizationSlug, projectId, issue.identifier)),
+          JSON.stringify(issueFeedQueryKey(organizationSlug, projectId, issue.id)),
       ).length;
 
     await act(() => result.current.updateIssue.mutateAsync({ title: "New title" }));

@@ -101,9 +101,13 @@ export function useIssueDetailMutations({
       queryClient.invalidateQueries({ queryKey: ["organization-issues", organizationSlug] }),
     ];
     if (body && FIELDS_IN_FEED.some((field) => Object.hasOwn(body, field))) {
+      // The page may be open under the query's identifier, but its activity loads under the ID.
+      const issue = queryClient.getQueryData<IssueDetailIssue>(
+        issueDetailQueryKey(organizationSlug, projectId, issueId),
+      );
       tasks.push(
         queryClient.invalidateQueries({
-          queryKey: issueFeedQueryKey(organizationSlug, projectId, issueId),
+          queryKey: issueFeedQueryKey(organizationSlug, projectId, issue?.id ?? issueId),
         }),
       );
     }

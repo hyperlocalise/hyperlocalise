@@ -148,6 +148,98 @@ func TestIssueSheetGrantKeepsToItsLanguages(t *testing.T) {
 	}
 }
 
+func TestIssueSheetGrantImportAddsNoColumns(t *testing.T) {
+	for _, tc := range []struct {
+		grantRole, kind string
+		status          int
+	}{
+		{"translator", "create", http.StatusForbidden},
+		{"translator", "skip", http.StatusCreated},
+		{"manager", "create", http.StatusCreated},
+	} {
+		t.Run(tc.grantRole+" "+tc.kind, func(t *testing.T) {
+			api, scope := issueSheetGrantAPI(t, "developer", tc.grantRole, []string{})
+			target := map[string]any{"kind": tc.kind}
+			if tc.kind == "create" {
+				target = map[string]any{"kind": "create", "key": "sprint", "label": "Sprint", "type": "text"}
+			}
+			body, err := json.Marshal(map[string]any{
+				"content": "Title,Sprint\nImported,One",
+				"mapping": []map[string]any{
+					{"csvHeader": "Title", "target": map[string]any{"kind": "system", "field": "title"}},
+					{"csvHeader": "Sprint", "target": target},
+				},
+			})
+			require.NoError(t, err)
+			rec := issueSheetServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodPost, issueSheetPath(scope, "/import"), string(body)))
+			require.Equal(t, tc.status, rec.Code, rec.Body.String())
+			var columns int
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+                select count(*) from issue_sheet_columns where project_id=$1 and key='sprint'`, scope.ProjectID).Scan(&columns))
+			require.Equal(t, tc.status == http.StatusCreated && tc.kind == "create", columns == 1)
+		})
+	}
+}
+
+// The language can change after the handler's check and before the write, so each write checks it
+// again. Calling the write directly stands in for that moment.
+func TestIssueSheetWritesCheckTheLanguageAgain(t *testing.T) {
+	api, scope := issueSheetGrantAPI(t, "translator", "translator", []string{"fr-FR"})
+	id, _ := mustIssueSheetIssue(t, scope, 1, "Shared query")
+	other, _ := mustIssueSheetIssue(t, scope, 2, "Other query")
+	var relationshipID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into issue_sheet_relationships (organization_id, project_id, issue_id, related_issue_id, kind)
+        values ($1, $2, $3, $4, 'related') returning id`, scope.OrganizationID, scope.ProjectID, id, other).Scan(&relationshipID))
+	actor := issueSheetActor{userID: scope.UserID, organizationID: scope.OrganizationID, role: "translator"}
+	project, err := api.readableProject(t.Context(), actor, scope.ProjectID)
+	require.NoError(t, err)
+	setIssueLocale(t, scope, id, "fr-FR")
+	require.NoError(t, api.requireIssueEdit(t.Context(), actor, project, id))
+	setIssueLocale(t, scope, id, "de-DE")
+
+	request := func(body string) *http.Request {
+		return issueSheetAuthedRequest(http.MethodPost, issueSheetPath(scope, "/"+id), body)
+	}
+	for name, write := range map[string]func() error{
+		"update": func() error {
+			_, _, err := api.updateIssue(t.Context(), actor, project, id, request(`{"status":"resolved"}`))
+			return err
+		},
+		"move to their language": func() error {
+			_, _, err := api.updateIssue(t.Context(), actor, project, id, request(`{"targetLocale":"fr-FR"}`))
+			return err
+		},
+		"set a value": func() error {
+			_, _, err := api.setIssueValue(t.Context(), actor, project, id, request(`{"columnKey":"priority","value":"P1"}`))
+			return err
+		},
+		"link": func() error {
+			_, _, err := api.createRelationship(t.Context(), actor, project, id, request(`{"relatedIssueId":"`+other+`","kind":"blocks"}`))
+			return err
+		},
+		"unlink": func() error {
+			_, _, err := api.deleteRelationship(t.Context(), actor, project, id, relationshipID)
+			return err
+		},
+		"delete": func() error {
+			_, _, err := api.deleteIssue(t.Context(), actor, project, id)
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			requireIssueFailure(t, write(), http.StatusForbidden, "forbidden")
+		})
+	}
+	var status string
+	var links int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select status, (select count(*) from issue_sheet_relationships where issue_id=$1)
+        from issue_sheet_issues where id=$1`, id).Scan(&status, &links))
+	require.Equal(t, "open", status)
+	require.Equal(t, 1, links)
+}
+
 func TestIssueSheetPriorityChangeIsLogged(t *testing.T) {
 	api, scope := issueSheetTestAPI(t, true)
 	id, _ := mustIssueSheetIssue(t, scope, 1, "Query")

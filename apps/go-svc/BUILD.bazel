@@ -613,6 +613,7 @@ go_integration_test(
         "issue-org-lookup_test.go",
         "issue-org-shared_test.go",
         "issue-sheet-access_test.go",
+        "issue-sheet-grants_test.go",
         "issue-sheet-import_test.go",
         "issue-sheet-notify_test.go",
         "issue-sheet-script_test.go",

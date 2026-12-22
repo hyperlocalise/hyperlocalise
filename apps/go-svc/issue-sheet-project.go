@@ -66,6 +66,30 @@ func (api *issueSheetAPI) requireIssueEdit(ctx context.Context, actor issueSheet
 	return nil
 }
 
+// lockEditableIssue holds a query for the rest of the transaction and checks its language again, so
+// that a change of language since requireIssueEdit cannot let a write through. Only a grant depends
+// on the language, so it does nothing for anyone else.
+func lockEditableIssue(ctx context.Context, tx pgx.Tx, project issueSheetProject, issueID string) error {
+	if project.grantScope == nil {
+		return nil
+	}
+	var targetLocale *string
+	err := tx.QueryRow(ctx, `
+        select target_locale from issue_sheet_issues
+        where project_id = $1 and id = $2
+        for update`, project.ID, issueID).Scan(&targetLocale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return missingIssueSheetIssue()
+	}
+	if err != nil {
+		return err
+	}
+	if !project.allowsQueryEdit(targetLocale) {
+		return issueSheetForbidden()
+	}
+	return nil
+}
+
 // readableProject is the project when the person can open it: org-wide, in its team, or through a
 // project access grant. What they may change there is up to grantScope.
 func (api *issueSheetAPI) readableProject(ctx context.Context, actor issueSheetActor, rawProjectID string) (issueSheetProject, error) {

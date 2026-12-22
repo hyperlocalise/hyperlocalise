@@ -159,6 +159,9 @@ func (api *issueSheetAPI) createRelationship(ctx context.Context, actor issueShe
 		"issue_sheet_relationships:"+actor.organizationID); err != nil {
 		return nil, 0, err
 	}
+	if err := lockEditableIssue(ctx, tx, project, issueID); err != nil {
+		return nil, 0, err
+	}
 
 	if storedKind == "duplicate_of" {
 		var existing string
@@ -258,8 +261,16 @@ func (api *issueSheetAPI) deleteRelationship(ctx context.Context, actor issueShe
 	if err != nil {
 		return nil, 0, err
 	}
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockEditableIssue(ctx, tx, project, issueID); err != nil {
+		return nil, 0, err
+	}
 	var storedIssueID, storedRelatedID, storedKind string
-	err = api.pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
         select issue_id, related_issue_id, kind from issue_sheet_relationships
         where organization_id = $1 and id = $2
           and (issue_id = $3 or related_issue_id = $3)
@@ -270,7 +281,7 @@ func (api *issueSheetAPI) deleteRelationship(ctx context.Context, actor issueShe
 	if err != nil {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(ctx, `
+	tag, err := tx.Exec(ctx, `
         delete from issue_sheet_relationships
         where organization_id = $1 and id = $2`, actor.organizationID, relationshipID)
 	if err != nil {
@@ -284,11 +295,16 @@ func (api *issueSheetAPI) deleteRelationship(ctx context.Context, actor issueShe
 	if storedRelatedID == issueID {
 		relatedIssueID, kind = storedIssueID, presentRelationshipKind(storedKind, "incoming")
 	}
-	_, _ = api.pool.Exec(ctx, `
+	if _, err := tx.Exec(ctx, `
         insert into issue_sheet_activities (
             organization_id, project_id, issue_id, actor_user_id, type, payload, created_at
         ) values ($1, $2, $3, $4, 'relationship_removed', jsonb_build_object('relatedIssueId', $5::text, 'kind', $6::text), clock_timestamp())`,
-		actor.organizationID, project.ID, issueID, actor.userID, relatedIssueID, kind)
+		actor.organizationID, project.ID, issueID, actor.userID, relatedIssueID, kind); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
 	return nil, 204, nil
 }
 

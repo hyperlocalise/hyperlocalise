@@ -622,8 +622,16 @@ func (api *issueSheetAPI) deleteIssue(ctx context.Context, actor issueSheetActor
 	if err != nil {
 		return nil, 0, err
 	}
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockEditableIssue(ctx, tx, project, issueID); err != nil {
+		return nil, 0, err
+	}
 	var identifier string
-	if err := api.pool.QueryRow(ctx, `
+	if err := tx.QueryRow(ctx, `
         select identifier from issue_sheet_issues
         where organization_id = $1 and project_id = $2 and id = $3`,
 		actor.organizationID, project.ID, issueID).Scan(&identifier); err != nil {
@@ -632,7 +640,7 @@ func (api *issueSheetAPI) deleteIssue(ctx context.Context, actor issueSheetActor
 		}
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(ctx, `
+	tag, err := tx.Exec(ctx, `
         delete from issue_sheet_issues
         where organization_id = $1 and project_id = $2 and id = $3`,
 		actor.organizationID, project.ID, issueID)
@@ -641,6 +649,9 @@ func (api *issueSheetAPI) deleteIssue(ctx context.Context, actor issueSheetActor
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, 0, missingIssueSheetIssue()
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
 	}
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
@@ -899,6 +910,9 @@ func (api *issueSheetAPI) updateIssue(ctx context.Context, actor issueSheetActor
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockEditableIssue(ctx, tx, project, issueID); err != nil {
+		return nil, 0, err
+	}
 
 	var previousStatus, previousIssueType, issueTitle string
 	var previousAssignee *string
@@ -1077,6 +1091,9 @@ func (api *issueSheetAPI) setIssueValue(ctx context.Context, actor issueSheetAct
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockEditableIssue(ctx, tx, project, issueID); err != nil {
+		return nil, 0, err
+	}
 	previousPriority, err := lockIssuePriority(ctx, tx, body.ColumnKey, project.ID, issueID)
 	if err != nil {
 		return nil, 0, err
