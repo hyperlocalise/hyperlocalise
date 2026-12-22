@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,38 +12,59 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
+import * as React from "react";
+import * as SDK from "@ui-sdk/react/accordion";
 
+import { isKeyboardPress } from "@/components/ui/keyboard-press";
 import { cn } from "@/lib/primitives/cn";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react/ssr";
 
-function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
+type SlotProps<T extends React.ElementType> = Omit<
+  React.ComponentProps<T>,
+  "children" | "className"
+> & {
+  children?: React.ReactNode;
+  className?: string;
+};
+
+const KeyboardContext = React.createContext(false);
+
+function Accordion({ className, onValueChange, ...props }: SlotProps<typeof SDK.Accordion>) {
+  const [byKeyboard, setByKeyboard] = React.useState(false);
+
   return (
-    <AccordionPrimitive.Root
-      data-slot="accordion"
-      className={cn("flex w-full flex-col overflow-hidden rounded-2xl border", className)}
-      {...props}
-    />
+    <KeyboardContext.Provider value={byKeyboard}>
+      <SDK.Accordion
+        className={cn("flex w-full flex-col overflow-hidden rounded-2xl border", className)}
+        {...props}
+        onValueChange={(value, details) => {
+          setByKeyboard(isKeyboardPress(details.event));
+          onValueChange?.(value, details);
+        }}
+      />
+    </KeyboardContext.Provider>
   );
 }
 
-function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
+function AccordionItem({ className, ...props }: SlotProps<typeof SDK.AccordionItem>) {
   return (
-    <AccordionPrimitive.Item
-      data-slot="accordion-item"
+    <SDK.AccordionItem
       className={cn("not-last:border-b data-open:bg-muted/50", className)}
       {...props}
     />
   );
 }
 
-function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.Trigger.Props) {
+function AccordionTrigger({
+  className,
+  children,
+  ...props
+}: SlotProps<typeof SDK.AccordionTrigger>) {
   return (
-    <AccordionPrimitive.Header className="flex">
-      <AccordionPrimitive.Trigger
-        data-slot="accordion-trigger"
+    <SDK.AccordionHeader className="flex">
+      <SDK.AccordionTrigger
         className={cn(
-          "group/accordion-trigger relative flex flex-1 items-start justify-between gap-6 border border-transparent p-4 text-start text-sm font-medium transition outline-none hover:underline aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ms-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:text-muted-foreground",
+          "group/accordion-trigger relative flex flex-1 items-start justify-between gap-6 border border-transparent p-4 text-start text-sm font-medium outline-none hover:underline aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ms-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:text-muted-foreground",
           className,
         )}
         {...props}
@@ -55,18 +78,24 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
           data-slot="accordion-trigger-icon"
           className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
         />
-      </AccordionPrimitive.Trigger>
-    </AccordionPrimitive.Header>
+      </SDK.AccordionTrigger>
+    </SDK.AccordionHeader>
   );
 }
 
-function AccordionContent({ className, children, ...props }: AccordionPrimitive.Panel.Props) {
+function AccordionContent({ className, children, ...props }: SlotProps<typeof SDK.AccordionPanel>) {
+  const byKeyboard = React.useContext(KeyboardContext);
+
   return (
-    <AccordionPrimitive.Panel
-      data-slot="accordion-content"
-      // Base UI measures the panel into --accordion-panel-height. A transition, not keyframes, so a
+    <SDK.AccordionPanel
+      // ui-sdk measures the panel into --accordion-panel-height. A transition, not keyframes, so a
       // second click mid-open reverses from where it is.
-      className="h-(--accordion-panel-height) overflow-hidden px-4 text-sm transition-[height] duration-move ease-out-quint data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
+      className={cn(
+        "h-(--accordion-panel-height) overflow-hidden px-4 text-sm data-ending-style:h-0 data-starting-style:h-0",
+        // Actions started from the keyboard don't animate.
+        !byKeyboard &&
+          "transition-[height] duration-move ease-out-quint motion-reduce:transition-none",
+      )}
       {...props}
     >
       <div
@@ -77,7 +106,7 @@ function AccordionContent({ className, children, ...props }: AccordionPrimitive.
       >
         {children}
       </div>
-    </AccordionPrimitive.Panel>
+    </SDK.AccordionPanel>
   );
 }
 
