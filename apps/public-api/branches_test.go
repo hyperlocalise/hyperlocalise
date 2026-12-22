@@ -197,7 +197,7 @@ func TestProjectBranchStore(t *testing.T) {
 	_, err = f.store.mergeProjectBranch(ctx, f.actor, f.project, "release/2026-12", branchMerge{Strategy: "use_branch"})
 	code, ok := nativeproject.AsError(err)
 	require.True(t, ok, "%v", err)
-	require.Equal(t, "branch_not_found", code)
+	require.Equal(t, "cannot_merge_merged_branch", code)
 
 	_, err = f.store.getProjectBranch(ctx, f.actor, f.project, "missing")
 	code, _ = nativeproject.AsError(err)
