@@ -3,9 +3,9 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "nativeproject",
     srcs = [
+        "branch.go",
         "branch-settings.go",
         "branch-synced-keys.go",
-        "branch.go",
         "branch_three_way.go",
         "branches.go",
         "create.go",
