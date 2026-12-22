@@ -821,6 +821,16 @@ html {
   }
 }
 
+/* Goes on the scroll area's root and hands the distances down to the edges. ui-sdk's own variables
+   don't inherit, and Safari doesn't restyle a child that takes them with `inherit` when they change.
+   The viewport sets these back to a constant, so scrolling never restyles the content. */
+@utility scroll-edge-root {
+  --scroll-edge-y-start: var(--scroll-area-overflow-y-start);
+  --scroll-edge-y-end: var(--scroll-area-overflow-y-end);
+  --scroll-edge-x-start: var(--scroll-area-overflow-x-start);
+  --scroll-edge-x-end: var(--scroll-area-overflow-x-end);
+}
+
 /* Scroll edges: content blurs and fades where more of it waits past the edge of a ScrollArea.
    Used only by components/ui/scroll-area.tsx.
 
@@ -833,10 +843,15 @@ html {
   --scroll-area-overflow-y-end: inherit;
   --scroll-area-overflow-x-start: inherit;
   --scroll-area-overflow-x-end: inherit;
+  --scroll-edge-y-start: 0px;
+  --scroll-edge-y-end: 0px;
+  --scroll-edge-x-start: 0px;
+  --scroll-edge-x-end: 0px;
   --scroll-edge-size: min(--spacing(10), 20%);
   --scroll-edge-inline: to right;
-  /* A focused or scrolled-to row stops clear of the blur. */
-  scroll-padding: var(--scroll-edge-size);
+  /* A focused or scrolled-to row stops clear of the blur. In pixels, because ui-sdk's lists read
+     this with parseFloat and would take a min() as zero. */
+  scroll-padding: --spacing(10);
 
   &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
     --scroll-edge-inline: to left;
@@ -905,35 +920,31 @@ html {
   }
   /* Slides in from outside the edge by the distance scrolled. */
   &[data-edge="y-start"] {
-    --scroll-area-overflow-y-start: inherit;
     --scroll-edge-inward: to bottom;
     top: 0;
-    translate: 0 min(0px, calc(var(--scroll-area-overflow-y-start, 0px) - 100%));
+    translate: 0 min(0px, calc(var(--scroll-edge-y-start, 0px) - 100%));
   }
   &[data-edge="y-end"] {
-    --scroll-area-overflow-y-end: inherit;
     --scroll-edge-inward: to top;
     bottom: 0;
-    translate: 0 max(0px, calc(100% - var(--scroll-area-overflow-y-end, 0px)));
+    translate: 0 max(0px, calc(100% - var(--scroll-edge-y-end, 0px)));
   }
   &[data-edge="x-start"] {
-    --scroll-area-overflow-x-start: inherit;
     --scroll-edge-inward: to right;
     inset-inline-start: 0;
-    translate: min(0px, calc(var(--scroll-area-overflow-x-start, 0px) - 100%)) 0;
+    translate: min(0px, calc(var(--scroll-edge-x-start, 0px) - 100%)) 0;
     &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
       --scroll-edge-inward: to left;
-      translate: max(0px, calc(100% - var(--scroll-area-overflow-x-start, 0px))) 0;
+      translate: max(0px, calc(100% - var(--scroll-edge-x-start, 0px))) 0;
     }
   }
   &[data-edge="x-end"] {
-    --scroll-area-overflow-x-end: inherit;
     --scroll-edge-inward: to left;
     inset-inline-end: 0;
-    translate: max(0px, calc(100% - var(--scroll-area-overflow-x-end, 0px))) 0;
+    translate: max(0px, calc(100% - var(--scroll-edge-x-end, 0px))) 0;
     &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
       --scroll-edge-inward: to right;
-      translate: min(0px, calc(var(--scroll-area-overflow-x-end, 0px) - 100%)) 0;
+      translate: min(0px, calc(var(--scroll-edge-x-end, 0px) - 100%)) 0;
     }
   }
 

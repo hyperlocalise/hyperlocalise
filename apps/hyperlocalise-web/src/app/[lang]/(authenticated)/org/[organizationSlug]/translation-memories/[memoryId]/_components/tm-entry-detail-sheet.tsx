@@ -37,6 +37,7 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetBody,
   SheetFooter,
   SheetHeader,
   SheetTitle,
@@ -283,10 +284,7 @@ export function TmEntryDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="w-full overflow-y-auto sm:max-w-xl"
-        aria-busy={detailQuery.isFetching}
-      >
+      <SheetContent className="w-full sm:max-w-xl" aria-busy={detailQuery.isFetching}>
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...messages.title} />
@@ -296,319 +294,321 @@ export function TmEntryDetailSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="grid gap-6 px-6 pb-6">
-          {detailQuery.isLoading ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.loading} />
-            </TypographyP>
-          ) : null}
-
-          {detailQuery.isError ? (
-            <div className="grid gap-3">
+        <SheetBody>
+          <div className="grid gap-6">
+            {detailQuery.isLoading ? (
               <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.error} />
+                <FormattedMessage {...messages.loading} />
               </TypographyP>
-              <Button type="button" variant="outline" onClick={() => detailQuery.refetch()}>
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </div>
-          ) : null}
+            ) : null}
 
-          {detail && form ? (
-            <>
-              {staleConflict ? (
-                <Alert>
-                  <AlertDescription className="flex flex-col gap-2">
-                    <FormattedMessage {...messages.staleConflict} />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setStaleConflict(false);
-                        void detailQuery.refetch();
-                      }}
-                    >
-                      <FormattedMessage {...messages.loadLatest} />
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              ) : null}
-
-              {!canEdit ? (
+            {detailQuery.isError ? (
+              <div className="grid gap-3">
                 <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.readOnlyNotice} />
+                  <FormattedMessage {...messages.error} />
                 </TypographyP>
-              ) : null}
-
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="outline">{detail.memoryEntry.reviewStatus}</Badge>
-                <Badge variant="outline">{detail.provenance.origin}</Badge>
-                {detail.provenance.provider ? (
-                  <Badge variant="outline">{detail.provenance.provider}</Badge>
-                ) : null}
+                <Button type="button" variant="outline" onClick={() => detailQuery.refetch()}>
+                  <FormattedMessage {...messages.retry} />
+                </Button>
               </div>
+            ) : null}
 
-              {isEditing && canEdit ? (
-                <div className="grid gap-3">
-                  <TmEntryLocaleField
-                    label={intl.formatMessage(messages.sourceLocaleLabel)}
-                    value={form.sourceLocale}
-                    locales={localeOptions}
-                    onValueChange={(locale) =>
-                      setForm((current) =>
-                        current ? { ...current, sourceLocale: locale } : current,
-                      )
-                    }
-                  />
-                  <TmEntryLocaleField
-                    label={intl.formatMessage(messages.targetLocaleLabel)}
-                    value={form.targetLocale}
-                    locales={localeOptions}
-                    onValueChange={(locale) =>
-                      setForm((current) =>
-                        current ? { ...current, targetLocale: locale } : current,
-                      )
-                    }
-                  />
-                  <Field className="gap-1.5">
-                    <FieldLabel>
-                      <FormattedMessage {...messages.sourceTextLabel} />
-                    </FieldLabel>
-                    <Textarea
-                      value={form.sourceText}
-                      onChange={(event) =>
-                        setForm((current) =>
-                          current ? { ...current, sourceText: event.target.value } : current,
-                        )
-                      }
-                    />
-                  </Field>
-                  <Field className="gap-1.5">
-                    <FieldLabel>
-                      <FormattedMessage {...messages.targetTextLabel} />
-                    </FieldLabel>
-                    <Textarea
-                      value={form.targetText}
-                      onChange={(event) =>
-                        setForm((current) =>
-                          current ? { ...current, targetText: event.target.value } : current,
-                        )
-                      }
-                    />
-                  </Field>
-                  <Field className="gap-1.5">
-                    <FieldLabel>
-                      <FormattedMessage {...messages.reviewStatusLabel} />
-                    </FieldLabel>
-                    <Select
-                      value={form.reviewStatus}
-                      onValueChange={(value) => {
-                        if (value === "approved" || value === "pending" || value === "rejected") {
-                          setForm((current) =>
-                            current ? { ...current, reviewStatus: value } : current,
-                          );
-                        }
-                      }}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {REVIEW_STATUSES.map((status) => (
-                          <SelectItem key={status} value={status}>
-                            {status}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <Field className="gap-1.5">
-                    <FieldLabel>
-                      <FormattedMessage {...messages.contextLabel} />
-                    </FieldLabel>
-                    <Textarea
-                      value={form.context}
-                      onChange={(event) =>
-                        setForm((current) =>
-                          current ? { ...current, context: event.target.value } : current,
-                        )
-                      }
-                    />
-                  </Field>
-                </div>
-              ) : (
-                <div className="grid gap-3">
-                  <div>
-                    <TypographyP size="xsmall" weight="medium" tone="subtle">
-                      <FormattedMessage {...messages.sourceTextLabel} />
-                    </TypographyP>
-                    <TypographyP size="small">{detail.memoryEntry.sourceText}</TypographyP>
-                    <TypographyP size="xsmall" tone="subtle">
-                      {formatLocaleOptionLabel(intl, detail.memoryEntry.sourceLocale)}
-                    </TypographyP>
-                  </div>
-                  <div>
-                    <TypographyP size="xsmall" weight="medium" tone="subtle">
-                      <FormattedMessage {...messages.targetTextLabel} />
-                    </TypographyP>
-                    <TypographyP size="small">{detail.memoryEntry.targetText}</TypographyP>
-                    <TypographyP size="xsmall" tone="subtle">
-                      {formatLocaleOptionLabel(intl, detail.memoryEntry.targetLocale)}
-                    </TypographyP>
-                  </div>
-                  <div>
-                    <TypographyP size="xsmall" weight="medium" tone="subtle">
-                      <FormattedMessage {...messages.contextLabel} />
-                    </TypographyP>
-                    <TypographyP size="small">
-                      {detail.provenance.context ?? intl.formatMessage(messages.contextEmpty)}
-                    </TypographyP>
-                  </div>
-                </div>
-              )}
+            {detail && form ? (
+              <>
+                {staleConflict ? (
+                  <Alert>
+                    <AlertDescription className="flex flex-col gap-2">
+                      <FormattedMessage {...messages.staleConflict} />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setStaleConflict(false);
+                          void detailQuery.refetch();
+                        }}
+                      >
+                        <FormattedMessage {...messages.loadLatest} />
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
 
-              <section className="grid gap-3">
-                <TypographyP size="small" weight="medium">
-                  <FormattedMessage {...messages.provenanceTitle} />
-                </TypographyP>
-                <div className="grid gap-3">
-                  <div className="grid gap-0.5">
-                    <TypographyP size="xsmall" weight="medium" tone="subtle">
-                      <FormattedMessage {...messages.originLabel} />
-                    </TypographyP>
-                    <TypographyP size="small">{detail.provenance.origin}</TypographyP>
-                  </div>
-                  {detail.provenance.provider ? (
-                    <div className="grid gap-0.5">
-                      <TypographyP size="xsmall" weight="medium" tone="subtle">
-                        <FormattedMessage {...messages.providerLabel} />
-                      </TypographyP>
-                      <TypographyP size="small">{detail.provenance.provider}</TypographyP>
-                    </div>
-                  ) : null}
-                  {detail.provenance.importBatchId ? (
-                    <div className="grid gap-0.5">
-                      <TypographyP size="xsmall" weight="medium" tone="subtle">
-                        <FormattedMessage {...messages.importBatchLabel} />
-                      </TypographyP>
-                      <TypographyP size="small">{detail.provenance.importBatchId}</TypographyP>
-                    </div>
-                  ) : null}
-                  <ProvenanceRow
-                    label={<FormattedMessage {...messages.createdLabel} />}
-                    actor={detail.provenance.created}
-                    empty={intl.formatMessage(messages.unknownActor)}
-                  />
-                  <ProvenanceRow
-                    label={<FormattedMessage {...messages.modifiedLabel} />}
-                    actor={detail.provenance.modified}
-                    empty={intl.formatMessage(messages.unknownActor)}
-                  />
-                  <ProvenanceRow
-                    label={<FormattedMessage {...messages.reviewedLabel} />}
-                    actor={detail.provenance.reviewed}
-                    empty={intl.formatMessage(messages.unknownActor)}
-                  />
-                  <ProvenanceRow
-                    label={<FormattedMessage {...messages.importedLabel} />}
-                    actor={detail.provenance.imported}
-                    empty={intl.formatMessage(messages.unknownActor)}
-                  />
-                  <ProvenanceRow
-                    label={<FormattedMessage {...messages.providerSuppliedLabel} />}
-                    actor={detail.provenance.providerSupplied}
-                    empty={intl.formatMessage(messages.unknownActor)}
-                  />
-                </div>
-              </section>
-
-              {metadataEntries.length > 0 ? (
-                <section className="grid gap-2">
-                  <TypographyP size="small" weight="medium">
-                    <FormattedMessage {...messages.metadataTitle} />
+                {!canEdit ? (
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.readOnlyNotice} />
                   </TypographyP>
-                  {metadataEntries.map(([key, value]) => (
-                    <div key={key} className="grid gap-0.5">
+                ) : null}
+
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="outline">{detail.memoryEntry.reviewStatus}</Badge>
+                  <Badge variant="outline">{detail.provenance.origin}</Badge>
+                  {detail.provenance.provider ? (
+                    <Badge variant="outline">{detail.provenance.provider}</Badge>
+                  ) : null}
+                </div>
+
+                {isEditing && canEdit ? (
+                  <div className="grid gap-3">
+                    <TmEntryLocaleField
+                      label={intl.formatMessage(messages.sourceLocaleLabel)}
+                      value={form.sourceLocale}
+                      locales={localeOptions}
+                      onValueChange={(locale) =>
+                        setForm((current) =>
+                          current ? { ...current, sourceLocale: locale } : current,
+                        )
+                      }
+                    />
+                    <TmEntryLocaleField
+                      label={intl.formatMessage(messages.targetLocaleLabel)}
+                      value={form.targetLocale}
+                      locales={localeOptions}
+                      onValueChange={(locale) =>
+                        setForm((current) =>
+                          current ? { ...current, targetLocale: locale } : current,
+                        )
+                      }
+                    />
+                    <Field className="gap-1.5">
+                      <FieldLabel>
+                        <FormattedMessage {...messages.sourceTextLabel} />
+                      </FieldLabel>
+                      <Textarea
+                        value={form.sourceText}
+                        onChange={(event) =>
+                          setForm((current) =>
+                            current ? { ...current, sourceText: event.target.value } : current,
+                          )
+                        }
+                      />
+                    </Field>
+                    <Field className="gap-1.5">
+                      <FieldLabel>
+                        <FormattedMessage {...messages.targetTextLabel} />
+                      </FieldLabel>
+                      <Textarea
+                        value={form.targetText}
+                        onChange={(event) =>
+                          setForm((current) =>
+                            current ? { ...current, targetText: event.target.value } : current,
+                          )
+                        }
+                      />
+                    </Field>
+                    <Field className="gap-1.5">
+                      <FieldLabel>
+                        <FormattedMessage {...messages.reviewStatusLabel} />
+                      </FieldLabel>
+                      <Select
+                        value={form.reviewStatus}
+                        onValueChange={(value) => {
+                          if (value === "approved" || value === "pending" || value === "rejected") {
+                            setForm((current) =>
+                              current ? { ...current, reviewStatus: value } : current,
+                            );
+                          }
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {REVIEW_STATUSES.map((status) => (
+                            <SelectItem key={status} value={status}>
+                              {status}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Field className="gap-1.5">
+                      <FieldLabel>
+                        <FormattedMessage {...messages.contextLabel} />
+                      </FieldLabel>
+                      <Textarea
+                        value={form.context}
+                        onChange={(event) =>
+                          setForm((current) =>
+                            current ? { ...current, context: event.target.value } : current,
+                          )
+                        }
+                      />
+                    </Field>
+                  </div>
+                ) : (
+                  <div className="grid gap-3">
+                    <div>
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
-                        {key}
+                        <FormattedMessage {...messages.sourceTextLabel} />
+                      </TypographyP>
+                      <TypographyP size="small">{detail.memoryEntry.sourceText}</TypographyP>
+                      <TypographyP size="xsmall" tone="subtle">
+                        {formatLocaleOptionLabel(intl, detail.memoryEntry.sourceLocale)}
+                      </TypographyP>
+                    </div>
+                    <div>
+                      <TypographyP size="xsmall" weight="medium" tone="subtle">
+                        <FormattedMessage {...messages.targetTextLabel} />
+                      </TypographyP>
+                      <TypographyP size="small">{detail.memoryEntry.targetText}</TypographyP>
+                      <TypographyP size="xsmall" tone="subtle">
+                        {formatLocaleOptionLabel(intl, detail.memoryEntry.targetLocale)}
+                      </TypographyP>
+                    </div>
+                    <div>
+                      <TypographyP size="xsmall" weight="medium" tone="subtle">
+                        <FormattedMessage {...messages.contextLabel} />
                       </TypographyP>
                       <TypographyP size="small">
-                        {typeof value === "string" ? value : JSON.stringify(value)}
+                        {detail.provenance.context ?? intl.formatMessage(messages.contextEmpty)}
                       </TypographyP>
                     </div>
-                  ))}
-                </section>
-              ) : null}
-
-              <section className="grid gap-2">
-                <TypographyP size="small" weight="medium">
-                  <FormattedMessage {...messages.variantsTitle} />
-                </TypographyP>
-                {detail.variants.length === 0 ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.variantsEmpty} />
-                  </TypographyP>
-                ) : (
-                  detail.variants.map((variant) => (
-                    <button
-                      key={variant.id}
-                      type="button"
-                      className="rounded-lg border border-border px-3 py-2 text-left"
-                      onClick={() => onOpenVariant(variant.id)}
-                    >
-                      <TypographyP size="small" weight="medium">
-                        <FormattedMessage
-                          {...messages.openVariant}
-                          values={{
-                            targetLocale: formatLocaleOptionLabel(intl, variant.targetLocale),
-                          }}
-                        />
-                      </TypographyP>
-                      <TypographyP size="xsmall" tone="subtle">
-                        {variant.targetText}
-                        {variant.context ? ` · ${variant.context}` : ""}
-                      </TypographyP>
-                    </button>
-                  ))
+                  </div>
                 )}
-              </section>
 
-              <section className="grid gap-2">
-                <TypographyP size="small" weight="medium">
-                  <FormattedMessage {...messages.auditTitle} />
-                </TypographyP>
-                {detail.auditEvents.length === 0 ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.auditEmpty} />
+                <section className="grid gap-3">
+                  <TypographyP size="small" weight="medium">
+                    <FormattedMessage {...messages.provenanceTitle} />
                   </TypographyP>
-                ) : (
-                  <ol className="grid gap-3">
-                    {detail.auditEvents.map((event) => (
-                      <li key={event.id} className="grid gap-0.5">
-                        <TypographyP size="small" weight="medium">
-                          <FormattedMessage {...eventLabel(event)} />
+                  <div className="grid gap-3">
+                    <div className="grid gap-0.5">
+                      <TypographyP size="xsmall" weight="medium" tone="subtle">
+                        <FormattedMessage {...messages.originLabel} />
+                      </TypographyP>
+                      <TypographyP size="small">{detail.provenance.origin}</TypographyP>
+                    </div>
+                    {detail.provenance.provider ? (
+                      <div className="grid gap-0.5">
+                        <TypographyP size="xsmall" weight="medium" tone="subtle">
+                          <FormattedMessage {...messages.providerLabel} />
                         </TypographyP>
-                        <TypographyP size="xsmall" tone="subtle">
-                          {event.actorDisplayName ?? intl.formatMessage(messages.unknownActor)}
-                          {" · "}
-                          <FormattedDate
-                            value={event.occurredAt}
-                            year="numeric"
-                            month="short"
-                            day="numeric"
-                            hour="numeric"
-                            minute="2-digit"
+                        <TypographyP size="small">{detail.provenance.provider}</TypographyP>
+                      </div>
+                    ) : null}
+                    {detail.provenance.importBatchId ? (
+                      <div className="grid gap-0.5">
+                        <TypographyP size="xsmall" weight="medium" tone="subtle">
+                          <FormattedMessage {...messages.importBatchLabel} />
+                        </TypographyP>
+                        <TypographyP size="small">{detail.provenance.importBatchId}</TypographyP>
+                      </div>
+                    ) : null}
+                    <ProvenanceRow
+                      label={<FormattedMessage {...messages.createdLabel} />}
+                      actor={detail.provenance.created}
+                      empty={intl.formatMessage(messages.unknownActor)}
+                    />
+                    <ProvenanceRow
+                      label={<FormattedMessage {...messages.modifiedLabel} />}
+                      actor={detail.provenance.modified}
+                      empty={intl.formatMessage(messages.unknownActor)}
+                    />
+                    <ProvenanceRow
+                      label={<FormattedMessage {...messages.reviewedLabel} />}
+                      actor={detail.provenance.reviewed}
+                      empty={intl.formatMessage(messages.unknownActor)}
+                    />
+                    <ProvenanceRow
+                      label={<FormattedMessage {...messages.importedLabel} />}
+                      actor={detail.provenance.imported}
+                      empty={intl.formatMessage(messages.unknownActor)}
+                    />
+                    <ProvenanceRow
+                      label={<FormattedMessage {...messages.providerSuppliedLabel} />}
+                      actor={detail.provenance.providerSupplied}
+                      empty={intl.formatMessage(messages.unknownActor)}
+                    />
+                  </div>
+                </section>
+
+                {metadataEntries.length > 0 ? (
+                  <section className="grid gap-2">
+                    <TypographyP size="small" weight="medium">
+                      <FormattedMessage {...messages.metadataTitle} />
+                    </TypographyP>
+                    {metadataEntries.map(([key, value]) => (
+                      <div key={key} className="grid gap-0.5">
+                        <TypographyP size="xsmall" weight="medium" tone="subtle">
+                          {key}
+                        </TypographyP>
+                        <TypographyP size="small">
+                          {typeof value === "string" ? value : JSON.stringify(value)}
+                        </TypographyP>
+                      </div>
+                    ))}
+                  </section>
+                ) : null}
+
+                <section className="grid gap-2">
+                  <TypographyP size="small" weight="medium">
+                    <FormattedMessage {...messages.variantsTitle} />
+                  </TypographyP>
+                  {detail.variants.length === 0 ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage {...messages.variantsEmpty} />
+                    </TypographyP>
+                  ) : (
+                    detail.variants.map((variant) => (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        className="rounded-lg border border-border px-3 py-2 text-left"
+                        onClick={() => onOpenVariant(variant.id)}
+                      >
+                        <TypographyP size="small" weight="medium">
+                          <FormattedMessage
+                            {...messages.openVariant}
+                            values={{
+                              targetLocale: formatLocaleOptionLabel(intl, variant.targetLocale),
+                            }}
                           />
                         </TypographyP>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </section>
-            </>
-          ) : null}
-        </div>
+                        <TypographyP size="xsmall" tone="subtle">
+                          {variant.targetText}
+                          {variant.context ? ` · ${variant.context}` : ""}
+                        </TypographyP>
+                      </button>
+                    ))
+                  )}
+                </section>
+
+                <section className="grid gap-2">
+                  <TypographyP size="small" weight="medium">
+                    <FormattedMessage {...messages.auditTitle} />
+                  </TypographyP>
+                  {detail.auditEvents.length === 0 ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage {...messages.auditEmpty} />
+                    </TypographyP>
+                  ) : (
+                    <ol className="grid gap-3">
+                      {detail.auditEvents.map((event) => (
+                        <li key={event.id} className="grid gap-0.5">
+                          <TypographyP size="small" weight="medium">
+                            <FormattedMessage {...eventLabel(event)} />
+                          </TypographyP>
+                          <TypographyP size="xsmall" tone="subtle">
+                            {event.actorDisplayName ?? intl.formatMessage(messages.unknownActor)}
+                            {" · "}
+                            <FormattedDate
+                              value={event.occurredAt}
+                              year="numeric"
+                              month="short"
+                              day="numeric"
+                              hour="numeric"
+                              minute="2-digit"
+                            />
+                          </TypographyP>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+              </>
+            ) : null}
+          </div>
+        </SheetBody>
 
         <SheetFooter>
           {canEdit && detail && form ? (

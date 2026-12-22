@@ -165,7 +165,7 @@ function MenuTextField({
   children: ReactNode;
 }) {
   return (
-    <DropdownMenuPanel className="grid gap-1.5 p-1">
+    <DropdownMenuPanel className="grid gap-1.5 p-2">
       <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
         {label}
       </Label>
@@ -972,7 +972,7 @@ export function IssueSheetCreateIssueDialog({
                         <FileIcon className="size-4" />
                         <FormattedMessage {...messages.setSourcePath} />
                       </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className="w-72 p-2">
+                      <DropdownMenuSubContent className="w-72">
                         <MenuTextField
                           htmlFor="create-issue-source-path"
                           label={<FormattedMessage {...messages.sourcePathLabel} />}
@@ -995,35 +995,37 @@ export function IssueSheetCreateIssueDialog({
                         <LinkIcon className="size-4" />
                         <FormattedMessage {...messages.addLink} />
                       </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className="w-72 space-y-2 p-2">
-                        <MenuTextField
-                          htmlFor="create-issue-link-label"
-                          label={<FormattedMessage {...messages.linkLabelLabel} />}
-                        >
-                          <Input
-                            id="create-issue-link-label"
-                            name="linkLabel"
-                            value={linkLabel}
-                            onChange={(event) => setLinkLabel(event.currentTarget.value)}
-                            placeholder={intl.formatMessage(messages.linkLabelPlaceholder)}
-                            disabled={createIssue.isPending}
-                            autoFocus
-                          />
-                        </MenuTextField>
-                        <MenuTextField
-                          htmlFor="create-issue-link-url"
-                          label={<FormattedMessage {...messages.linkUrlLabel} />}
-                        >
-                          <Input
-                            id="create-issue-link-url"
-                            name="linkUrl"
-                            type="url"
-                            value={linkUrl}
-                            onChange={(event) => setLinkUrl(event.currentTarget.value)}
-                            placeholder={intl.formatMessage(messages.linkUrlPlaceholder)}
-                            disabled={createIssue.isPending}
-                          />
-                        </MenuTextField>
+                      <DropdownMenuSubContent className="w-72">
+                        <div className="space-y-2">
+                          <MenuTextField
+                            htmlFor="create-issue-link-label"
+                            label={<FormattedMessage {...messages.linkLabelLabel} />}
+                          >
+                            <Input
+                              id="create-issue-link-label"
+                              name="linkLabel"
+                              value={linkLabel}
+                              onChange={(event) => setLinkLabel(event.currentTarget.value)}
+                              placeholder={intl.formatMessage(messages.linkLabelPlaceholder)}
+                              disabled={createIssue.isPending}
+                              autoFocus
+                            />
+                          </MenuTextField>
+                          <MenuTextField
+                            htmlFor="create-issue-link-url"
+                            label={<FormattedMessage {...messages.linkUrlLabel} />}
+                          >
+                            <Input
+                              id="create-issue-link-url"
+                              name="linkUrl"
+                              type="url"
+                              value={linkUrl}
+                              onChange={(event) => setLinkUrl(event.currentTarget.value)}
+                              placeholder={intl.formatMessage(messages.linkUrlPlaceholder)}
+                              disabled={createIssue.isPending}
+                            />
+                          </MenuTextField>
+                        </div>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
                   </DropdownMenuGroup>
@@ -1135,7 +1137,7 @@ export function IssueSheetCreateIssueDialog({
                                 <IssueColumnIcon iconId={column.icon} className="size-4" />
                                 {setLabel}
                               </DropdownMenuSubTrigger>
-                              <DropdownMenuSubContent className="w-64 p-2">
+                              <DropdownMenuSubContent className="w-64">
                                 <MenuTextField
                                   htmlFor={`create-issue-custom-${column.key}`}
                                   label={column.label}

@@ -17,6 +17,7 @@ import * as SDK from "@ui-sdk/react/command";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { commandMenuMessages } from "@/components/ui/command-menu/command-menu.messages";
 import {
   rankSearchItems,
@@ -164,12 +165,10 @@ function CommandInput({ className, placeholder, ...props }: SlotProps<typeof SDK
 /** Holds groups and rows only. Messages, spinners and buttons go next to it, not in it. */
 function CommandList({ className, ...props }: SlotProps<typeof SDK.CommandList>) {
   return (
-    <SDK.CommandList
-      className={cn(
-        "no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
-        className,
-      )}
-      {...props}
+    <ScrollArea
+      overscroll="contain"
+      className={cn("max-h-72", className)}
+      list={<SDK.CommandList {...props} />}
     />
   );
 }

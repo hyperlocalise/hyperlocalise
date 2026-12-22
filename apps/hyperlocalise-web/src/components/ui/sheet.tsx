@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { XIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { sheetMessages } from "@/components/ui/sheet.messages";
@@ -58,16 +59,43 @@ function SheetClose(props: React.ComponentProps<typeof SDK.DrawerClose>) {
 function SheetContent({
   className,
   children,
+  scroll = "none",
   showCloseButton = true,
   ref,
   ...props
 }: Omit<React.ComponentProps<typeof SDK.DrawerContent>, "children" | "className" | "container"> & {
   className?: string;
   children?: React.ReactNode;
+  /**
+   * `content` scrolls everything in the sheet together. To keep the header and footer in place,
+   * leave this out and put the part between them in a `SheetBody`.
+   */
+  scroll?: "none" | "content";
   showCloseButton?: boolean;
 }) {
   const side = React.useContext(SheetSideContext);
   const [panel, panelRef] = useModalPanel(ref);
+  const closeButton = showCloseButton && (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <SDK.DrawerClose
+            render={
+              <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
+                <XIcon />
+                <span className="sr-only">
+                  <FormattedMessage {...sheetMessages.close} />
+                </span>
+              </Button>
+            }
+          />
+        }
+      />
+      <TooltipContent side="bottom" align="end">
+        <FormattedMessage {...sheetMessages.close} />
+      </TooltipContent>
+    </Tooltip>
+  );
   // The server has no page to render it into.
   if (!useHydrated()) return null;
   return (
@@ -85,27 +113,18 @@ function SheetContent({
       >
         <ModalPortalContext value>
           <ModalPanelContext value={panel}>
-            {children}
-            {showCloseButton && (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <SDK.DrawerClose
-                      render={
-                        <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
-                          <XIcon />
-                          <span className="sr-only">
-                            <FormattedMessage {...sheetMessages.close} />
-                          </span>
-                        </Button>
-                      }
-                    />
-                  }
-                />
-                <TooltipContent side="bottom" align="end">
-                  <FormattedMessage {...sheetMessages.close} />
-                </TooltipContent>
-              </Tooltip>
+            {scroll === "content" ? (
+              <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+                <div className="relative flex flex-col">
+                  {children}
+                  {closeButton}
+                </div>
+              </ScrollArea>
+            ) : (
+              <>
+                {children}
+                {closeButton}
+              </>
             )}
           </ModalPanelContext>
         </ModalPortalContext>
@@ -121,6 +140,15 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
       className={cn("flex flex-col gap-1.5 p-6", className)}
       {...props}
     />
+  );
+}
+
+/** The part between the header and the footer. It scrolls while they stay in place. */
+function SheetBody(props: Omit<React.ComponentProps<"div">, "className" | "style">) {
+  return (
+    <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+      <div {...props} data-slot="sheet-body" className="px-6 pb-6" />
+    </ScrollArea>
   );
 }
 
@@ -163,6 +191,7 @@ export {
   SheetClose,
   SheetContent,
   SheetHeader,
+  SheetBody,
   SheetFooter,
   SheetTitle,
   SheetDescription,

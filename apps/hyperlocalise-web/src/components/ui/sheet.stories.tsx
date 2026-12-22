@@ -16,6 +16,7 @@ import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { Button } from "./button";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -126,5 +127,38 @@ export const RefusesSwipe: Story = {
     await swipe(screen.getByText("Saving rates"), 250);
     await waitFor(() => expect(rest()).toBe(window.innerWidth));
     await expect(sheet).toBeVisible();
+  },
+};
+
+/** The header and footer stay in place while the part between them scrolls. */
+export const ScrollingBody: Story = {
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Activity</SheetTitle>
+          <SheetDescription>Everything that happened to this file.</SheetDescription>
+        </SheetHeader>
+        <SheetBody>
+          {Array.from({ length: 60 }, (_, index) => (
+            <p key={index}>Reviewed checkout.step_{index + 1}</p>
+          ))}
+        </SheetBody>
+        <SheetFooter>
+          <Button>Download</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    const last = await screen.findByText("Reviewed checkout.step_60");
+    const download = screen.getByRole("button", { name: "Download" });
+    last.scrollIntoView();
+    await waitFor(() =>
+      expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        download.getBoundingClientRect().top,
+      ),
+    );
+    await expect(download.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
   },
 };

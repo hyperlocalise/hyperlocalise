@@ -50,6 +50,7 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetBody,
   SheetFooter,
   SheetHeader,
   SheetTitle,
@@ -571,7 +572,7 @@ function AttachFlagSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="overflow-y-auto sm:max-w-lg">
+      <SheetContent className="sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...messages.attachFlagTitle} values={{ variant: variant.key }} />
@@ -580,69 +581,71 @@ function AttachFlagSheet({
             <FormattedMessage {...messages.attachFlagDescription} />
           </SheetDescription>
         </SheetHeader>
-        <div className="flex flex-col gap-4 px-6">
-          <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
-            <TabsList className="w-full">
-              <TabsTrigger value="existing">
-                <FormattedMessage {...messages.existingFlagTab} />
-              </TabsTrigger>
-              <TabsTrigger value="new">
-                <FormattedMessage {...messages.newFlagTab} />
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="existing">
-              {available.length === 0 ? (
-                <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.noFlagsToAttach} />
-                </TypographyP>
-              ) : (
+        <SheetBody>
+          <div className="flex flex-col gap-4">
+            <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
+              <TabsList className="w-full">
+                <TabsTrigger value="existing">
+                  <FormattedMessage {...messages.existingFlagTab} />
+                </TabsTrigger>
+                <TabsTrigger value="new">
+                  <FormattedMessage {...messages.newFlagTab} />
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="existing">
+                {available.length === 0 ? (
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.noFlagsToAttach} />
+                  </TypographyP>
+                ) : (
+                  <Field>
+                    <FieldLabel>
+                      <FormattedMessage {...messages.pickFlagLabel} />
+                    </FieldLabel>
+                    <Select
+                      value={flagId}
+                      items={flagItems}
+                      onValueChange={(next) => {
+                        if (next) {
+                          setFlagId(next);
+                        }
+                      }}
+                    >
+                      <SelectTrigger width="full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {flagItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value} label={item.label}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )}
+              </TabsContent>
+              <TabsContent value="new">
                 <Field>
-                  <FieldLabel>
-                    <FormattedMessage {...messages.pickFlagLabel} />
+                  <FieldLabel htmlFor="hyperlab-attach-new-flag">
+                    <FormattedMessage {...messages.flagKeyLabel} />
                   </FieldLabel>
-                  <Select
-                    value={flagId}
-                    items={flagItems}
-                    onValueChange={(next) => {
-                      if (next) {
-                        setFlagId(next);
-                      }
-                    }}
-                  >
-                    <SelectTrigger width="full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {flagItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value} label={item.label}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
+                  <Input
+                    id="hyperlab-attach-new-flag"
+                    value={newKey}
+                    onChange={(event) => setNewKey(event.target.value)}
+                    placeholder="japan-checkout-cta"
+                  />
+                  <FieldDescription>
+                    <FormattedMessage {...messages.flagKeyHint} />
+                  </FieldDescription>
                 </Field>
-              )}
-            </TabsContent>
-            <TabsContent value="new">
-              <Field>
-                <FieldLabel htmlFor="hyperlab-attach-new-flag">
-                  <FormattedMessage {...messages.flagKeyLabel} />
-                </FieldLabel>
-                <Input
-                  id="hyperlab-attach-new-flag"
-                  value={newKey}
-                  onChange={(event) => setNewKey(event.target.value)}
-                  placeholder="japan-checkout-cta"
-                />
-                <FieldDescription>
-                  <FormattedMessage {...messages.flagKeyHint} />
-                </FieldDescription>
-              </Field>
-            </TabsContent>
-          </Tabs>
-        </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </SheetBody>
         <SheetFooter>
           {tab === "existing" ? (
             <Button

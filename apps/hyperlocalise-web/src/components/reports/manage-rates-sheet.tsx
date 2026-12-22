@@ -220,7 +220,7 @@ export function ManageRatesSheet({
 
   return (
     <Sheet open onOpenChange={(open) => (open || save.isPending ? null : onClose())}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-4xl">
+      <SheetContent className="w-full sm:max-w-4xl" scroll="content">
         <SheetHeader>
           <SheetTitle>
             {intl.formatMessage(canManage ? messages.manageTitle : messages.viewTitle)}
