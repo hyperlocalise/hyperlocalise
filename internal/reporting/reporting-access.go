@@ -98,3 +98,9 @@ func (c reportingContext) scope(projectID, jobID, targetLocale string) reporting
 func (c reportingContext) period(from, to string) reportingPeriod {
 	return resolveReportingPeriod(from, to, c.today, c.startedDay)
 }
+
+// duePeriod is period for due dates, which may lie ahead: a last day after today is kept as
+// asked. It still ends today when no last day is given.
+func (c reportingContext) duePeriod(from, to string) reportingPeriod {
+	return resolveReportingPeriod(from, to, max(to, c.today), c.startedDay)
+}

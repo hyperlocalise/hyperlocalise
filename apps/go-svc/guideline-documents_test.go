@@ -438,7 +438,45 @@ func TestGuidelineDocumentAccessControl(t *testing.T) {
 	member := newGuidelineTestEnv(t, "member")
 	forbidden := member.upload(t, http.MethodPost, member.scope.OrgPath("/guidelines/documents"), "a.txt", []byte("text"), nil)
 	require.Equal(t, http.StatusForbidden, forbidden.Code)
-	require.Equal(t, http.StatusOK, member.json(http.MethodGet, member.scope.OrgPath("/guidelines/documents"), "").Code)
+}
+
+// Only the people who manage guidelines open them. Everyone else gets them through checks and the
+// editor's guidance, whatever project the document belongs to.
+func TestGuidelineDocumentReadsAreForManagers(t *testing.T) {
+	env := newGuidelineTestEnv(t, "admin")
+	projectID := env.scope.MustProject(t, "", "Project")
+	path := env.scope.OrgPath("/guidelines/documents")
+	created := env.upload(t, http.MethodPost, path, "voice.txt", []byte("Address readers formally."), nil)
+	require.Equal(t, http.StatusAccepted, created.Code, created.Body.String())
+	doc := decodeGuidelineDocument(t, created)
+	projectPath := env.scope.OrgPath("/projects/" + projectID + "/guidelines/documents")
+	reads := []string{
+		path,
+		path + "/" + doc.ID,
+		path + "/" + doc.ID + "/download",
+		path + "/" + doc.ID + "/projects",
+		path + "/assignments",
+		projectPath,
+		projectPath + "/" + doc.ID,
+		projectPath + "/" + doc.ID + "/download",
+	}
+
+	for _, role := range []string{"admin", "localization_manager"} {
+		manager := env.asRole(role)
+		for _, read := range reads {
+			rec := manager.json(http.MethodGet, read, "")
+			require.Equal(t, http.StatusOK, rec.Code, "%s %s: %s", role, read, rec.Body.String())
+		}
+	}
+	for _, role := range []string{"developer", "reviewer", "translator", "member"} {
+		person := env.asRole(role)
+		for _, read := range reads {
+			rec := person.json(http.MethodGet, read, "")
+			require.Equal(t, http.StatusForbidden, rec.Code, "%s %s: %s", role, read, rec.Body.String())
+			require.NotContains(t, rec.Body.String(), "voice")
+			require.NotContains(t, rec.Body.String(), doc.ID)
+		}
+	}
 }
 
 func TestGuidelineDocumentSweepRepublishesLostMessages(t *testing.T) {

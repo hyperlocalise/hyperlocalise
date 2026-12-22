@@ -10340,6 +10340,22 @@ describe("mcpRoutes", () => {
     });
   });
 
+  it.each(["developer", "reviewer", "translator", "member"] as const)(
+    "refuses to read guidelines out to a %s",
+    async (role) => {
+      const headers = await authenticatedMcpHeaders(fixture.createWorkosIdentityWithRole(role));
+      loadUploadedGuidelinesContextMock.mockClear();
+
+      const result = await readMcpToolResult(
+        await callMcpTool(headers, "get_knowledge_memory", { query: "tone" }),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(result.output).toMatchObject({ error: "forbidden" });
+      expect(loadUploadedGuidelinesContextMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("rejects project guideline requests without a project ID", async () => {
     const headers = await authenticatedMcpHeaders();
 

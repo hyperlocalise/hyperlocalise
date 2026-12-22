@@ -82,6 +82,7 @@ export function AppShellFooter({
   showStyleGuide = false,
   showGuideline = false,
   canWriteProjects = false,
+  canManageGuidelines = false,
   currentUser,
 }: {
   organizationSlug: string;
@@ -92,6 +93,7 @@ export function AppShellFooter({
   showStyleGuide?: boolean;
   showGuideline?: boolean;
   canWriteProjects?: boolean;
+  canManageGuidelines?: boolean;
   currentUser?: InboxCurrentUser;
 }) {
   const intl = useIntl();
@@ -280,6 +282,7 @@ export function AppShellFooter({
           open={guidelineOpen}
           onOpenChange={setGuidelineOpen}
           canWriteProjects={canWriteProjects}
+          canManageGuidelines={canManageGuidelines}
         />
       ) : null}
       {canShowStyleGuide && projectId && styleGuideMounted ? (
