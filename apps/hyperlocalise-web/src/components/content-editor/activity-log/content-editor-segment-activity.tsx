@@ -77,7 +77,7 @@ export function SegmentActivityProvider({ children, ...scope }: Scope & { childr
           if (!open) setSelection(null);
         }}
       >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetContent className="w-full sm:max-w-lg" scroll="content">
           {selection ? (
             <ActivityPanel key={JSON.stringify(selection)} scope={scope} selection={selection} />
           ) : null}

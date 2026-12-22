@@ -30,6 +30,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -556,52 +557,57 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
             className="min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-subtle-foreground outline-none"
           />
         </div>
-        <div className="mt-1 flex max-h-60 flex-col gap-0.5 overflow-y-auto">
-          {filteredOptions.map((opt) => {
-            const checked = selectedForField.includes(opt.value);
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={checked}
-                title={opt.label}
-                onClick={() => onToggleValue(cat.id, opt.value)}
-                className={cn(
-                  "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
-                  checked && "bg-primary-muted/70 font-medium text-primary",
-                )}
-              >
-                <span
+        <ScrollArea maxHeight="medium" overscroll="contain" className="mt-1">
+          <div className="flex flex-col gap-0.5">
+            {filteredOptions.map((opt) => {
+              const checked = selectedForField.includes(opt.value);
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={checked}
+                  title={opt.label}
+                  onClick={() => onToggleValue(cat.id, opt.value)}
                   className={cn(
-                    "flex size-3.5 shrink-0 items-center justify-center rounded border transition-colors duration-feedback",
-                    checked
-                      ? "border-primary-solid bg-primary-solid text-primary-foreground"
-                      : "border-border bg-background",
+                    "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
+                    checked && "bg-primary-muted/70 font-medium text-primary",
                   )}
                 >
-                  {checked ? <CheckIcon className="size-2.5" weight="bold" aria-hidden /> : null}
-                </span>
-                {opt.icon ? <span className="shrink-0">{opt.icon}</span> : null}
-                <span className="min-w-0 flex-1 truncate">{opt.label}</span>
-                {opt.badge ? (
-                  <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-2xs font-medium whitespace-nowrap text-primary">
-                    {opt.badge}
+                  <span
+                    className={cn(
+                      "flex size-3.5 shrink-0 items-center justify-center rounded border transition-colors duration-feedback",
+                      checked
+                        ? "border-primary-solid bg-primary-solid text-primary-foreground"
+                        : "border-border bg-background",
+                    )}
+                  >
+                    {checked ? <CheckIcon className="size-2.5" weight="bold" aria-hidden /> : null}
                   </span>
-                ) : null}
-              </button>
-            );
-          })}
-          {cat.loading ? (
-            <div aria-busy="true" className="px-2 py-4 text-center text-xs text-subtle-foreground">
-              {intl.formatMessage(viewToolbarMessages.loadingOptions)}
-            </div>
-          ) : filteredOptions.length === 0 ? (
-            <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
-              {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
-            </div>
-          ) : null}
-        </div>
+                  {opt.icon ? <span className="shrink-0">{opt.icon}</span> : null}
+                  <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                  {opt.badge ? (
+                    <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-2xs font-medium whitespace-nowrap text-primary">
+                      {opt.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+            {cat.loading ? (
+              <div
+                aria-busy="true"
+                className="px-2 py-4 text-center text-xs text-subtle-foreground"
+              >
+                {intl.formatMessage(viewToolbarMessages.loadingOptions)}
+              </div>
+            ) : filteredOptions.length === 0 ? (
+              <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
+                {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
+              </div>
+            ) : null}
+          </div>
+        </ScrollArea>
       </>
     );
   }
@@ -882,202 +888,209 @@ export function ViewToolbarDisplayMenu<
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] gap-3 overflow-y-auto bg-popover/95 p-3.5 backdrop-blur-xl backdrop-saturate-150"
+        className="max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] overflow-hidden bg-popover/95 backdrop-blur-xl backdrop-saturate-150"
       >
-        {layouts && layouts.length > 0 && onLayoutChange ? (
-          <div className="flex flex-col gap-1.5">
-            <div className="text-2xs font-medium text-muted-foreground">
-              {intl.formatMessage(viewToolbarMessages.layoutLabel)}
-            </div>
-            <div
-              role="radiogroup"
-              aria-label={intl.formatMessage(viewToolbarMessages.layoutLabel)}
-              className="grid grid-cols-2 gap-1 rounded-xl bg-muted/80 p-1"
-            >
-              {layouts.map((opt) => {
-                const active = layout === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    title={opt.description ?? opt.label}
-                    onClick={() => onLayoutChange(opt.id)}
-                    className={cn(
-                      "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-[background-color,color] duration-feedback ease-out-quint",
-                      active
-                        ? "bg-card text-foreground shadow-resting"
-                        : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
-                    )}
-                  >
-                    {opt.icon ? (
-                      <span className={cn("shrink-0", active && "text-primary")}>{opt.icon}</span>
-                    ) : null}
-                    <span className="truncate">{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        {(groupOptions && onGroupByChange) || (orderOptions && onOrderByChange) ? (
-          <div className="flex flex-col gap-2">
-            {groupOptions && onGroupByChange ? (
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-muted-foreground">
-                  {intl.formatMessage(viewToolbarMessages.groupingLabel)}
-                </span>
-                <select
-                  aria-label={intl.formatMessage(viewToolbarMessages.groupingLabel)}
-                  value={groupBy}
-                  onChange={(event) => onGroupByChange(event.target.value as TGroup)}
-                  className="h-7 w-34 max-w-[55%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+        <ScrollArea overscroll="contain">
+          <div className="flex flex-col gap-3 p-3.5">
+            {layouts && layouts.length > 0 && onLayoutChange ? (
+              <div className="flex flex-col gap-1.5">
+                <div className="text-2xs font-medium text-muted-foreground">
+                  {intl.formatMessage(viewToolbarMessages.layoutLabel)}
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label={intl.formatMessage(viewToolbarMessages.layoutLabel)}
+                  className="grid grid-cols-2 gap-1 rounded-xl bg-muted/80 p-1"
                 >
-                  {groupOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            {orderOptions && onOrderByChange ? (
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-muted-foreground">
-                  {intl.formatMessage(viewToolbarMessages.orderingLabel)}
-                </span>
-                <div className="flex max-w-[65%] items-center gap-1">
-                  {onOrderDirectionToggle ? (
-                    <Button
-                      type="button"
-                      variant="quiet"
-                      size="icon-xs"
-                      aria-label={intl.formatMessage(viewToolbarMessages.flipOrderDirection)}
-                      aria-pressed={orderDirection === "desc"}
-                      onClick={onOrderDirectionToggle}
-                    >
-                      <ArrowsDownUpIcon aria-hidden />
-                    </Button>
-                  ) : null}
-                  <select
-                    aria-label={intl.formatMessage(viewToolbarMessages.orderingLabel)}
-                    value={orderBy}
-                    onChange={(event) => onOrderByChange(event.target.value as TOrder)}
-                    className="h-7 w-34 min-w-0 rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-                  >
-                    {orderOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  {layouts.map((opt) => {
+                    const active = layout === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        title={opt.description ?? opt.label}
+                        onClick={() => onLayoutChange(opt.id)}
+                        className={cn(
+                          "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-[background-color,color] duration-feedback ease-out-quint",
+                          active
+                            ? "bg-card text-foreground shadow-resting"
+                            : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                        )}
+                      >
+                        {opt.icon ? (
+                          <span className={cn("shrink-0", active && "text-primary")}>
+                            {opt.icon}
+                          </span>
+                        ) : null}
+                        <span className="truncate">{opt.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ) : null}
-          </div>
-        ) : null}
 
-        {selects && selects.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            {selects.map((select) => (
-              <div key={select.id} className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-muted-foreground">{select.label}</span>
-                <select
-                  aria-label={select.label}
-                  value={select.value}
-                  onChange={(event) => select.onChange(event.target.value)}
-                  className="h-7 w-34 max-w-[55%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-                >
-                  {select.options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+            {(groupOptions && onGroupByChange) || (orderOptions && onOrderByChange) ? (
+              <div className="flex flex-col gap-2">
+                {groupOptions && onGroupByChange ? (
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">
+                      {intl.formatMessage(viewToolbarMessages.groupingLabel)}
+                    </span>
+                    <select
+                      aria-label={intl.formatMessage(viewToolbarMessages.groupingLabel)}
+                      value={groupBy}
+                      onChange={(event) => onGroupByChange(event.target.value as TGroup)}
+                      className="h-7 w-34 max-w-[55%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                    >
+                      {groupOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+
+                {orderOptions && onOrderByChange ? (
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">
+                      {intl.formatMessage(viewToolbarMessages.orderingLabel)}
+                    </span>
+                    <div className="flex max-w-[65%] items-center gap-1">
+                      {onOrderDirectionToggle ? (
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          size="icon-xs"
+                          aria-label={intl.formatMessage(viewToolbarMessages.flipOrderDirection)}
+                          aria-pressed={orderDirection === "desc"}
+                          onClick={onOrderDirectionToggle}
+                        >
+                          <ArrowsDownUpIcon aria-hidden />
+                        </Button>
+                      ) : null}
+                      <select
+                        aria-label={intl.formatMessage(viewToolbarMessages.orderingLabel)}
+                        value={orderBy}
+                        onChange={(event) => onOrderByChange(event.target.value as TOrder)}
+                        className="h-7 w-34 min-w-0 rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                      >
+                        {orderOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            ))}
-          </div>
-        ) : null}
+            ) : null}
 
-        {toggles && toggles.length > 0 ? (
-          <div className="flex flex-col gap-2 border-t border-border pt-2.5">
-            {toggles.map((toggle) => (
-              <label
-                key={toggle.id}
-                className="flex cursor-pointer items-center justify-between gap-3 text-xs"
-              >
-                <span className="min-w-0 text-muted-foreground">{toggle.label}</span>
-                <Switch
-                  size="sm"
-                  checked={toggle.checked}
-                  disabled={toggle.disabled}
-                  onCheckedChange={toggle.onCheckedChange}
-                />
-              </label>
-            ))}
-          </div>
-        ) : null}
+            {selects && selects.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                {selects.map((select) => (
+                  <div key={select.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">{select.label}</span>
+                    <select
+                      aria-label={select.label}
+                      value={select.value}
+                      onChange={(event) => select.onChange(event.target.value)}
+                      className="h-7 w-34 max-w-[55%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                    >
+                      {select.options.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
-        {properties && properties.length > 0 && onToggleProperty ? (
-          <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
-            <div className="text-2xs font-medium text-muted-foreground">
-              {propertiesLabel ?? intl.formatMessage(viewToolbarMessages.displayPropertiesLabel)}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {properties.map((prop) => (
-                <button
-                  key={prop.id}
-                  type="button"
-                  aria-pressed={prop.visible}
-                  disabled={prop.disabled}
-                  onClick={() => onToggleProperty(prop.id)}
-                  className={cn(
-                    "rounded-full border disabled:cursor-not-allowed disabled:opacity-60 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-feedback ease-out-quint motion-safe:active:scale-[0.97]",
-                    prop.visible
-                      ? "border-primary-border bg-primary-muted text-primary"
-                      : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
-                  )}
-                >
-                  {prop.label}
-                </button>
-              ))}
-            </div>
+            {toggles && toggles.length > 0 ? (
+              <div className="flex flex-col gap-2 border-t border-border pt-2.5">
+                {toggles.map((toggle) => (
+                  <label
+                    key={toggle.id}
+                    className="flex cursor-pointer items-center justify-between gap-3 text-xs"
+                  >
+                    <span className="min-w-0 text-muted-foreground">{toggle.label}</span>
+                    <Switch
+                      size="sm"
+                      checked={toggle.checked}
+                      disabled={toggle.disabled}
+                      onCheckedChange={toggle.onCheckedChange}
+                    />
+                  </label>
+                ))}
+              </div>
+            ) : null}
+
+            {properties && properties.length > 0 && onToggleProperty ? (
+              <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
+                <div className="text-2xs font-medium text-muted-foreground">
+                  {propertiesLabel ??
+                    intl.formatMessage(viewToolbarMessages.displayPropertiesLabel)}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {properties.map((prop) => (
+                    <button
+                      key={prop.id}
+                      type="button"
+                      aria-pressed={prop.visible}
+                      disabled={prop.disabled}
+                      onClick={() => onToggleProperty(prop.id)}
+                      className={cn(
+                        "rounded-full border disabled:cursor-not-allowed disabled:opacity-60 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-feedback ease-out-quint motion-safe:active:scale-[0.97]",
+                        prop.visible
+                          ? "border-primary-border bg-primary-muted text-primary"
+                          : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                      )}
+                    >
+                      {prop.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {actions && actions.length > 0 ? (
+              <div className="-mx-1.5 flex flex-col gap-0.5 border-t border-border pt-1.5">
+                {actions.map((action) => {
+                  const className =
+                    "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs text-foreground transition-colors duration-feedback ease-out-quint disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+                  return action.href ? (
+                    <a
+                      key={action.id}
+                      href={action.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={className}
+                    >
+                      {action.icon}
+                      <span className="truncate">{action.label}</span>
+                    </a>
+                  ) : (
+                    <button
+                      key={action.id}
+                      type="button"
+                      disabled={action.disabled}
+                      onClick={action.onSelect}
+                      className={className}
+                    >
+                      {action.icon}
+                      <span className="truncate">{action.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
-        ) : null}
-        {actions && actions.length > 0 ? (
-          <div className="-mx-1.5 flex flex-col gap-0.5 border-t border-border pt-1.5">
-            {actions.map((action) => {
-              const className =
-                "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs text-foreground transition-colors duration-feedback ease-out-quint disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
-              return action.href ? (
-                <a
-                  key={action.id}
-                  href={action.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={className}
-                >
-                  {action.icon}
-                  <span className="truncate">{action.label}</span>
-                </a>
-              ) : (
-                <button
-                  key={action.id}
-                  type="button"
-                  disabled={action.disabled}
-                  onClick={action.onSelect}
-                  className={className}
-                >
-                  {action.icon}
-                  <span className="truncate">{action.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
+        </ScrollArea>
       </PopoverContent>
     </Popover>
   );

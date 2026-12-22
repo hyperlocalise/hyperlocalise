@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { PlusCircleIcon } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import {
   Select,
@@ -333,4 +333,34 @@ export const InPopover: Story = {
     </Popover>
   ),
   play: checkNestedSelect,
+};
+
+/** Opens at the chosen option, clear of the blurred edges where more options wait. */
+export const LongList: Story = {
+  render: () => (
+    <Select defaultValue="Language 40">
+      <SelectTrigger aria-label="Language">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="max-h-72">
+        {Array.from({ length: 80 }, (_, index) => (
+          <SelectItem key={index} value={`Language ${index + 1}`}>
+            Language {index + 1}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(page.getByRole("combobox", { name: "Language" }));
+    const list = await page.findByRole("listbox");
+    const option = await page.findByRole("option", { name: "Language 40" });
+    await waitFor(async () => {
+      const row = option.getBoundingClientRect();
+      const area = list.getBoundingClientRect();
+      await expect(row.top).toBeGreaterThan(area.top + 30);
+      await expect(row.bottom).toBeLessThan(area.bottom - 30);
+    });
+  },
 };
