@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/valkey"
+	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 )
 
 func valkeyConfigFromEnv() gosvcvalkey.Config {
@@ -58,4 +59,13 @@ func configureValkey(ctx context.Context) (*gosvcvalkey.Client, error) {
 		return nil, err
 	}
 	return client, nil
+}
+
+// membershipCacheStore returns a nil interface without Valkey. A nil *Client in the interface would
+// not equal nil, and the membership lookup would call it.
+func membershipCacheStore(client *gosvcvalkey.Client) publicauth.CacheStore {
+	if client == nil {
+		return nil
+	}
+	return client
 }

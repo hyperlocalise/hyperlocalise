@@ -361,7 +361,7 @@ func main() {
 		h.guidelineCheck.checker = check.New(checkRetriever, checkClassifier, checkModel, checkOpts...)
 	}
 	h.qaReports.guidelines = h.guidelineCheck
-	membershipLookup = publicauth.NewCachedMembershipLookup(membershipLookup, valkeyClient)
+	membershipLookup = publicauth.NewCachedMembershipLookup(membershipLookup, membershipCacheStore(valkeyClient))
 	h.dictionaries.membership = membershipLookup
 	h.glossaries.membership = membershipLookup
 	h.memories.membership = membershipLookup
