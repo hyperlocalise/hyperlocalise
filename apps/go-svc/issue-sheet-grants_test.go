@@ -109,8 +109,10 @@ func TestIssueSheetGrantLimitsChanges(t *testing.T) {
 				if change.method == http.MethodDelete {
 					// Bulk changes ask the same question for each query.
 					bulk := issueSheetServeOrg(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodPost, scope.OrgPath("/issues/bulk-actions"),
-						bulkActionBody(t, map[string]any{"action": "set_status", "status": "resolved",
-							"issues": []map[string]string{{"issueId": id, "projectId": scope.ProjectID}}})))
+						bulkActionBody(t, map[string]any{
+							"action": "set_status", "status": "resolved",
+							"issues": []map[string]string{{"issueId": id, "projectId": scope.ProjectID}},
+						})))
 					if tc.allowed {
 						require.Contains(t, bulk.Body.String(), `"succeeded":1`)
 					} else {

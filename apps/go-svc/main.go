@@ -10,12 +10,13 @@ import (
 	"strings"
 	"syscall"
 	"time"
-
-	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
 	// Date filters count days in the reader's time zone, which needs the zone database even
 	// where the image has none.
+	_ "time/tzdata"
+
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
+	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
@@ -27,7 +28,6 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/workos/workos-go/v11"
-	_ "time/tzdata"
 )
 
 const (
