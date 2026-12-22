@@ -14,14 +14,21 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { AlertDialog, AlertDialogContent, AlertDialogTitle } from "./alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "./alert-dialog";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "./dialog";
 import { Skeleton } from "./skeleton";
 
@@ -79,6 +86,39 @@ describe("components without className", () => {
     );
     expect(screen.getByRole("alertdialog")).not.toHaveClass("max-w-none");
     expect(screen.getByText("Delete?")).not.toHaveClass("text-9xl");
+  });
+
+  it("ignores styling passed to the triggers, but keeps their control's own", () => {
+    render(
+      <>
+        <Dialog>
+          {/* @ts-expect-error className is not a prop */}
+          <DialogTrigger className="p-9" render={<button type="button" className="p-1" />}>
+            Open
+          </DialogTrigger>
+        </Dialog>
+        <AlertDialog>
+          {/* @ts-expect-error className is not a prop */}
+          <AlertDialogTrigger className="p-9">Delete</AlertDialogTrigger>
+        </AlertDialog>
+      </>,
+    );
+    expect(screen.getByText("Open")).toHaveClass("p-1");
+    expect(screen.getByText("Open")).not.toHaveClass("p-9");
+    expect(screen.getByText("Delete")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a dialog's close button", () => {
+    render(
+      <Dialog open>
+        <DialogContent showCloseButton={false}>
+          <DialogTitle>Rename</DialogTitle>
+          {/* @ts-expect-error className is not a prop */}
+          <DialogClose className="p-9">Done</DialogClose>
+        </DialogContent>
+      </Dialog>,
+    );
+    expect(screen.getByText("Done")).not.toHaveClass("p-9");
   });
 });
 

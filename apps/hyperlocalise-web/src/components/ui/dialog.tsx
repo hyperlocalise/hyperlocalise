@@ -42,8 +42,8 @@ function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
 }
 
 /** Unstyled. Pass a `Button` or another control as `render`. */
-function DialogTrigger({ ...props }: WithoutStyling<DialogPrimitive.Trigger.Props>) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
+function DialogTrigger(props: WithoutStyling<DialogPrimitive.Trigger.Props>) {
+  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...withoutLayoutOverrides(props)} />;
 }
 
 function DialogPortal({
@@ -65,8 +65,8 @@ function DialogPortal({
 }
 
 /** Unstyled. Pass a `Button` or another control as `render`. */
-function DialogClose({ ...props }: WithoutStyling<DialogPrimitive.Close.Props>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
+function DialogClose(props: WithoutStyling<DialogPrimitive.Close.Props>) {
+  return <DialogPrimitive.Close data-slot="dialog-close" {...withoutLayoutOverrides(props)} />;
 }
 
 const dialogOverlayToneClassNames = {

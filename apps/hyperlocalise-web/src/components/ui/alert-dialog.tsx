@@ -38,8 +38,13 @@ function AlertDialog({ onOpenChange, ...props }: AlertDialogPrimitive.Root.Props
 }
 
 /** Unstyled. Pass a `Button` or another control as `render`. */
-function AlertDialogTrigger({ ...props }: WithoutStyling<AlertDialogPrimitive.Trigger.Props>) {
-  return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />;
+function AlertDialogTrigger(props: WithoutStyling<AlertDialogPrimitive.Trigger.Props>) {
+  return (
+    <AlertDialogPrimitive.Trigger
+      data-slot="alert-dialog-trigger"
+      {...withoutLayoutOverrides(props)}
+    />
+  );
 }
 
 function AlertDialogPortal({
