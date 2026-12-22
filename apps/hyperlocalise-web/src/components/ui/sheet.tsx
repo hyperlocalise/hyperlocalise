@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
+import * as SDK from "@ui-sdk/react/drawer";
 import { FormattedMessage } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
@@ -24,105 +24,93 @@ import { sheetMessages } from "@/components/ui/sheet.messages";
 import {
   ModalPanelContext,
   ModalPortalContext,
+  useHydrated,
   useModalPanel,
-  usePopoutPortalContainer,
+  useTopLayerContainer,
 } from "@/components/ui/popout-document";
-import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
-function Sheet({ onOpenChange, ...props }: SheetPrimitive.Root.Props) {
-  const handleOpenChange = useEscapeAfterNestedPopup(onOpenChange);
-  return <SheetPrimitive.Root data-slot="sheet" onOpenChange={handleOpenChange} {...props} />;
-}
+type SheetSide = NonNullable<SDK.DrawerProps["side"]>;
 
-function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
-}
+const SheetSideContext = React.createContext<SheetSide>("end");
 
-function SheetClose({ ...props }: SheetPrimitive.Close.Props) {
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
-}
-
-function SheetPortal({ container, children, className, ...props }: SheetPrimitive.Portal.Props) {
-  const popoutContainer = usePopoutPortalContainer();
+/**
+ * A panel from the edge of the screen. `side="end"` is the right in English and the left in Arabic.
+ * It can be swiped away on touch screens. Renders at the end of the page, or of the modal around
+ * it. Pass `container` to keep the theme of a light or dark area.
+ */
+function Sheet({ side = "end", container, children, ...props }: SDK.DrawerProps) {
+  const defaultContainer = useTopLayerContainer();
   return (
-    <SheetPrimitive.Portal
-      data-slot="sheet-portal"
-      container={container === undefined ? popoutContainer : container}
-      className={(state) =>
-        cn("relative z-modal", typeof className === "function" ? className(state) : className)
-      }
-      {...props}
-    >
-      <ModalPortalContext value>{children}</ModalPortalContext>
-    </SheetPrimitive.Portal>
+    <SDK.Drawer side={side} container={container ?? defaultContainer} {...props}>
+      <SheetSideContext value={side}>{children}</SheetSideContext>
+    </SDK.Drawer>
   );
 }
 
-function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
-  return (
-    <SheetPrimitive.Backdrop
-      data-slot="sheet-overlay"
-      className={cn(
-        "fixed inset-0 isolate z-overlay bg-overlay transition-opacity duration-enter ease-out-quint data-ending-style:opacity-0 data-ending-style:duration-exit data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
-        className,
-      )}
-      {...props}
-    />
-  );
+function SheetTrigger(props: React.ComponentProps<typeof SDK.DrawerTrigger>) {
+  return <SDK.DrawerTrigger {...props} />;
+}
+
+function SheetClose(props: React.ComponentProps<typeof SDK.DrawerClose>) {
+  return <SDK.DrawerClose {...props} />;
 }
 
 function SheetContent({
   className,
-  portalContainer,
   children,
-  side = "right",
   showCloseButton = true,
   ref,
   ...props
-}: SheetPrimitive.Popup.Props & {
-  portalContainer?: SheetPrimitive.Portal.Props["container"];
-  side?: "top" | "right" | "bottom" | "left";
+}: Omit<React.ComponentProps<typeof SDK.DrawerContent>, "children" | "className" | "container"> & {
+  className?: string;
+  children?: React.ReactNode;
   showCloseButton?: boolean;
 }) {
+  const side = React.useContext(SheetSideContext);
   const [panel, panelRef] = useModalPanel(ref);
+  // The server has no page to render it into.
+  if (!useHydrated()) return null;
   return (
-    <SheetPortal container={portalContainer}>
-      <SheetOverlay />
-      <SheetPrimitive.Popup
+    <>
+      <SDK.DrawerBackdrop className="bg-overlay supports-backdrop-filter:backdrop-blur-xs" />
+      <SDK.DrawerContent
         ref={panelRef}
-        data-slot="sheet-content"
-        data-side={side}
         className={cn(
-          "fixed z-dialog flex flex-col bg-surface-raised bg-clip-padding text-sm text-popover-foreground shadow-raised transition-[opacity,translate] duration-enter ease-out-quint data-ending-style:opacity-0 data-ending-style:duration-exit data-starting-style:opacity-0 motion-reduce:transition-opacity data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:motion-safe:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:motion-safe:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:motion-safe:translate-x-[-2.5rem] data-[side=left]:data-starting-style:motion-safe:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:motion-safe:translate-x-[2.5rem] data-[side=right]:data-starting-style:motion-safe:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:motion-safe:translate-y-[-2.5rem] data-[side=top]:data-starting-style:motion-safe:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+          // ui-sdk places and slides it. Moving it here too would fight a swipe.
+          "relative flex flex-col bg-surface-raised bg-clip-padding text-sm text-popover-foreground shadow-raised outline-none data-[side=top]:border-b data-[side=right]:border-l data-[side=bottom]:border-t data-[side=left]:border-r",
+          side === "top" || side === "bottom" ? "h-auto w-full" : "h-full w-3/4 sm:max-w-sm",
           className,
         )}
         {...props}
       >
-        <ModalPanelContext value={panel}>{children}</ModalPanelContext>
-        {showCloseButton && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <SheetPrimitive.Close
-                  data-slot="sheet-close"
+        <ModalPortalContext value>
+          <ModalPanelContext value={panel}>
+            {children}
+            {showCloseButton && (
+              <Tooltip>
+                <TooltipTrigger
                   render={
-                    <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
-                      <XIcon />
-                      <span className="sr-only">
-                        <FormattedMessage {...sheetMessages.close} />
-                      </span>
-                    </Button>
+                    <SDK.DrawerClose
+                      render={
+                        <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
+                          <XIcon />
+                          <span className="sr-only">
+                            <FormattedMessage {...sheetMessages.close} />
+                          </span>
+                        </Button>
+                      }
+                    />
                   }
                 />
-              }
-            />
-            <TooltipContent side="bottom" align="end">
-              <FormattedMessage {...sheetMessages.close} />
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </SheetPrimitive.Popup>
-    </SheetPortal>
+                <TooltipContent side="bottom" align="end">
+                  <FormattedMessage {...sheetMessages.close} />
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </ModalPanelContext>
+        </ModalPortalContext>
+      </SDK.DrawerContent>
+    </>
   );
 }
 
@@ -146,23 +134,26 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
+function SheetTitle({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof SDK.DrawerTitle>, "className"> & { className?: string }) {
   return (
-    <SheetPrimitive.Title
-      data-slot="sheet-title"
+    <SDK.DrawerTitle
       className={cn("text-base font-semibold text-balance text-foreground", className)}
       {...props}
     />
   );
 }
 
-function SheetDescription({ className, ...props }: SheetPrimitive.Description.Props) {
+function SheetDescription({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof SDK.DrawerDescription>, "className"> & {
+  className?: string;
+}) {
   return (
-    <SheetPrimitive.Description
-      data-slot="sheet-description"
-      className={cn("text-sm text-muted-foreground", className)}
-      {...props}
-    />
+    <SDK.DrawerDescription className={cn("text-sm text-muted-foreground", className)} {...props} />
   );
 }
 

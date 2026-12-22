@@ -251,7 +251,7 @@ export function DictionaryActivitySheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
+      <SheetContent className="w-full gap-0 sm:max-w-md">
         <SheetHeader className="border-b border-border">
           <SheetTitle>
             <FormattedMessage {...messages.title} />

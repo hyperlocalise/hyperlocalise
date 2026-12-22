@@ -81,9 +81,8 @@ type AnchorRect = { top: number; right: number; bottom: number; left: number };
 
 /**
  * Open dialogs on the next macrotask so the tree context menu (and any
- * scroll/focus ownership it holds) can fully unmount first. Opening a modal in
- * the same turn races Base UI's scroll lock / inert markers and leaves the
- * file-tree "..." trigger dead until a full page refresh.
+ * scroll/focus ownership it holds) can fully unmount first. Otherwise the modal
+ * would return focus to a menu item that no longer exists.
  */
 function runAfterMenuClose(action: () => void) {
   window.setTimeout(action, 0);
