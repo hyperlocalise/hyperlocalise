@@ -483,6 +483,8 @@ describe("glossary settings, priority and restore", () => {
       expect(await definition.inputValue()).toBe(OLD_DEFINITION);
       await definition.fill(NEW_DEFINITION);
       await saveChanges(page);
+      // Until the page has taken the save in, it asks before leaving, which stops the next page.
+      await waitForText(page, uiText(detailMessages.conceptSaved));
       await vi.waitFor(
         async () => expect((await readConcept(conceptId))?.definition).toBe(NEW_DEFINITION),
         STORED,
@@ -490,6 +492,7 @@ describe("glossary settings, priority and restore", () => {
       await openConcept(page, project, glossary, conceptId);
       await termText(page, FRENCH).fill("panneau");
       await saveChanges(page);
+      await waitForText(page, uiText(detailMessages.conceptSaved));
       await vi.waitFor(
         async () =>
           expect(await offeredTerms(owner, project, STRING)).toEqual(["dashboard → panneau"]),

@@ -22,6 +22,7 @@ import {
   matchProjectLocaleInFilename,
   matchSourcePathForTranslationFile,
   readFileSourceLocale,
+  removeXliffTargets,
   xliffUnitKeyAliases,
 } from "./bilingual-file-inspection";
 
@@ -426,5 +427,37 @@ describe("isTranslationFileCompatible", () => {
   it("rejects another format", () => {
     expect(isTranslationFileCompatible("fr.po", "locales/en.json")).toBe(false);
     expect(isTranslationFileCompatible("fr.json", "messages.xliff")).toBe(false);
+  });
+});
+
+describe("removeXliffTargets", () => {
+  const strip = (text: string) => removeXliffTargets(Buffer.from(text)).toString();
+
+  it("removes every translation and leaves the source text as written", () => {
+    expect(
+      strip(
+        `<trans-unit id="pay"><source>Pay – now</source><target state="final">Payer</target></trans-unit>` +
+          `<unit id="back"><segment><source>Back</source><xlf:target note="a>b">Re<g id="1">tour</g></xlf:target></segment></unit>` +
+          `<unit id="new"><segment><source>New</source><target/></segment></unit>`,
+      ),
+    ).toBe(
+      `<trans-unit id="pay"><source>Pay – now</source></trans-unit>` +
+        `<unit id="back"><segment><source>Back</source></segment></unit>` +
+        `<unit id="new"><segment><source>New</source></segment></unit>`,
+    );
+  });
+
+  it("leaves a target tag inside a comment or CDATA alone", () => {
+    const text = `<!-- <target> --><source><![CDATA[<target>x</target>]]></source>`;
+    expect(strip(`${text}<target><![CDATA[a</target>b]]></target><note>n</note>`)).toBe(
+      `${text}<note>n</note>`,
+    );
+  });
+
+  it("keeps the bytes of a file that is not UTF-8", () => {
+    const content = Buffer.concat([Buffer.from("<source>caf"), Buffer.from([0xe9, 0xff])]);
+    expect(removeXliffTargets(content)).toEqual(content);
+    // As a workflow step gets it.
+    expect(removeXliffTargets(new Uint8Array(content))).toEqual(content);
   });
 });

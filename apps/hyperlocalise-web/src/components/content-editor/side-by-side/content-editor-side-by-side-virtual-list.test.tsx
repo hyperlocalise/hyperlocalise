@@ -174,6 +174,38 @@ describe("ContentEditorSideBySideVirtualList viewport range", () => {
   });
 });
 
+describe("ContentEditorSideBySideVirtualList plural rows", () => {
+  it("selects the form whose field is clicked, and does not go back to the first one", async () => {
+    const user = userEvent.setup();
+    const onFocusSegment = vi.fn();
+    const forms = ["few", "one"].map((category) => ({
+      ...contentEditorSegmentsFixture[0]!,
+      id: `files-${category}`,
+      key: `files.${category}`,
+      sourceText: "%d files",
+      targetText: "",
+      pluralBase: "files",
+      pluralCategory: category,
+    }));
+    virtualItems = makeVirtualItems([0]);
+
+    renderWithContentEditorProviders(
+      <ContentEditorSideBySideVirtualList
+        segments={forms}
+        focusedSegmentId="files-few"
+        canEdit
+        onFocusSegment={onFocusSegment}
+        onVisibleRangeChange={vi.fn()}
+        onTargetChange={vi.fn()}
+      />,
+    );
+    onFocusSegment.mockClear();
+    await user.click(screen.getByRole("textbox", { name: "Translation for the one form" }));
+
+    expect(onFocusSegment.mock.calls).toEqual([["files-one"]]);
+  });
+});
+
 describe("ContentEditorSideBySideVirtualList selection", () => {
   function renderList(
     overrides: Partial<Parameters<typeof ContentEditorSideBySideVirtualList>[0]> = {},

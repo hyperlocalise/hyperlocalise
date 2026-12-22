@@ -26,8 +26,11 @@ import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
 
 /** Recent activity shows the newest of these. */
 export const PROJECT_OVERVIEW_JOBS_FETCH_LIMIT = 50;
-/** Open and failed jobs the focus panel and language rows read, whatever their age. */
-export const PROJECT_OVERVIEW_OPEN_JOBS_LIMIT = 200;
+/**
+ * Open and failed jobs the focus panel and language rows read, whatever their age. go-svc refuses
+ * a list of more than 100 jobs.
+ */
+export const PROJECT_OVERVIEW_OPEN_JOBS_LIMIT = 100;
 
 export function useProjectOverviewJobsQuery(
   organizationSlug: string,

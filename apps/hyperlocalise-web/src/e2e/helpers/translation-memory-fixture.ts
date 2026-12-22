@@ -449,7 +449,8 @@ async function xmlUnits(page: Page, format: "tmx" | "xliff", xml: string): Promi
 /** The entries an exported file holds, sorted, read without the app's own parsers. */
 export async function readExportedFile(page: Page, format: MemoryFormat, body: Buffer) {
   if (format === "csv") {
-    return sortUnits(tableUnits(parseCsv(body.toString("utf8"))));
+    // Every line break in the CSV is CRLF, also inside a cell. The import reads it back as LF.
+    return sortUnits(tableUnits(parseCsv(body.toString("utf8").replaceAll("\r\n", "\n"))));
   }
   if (format === "xlsx") {
     const workbook = XLSX.read(body, { type: "buffer" });

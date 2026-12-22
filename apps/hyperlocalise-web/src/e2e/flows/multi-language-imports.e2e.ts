@@ -21,6 +21,7 @@ import { translationImportProtectionOptionsMessages } from "@/components/transla
 import { translationImportStatusToggleMessages } from "@/components/translation-import/translation-import-status-toggle.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -202,6 +203,8 @@ describe("uploading a file that already holds translations", () => {
     const project = await provisionNativeProjectFixture(identity, "Bilingual upload E2E", {
       targetLocales,
     });
+    // Only people in the project's team see it, admins aside.
+    await ensureDefaultWorkspaceTeamMembership(project);
     return { page, project };
   }
 

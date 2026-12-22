@@ -394,17 +394,16 @@ describe("the Promote to Master TM workflow step", () => {
       expect(await readMemoryUnits(working.id)).toEqual([]);
       // The run history shows the branch taken.
       await page.getByRole("tab", { name: uiText(messages.executionsTab) }).click();
-      const steps = page.getByRole("table");
-      await steps
-        .getByRole("row")
-        .filter({ hasText: "no_master" })
+      // A step's row starts with its ID; other rows hold it in their output ("no_master_tm").
+      const step = (id: string) =>
+        page
+          .getByRole("table")
+          .getByRole("row")
+          .filter({ has: page.getByRole("cell", { name: new RegExp(`^${id}\\b`) }) });
+      await step("no_master")
         .filter({ hasText: "succeeded" })
         .waitFor({ state: "visible", timeout: 30_000 });
-      await steps
-        .getByRole("row")
-        .filter({ hasText: "other" })
-        .filter({ hasText: "skipped" })
-        .waitFor({ state: "visible" });
+      await step("other").filter({ hasText: "skipped" }).waitFor({ state: "visible" });
 
       // A Master TM but nothing approved: a different reason, so the false branch.
       const emptyProject = await provisionNativeProjectFixture(owner, "Nothing approved");

@@ -693,8 +693,11 @@ describe("whitespace and ending punctuation", () => {
 
       await openContentEditor(page, project, sourcePath);
       await filterQaIssues(page, qaMessages.whitespace_mismatch);
+      // The row is there before the filter too, so wait for the other one to go.
+      await vi.waitFor(async () => {
+        expect(await page.locator("[data-segment-row]").count()).toBe(1);
+      }, SAVED);
       await back.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
-      expect(await page.locator("[data-segment-row]").count()).toBe(1);
     },
     TEST_TIMEOUT_MS,
   );

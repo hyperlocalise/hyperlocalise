@@ -74,7 +74,10 @@ import {
 } from "@/components/content-editor/editor/content-editor-target-editor";
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
 import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
-import { ContentEditorPluralSourceForms } from "@/components/content-editor/editor/content-editor-plural-forms-condensed";
+import {
+  ContentEditorPluralSourceForms,
+  PLURAL_FORM_FIELD_ATTRIBUTE,
+} from "@/components/content-editor/editor/content-editor-plural-forms-condensed";
 import { ContentEditorPluralFormsGate } from "@/components/content-editor/editor/content-editor-plural-forms-gate";
 import {
   ContentEditorKeyPluralSourceForms,
@@ -948,7 +951,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       data-focused={isFocused ? "true" : undefined}
       onMouseEnter={() => setIsPointerHovered(true)}
       onMouseLeave={() => setIsPointerHovered(false)}
-      onFocus={onFocus}
+      onFocus={(event) => {
+        // A plural form's field selects its own form. Selecting the row as well would move the
+        // selection back to the form that was selected before.
+        if (pluralForms && event.target.closest(`[${PLURAL_FORM_FIELD_ATTRIBUTE}]`)) return;
+        onFocus();
+      }}
     >
       {onCheckedChange ? (
         <ContentEditorSegmentCheckbox

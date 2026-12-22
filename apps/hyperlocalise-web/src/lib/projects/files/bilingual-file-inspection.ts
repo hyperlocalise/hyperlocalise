@@ -115,6 +115,31 @@ export function inspectBilingualXliff(text: string): BilingualFileSummary | null
   return { format: "xliff", sourceLocale, totalUnits, targets };
 }
 
+/** Comments and CDATA are matched first, so a `<target>` written inside one is left alone. */
+const XLIFF_TARGETS = new RegExp(
+  [
+    String.raw`(?<text><!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>)`,
+    String.raw`<${XML_PREFIX}target\b${XML_ATTRIBUTES}\/>`,
+    // CDATA inside a target may hold a closing tag of its own.
+    String.raw`<${XML_PREFIX}target\b${XML_ATTRIBUTES}>(?:<!\[CDATA\[[\s\S]*?\]\]>|(?!<!\[CDATA\[)[\s\S])*?<\/${XML_PREFIX}target\s*>`,
+  ].join("|"),
+  "gi",
+);
+
+/**
+ * An XLIFF file without its translations. `hl entries` reads a unit's `<target>` before its
+ * `<source>`, which is right for a translation file; a source file must give its source text.
+ */
+export function removeXliffTargets(content: Uint8Array): Buffer {
+  // latin1 keeps every byte as it is, whatever the file's encoding. A workflow step can get a
+  // plain Uint8Array, whose toString is not a Buffer's.
+  const text = Buffer.from(content).toString("latin1");
+  const withoutTargets = text.replace(XLIFF_TARGETS, (match, kept: string | undefined) =>
+    kept === undefined ? "" : match,
+  );
+  return Buffer.from(withoutTargets, "latin1");
+}
+
 const XML_ENTITIES: Record<string, string> = {
   amp: "&",
   lt: "<",

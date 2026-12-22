@@ -12,11 +12,17 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { extractSandboxEntriesMock } = vi.hoisted(() => ({ extractSandboxEntriesMock: vi.fn() }));
+const { extractSandboxEntriesMock, writeFileToSandboxMock } = vi.hoisted(() => ({
+  extractSandboxEntriesMock: vi.fn(),
+  writeFileToSandboxMock: vi.fn(),
+}));
 
-vi.mock("@/lib/translation/sandbox", () => ({ extractSandboxEntries: extractSandboxEntriesMock }));
+vi.mock("@/lib/translation/sandbox", () => ({
+  extractSandboxEntries: extractSandboxEntriesMock,
+  writeFileToSandbox: writeFileToSandboxMock,
+}));
 
-import { extractSourceIngestEntriesStep } from "./source-file-ingest";
+import { extractSourceIngestEntriesStep, writeSourceIngestFileStep } from "./source-file-ingest";
 
 describe("extractSourceIngestEntriesStep", () => {
   beforeEach(() => {
@@ -54,5 +60,21 @@ describe("extractSourceIngestEntriesStep", () => {
       "records.json",
       expect.objectContaining({ importSettingsPath: undefined }),
     );
+  });
+});
+
+describe("writeSourceIngestFileStep", () => {
+  const xliff = Buffer.from("<source>Pay</source><target>Payer</target>");
+  const written = async (filename: string, options?: { sourceTextOnly?: boolean }) => {
+    writeFileToSandboxMock.mockReset();
+    await writeSourceIngestFileStep("sandbox", filename, xliff, options);
+    return String(writeFileToSandboxMock.mock.calls[0]?.[2]);
+  };
+
+  it("leaves the translations out of an XLIFF source file only", async () => {
+    expect(await written("checkout.xliff", { sourceTextOnly: true })).toBe("<source>Pay</source>");
+    // A translation file is read for its targets.
+    expect(await written("checkout.xliff")).toBe(xliff.toString());
+    expect(await written("page.html", { sourceTextOnly: true })).toBe(xliff.toString());
   });
 });

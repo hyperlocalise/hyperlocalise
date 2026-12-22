@@ -240,7 +240,7 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
     ({ sandboxId } = await createSourceIngestSandboxStep());
 
     await prepareSourceIngestSandboxStep(sandboxId);
-    await writeSourceIngestFileStep(sandboxId, inputFilename, content);
+    await writeSourceIngestFileStep(sandboxId, inputFilename, content, { sourceTextOnly: true });
 
     const importSettings = await loadSourceFileImportSettingsStep({
       organizationId: event.organizationId,

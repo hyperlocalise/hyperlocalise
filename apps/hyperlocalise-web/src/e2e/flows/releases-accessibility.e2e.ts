@@ -289,9 +289,8 @@ describe("Releases: layout", () => {
     await expectNoSidewaysScroll(page);
     for (const control of [
       content.getByRole("searchbox"),
-      content.getByRole("combobox", {
-        name: uiText(overviewMessages.experimentScopeLabel, undefined, locale),
-      }),
+      // The tab's only select. Without its name: a new label has no German until the next sync.
+      content.getByRole("combobox"),
       content.getByRole("button", {
         name: uiText(overviewMessages.openInHyperlab, undefined, locale),
       }),

@@ -12,6 +12,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
+
 import { extractWorkspaceAutomationKnowledgeText } from "./workspace-automation-knowledge-text";
 
 describe("workspace automation knowledge text", () => {
@@ -27,5 +29,16 @@ describe("workspace automation knowledge text", () => {
       truncated: false,
       text: "# Shipping\n\nOrders leave within two days.",
     });
+  });
+
+  it("reads the text of a Word file", async () => {
+    const extracted = await extractWorkspaceAutomationKnowledgeText({
+      filename: "report.docx",
+      contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      content: Buffer.from(await ooxmlFixture("docx-basic")),
+    });
+
+    expect(extracted).toMatchObject({ format: "docx", truncated: false });
+    expect(extracted.text).toContain("Quarterly report");
   });
 });
