@@ -143,7 +143,7 @@ export function GlossaryProposeTermPopover({
               <FormattedMessage {...messages.language} />
             </FieldLabel>
             <Select value={locale} onValueChange={(value) => setPickedLocale(value)}>
-              <SelectTrigger id={`${id}-locale`} className="w-full">
+              <SelectTrigger id={`${id}-locale`} width="full">
                 <SelectValue>{formatLocaleDisplayName(intl, locale)}</SelectValue>
               </SelectTrigger>
               <SelectContent>

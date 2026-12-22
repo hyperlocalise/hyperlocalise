@@ -318,7 +318,11 @@ export const CreateFromIntercomTemplate: Story = {
       canvas.getByDisplayValue("Translate Intercom Help Center articles"),
     ).toBeInTheDocument();
     await expect(canvas.getByText("Intercom Help Center")).toBeInTheDocument();
-    await expect(await canvas.findByText("Customer Support")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+        "Customer Support",
+      ),
+    );
     await expect(canvas.queryByText(/^Locales:/)).not.toBeInTheDocument();
     await expect(canvas.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
     await expect(canvas.getByLabelText("Collections (optional)")).toHaveTextContent(
@@ -339,7 +343,11 @@ export const CreateIntercomAutopicksHelpCenter: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Customer Support")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+        "Customer Support",
+      ),
+    );
     await expect(canvas.queryByText(/^Locales:/)).not.toBeInTheDocument();
     await expect(canvas.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
     await expect(
@@ -655,7 +663,11 @@ export const DetailIntercomRunHistory: Story = {
     ),
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(await canvas.findByText("Customer Support")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+        "Customer Support",
+      ),
+    );
     await userEvent.click(canvas.getByRole("tab", { name: "Run History" }));
     await expect(
       canvas.getByText(/Imported 2 published articles from Customer Support/),

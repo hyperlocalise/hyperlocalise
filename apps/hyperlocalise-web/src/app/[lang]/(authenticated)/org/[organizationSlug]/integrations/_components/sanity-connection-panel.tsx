@@ -406,7 +406,7 @@ export function SanityConnectionPanel({
                       }
                     }}
                   >
-                    <SelectTrigger id={authMethodFieldId} className="h-9 w-full">
+                    <SelectTrigger id={authMethodFieldId} width="full">
                       <SelectValue aria-label={authModeLabel}>{authModeLabel}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>

@@ -747,7 +747,7 @@ export function ProjectContentSyncPanel({
                     }
                   }}
                 >
-                  <SelectTrigger id="project-sync-provider" className="w-full md:w-[360px]">
+                  <SelectTrigger id="project-sync-provider" width="full" className="md:w-[360px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -815,7 +815,8 @@ export function ProjectContentSyncPanel({
                   >
                     <SelectTrigger
                       id="project-sync-gitlab-connection"
-                      className="w-full md:w-[360px]"
+                      width="full"
+                      className="md:w-[360px]"
                       aria-invalid={gitlabConnectionRemoved || undefined}
                       aria-describedby={
                         gitlabConnectionRemoved ? "project-sync-gitlab-connection-error" : undefined
@@ -862,7 +863,8 @@ export function ProjectContentSyncPanel({
                 >
                   <SelectTrigger
                     id="project-sync-repository"
-                    className="w-full md:w-[360px]"
+                    width="full"
+                    className="md:w-[360px]"
                     aria-invalid={repositoryNotEnabled || undefined}
                     aria-describedby={
                       repositoryNotEnabled || connectionsQuery.isError
@@ -1083,7 +1085,7 @@ export function ProjectContentSyncPanel({
                     }
                   }}
                 >
-                  <SelectTrigger id="project-sync-schedule" className="w-full md:w-[360px]">
+                  <SelectTrigger id="project-sync-schedule" width="full" className="md:w-[360px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

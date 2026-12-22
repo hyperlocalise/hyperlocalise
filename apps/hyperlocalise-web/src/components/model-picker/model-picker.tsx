@@ -19,13 +19,13 @@ import { useQuery } from "@tanstack/react-query";
 import { PlusCircleIcon } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client-instance";
 import {
-  SelectPicker,
-  SelectPickerContent,
-  SelectPickerTrigger,
-  SelectPickerGroup,
-  SelectPickerLabel,
-  SelectPickerItem,
-} from "@/components/ui/select-picker";
+  Select,
+  SelectContent,
+  SelectTrigger,
+  SelectGroup,
+  SelectLabel,
+  SelectItem,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -99,7 +99,7 @@ export function ModelPicker({
   const source = t(current.source === "byok" ? m.yourKey : m.managed);
   return (
     <>
-      <SelectPicker
+      <Select
         open={open}
         onOpenChange={setOpen}
         disabled={disabled}
@@ -112,15 +112,18 @@ export function ModelPicker({
           }
         }}
       >
-        <SelectPickerTrigger
+        <SelectTrigger
           leading={<ProviderLogo provider={current.provider} />}
           aria-label={[label, name, source].join(", ")}
           trailing={source}
-          className="h-[38px] w-full max-w-full sm:w-74"
+          width="full"
+          className="sm:w-74"
         >
           {name}
-        </SelectPickerTrigger>
-        <SelectPickerContent
+        </SelectTrigger>
+        <SelectContent
+          width="wide"
+          align="end"
           searchPlaceholder={t(m.search)}
           empty={t(m.empty)}
           footer={
@@ -143,31 +146,31 @@ export function ModelPicker({
           }
         >
           {job && (
-            <SelectPickerItem
+            <SelectItem
               value="inherit"
               label={t(m.inherit)}
               trailing={formatModelName(settings.preferences.translation.id)}
             >
               {t(m.inherit)}
-            </SelectPickerItem>
+            </SelectItem>
           )}
           {groups.map((group) => (
-            <SelectPickerGroup key={group.key}>
-              <SelectPickerLabel>{group.label}</SelectPickerLabel>
+            <SelectGroup key={group.key}>
+              <SelectLabel>{group.label}</SelectLabel>
               {group.items.map((item) => (
-                <SelectPickerItem
+                <SelectItem
                   leading={<ProviderLogo provider={item.provider} />}
                   key={choiceKey(item)}
                   value={choiceKey(item)}
                   label={formatModelName(item.id)}
                 >
                   {formatModelName(item.id)}
-                </SelectPickerItem>
+                </SelectItem>
               ))}
-            </SelectPickerGroup>
+            </SelectGroup>
           ))}
-        </SelectPickerContent>
-      </SelectPicker>
+        </SelectContent>
+      </Select>
       {connecting && (
         <ProviderDialog
           settings={settings}

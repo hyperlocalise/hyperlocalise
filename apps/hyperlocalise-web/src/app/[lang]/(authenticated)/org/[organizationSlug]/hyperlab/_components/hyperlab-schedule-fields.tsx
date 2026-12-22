@@ -108,7 +108,7 @@ export function HyperlabScheduleFields({
           }}
           disabled={disabled}
         >
-          <SelectTrigger id="hyperlab-timezone" className="w-full max-w-sm">
+          <SelectTrigger id="hyperlab-timezone" width="full" className="max-w-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -218,7 +218,7 @@ function MomentFields({
             }}
             disabled={disabled}
           >
-            <SelectTrigger id={`hyperlab-${id}-occurrence`} className="w-full max-w-sm">
+            <SelectTrigger id={`hyperlab-${id}-occurrence`} width="full" className="max-w-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

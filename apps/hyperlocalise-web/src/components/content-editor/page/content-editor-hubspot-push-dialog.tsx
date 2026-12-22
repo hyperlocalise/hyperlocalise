@@ -170,7 +170,7 @@ export function ContentEditorHubspotPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="hubspot-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="hubspot-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

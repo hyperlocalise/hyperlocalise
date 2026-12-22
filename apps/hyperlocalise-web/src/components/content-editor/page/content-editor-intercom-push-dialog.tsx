@@ -178,7 +178,7 @@ export function ContentEditorIntercomPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="intercom-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="intercom-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -92,7 +92,7 @@ export const ContentEditorVideoPreview = observer(function ContentEditorVideoPre
             <SelectTrigger
               size="sm"
               aria-label={intl.formatMessage(messages.videoLabel)}
-              className="w-full min-w-0"
+              width="full"
             >
               <SelectValue>{captureTitle(capture)}</SelectValue>
             </SelectTrigger>

@@ -504,7 +504,7 @@ function JobTemplateStepEditor({
               }
             }}
           >
-            <SelectTrigger id={ids.kind} className="w-full">
+            <SelectTrigger id={ids.kind} width="full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -577,7 +577,7 @@ function JobTemplateStepEditor({
                 if (option) onChange({ differentReviewer: option.value });
               }}
             >
-              <SelectTrigger id={ids.reviewer} className="w-full">
+              <SelectTrigger id={ids.reviewer} width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

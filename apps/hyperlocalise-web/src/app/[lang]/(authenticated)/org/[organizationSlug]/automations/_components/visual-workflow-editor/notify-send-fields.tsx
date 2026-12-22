@@ -152,7 +152,7 @@ export function NotifySendFields({
             if (next) changeMode(next.value);
           }}
         >
-          <SelectTrigger id={`${idPrefix}-send`} className="w-full">
+          <SelectTrigger id={`${idPrefix}-send`} width="full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

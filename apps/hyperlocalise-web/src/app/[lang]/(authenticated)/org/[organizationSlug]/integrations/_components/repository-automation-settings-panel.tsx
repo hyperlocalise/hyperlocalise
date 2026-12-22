@@ -138,7 +138,7 @@ function ProjectSelectField({
         }}
         disabled={disabled}
       >
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} width="full">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

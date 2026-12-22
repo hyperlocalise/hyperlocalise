@@ -346,10 +346,7 @@ function VideoCaptions({ video, canChange, isSaving, onSetCaptions }: LoadedProp
             if (typeof value === "string") onSetCaptions(value === NO_CAPTIONS ? null : value);
           }}
         >
-          <SelectTrigger
-            aria-label={intl.formatMessage(messages.captionsTitle)}
-            className="w-full min-w-0"
-          >
+          <SelectTrigger aria-label={intl.formatMessage(messages.captionsTitle)} width="full">
             <SelectValue>
               {captions?.sourcePath ?? intl.formatMessage(messages.captionsNone)}
             </SelectValue>

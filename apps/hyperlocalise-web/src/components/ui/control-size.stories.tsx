@@ -63,7 +63,7 @@ export const MixedRows: Story = {
               <Select items={locales} defaultValue="zh-Hant-HK">
                 <SelectTrigger size={size} aria-label="Locale" className="w-28 shrink-0">
                   <SelectValue className="min-w-0">
-                    {(value: string) => (
+                    {({ value }) => (
                       <span className="truncate">
                         {locales.find((locale) => locale.value === value)?.label}
                       </span>

@@ -113,7 +113,7 @@ export function WorkspaceAutomationCustomerIoSettings({
             onChange({ ...form, customerIoExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="customer-io-existing-translation-policy" className="w-full">
+          <SelectTrigger id="customer-io-existing-translation-policy" width="full">
             <SelectValue>{POLICY_LABELS[form.customerIoExistingTranslationPolicy]}</SelectValue>
           </SelectTrigger>
           <SelectContent>

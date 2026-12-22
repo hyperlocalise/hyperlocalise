@@ -181,7 +181,7 @@ export function ContentEditorLoopsPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="loops-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="loops-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

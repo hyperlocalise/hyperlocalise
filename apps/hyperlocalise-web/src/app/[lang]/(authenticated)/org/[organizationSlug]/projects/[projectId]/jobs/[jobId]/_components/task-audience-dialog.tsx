@@ -204,7 +204,7 @@ export function TaskAudienceDialog({
                 if (value === "direct" || value === "claim" || value === "auto") setMode(value);
               }}
             >
-              <SelectTrigger id="task-audience-mode" className="w-full">
+              <SelectTrigger id="task-audience-mode" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -236,7 +236,7 @@ export function TaskAudienceDialog({
                   if (choice) setStrategy(choice.value);
                 }}
               >
-                <SelectTrigger id="task-audience-strategy" className="w-full">
+                <SelectTrigger id="task-audience-strategy" width="full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -296,7 +296,7 @@ export function TaskAudienceDialog({
                         }}
                       >
                         <SelectTrigger
-                          className="min-w-0 flex-1"
+                          width="fill"
                           aria-label={intl.formatMessage(
                             row.kind === "user" ? messages.choosePerson : messages.chooseTeam,
                           )}

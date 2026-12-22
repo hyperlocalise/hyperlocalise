@@ -178,7 +178,7 @@ export function ContentEditorMailchimpPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="mailchimp-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="mailchimp-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

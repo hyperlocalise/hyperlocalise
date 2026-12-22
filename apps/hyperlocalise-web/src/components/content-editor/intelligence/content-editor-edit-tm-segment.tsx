@@ -336,9 +336,9 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
                       }
                     }}
                   >
-                    <SelectTrigger id="tm-segment-target-locale" className="w-full min-w-0">
+                    <SelectTrigger id="tm-segment-target-locale" width="full">
                       <SelectValue>
-                        {() => formatLocaleDisplayName(intl, pickedRecord.locale)}
+                        {formatLocaleDisplayName(intl, pickedRecord.locale)}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>

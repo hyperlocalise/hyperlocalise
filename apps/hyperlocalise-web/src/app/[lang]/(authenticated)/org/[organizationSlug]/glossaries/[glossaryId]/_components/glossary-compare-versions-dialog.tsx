@@ -206,7 +206,7 @@ function VersionSelect({
     <Field className="gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select value={value} onValueChange={(next) => next && onChange(next)}>
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} width="full">
           <SelectValue>{versions.find((version) => version.id === value)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>

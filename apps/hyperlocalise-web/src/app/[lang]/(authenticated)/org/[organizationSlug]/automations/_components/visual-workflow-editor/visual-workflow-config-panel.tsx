@@ -294,6 +294,14 @@ export function VisualWorkflowConfigPanel({
   const intl = useIntl();
   const { config } = node.data;
   const resources = useVisualWorkflowResourceOptions(organizationSlug);
+  // A called workflow stays on its version when a newer one is published, until it is picked again.
+  const pinnedWorkflow =
+    config.kind === "flow.call_workflow"
+      ? resources.workflows.find(
+          (workflow) =>
+            workflow.id === config.workflowId && workflow.publishedVersion !== config.version,
+        )
+      : undefined;
   const isTrigger = isTriggerType(node.data.catalogType);
   // The settings and inputs of this step that an issue names.
   const invalidFields = new Set(
@@ -1097,22 +1105,32 @@ export function VisualWorkflowConfigPanel({
                 id: "zMLRlSi4TO",
                 description: "Workflow selected by a Call Workflow node",
               })}
-              value={config.workflowId}
+              value={pinnedWorkflow ? `${config.workflowId}@${config.version}` : config.workflowId}
               placeholder={intl.formatMessage({
                 defaultMessage: "Select a reusable workflow",
                 id: "UbCGk5WHRG",
                 description: "Placeholder for selecting a reusable workflow",
               })}
-              items={resources.workflows
-                .filter(
-                  (workflow) =>
-                    workflow.publishedDefinition !== null &&
-                    deriveReusableWorkflowContract(workflow.publishedDefinition) !== null,
-                )
-                .map((workflow) => ({
-                  value: workflow.id,
-                  label: `${workflow.name} · v${workflow.publishedVersion}`,
-                }))}
+              items={[
+                ...(pinnedWorkflow
+                  ? [
+                      {
+                        value: `${config.workflowId}@${config.version}`,
+                        label: `${pinnedWorkflow.name} · v${config.version}`,
+                      },
+                    ]
+                  : []),
+                ...resources.workflows
+                  .filter(
+                    (workflow) =>
+                      workflow.publishedDefinition !== null &&
+                      deriveReusableWorkflowContract(workflow.publishedDefinition) !== null,
+                  )
+                  .map((workflow) => ({
+                    value: workflow.id,
+                    label: `${workflow.name} · v${workflow.publishedVersion}`,
+                  })),
+              ]}
               onValueChange={(workflowId) => {
                 const workflow = resources.workflows.find((entry) => entry.id === workflowId);
                 if (!workflow?.publishedDefinition || workflow.publishedVersion === null) return;
@@ -2675,7 +2693,7 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, provider: value });
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger width="full">
                   <SelectValue>
                     {config.provider === "sendgrid"
                       ? intl.formatMessage(messages.emailProviderSendgrid)
@@ -5758,13 +5776,15 @@ function MemberPickerField({
         onValueChange={(next: VisualWorkflowMemberOption[]) =>
           onChange(next.map((member) => member.workosUserId))
         }
-        itemToStringValue={(member: VisualWorkflowMemberOption) => member.label}
-        isItemEqualToValue={(item, current) => item.workosUserId === current.workosUserId}
+        itemToValue={(member) => member.workosUserId}
+        itemToLabel={(member) => member.label}
       >
         <ComboboxChips id={id} className="w-full">
           <ComboboxValue>
             {selected.map((member) => (
-              <ComboboxChip key={member.workosUserId}>{member.label}</ComboboxChip>
+              <ComboboxChip key={member.workosUserId} value={member}>
+                {member.label}
+              </ComboboxChip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
@@ -6167,11 +6187,7 @@ function ProjectIdField({
               }
             }}
           >
-            <SelectTrigger
-              id={PROJECT_FIELD_ID}
-              className="min-w-0 flex-1"
-              aria-invalid={invalid || undefined}
-            >
+            <SelectTrigger id={PROJECT_FIELD_ID} width="fill" aria-invalid={invalid || undefined}>
               {/* No project passes no text, so the placeholder shows. */}
               <SelectValue placeholder={loading ? undefined : pickLabel}>
                 {project?.name}
@@ -6232,7 +6248,7 @@ function ProjectIdField({
             }
           }}
         >
-          <SelectTrigger size="sm" className="w-full" aria-label={pickLabel}>
+          <SelectTrigger size="sm" width="full" aria-label={pickLabel}>
             <SelectValue>{pickLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -6402,7 +6418,7 @@ function SelectField({
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value || null} items={items} onValueChange={onValueChange}>
-        <SelectTrigger id={id} className="w-full" aria-invalid={invalid || undefined}>
+        <SelectTrigger id={id} width="full" aria-invalid={invalid || undefined}>
           {/* An empty value passes no text, so the placeholder shows. */}
           <SelectValue placeholder={placeholder}>
             {selected?.label ?? (value || undefined)}

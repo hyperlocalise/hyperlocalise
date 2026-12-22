@@ -33,11 +33,12 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  SelectPicker,
-  SelectPickerContent,
-  SelectPickerItem,
-  SelectPickerTrigger,
-} from "@/components/ui/select-picker";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { OtaDelivery, OtaLocaleRules } from "@/lib/ota/delivery";
@@ -505,7 +506,7 @@ function MappingDialog({
             <FieldLabel id="mapping-target-label">
               <FormattedMessage {...messages.targetLabel} />
             </FieldLabel>
-            <SelectPicker
+            <Select
               value={target}
               onValueChange={(next) => {
                 if (next) {
@@ -513,21 +514,24 @@ function MappingDialog({
                 }
               }}
             >
-              <SelectPickerTrigger
+              <SelectTrigger
+                width="full"
                 aria-labelledby="mapping-target-label"
                 aria-invalid={targetError !== null}
                 aria-describedby={targetError ? "mapping-target-error" : undefined}
               >
-                {target ? localeName(target) : intl.formatMessage(messages.targetPlaceholder)}
-              </SelectPickerTrigger>
-              <SelectPickerContent>
+                <SelectValue placeholder={intl.formatMessage(messages.targetPlaceholder)}>
+                  {target ? localeName(target) : null}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
                 {locales.map((locale) => (
-                  <SelectPickerItem key={locale} value={locale} label={localeName(locale)}>
+                  <SelectItem key={locale} value={locale} label={localeName(locale)}>
                     {localeName(locale)}
-                  </SelectPickerItem>
+                  </SelectItem>
                 ))}
-              </SelectPickerContent>
-            </SelectPicker>
+              </SelectContent>
+            </Select>
             {targetError ? <FieldError id="mapping-target-error">{targetError}</FieldError> : null}
           </Field>
           {exportCode ? (

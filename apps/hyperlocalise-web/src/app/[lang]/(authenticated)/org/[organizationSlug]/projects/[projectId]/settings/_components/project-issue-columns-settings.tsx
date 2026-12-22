@@ -527,7 +527,7 @@ export function ProjectIssueColumnsSettings({
                   label: columnTypeLabel(intl, value),
                 }))}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger width="full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

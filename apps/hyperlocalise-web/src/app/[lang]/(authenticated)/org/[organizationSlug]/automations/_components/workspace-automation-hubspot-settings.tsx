@@ -84,7 +84,7 @@ export function WorkspaceAutomationHubspotSettings({
             onChange({ ...form, hubspotExistingTranslationPolicy: policy });
           }}
         >
-          <SelectTrigger id="hubspot-existing-translation-policy" className="w-full">
+          <SelectTrigger id="hubspot-existing-translation-policy" width="full">
             <SelectValue>
               {HUBSPOT_EXISTING_TRANSLATION_POLICY_LABELS[form.hubspotExistingTranslationPolicy]}
             </SelectValue>

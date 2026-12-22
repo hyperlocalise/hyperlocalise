@@ -367,7 +367,7 @@ export function QaMqmErrorForm({
           <SelectTrigger
             id={`${id}-dimension`}
             size="sm"
-            className="min-w-0 flex-1"
+            width="fill"
             aria-label={intl.formatMessage(m.dimension)}
           >
             <SelectValue>{mqmDimensionLabel(dimension, intl)}</SelectValue>
@@ -399,7 +399,7 @@ export function QaMqmErrorForm({
           <SelectTrigger
             id={`${id}-subcategory`}
             size="sm"
-            className="min-w-0 flex-1"
+            width="fill"
             aria-label={intl.formatMessage(m.subcategory)}
           >
             <SelectValue>

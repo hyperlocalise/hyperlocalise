@@ -63,7 +63,7 @@ export function HyperlabAudienceSelector({
           onValueChange={(next) => onChange(next === "none" || !next ? "" : next)}
           disabled={disabled}
         >
-          <SelectTrigger className="w-full max-w-sm">
+          <SelectTrigger width="full" className="max-w-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

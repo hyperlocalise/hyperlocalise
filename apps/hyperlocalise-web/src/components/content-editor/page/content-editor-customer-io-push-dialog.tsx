@@ -178,7 +178,7 @@ export function ContentEditorCustomerIoPushDialog({
                 }
               }}
             >
-              <SelectTrigger id="customer-io-push-automation" className="w-full min-w-0">
+              <SelectTrigger id="customer-io-push-automation" width="full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

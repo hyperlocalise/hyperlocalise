@@ -770,7 +770,7 @@ function GithubRepositorySelect({
         }}
         disabled={disabled || repositories.length === 0}
       >
-        <SelectTrigger className="h-8 w-full rounded-lg">
+        <SelectTrigger size="sm" width="full">
           <span className="truncate">
             {repositories.length === 0
               ? intl.formatMessage(workspaceAutomationFormMessages.connectGithubForRepository)
@@ -831,7 +831,7 @@ function GitlabProjectSelect({
         }}
         disabled={disabled || projects.length === 0}
       >
-        <SelectTrigger className="h-8 w-full rounded-lg">
+        <SelectTrigger size="sm" width="full">
           <span className="truncate">
             {projects.length === 0
               ? intl.formatMessage(
@@ -911,7 +911,7 @@ function BitbucketRepositorySelect({
         }}
         disabled={disabled || repositories.length === 0}
       >
-        <SelectTrigger className="h-8 w-full rounded-lg">
+        <SelectTrigger size="sm" width="full">
           <span className="truncate">
             {repositories.length === 0
               ? intl.formatMessage(emptyMessage)
@@ -2989,7 +2989,7 @@ function ToolsSettings({
                     onChange({ ...form, emailProvider: value });
                   }}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger width="full">
                     <SelectValue>
                       {form.emailProvider === "sendgrid"
                         ? intl.formatMessage(workspaceAutomationFormMessages.emailProviderSendgrid)
@@ -3114,7 +3114,7 @@ function ToolsSettings({
                     });
                   }}
                 >
-                  <SelectTrigger className="h-8 w-full rounded-lg">
+                  <SelectTrigger size="sm" width="full">
                     <span className="truncate">
                       {selectedContentfulConnectionLabel(
                         intl,
@@ -3712,7 +3712,7 @@ function ToolsSettings({
                   onChange({ ...form, crowdinProjectId: value });
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger width="full">
                   <SelectValue
                     placeholder={intl.formatMessage(workspaceAutomationFormMessages.selectProject)}
                   >
@@ -3912,7 +3912,7 @@ function ToolsSettings({
                   onChange({ ...form, mcpConnectionId: value });
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger width="full">
                   <SelectValue
                     placeholder={intl.formatMessage(
                       workspaceAutomationFormMessages.selectConnection,
@@ -3979,7 +3979,7 @@ function ToolsSettings({
                   onChange({ ...form, semrushConnectionId: value });
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger width="full">
                   <SelectValue
                     placeholder={intl.formatMessage(
                       workspaceAutomationFormMessages.selectConnection,
@@ -4046,7 +4046,7 @@ function ToolsSettings({
                   onChange({ ...form, zernioConnectionId: value });
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger width="full">
                   <SelectValue
                     placeholder={intl.formatMessage(
                       workspaceAutomationFormMessages.selectConnection,
@@ -4137,7 +4137,7 @@ function ToolsSettings({
                   onChange({ ...form, webSearchProvider: value });
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger width="full">
                   <SelectValue>
                     {form.webSearchProvider === "perplexity"
                       ? intl.formatMessage(

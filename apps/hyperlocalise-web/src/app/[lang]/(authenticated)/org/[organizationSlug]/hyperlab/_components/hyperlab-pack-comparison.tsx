@@ -285,7 +285,7 @@ function PickField({
           }
         }}
       >
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} width="full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
