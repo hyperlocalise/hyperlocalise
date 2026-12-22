@@ -890,6 +890,11 @@ Guideline documents are uploaded under `/v1/orgs/{org}/guidelines/documents` and
 or text up to 25 MB; PNG/JPEG only when `GUIDELINE_IMAGE_UPLOADS_ENABLED=true`).
 `GET` list supports `limit` (default 50, max 200) and opaque `cursor` pagination
 via `nextCursor`.
+Listing, opening and downloading documents, and reading their project
+assignments, need the `admin` or `localization_manager` role, like the writes.
+Other members get 403: guidelines reach them through checks and through the
+editor's `GET .../projects/{projectId}/files/detail/cat/guidance`, which returns
+only the documents in scope for that project.
 Uploads need object storage and `GUIDELINE_INGEST_SQS_QUEUE_URL`; without the
 queue they return 503. The `guideline-ingest` Lambda extracts and indexes each
 document, and `POST /internal/guidelines/sweep` republishes lost messages and

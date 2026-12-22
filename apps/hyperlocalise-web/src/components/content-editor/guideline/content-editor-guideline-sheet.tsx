@@ -182,8 +182,8 @@ function GuidelineStatusBadge({ status }: { status: GuidelineDocument["status"] 
 }
 
 /**
- * One guideline in the sheet. The title links to the document page; the caret
- * expands the extracted text translators and agents see.
+ * One guideline in the sheet. The title links to the document page for people who
+ * manage guidelines; the caret expands the extracted text translators and agents see.
  */
 function GuidelineDocumentRow({
   document,
@@ -191,7 +191,7 @@ function GuidelineDocumentRow({
   projectId,
   loadDocument,
   enabled,
-  canOpenProjectPages,
+  canOpenGuidelinePages,
   defaultOpen,
   onNavigate,
 }: {
@@ -200,7 +200,7 @@ function GuidelineDocumentRow({
   projectId: string;
   loadDocument: (documentId: string, signal: AbortSignal) => Promise<string>;
   enabled: boolean;
-  canOpenProjectPages: boolean;
+  canOpenGuidelinePages: boolean;
   defaultOpen: boolean;
   onNavigate: () => void;
 }) {
@@ -242,7 +242,7 @@ function GuidelineDocumentRow({
             />
           </CollapsibleTrigger>
           <div className="min-w-0 flex-1 py-1">
-            {canOpenProjectPages ? (
+            {canOpenGuidelinePages ? (
               <Link
                 href={detailHref}
                 className="block truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
@@ -316,7 +316,7 @@ function GuidelineDocumentList({
   projectId,
   loadDocument,
   enabled,
-  canOpenProjectPages,
+  canOpenGuidelinePages,
   emptyMessage,
   actionHref,
   actionLabel,
@@ -327,7 +327,7 @@ function GuidelineDocumentList({
   projectId: string;
   loadDocument: (documentId: string, signal: AbortSignal) => Promise<string>;
   enabled: boolean;
-  canOpenProjectPages: boolean;
+  canOpenGuidelinePages: boolean;
   emptyMessage: string;
   actionHref: string | null;
   actionLabel: MessageDescriptor | null;
@@ -365,7 +365,7 @@ function GuidelineDocumentList({
             projectId={projectId}
             loadDocument={loadDocument}
             enabled={enabled}
-            canOpenProjectPages={canOpenProjectPages}
+            canOpenGuidelinePages={canOpenGuidelinePages}
             defaultOpen={documents.length === 1}
             onNavigate={onNavigate}
           />
@@ -386,6 +386,7 @@ export function ContentEditorGuidelineSheet({
   open,
   onOpenChange,
   canWriteProjects = false,
+  canManageGuidelines = false,
   client,
 }: {
   organizationSlug: string;
@@ -393,6 +394,8 @@ export function ContentEditorGuidelineSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   canWriteProjects?: boolean;
+  /** The Guideline pages are closed to people who do not manage guidelines. */
+  canManageGuidelines?: boolean;
   client?: GoSvcClient;
 }) {
   const intl = useIntl();
@@ -407,9 +410,10 @@ export function ContentEditorGuidelineSheet({
   const { styleGuide, documents } = guidance;
   // Someone here only through a task cannot open the project's own pages.
   const canOpenProjectPages = !guidance.taskScoped;
+  const canOpenGuidelinePages = canManageGuidelines && canOpenProjectPages;
   const canEditStyleGuide = canWriteProjects && canOpenProjectPages && styleGuide.isNative;
   const settingsHref = buildProjectPath(organizationSlug, projectId, "settings");
-  const projectKnowledgeHref = canOpenProjectPages
+  const projectKnowledgeHref = canOpenGuidelinePages
     ? buildProjectPath(organizationSlug, projectId, "knowledge")
     : null;
 
@@ -516,7 +520,7 @@ export function ContentEditorGuidelineSheet({
                 projectId={projectId}
                 loadDocument={guidance.loadDocument}
                 enabled={guidance.enabled}
-                canOpenProjectPages={canOpenProjectPages}
+                canOpenGuidelinePages={canOpenGuidelinePages}
                 emptyMessage={intl.formatMessage(messages.emptyGuideline)}
                 actionHref={projectKnowledgeHref}
                 actionLabel={messages.openKnowledge}

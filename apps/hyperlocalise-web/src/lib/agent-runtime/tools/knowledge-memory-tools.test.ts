@@ -137,6 +137,31 @@ describe("get_knowledge_memory agent tool", () => {
     });
   });
 
+  it.each(["developer", "reviewer", "translator", "member"] as const)(
+    "does not read guidelines out to a %s",
+    async (membershipRole) => {
+      const result = await executeTool(
+        createGetKnowledgeMemoryTool(createToolContext({ membershipRole })),
+        { query: "brand name" },
+      );
+
+      expect(result).toMatchObject({
+        success: false,
+        code: "knowledge_memory_permission_denied",
+      });
+      expect(loadUploadedGuidelinesContextMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("reads guidelines for a localization manager", async () => {
+    const result = await executeTool(
+      createGetKnowledgeMemoryTool(createToolContext({ membershipRole: "localization_manager" })),
+      { query: "brand name" },
+    );
+
+    expect(result).toMatchObject({ success: true });
+  });
+
   it("fails closed without searching when the capability is disabled or omitted", async () => {
     const disabled = await executeTool(
       createGetKnowledgeMemoryTool(createToolContext({ knowledgeMemoryEnabled: false })),

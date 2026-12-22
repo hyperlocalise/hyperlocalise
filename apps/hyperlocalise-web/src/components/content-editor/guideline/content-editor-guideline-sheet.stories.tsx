@@ -112,6 +112,7 @@ function GuidelineSheetStory({
           projectId={projectId}
           open
           canWriteProjects
+          canManageGuidelines
           onOpenChange={() => {}}
           client={storyClient({ styleGuide, documents: workspaceDocuments, assignments })}
         />
