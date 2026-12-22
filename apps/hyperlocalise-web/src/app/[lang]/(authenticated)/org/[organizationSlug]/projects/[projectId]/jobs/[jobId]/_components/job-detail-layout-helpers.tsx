@@ -186,7 +186,7 @@ export function jobDetailTaskMetrics(
     {
       icon: ClockIcon,
       label: intl.formatMessage(messages.updatedAt, {
-        date: formatJobDetailDate(input.updatedAt),
+        date: formatJobDetailDate(input.updatedAt, intl),
       }),
     },
   ];
@@ -260,7 +260,7 @@ export function jobDetailTaskProperties(
     {
       id: "due-date",
       label: intl.formatMessage(messages.labelDueDate),
-      value: formatJobDetailDate(input.externalDueDate),
+      value: formatJobDetailDate(input.externalDueDate, intl),
     },
   ];
 

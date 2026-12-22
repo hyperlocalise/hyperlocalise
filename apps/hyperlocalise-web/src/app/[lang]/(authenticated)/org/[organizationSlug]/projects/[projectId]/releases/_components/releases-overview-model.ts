@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { calendarDay, DAY_MS, startOfDay } from "@/lib/time-zone/calendar-day";
 
 export const RELEASES_TABS = [
   "distributions",
@@ -227,51 +228,6 @@ export type DateRange = { from: string; to: string };
 
 export const EMPTY_DATE_RANGE: DateRange = { from: "", to: "" };
 
-/** The time zone the page shows times in: the member's preference, or else the browser's. */
-export function displayTimeZone(intl: { timeZone?: string }): string {
-  return intl.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
-
-const DAY_MS = 86_400_000;
-
-/** How far `timeZone` is ahead of UTC at an instant. */
-function zoneOffsetMs(at: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    calendar: "gregory",
-    numberingSystem: "latn",
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  }).formatToParts(at);
-  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
-  return (
-    Date.UTC(
-      part("year"),
-      part("month") - 1,
-      part("day"),
-      part("hour"),
-      part("minute"),
-      part("second"),
-    ) - at
-  );
-}
-
-/** The first instant of a calendar day in `timeZone`. `midnight` is that day's midnight in UTC. */
-function startOfDay(midnight: number, timeZone: string): number {
-  // A clock change near this midnight leaves two offsets to choose from.
-  const starts = [midnight - DAY_MS, midnight + DAY_MS].map(
-    (at) => midnight - zoneOffsetMs(at, timeZone),
-  );
-  const exact = starts.filter((start) => start + zoneOffsetMs(start, timeZone) === midnight);
-  // With no match the clocks skip midnight, and the day starts at the change: the later instant.
-  return exact.length > 0 ? Math.min(...exact) : Math.max(...starts);
-}
-
 /** The instants a range covers. `to` is the start of the day after, which the API leaves out. */
 export function dateRangeWindow(
   range: DateRange,
@@ -284,20 +240,6 @@ export function dateRangeWindow(
       : new Date(startOfDay(midnight + offset * DAY_MS, timeZone)).toISOString();
   };
   return { from: startOf(range.from, 0), to: startOf(range.to, 1) };
-}
-
-/** The calendar day of an instant, as `YYYY-MM-DD` in `timeZone`. */
-export function calendarDay(at: string | Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    calendar: "gregory",
-    numberingSystem: "latn",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(at));
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 /** Groups a newest-first list by calendar day, keeping its order. */

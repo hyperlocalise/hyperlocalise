@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { calendarDaysBetween } from "@/lib/time-zone/calendar-day";
+
 import type { InboxIndexItem } from "./inbox-list-filters";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
 
@@ -70,19 +72,20 @@ export function groupInboxIndexItems(items: InboxIndexItem[]): InboxListRow[] {
   return rows;
 }
 
-function startOfLocalDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-
 /** Whether a row belongs in "Needs attention": an unread task whose latest news is that it is overdue. */
 export function inboxRowNeedsAttention(row: InboxListRow): boolean {
   return row.kind === "notification" && row.isUnread && row.notification.type === "job_overdue";
 }
 
-/** Splits rows into "Needs attention" first, then Today, Yesterday and Earlier. Empty sections are left out. */
-export function sectionInboxRows(rows: InboxListRow[], now: Date = new Date()): InboxListSection[] {
-  const today = startOfLocalDay(now);
-  const yesterday = today - 24 * 60 * 60 * 1000;
+/**
+ * Splits rows into "Needs attention" first, then Today, Yesterday and Earlier in `timeZone`.
+ * Empty sections are left out.
+ */
+export function sectionInboxRows(
+  rows: InboxListRow[],
+  timeZone: string,
+  now: Date = new Date(),
+): InboxListSection[] {
   const sections: Record<InboxListSectionId, InboxListRow[]> = {
     attention: [],
     today: [],
@@ -95,10 +98,12 @@ export function sectionInboxRows(rows: InboxListRow[], now: Date = new Date()): 
       sections.attention.push(row);
       continue;
     }
-    const at = new Date(row.sortAt).getTime();
-    if (Number.isNaN(at) || at < yesterday) {
+    const daysAgo = Number.isNaN(Date.parse(row.sortAt))
+      ? Infinity
+      : calendarDaysBetween(row.sortAt, now, timeZone);
+    if (daysAgo > 1) {
       sections.earlier.push(row);
-    } else if (at < today) {
+    } else if (daysAgo === 1) {
       sections.yesterday.push(row);
     } else {
       sections.today.push(row);

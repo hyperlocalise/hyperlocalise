@@ -37,6 +37,7 @@ import type {
   AgentRunProposalWarningKind,
 } from "@/lib/providers/agent-runs/agent-run-proposals";
 import { cn } from "@/lib/primitives/cn";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { toneClass, type Tone } from "../../../../../_components/workspace-resource-shared";
 
@@ -407,7 +408,7 @@ export function JobAgentRunDiffReviewSection({
               {reviewableRuns.map((run) => {
                 const label = intl.formatMessage(messages.agentRunOption, {
                   kind: run.kind.replaceAll("_", " "),
-                  createdAt: new Date(run.createdAt).toLocaleString(),
+                  createdAt: formatTimestamp(run.createdAt, intl),
                 });
                 return (
                   <SelectItem key={run.id} value={run.id} label={label}>

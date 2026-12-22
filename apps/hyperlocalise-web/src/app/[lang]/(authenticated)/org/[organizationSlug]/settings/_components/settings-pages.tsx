@@ -100,7 +100,7 @@ export async function PreferencesSettingsPageContent() {
   const intl = getIntlShape(await getAppLocale());
 
   return (
-    <SettingsPageBody width="settings">
+    <SettingsPageBody width="settings" data-testid="page-settings-preferences">
       <Rows spacing="3u">
         <SettingsPageHeader
           title={intl.formatMessage({

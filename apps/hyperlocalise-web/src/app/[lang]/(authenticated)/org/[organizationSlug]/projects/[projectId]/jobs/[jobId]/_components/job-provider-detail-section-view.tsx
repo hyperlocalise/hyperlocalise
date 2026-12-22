@@ -231,7 +231,7 @@ export function JobProviderDetailSectionView({
             />
             <DetailRow
               label={intl.formatMessage(messages.labelDeadline)}
-              value={formatJobDetailDate(job.externalDueDate)}
+              value={formatJobDetailDate(job.externalDueDate, intl)}
             />
             <DetailRow
               label={intl.formatMessage(messages.labelExternalJobId)}
@@ -363,7 +363,7 @@ export function JobProviderDetailSectionView({
                     <p className="text-xs text-muted-foreground">
                       {[
                         intl.formatMessage(messages.startedAt, {
-                          date: formatJobDetailDate(run.createdAt),
+                          date: formatJobDetailDate(run.createdAt, intl),
                         }),
                         hasProposals
                           ? intl.formatMessage(messages.proposalsCount, {

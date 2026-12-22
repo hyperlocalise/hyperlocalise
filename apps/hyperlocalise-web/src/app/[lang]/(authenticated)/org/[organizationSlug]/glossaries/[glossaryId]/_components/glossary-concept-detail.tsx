@@ -87,6 +87,7 @@ import { cn } from "@/lib/primitives/cn";
 import { glossaryTermStatusValues } from "@/lib/glossary/glossary";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { useUnsavedChangesLeaveGuard } from "../../../_components/unsaved-changes-leave-guard";
 import { availableConceptTermLocales } from "./available-concept-term-locales";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
@@ -99,16 +100,6 @@ import {
 import type { TermDraft } from "../store/glossary-concept-detail-store";
 
 const statusOptions = glossaryTermStatusValues;
-
-const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : DATE_FORMATTER.format(date);
-}
 
 function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
   return (
@@ -1269,8 +1260,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                                 size="xsmall"
                                                 tone="subtle"
                                               >
-                                                ID {term.id} · {formatDate(term.createdAt)} ·{" "}
-                                                {formatDate(term.updatedAt)}
+                                                ID {term.id} ·{" "}
+                                                {formatTimestamp(term.createdAt, intl)} ·{" "}
+                                                {formatTimestamp(term.updatedAt, intl)}
                                               </TypographyP>
                                               {canContribute ? (
                                                 <Button

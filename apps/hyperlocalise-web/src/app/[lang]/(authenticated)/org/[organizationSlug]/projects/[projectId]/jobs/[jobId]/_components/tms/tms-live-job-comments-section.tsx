@@ -111,7 +111,7 @@ export function TmsLiveJobCommentsSection({
                 <FormattedMessage {...messages.userLabel} values={{ userId: comment.userId }} />
               </span>
               <span className="text-xs text-muted-foreground">
-                {formatJobDetailDate(comment.createdAt)}
+                {formatJobDetailDate(comment.createdAt, intl)}
               </span>
             </div>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">

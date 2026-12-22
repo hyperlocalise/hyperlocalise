@@ -50,6 +50,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { jobsBulkActionBarMessages as messages } from "./jobs-bulk-action-bar.messages";
 
@@ -111,11 +112,6 @@ export function summarizeBulkJobResults(
     skipped.set(message, (skipped.get(message) ?? 0) + 1);
   }
   return { changedIds, laterCount: laterIds.size, skipped: [...skipped] };
-}
-
-/** A picked day means "due by the end of that day" in the viewer's time zone. */
-function endOfDayIso(value: string) {
-  return new Date(`${value}T23:59:59`).toISOString();
 }
 
 function memberLabel(member: { displayName: string; email: string }) {
@@ -307,7 +303,7 @@ export function JobsBulkActionBar({
                   type="button"
                   size="sm"
                   disabled={!dueDraft}
-                  onClick={() => setDueAt(endOfDayIso(dueDraft))}
+                  onClick={() => setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)))}
                 >
                   <FormattedMessage {...messages.applyDueDate} />
                 </Button>

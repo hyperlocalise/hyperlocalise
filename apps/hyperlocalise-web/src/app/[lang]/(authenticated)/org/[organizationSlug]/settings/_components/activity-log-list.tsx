@@ -35,6 +35,7 @@ import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-l
 import { Card, CardContent } from "@/components/ui/card";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { cn } from "@/lib/primitives/cn";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -362,7 +363,7 @@ function ActivityLogRow({
   const visual = activityVisual(item.eventType);
   const userFilter = userFilterValue(item.actor);
   const keyLabel = apiKeyLabel(item.actor);
-  const occurredAt = new Date(item.createdAt).toLocaleString();
+  const occurredAt = formatTimestamp(item.createdAt, intl);
   const details = payloadEntries(item.payload);
   const targetLocale = payloadString(item.payload, "targetLocale");
   const modelId = payloadString(item.payload, "modelId");
@@ -452,10 +453,7 @@ function ActivityLogRow({
             dateTime={item.createdAt}
             title={occurredAt}
           >
-            {new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(
-              relative.value,
-              relative.unit,
-            )}
+            {intl.formatRelativeTime(relative.value, relative.unit, { numeric: "auto" })}
           </time>
         </div>
         <div

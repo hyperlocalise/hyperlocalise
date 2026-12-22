@@ -14,7 +14,7 @@
  */
 import type { ReactNode } from "react";
 import { GearSixIcon } from "@phosphor-icons/react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { formatRelativeTimestamp } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-files-shared";
 import { Badge } from "@/components/ui/badge";
@@ -62,11 +62,12 @@ export function AiEngineCurrentSetupPanel({
   onManageProvider,
   manageDisabled = false,
 }: AiEngineCurrentSetupPanelProps) {
+  const intl = useIntl();
   if (isLoading) {
     return <Skeleton className="h-36 w-full rounded-lg" aria-hidden />;
   }
 
-  const validatedLabel = lastValidatedAt ? formatRelativeTimestamp(lastValidatedAt) : null;
+  const validatedLabel = lastValidatedAt ? formatRelativeTimestamp(lastValidatedAt, intl) : null;
 
   return (
     <div className="rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">

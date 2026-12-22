@@ -329,7 +329,7 @@ export function ProjectOverviewHeader({
               >
                 <FormattedMessage
                   {...(isTms && project.lastSyncErrorAt ? messages.lastSynced : messages.synced)}
-                  values={{ when: formatRelativeTimestamp(project.lastSyncedAt) }}
+                  values={{ when: formatRelativeTimestamp(project.lastSyncedAt, intl) }}
                 />
               </span>
             </>

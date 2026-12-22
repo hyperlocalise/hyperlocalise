@@ -28,6 +28,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import type { DictionaryWord } from "@/lib/spellcheck-dictionary/client";
 import { isSpellcheckPhrase } from "@/lib/spellcheck-dictionary/normalize-word";
+import { calendarDay, calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { dictionaryWordPopoverMessages as messages } from "./dictionary-word-popover.messages";
 import { dictionaryWordsPanelMessages } from "./dictionary-words-panel.messages";
@@ -35,22 +36,23 @@ import { dictionaryWordsPanelMessages } from "./dictionary-words-panel.messages"
 export function formatAdded(createdAt: string, now: number, intl: IntlShape): string {
   const date = new Date(createdAt);
   const elapsed = now - date.getTime();
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  if (date.getTime() >= today.getTime()) {
+  const timeZone = displayTimeZone(intl);
+  const daysAgo = calendarDaysBetween(date, new Date(now), timeZone);
+  if (daysAgo <= 0) {
     const minutes = Math.round(elapsed / 60_000);
     if (minutes < 60) {
       return intl.formatRelativeTime(-Math.max(minutes, 0), "minute", { numeric: "auto" });
     }
     return intl.formatRelativeTime(-Math.round(minutes / 60), "hour", { numeric: "auto" });
   }
-  if (date.getTime() >= today.getTime() - 86_400_000) {
+  if (daysAgo === 1) {
     return intl.formatMessage(dictionaryWordsPanelMessages.yesterday);
   }
+  const year = (at: Date) => calendarDay(at, timeZone).slice(0, 4);
   return intl.formatDate(date, {
     month: "short",
     day: "numeric",
-    ...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
+    ...(year(date) === year(new Date(now)) ? {} : { year: "numeric" }),
   });
 }
 

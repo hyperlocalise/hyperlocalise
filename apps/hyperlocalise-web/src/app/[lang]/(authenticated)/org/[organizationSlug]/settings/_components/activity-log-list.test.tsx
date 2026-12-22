@@ -93,6 +93,25 @@ describe("ActivityLogList", () => {
     expect(screen.getByText("sourcePath").closest("div")).toHaveTextContent("locales/en.json");
   });
 
+  it("shows when it happened in the chosen language, time zone and clock", () => {
+    render(
+      <IntlProvider
+        locale="es-ES-u-hc-h23"
+        messages={{}}
+        onError={() => {}}
+        timeZone="Pacific/Pago_Pago"
+      >
+        <ActivityLogList
+          activityLogs={[apiKeyActivity()]}
+          now={new Date("2026-09-04T10:00:00.000Z").getTime()}
+          organizationSlug="acme"
+        />
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("hace 1 hora")).toHaveAttribute("title", "3 sept 2026, 22:00");
+  });
+
   it("filters user-kind actors by user id", async () => {
     const onActorFilter = vi.fn();
     const user = userEvent.setup();

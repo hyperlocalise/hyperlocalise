@@ -41,6 +41,7 @@ import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 import { cn } from "@/lib/primitives/cn";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { diffRevisionText } from "./content-editor-revision-diff";
 import {
@@ -252,7 +253,7 @@ function ActivityEntry({
             <time
               className="ms-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground"
               dateTime={item.createdAt}
-              title={new Date(item.createdAt).toLocaleString()}
+              title={formatTimestamp(item.createdAt, intl)}
             >
               {formatRelativeTime(item.createdAt, now, intl)}
             </time>

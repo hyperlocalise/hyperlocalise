@@ -17,23 +17,20 @@ import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organi
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { TmsProviderLiveTranslationMemory } from "@/lib/providers/jobs/tms-provider-live";
 import type { MemoryCapabilities } from "@/lib/memory/memory-capabilities";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { memoryListMessages } from "./memory-list.messages";
 
 export type ApiMemory = MemoryRecord;
 
-export type MemoryListIntl = Pick<IntlShape, "formatMessage">;
+export type MemoryListIntl = Pick<IntlShape, "formatMessage" | "formatDate" | "formatRelativeTime">;
 
 function resolveMessage(
-  intl: MemoryListIntl | undefined,
+  intl: MemoryListIntl,
   descriptor: (typeof memoryListMessages)[keyof typeof memoryListMessages],
   values?: Record<string, string | number>,
 ) {
-  if (intl) {
-    return intl.formatMessage(descriptor, values);
-  }
-
-  return typeof descriptor.defaultMessage === "string" ? descriptor.defaultMessage : "";
+  return intl.formatMessage(descriptor, values);
 }
 
 export type MemoryListRow = {
@@ -69,36 +66,22 @@ const PROVIDER_LABELS: Record<string, string> = {
   lokalise: "Lokalise",
 };
 
-const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-
 export function providerLabel(kind: string) {
   return PROVIDER_LABELS[kind] ?? kind;
 }
 
-export function formatRelativeTimestamp(value: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  const deltaSeconds = Math.round((date.getTime() - Date.now()) / 1000);
-  const absoluteSeconds = Math.abs(deltaSeconds);
-  if (absoluteSeconds < 60) return RELATIVE_TIME_FORMATTER.format(deltaSeconds, "second");
-  if (absoluteSeconds < 3_600)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 60), "minute");
-  if (absoluteSeconds < 86_400)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 3_600), "hour");
-  if (absoluteSeconds < 2_592_000)
-    return RELATIVE_TIME_FORMATTER.format(Math.round(deltaSeconds / 86_400), "day");
-  return date.toLocaleDateString();
+function relativeTimestamp(value: string | null | undefined, intl: MemoryListIntl) {
+  return value ? formatRelativeTimestamp(value, intl) : null;
 }
 
-function formatSegmentCount(count: number | null, intl?: MemoryListIntl) {
+function formatSegmentCount(count: number | null, intl: MemoryListIntl) {
   if (count === null) return resolveMessage(intl, memoryListMessages.unknownSegmentCount);
   if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
   if (count >= 1_000) return `${(count / 1_000).toFixed(1)}k`;
   return `${count}`;
 }
 
-function formatLocaleCoverage(locales: string[], intl?: MemoryListIntl) {
+function formatLocaleCoverage(locales: string[], intl: MemoryListIntl) {
   if (locales.length === 0) return resolveMessage(intl, memoryListMessages.noLocalesListed);
   if (locales.length <= 3) return locales.join(", ");
   const preview = locales.slice(0, 3).join(", ");
@@ -112,7 +95,7 @@ function formatLocaleCoverage(locales: string[], intl?: MemoryListIntl) {
   return `${preview} +${overflowCount}`;
 }
 
-function capabilityLabelFor(memory: ApiMemory, intl?: MemoryListIntl) {
+function capabilityLabelFor(memory: ApiMemory, intl: MemoryListIntl) {
   if (memory.capabilityMode === "live_search") {
     return resolveMessage(intl, memoryListMessages.capabilityLiveSearch);
   }
@@ -139,7 +122,7 @@ export function externalProjectLookupKey(
 export function mapMemoryToListRow(
   memory: ApiMemory,
   projectIdByExternalKey: ReadonlyMap<string, string>,
-  intl?: MemoryListIntl,
+  intl: MemoryListIntl,
 ): MemoryListRow {
   const lookupKey = externalProjectLookupKey(memory.externalProviderKind, memory.externalProjectId);
 
@@ -161,11 +144,11 @@ export function mapMemoryToListRow(
     capabilities: memory.capabilities,
     capabilityLabel: capabilityLabelFor(memory, intl),
     externalUrl: memory.externalUrl,
-    lastSyncedAt: formatRelativeTimestamp(memory.lastSyncedAt),
-    lastSyncErrorAt: formatRelativeTimestamp(memory.lastSyncErrorAt),
+    lastSyncedAt: relativeTimestamp(memory.lastSyncedAt, intl),
+    lastSyncErrorAt: relativeTimestamp(memory.lastSyncErrorAt, intl),
     lastSyncErrorMessage: memory.lastSyncErrorMessage,
     updatedAt:
-      formatRelativeTimestamp(memory.updatedAt) ??
+      relativeTimestamp(memory.updatedAt, intl) ??
       resolveMessage(intl, memoryListMessages.unavailableTimestamp),
     projectCount: memory.projectCount ?? 0,
     externalProjectName: null,
@@ -176,7 +159,7 @@ export function mapMemoryToListRow(
 export function mapLiveTmsProviderMemoryToListRow(
   memory: TmsProviderLiveTranslationMemory,
   providerKind: ExternalTmsProviderKind,
-  intl?: MemoryListIntl,
+  intl: MemoryListIntl,
 ): MemoryListRow {
   return {
     id: memory.id,

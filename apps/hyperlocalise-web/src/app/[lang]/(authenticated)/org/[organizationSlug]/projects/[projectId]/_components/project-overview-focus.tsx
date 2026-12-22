@@ -209,7 +209,7 @@ function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) 
         title: intl.formatMessage(messages.jobFailedTitle, { name: jobTitle(item.job, intl) }),
         subtitle: intl.formatMessage(messages.jobFailedSubtitle, {
           locales: localeList(getJobTargetLocaleIds(item.job), intl),
-          when: formatRelativeTimestamp(item.job.updatedAt),
+          when: formatRelativeTimestamp(item.job.updatedAt, intl),
         }),
         action: intl.formatMessage(viewOnly ? messages.viewJob : messages.inspectJob),
         primary: !viewOnly,
@@ -219,7 +219,7 @@ function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) 
         title: intl.formatMessage(messages.retryQueuedTitle, { name: jobTitle(item.job, intl) }),
         subtitle: intl.formatMessage(messages.retryQueuedSubtitle, {
           locales: localeList(getJobTargetLocaleIds(item.job), intl),
-          when: formatRelativeTimestamp(item.job.updatedAt),
+          when: formatRelativeTimestamp(item.job.updatedAt, intl),
         }),
         action: intl.formatMessage(messages.viewRun),
         primary: false,
@@ -499,7 +499,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 languages: intl.formatMessage(messages.languagesCount, {
                   count: jobLocales(focus.jobs).length,
                 }),
-                when: started ? formatRelativeTimestamp(started) : "—",
+                when: started ? formatRelativeTimestamp(started, intl) : "—",
               }}
             />
           </Description>
@@ -805,7 +805,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 {...messages.tmsLastAttempt}
                 values={{
                   when: project.lastSyncErrorAt
-                    ? formatRelativeTimestamp(project.lastSyncErrorAt)
+                    ? formatRelativeTimestamp(project.lastSyncErrorAt, intl)
                     : "—",
                   reason:
                     project.lastSyncErrorMessage ?? intl.formatMessage(messages.tmsNoResponse),

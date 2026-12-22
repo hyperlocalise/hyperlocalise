@@ -30,6 +30,7 @@ import type {
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { isSourceFileIngestFailed } from "@/lib/projects/files/source-file-ingest-state";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   buildProjectFileProgressDecoration,
@@ -77,11 +78,6 @@ function searchMatchesNothing(model: PierreFileTreeModel) {
   return model.getSearchValue() !== "" && model.getSearchMatchingPaths().length === 0;
 }
 
-const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 type ActiveFileContextMenu = {
   file: ProjectFileRecord;
   context: ContextMenuOpenContext;
@@ -113,15 +109,8 @@ function buildProjectFilesTreeStyle(fillHeight: boolean): CSSProperties {
   } as CSSProperties;
 }
 
-function formatNullableDate(value: string | null | undefined) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return DATE_FORMATTER.format(date);
-}
-
 function fileListMetadata(file: ProjectFileRecord, intl: IntlShape) {
-  const uploadedAt = formatNullableDate(file.uploadedAt);
+  const uploadedAt = file.uploadedAt ? formatTimestamp(file.uploadedAt, intl) : null;
   if (file.provider && file.byteSize === null) {
     return [
       file.provider.format,

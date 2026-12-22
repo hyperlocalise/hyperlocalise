@@ -20,6 +20,7 @@ import type {
   OtaReleaseComparison,
   OtaReleaseHistoryPage,
 } from "@/lib/ota/release-history";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { deliveryQueryKey } from "./delivery-api";
 import {
@@ -32,7 +33,6 @@ import {
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import {
   dateRangeWindow,
-  displayTimeZone,
   EMPTY_DATE_RANGE,
   RELEASES_PAGE_SIZE,
   type DateRange,
