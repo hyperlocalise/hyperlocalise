@@ -145,6 +145,13 @@ export function ContentEditorKeyTaskDialog({
 
   const isAi = mode === "new" && kind === "ai";
 
+  const aiKeysInput = {
+    sourceLocale,
+    targetLocales: locales,
+    stringIds,
+    ...(overwriteUnapproved ? { overwriteUnapproved: true } : {}),
+  };
+
   const openJobsQuery = useQuery({
     queryKey: ["content-editor-open-key-jobs", organizationSlug, projectId],
     queryFn: async () => {
@@ -248,12 +255,7 @@ export function ContentEditorKeyTaskDialog({
         assignToAgent: true,
         ...(model ? { model } : {}),
         title: intl.formatMessage(messages.aiTaskTitle, { count: stringIds.length }),
-        keysInput: {
-          sourceLocale,
-          targetLocales: locales,
-          stringIds,
-          ...(overwriteUnapproved ? { overwriteUnapproved: true } : {}),
-        },
+        keysInput: aiKeysInput,
       },
     });
     if (response.status !== 201) {
@@ -453,6 +455,12 @@ export function ContentEditorKeyTaskDialog({
         {isAi && (
           <JobModelField
             organizationSlug={organizationSlug}
+            projectId={projectId}
+            estimateJobs={
+              locales.length > 0 && stringIds.length > 0
+                ? [{ type: "keys", keysInput: aiKeysInput }]
+                : []
+            }
             value={model}
             onChange={setModel}
             disabled={pending}

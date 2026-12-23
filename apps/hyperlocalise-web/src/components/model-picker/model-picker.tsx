@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { ProviderLogo } from "./provider-logo";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { useQuery } from "@tanstack/react-query";
 import { PlusCircleIcon } from "@phosphor-icons/react";
@@ -36,10 +36,15 @@ import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/
 import {
   managedModels,
   choiceKey,
+  isMachineTranslationChoice,
   choiceProviderLabel,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
 import { modelMessages as m } from "./model-picker.messages";
+import {
+  MachineTranslationEstimate,
+  type MachineTranslationEstimateJob,
+} from "./machine-translation-estimate";
 import { ProviderDialog } from "./provider-dialog";
 
 export function useModelSettings(organizationSlug: string, enabled = true) {
@@ -67,6 +72,7 @@ export function ModelPicker({
   open: controlledOpen,
   onOpenChange,
   job = false,
+  machineTranslation = job,
 }: {
   settings: ModelSettings;
   organizationSlug: string;
@@ -75,6 +81,8 @@ export function ModelPicker({
   onChange: (choice: ModelChoice | null) => void;
   disabled?: boolean;
   job?: boolean;
+  /** Lists the workspace's machine translation engines too. Only translation can use one. */
+  machineTranslation?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -84,12 +92,23 @@ export function ModelPicker({
   const setOpen = onOpenChange ?? setLocalOpen;
   const [connecting, setConnecting] = useState(false);
   const current = value ?? settings.preferences.translation;
-  const groups = [
+  const engineNoteId = useId();
+  const engines = machineTranslation ? settings.machineTranslationEngines : [];
+  const groups: Array<{ key: string; label: string; items: ModelChoice[] }> = [
     {
       key: "managed",
       label: t(m.managedHeading),
       items: managedModels.map((item) => ({ ...item, source: "managed" as const })),
     },
+    ...(engines.length > 0
+      ? [
+          {
+            key: "machine-translation",
+            label: t(m.machineTranslationHeading),
+            items: engines.map((engine) => ({ ...engine, source: "managed" as const })),
+          },
+        ]
+      : []),
     ...settings.connections.map(({ provider, maskedApiKeySuffix }) => ({
       key: provider,
       label:
@@ -98,7 +117,7 @@ export function ModelPicker({
       items: catalog[provider].models.map((id) => ({ id, provider, source: "byok" as const })),
     })),
   ];
-  const options = groups.flatMap<ModelChoice>((group) => group.items);
+  const options = groups.flatMap((group) => group.items);
   const name = formatModelName(current.id);
   const source = t(current.source === "byok" ? m.yourKey : m.managed);
   return (
@@ -167,10 +186,18 @@ export function ModelPicker({
                   key={choiceKey(item)}
                   value={choiceKey(item)}
                   label={formatModelName(item.id)}
+                  aria-describedby={isMachineTranslationChoice(item) ? engineNoteId : undefined}
                 >
                   {formatModelName(item.id)}
                 </SelectItem>
               ))}
+              {group.key === "machine-translation" ? (
+                <Box id={engineNoteId} paddingX="1.5u" paddingBottom="1u">
+                  <Text size="xsmall" tone="subtle">
+                    {t(m.laraLimits)}
+                  </Text>
+                </Box>
+              ) : null}
             </SelectGroup>
           ))}
         </SelectContent>
@@ -191,11 +218,16 @@ export function ModelPicker({
 
 export function JobModelField({
   organizationSlug,
+  projectId,
+  estimateJobs,
   value,
   onChange,
   disabled,
 }: {
   organizationSlug: string;
+  projectId: string;
+  /** The jobs about to be created, to estimate their cost when Lara translates them. */
+  estimateJobs: MachineTranslationEstimateJob[];
   value: ModelChoice | null;
   onChange: (choice: ModelChoice | null) => void;
   disabled: boolean;
@@ -241,6 +273,14 @@ export function JobModelField({
                 provider: choiceProviderLabel(value.provider),
               })}
       </p>
+      {isMachineTranslationChoice(value ?? settings.preferences.translation) ? (
+        <MachineTranslationEstimate
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          jobs={estimateJobs}
+          chosen={value !== null}
+        />
+      ) : null}
     </Box>
   );
 }

@@ -207,6 +207,14 @@ export const env = createEnv({
     AI_CREDIT_PRICING_VERSION: z.string().min(1).default("2026-09-01"),
 
     /**
+     * What a customer pays in USD for 1,000,000 source characters translated by Lara, shown as the
+     * estimated cost before a job. It only informs: the billing service and Autumn set the charge,
+     * so change this by hand whenever the rate or the markup there changes. Never commit a value,
+     * because this repository is public. Without it, dialogs show the counts and no cost.
+     */
+    LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS: z.coerce.number().positive().optional(),
+
+    /**
      * GA4 Measurement Protocol API secret. Optional — without it, server-side
      * custom events still go to Vercel Analytics but are skipped for Google.
      */
@@ -488,6 +496,8 @@ export const env = createEnv({
     AI_CREDIT_VIDEO_MODEL_ID:
       process.env.AI_CREDIT_VIDEO_MODEL_ID ?? "custom/hyperlocalise-seedance-2-5",
     AI_CREDIT_PRICING_VERSION: process.env.AI_CREDIT_PRICING_VERSION ?? "2026-09-01",
+    LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS:
+      process.env.LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS || undefined,
     GA_MEASUREMENT_PROTOCOL_API_SECRET: process.env.GA_MEASUREMENT_PROTOCOL_API_SECRET,
     MCP_AUTH_ENABLED: process.env.MCP_AUTH_ENABLED ?? "true",
     MCP_ALLOW_DYNAMIC_REGISTRATION:

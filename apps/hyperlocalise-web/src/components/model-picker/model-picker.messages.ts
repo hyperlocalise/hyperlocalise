@@ -353,6 +353,94 @@ export const modelMessages = defineMessages({
     id: "XqyHqNStnC",
     description: "AI engine and job model selection · unavailable",
   },
+  machineTranslationHeading: {
+    defaultMessage: "Machine translation · Workspace credits",
+    id: "MNb2EhSCkl",
+    description:
+      "Heading of the group of machine translation engines, such as Lara, in the model picker. Their use is paid from the workspace's credits",
+  },
+  laraLimits: {
+    defaultMessage:
+      "Lara is billed per source character, for each target language. It doesn’t use guidelines, custom instructions, glossary terms or screenshots.",
+    id: "L08TRGNa21",
+    description:
+      "Shown beside the model picker when Lara, a machine translation engine, is chosen: how it is charged and what it ignores",
+  },
+  estimating: {
+    defaultMessage: "Estimating cost…",
+    id: "R8N4IKcyfm",
+    description: "Shown while the cost of a Lara translation is worked out",
+  },
+  estimateCost: {
+    defaultMessage: "Estimated cost: {cost}",
+    id: "yIAXldpXgf",
+    description: "Estimated price of a Lara translation. {cost} is an amount such as $1.20",
+  },
+  estimateCostUnder: {
+    defaultMessage: "Estimated cost: under {cost}",
+    id: "WmSsUJr6em",
+    description:
+      "Estimated price of a very small Lara translation. {cost} is the smallest amount shown, such as $0.01",
+  },
+  estimateCostUnavailable: {
+    defaultMessage: "Estimated cost isn’t available right now",
+    id: "OAv7D7AUT1",
+    description:
+      "Shown instead of the estimated price of a Lara translation when no price is known",
+  },
+  estimateWords: {
+    defaultMessage: "{words, plural, one {# word} other {# words}}",
+    id: "fIBl4CU9Lz",
+    description: "Source words in a Lara translation, the {words} of the estimated size",
+  },
+  estimateCharacters: {
+    defaultMessage: "{characters, plural, one {# character} other {# characters}}",
+    id: "FB4cXgXRNR",
+    description:
+      "Source characters a Lara translation is billed by, the {characters} of the estimated size",
+  },
+  estimateSize: {
+    defaultMessage: "{words} ({characters}), counted once per language",
+    id: "NH3QY6SYbA",
+    description:
+      "Size of a Lara translation beside its estimated price, such as 900 words (5,400 characters), counted once per language. A string counts again for each target language",
+  },
+  estimateMemory: {
+    defaultMessage: "Exact translation memory matches aren’t included.",
+    id: "uN8rHTwLSX",
+    description: "Under the estimated price of a Lara translation: memory matches are free",
+  },
+  estimateMemoryUnchecked: {
+    defaultMessage:
+      "There are too many strings to check for translation memory matches, so the cost may be lower.",
+    id: "iSeWqTxrz7",
+    description: "Under the estimated price of a very large Lara translation",
+  },
+  estimateUncounted: {
+    defaultMessage:
+      "{count, plural, one {# file isn’t} other {# files aren’t}} counted yet, because the strings are still being read.",
+    id: "SVvXxpXcfY",
+    description:
+      "Under the estimated price of a Lara translation: files that were just uploaded are left out of it",
+  },
+  estimateMarkup: {
+    defaultMessage: "Files with a lot of markup can cost more.",
+    id: "XDEdROBIYz",
+    description:
+      "Under the estimated price of a Lara translation of files: tags in HTML and similar files are sent as longer placeholders, which are charged too",
+  },
+  estimateNothing: {
+    defaultMessage: "Lara has nothing to translate here, so it costs nothing.",
+    id: "/rRvjO2FlF",
+    description:
+      "Shown instead of the estimated price of a Lara translation when no string needs it in the chosen languages",
+  },
+  estimateFailed: {
+    defaultMessage: "Couldn’t estimate the cost.",
+    id: "ILGNTCRooa",
+    description:
+      "Shown when working out the price of a Lara translation failed, before a Retry button",
+  },
   close: {
     defaultMessage: "Close",
     id: "9M4be9lRB5",

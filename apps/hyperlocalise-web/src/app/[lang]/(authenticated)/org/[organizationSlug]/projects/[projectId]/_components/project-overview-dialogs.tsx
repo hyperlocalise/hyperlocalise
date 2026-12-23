@@ -190,41 +190,47 @@ export function TranslateConfirmDialog({
   const startRun = useBulkRun<"start">();
   const progress = startRun.progress;
 
+  const jobInput = (unit: JobUnit) =>
+    "change" in unit
+      ? {
+          type: "keys" as const,
+          keysInput: {
+            sourceLocale,
+            targetLocales: unit.targetLocales,
+            sourceVersionIds: unit.change.versionIds,
+            ...(branch ? { branch } : {}),
+          },
+        }
+      : {
+          type: "file" as const,
+          fileInput: {
+            sourceFileId: unit.file.storedFileId,
+            fileFormat: unit.file.fileFormat,
+            sourceLocale,
+            targetLocales: unit.targetLocales,
+            ignoreTranslationMemory: true,
+            ...(branch ? { branch } : {}),
+          },
+        };
+
   const createJob = async (unit: JobUnit) => {
+    const input = jobInput(unit);
     const response = await apiClient.api.orgs[":organizationSlug"].projects[
       ":projectId"
     ].jobs.$post({
       param: { organizationSlug, projectId },
       json:
-        "change" in unit
+        input.type === "keys" && "change" in unit
           ? {
-              type: "keys",
+              ...input,
               kind: "translation",
               assignToAgent: true,
               title: intl.formatMessage(messages.changesJobTitle, {
                 file: sourceFileName(unit.change.sourcePath),
               }),
               ...(model ? { model } : {}),
-              keysInput: {
-                sourceLocale,
-                targetLocales: unit.targetLocales,
-                sourceVersionIds: unit.change.versionIds,
-                ...(branch ? { branch } : {}),
-              },
             }
-          : {
-              type: "file",
-              assignToAgent: true,
-              ...(model ? { model } : {}),
-              fileInput: {
-                sourceFileId: unit.file.storedFileId,
-                fileFormat: unit.file.fileFormat,
-                sourceLocale,
-                targetLocales: unit.targetLocales,
-                ignoreTranslationMemory: true,
-                ...(branch ? { branch } : {}),
-              },
-            },
+          : { ...input, assignToAgent: true, ...(model ? { model } : {}) },
     });
     if (!response.ok) throw await readApiResponseError(response, failedMessage);
   };
@@ -343,6 +349,8 @@ export function TranslateConfirmDialog({
           {units.length > 0 ? (
             <JobModelField
               organizationSlug={organizationSlug}
+              projectId={projectId}
+              estimateJobs={units.map(jobInput)}
               value={model}
               onChange={setModel}
               disabled={startRun.isRunning}

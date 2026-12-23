@@ -37,6 +37,10 @@ import {
 import { buildAccessibleJobsWhere, canAccessStoredFile } from "@/api/auth/team-access";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
+import { isWorkspaceFeatureFlagEnabled } from "@/api/middleware/workspace-feature-flag";
+import { machineTranslationUnavailableResponse } from "@/api/routes/provider-credential/provider-credential.shared";
+import { workspaceLaraTranslationFlag } from "@/lib/flags/workspace-flags";
+import { isMachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import { validationErrorResponse } from "@/api/errors";
 import {
   badRequestResponse,
@@ -415,6 +419,12 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           "invalid_job_model",
           "Only agent translations can select a model.",
         );
+      if (
+        payload.model &&
+        isMachineTranslationChoice(payload.model) &&
+        !(await isWorkspaceFeatureFlagEnabled(workspaceLaraTranslationFlag, c.var.auth))
+      )
+        return machineTranslationUnavailableResponse(c);
       if (forAgent) {
         const { connections, preferences } = await modelSettings(
           c.var.auth.organization.localOrganizationId,
