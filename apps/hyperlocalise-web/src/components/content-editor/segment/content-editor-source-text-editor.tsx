@@ -197,7 +197,7 @@ export function ContentEditorSourceTextEditor({
           <Checkbox
             id={smallFixId}
             aria-describedby={`${smallFixId}-help`}
-            className="mt-0.5"
+            align="text"
             checked={keepApproved}
             disabled={editing.isSaving}
             onCheckedChange={(checked) => setKeepApproved(checked === true)}

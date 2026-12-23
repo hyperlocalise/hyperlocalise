@@ -29,6 +29,7 @@ import {
   AvatarGroupCount,
   AvatarImage,
 } from "./avatar";
+import { Checkbox } from "./checkbox";
 import {
   Dialog,
   DialogClose,
@@ -95,6 +96,19 @@ describe("components without className", () => {
     expect(screen.getByText("MC")).not.toHaveClass("text-9xl");
     expect(screen.getByTestId("badge")).not.toHaveClass("p-9");
     expect(screen.getByText("+3")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a checkbox", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <Checkbox aria-label="Class" className="size-9" />
+        {/* @ts-expect-error style is not a prop */}
+        <Checkbox aria-label="Style" style={{ color: "red" }} />
+      </>,
+    );
+    expect(screen.getByRole("checkbox", { name: "Class" })).not.toHaveClass("size-9");
+    expect(screen.getByRole("checkbox", { name: "Style" }).style.color).toBe("");
   });
 
   it("ignores styling passed to a spinner", () => {

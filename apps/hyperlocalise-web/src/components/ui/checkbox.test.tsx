@@ -61,4 +61,10 @@ describe("Checkbox", () => {
     await user.click(screen.getByText("Send for review"));
     expect(onCheckedChange).toHaveBeenCalledExactlyOnceWith(true);
   });
+
+  it("leaves the press and the state to the row when decorative", () => {
+    render(<Checkbox decorative checked data-testid="tick" />);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.getByTestId("tick")).toHaveAttribute("tabindex", "-1");
+  });
 });

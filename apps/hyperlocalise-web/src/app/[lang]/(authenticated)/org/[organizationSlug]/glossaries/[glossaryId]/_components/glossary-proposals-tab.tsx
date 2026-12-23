@@ -224,7 +224,6 @@ export function GlossaryProposalsTab({
             {canReview ? (
               <TableHead width="icon">
                 <Checkbox
-                  className="flex"
                   checked={allSelected || (selected.length > 0 && "indeterminate")}
                   onCheckedChange={() =>
                     setSelectedIds(
@@ -255,7 +254,6 @@ export function GlossaryProposalsTab({
                 {canReview ? (
                   <TableCell>
                     <Checkbox
-                      className="flex"
                       checked={isSelected}
                       onCheckedChange={() => toggle(proposal.termId)}
                       aria-label={intl.formatMessage(messages.selectTerm, {
