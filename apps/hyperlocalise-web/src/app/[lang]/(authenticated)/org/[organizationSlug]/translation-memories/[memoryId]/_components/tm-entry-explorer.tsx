@@ -69,7 +69,7 @@ import {
   tmEntryScrollStorageKey,
   writeTmEntryScrollOffset,
   type TmEntryListUrlState,
-} from "./tm-entry-list-state";
+} from "../store/tm-entry-list-state";
 import {
   fetchTmEntrySearchPage,
   isAbortError,
@@ -196,10 +196,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   // The same count for the toast, which runs outside the render that started the action.
   const bulkDoneRef = useRef(0);
   const bulkAbortRef = useRef<AbortController | null>(null);
-  const localStore = useMemo(
-    () => new TranslationMemoryDetailStore(organizationSlug, memoryId),
-    [organizationSlug, memoryId],
-  );
+  const [localStore] = useState(() => new TranslationMemoryDetailStore());
   const store = pageStore ?? localStore;
   const selectedEntryIds = store.selectedEntryIds;
   const allMatchingSelected = store.allMatchingSelected;
@@ -694,6 +691,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
 
       {entriesQuery.isLoading ? (
         <Box
+          role="group"
           overflow="hidden"
           borderRadius="medium"
           border="standard"

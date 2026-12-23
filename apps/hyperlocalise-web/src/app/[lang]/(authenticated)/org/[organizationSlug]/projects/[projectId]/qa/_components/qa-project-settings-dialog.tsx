@@ -366,7 +366,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                       {intl.formatMessage(d.summaryMustFix, { count: summary.mustFix })}
                     </Badge>
                   ) : null}
-                  <Badge variant="destructive" className="bg-destructive-muted">
+                  <Badge variant="destructive">
                     {intl.formatMessage(d.summaryBlocking, { count: summary.blocking })}
                   </Badge>
                   <Badge variant="warning">
@@ -618,9 +618,8 @@ const QaCheckRow = observer(function QaCheckRow({
               }}
             >
               <SelectTrigger
-                size="sm"
+                size="compact"
                 aria-label={intl.formatMessage(d.countsAsLabel, { check: label })}
-                className="h-7 text-xs"
               >
                 <SelectValue>{penaltyOptionLabel(penalty, intl)}</SelectValue>
               </SelectTrigger>
@@ -736,11 +735,7 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
                         );
                       }}
                     >
-                      <SelectTrigger
-                        size="sm"
-                        aria-label={name}
-                        className="h-7 w-44 shrink-0 text-xs"
-                      >
+                      <SelectTrigger size="compact" width="xs" aria-label={name}>
                         <SelectValue>{optionLabel(value)}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>

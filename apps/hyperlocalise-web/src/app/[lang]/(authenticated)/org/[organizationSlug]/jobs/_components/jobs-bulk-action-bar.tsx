@@ -85,6 +85,7 @@ const OWNER_FAILURES = new Set([
   "owner_not_found",
   "vendor_owner_not_allowed",
   "assignee_not_in_task_audience",
+  "assignee_same_as_previous_review",
   "assignee_not_assignable",
   "team_not_assignable",
 ]);
@@ -272,7 +273,14 @@ export function JobsBulkActionBar({
             {...countedProgress}
           />
         ) : null}
-        <div className="ms-auto flex flex-wrap items-center gap-2">
+        <Row
+          spacing="1u"
+          pushToEnd
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <Popover open={assignOpen} onOpenChange={setAssignOpen}>
             <PopoverTrigger
               render={<Button type="button" variant="outline" size="sm" disabled={isPending} />}
@@ -415,7 +423,7 @@ export function JobsBulkActionBar({
           >
             <XIcon />
           </Button>
-        </div>
+        </Row>
       </div>
 
       <AlertDialog

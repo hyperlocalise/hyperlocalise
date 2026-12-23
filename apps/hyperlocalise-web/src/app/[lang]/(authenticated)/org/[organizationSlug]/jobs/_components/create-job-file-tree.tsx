@@ -388,9 +388,9 @@ export function CreateJobFileTree({
           <FormattedMessage {...createJobDialogMessages.loading} />
         </Box>
       ) : files.length === 0 ? (
-        <p className="px-0.5 py-3 text-xs text-muted-foreground">
+        <Box tagName="p" paddingX="0.25u" paddingY="1.5u" textSize="xsmall" textTone="subtle">
           <FormattedMessage {...createJobDialogMessages.noFilesAvailable} />
-        </p>
+        </Box>
       ) : (
         <>
           <SearchField
@@ -407,9 +407,9 @@ export function CreateJobFileTree({
             size="sm"
           />
           {filteredTree.length === 0 ? (
-            <p className="px-0.5 py-3 text-xs text-muted-foreground">
+            <Box tagName="p" paddingX="0.25u" paddingY="1.5u" textSize="xsmall" textTone="subtle">
               <FormattedMessage {...createJobDialogMessages.filesSearchEmpty} />
-            </p>
+            </Box>
           ) : (
             <ScrollArea maxHeight="medium">
               <Rows spacing="0" role="group" aria-label={filesLabel}>

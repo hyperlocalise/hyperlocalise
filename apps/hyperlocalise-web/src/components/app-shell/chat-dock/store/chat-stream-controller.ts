@@ -10,14 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DefaultChatTransport, readUIMessageStream, type UIMessage } from "ai";
+import { readUIMessageStream, type UIMessage, type UIMessageChunk } from "ai";
 
-import { apiClient } from "@/lib/api-client-instance";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 
 import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./chat-dock-persistence";
 import type { ChatDockPageContext, ChatDockStore, ChatDockStreamSnapshot } from "./chat-dock-store";
-import { createChatRunApi, type ChatRunApi } from "./chat-run-api";
 
 const streamErrorMessage = "Sorry, I encountered an error while generating a response.";
 
@@ -25,6 +23,33 @@ const streamErrorMessage = "Sorry, I encountered an error while generating a res
 export const CHAT_RUN_POLL_INTERVAL_MS = 1_000;
 /** Consecutive failed snapshot reads before the client gives up on a turn. */
 const CHAT_RUN_MAX_POLL_FAILURES = 5;
+
+export type ChatRunStatus = "running" | "completed" | "interrupted" | "failed";
+
+/** The server's record of an agent turn, with the reply it has produced so far. */
+export type ChatRunSnapshot = {
+  id: string;
+  userMessageId: string;
+  status: ChatRunStatus;
+  cancelRequested: boolean;
+  parts: UIMessage["parts"];
+};
+
+/** The requests the controller makes. The app passes in the real ones, a test its own. */
+export type ChatRunApi = {
+  /** Starts the turn that answers a message and streams the reply. */
+  startRun(input: {
+    conversationId: string;
+    messageId: string;
+    text: string;
+    pageContext?: ChatDockPageContext;
+    signal: AbortSignal;
+  }): Promise<ReadableStream<UIMessageChunk>>;
+  /** The conversation's latest turn, or null when it has none. */
+  getRun(conversationId: string): Promise<ChatRunSnapshot | null>;
+  /** Asks the running turn to stop. Resolves false when nothing was running. */
+  cancelRun(conversationId: string): Promise<boolean>;
+};
 
 export type ChatStreamStartInput = {
   conversationId: string;
@@ -92,12 +117,10 @@ function sleep(ms: number, signal: AbortSignal) {
 /**
  * Streams agent replies into the chat dock store. The server owns each turn: closing the stream
  * here does not stop it. When the stream breaks, or another tab already started the turn, the
- * manager follows the turn by reading the server's snapshot until it ends.
+ * controller follows the turn by reading the server's snapshot until it ends.
  */
-export class ChatStreamManager {
-  private readonly organizationSlug: string;
+export class ChatStreamController {
   private readonly store: ChatDockStore;
-  private readonly requestHeaders: Record<string, string> | undefined;
   private readonly runApi: ChatRunApi;
   private readonly pollIntervalMs: number;
   private readonly activeStreams = new Map<string, ActiveStream>();
@@ -112,16 +135,10 @@ export class ChatStreamManager {
     | ((conversationId: string, info: ChatStreamFinishedInfo) => void | Promise<void>)
     | null = null;
 
-  constructor(
-    organizationSlug: string,
-    store: ChatDockStore,
-    options?: { headers?: Record<string, string>; runApi?: ChatRunApi; pollIntervalMs?: number },
-  ) {
-    this.organizationSlug = organizationSlug;
-    this.store = store;
-    this.requestHeaders = options?.headers;
-    this.runApi = options?.runApi ?? createChatRunApi(apiClient, organizationSlug);
-    this.pollIntervalMs = options?.pollIntervalMs ?? CHAT_RUN_POLL_INTERVAL_MS;
+  constructor(options: { store: ChatDockStore; runApi: ChatRunApi; pollIntervalMs?: number }) {
+    this.store = options.store;
+    this.runApi = options.runApi;
+    this.pollIntervalMs = options.pollIntervalMs ?? CHAT_RUN_POLL_INTERVAL_MS;
   }
 
   setOnStreamFinished(
@@ -204,7 +221,7 @@ export class ChatStreamManager {
     this.store.setStopping(conversationId, false);
   }
 
-  /** True when this manager was created with the given store instance. */
+  /** True when this controller was created with the given store instance. */
   isBoundToStore(store: ChatDockStore) {
     return this.store === store;
   }
@@ -257,24 +274,12 @@ export class ChatStreamManager {
     let finishedSuccessfully = false;
 
     try {
-      const transport = new DefaultChatTransport({
-        api: `/api/orgs/${this.organizationSlug}/conversations/${conversationId}/chat`,
-        headers: this.requestHeaders,
-      });
-
-      const chunkStream = await transport.sendMessages({
-        abortSignal: controller.signal,
-        chatId: conversationId,
-        messageId: undefined,
-        ...(pageContext ? { body: { pageContext } } : {}),
-        messages: [
-          {
-            id: responseToMessageId,
-            role: "user",
-            parts: [{ type: "text", text }],
-          },
-        ],
-        trigger: "submit-message",
+      const chunkStream = await this.runApi.startRun({
+        conversationId,
+        messageId: responseToMessageId,
+        text,
+        pageContext,
+        signal: controller.signal,
       });
 
       let latestMessage: UIMessage | null = null;
@@ -411,43 +416,5 @@ export class ChatStreamManager {
     }
 
     return "aborted";
-  }
-}
-
-const managers = new Map<string, ChatStreamManager>();
-
-export function getChatStreamManager(organizationSlug: string, store: ChatDockStore) {
-  const existing = managers.get(organizationSlug);
-  if (existing) {
-    if (existing.isBoundToStore(store)) {
-      return existing;
-    }
-    // Remounts / test isolation can pass a fresh store for the same slug. Never return a
-    // manager still wired to the previous store — dispose and recreate instead.
-    console.warn(
-      `getChatStreamManager("${organizationSlug}"): replacing manager bound to a different ChatDockStore`,
-    );
-    disposeChatStreamManager(organizationSlug);
-  }
-
-  const manager = new ChatStreamManager(organizationSlug, store);
-  managers.set(organizationSlug, manager);
-  return manager;
-}
-
-export function disposeChatStreamManager(organizationSlug: string) {
-  const manager = managers.get(organizationSlug);
-  if (!manager) {
-    return;
-  }
-
-  manager.stopAll();
-  managers.delete(organizationSlug);
-}
-
-/** Test-only: reset module-level manager cache between cases. */
-export function resetChatStreamManagersForTests() {
-  for (const slug of Array.from(managers.keys())) {
-    disposeChatStreamManager(slug);
   }
 }

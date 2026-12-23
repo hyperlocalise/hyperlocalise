@@ -330,7 +330,7 @@ export function UseTranslationAsSourceDialog({
               }}
             >
               <SelectTrigger id={selectId} width="full">
-                <SelectValue className="min-w-0">
+                <SelectValue>
                   <Text
                     tagName="span"
                     lineClamp={1}

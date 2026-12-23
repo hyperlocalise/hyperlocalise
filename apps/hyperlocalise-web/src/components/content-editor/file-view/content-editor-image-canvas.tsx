@@ -115,7 +115,7 @@ export function ImageCanvas({
               <SliderControl className="relative h-full w-full">
                 <SliderThumb
                   aria-label={intl.formatMessage(messages.wipePosition)}
-                  className="pointer-events-auto flex h-full w-10 cursor-ew-resize touch-none items-center justify-center outline-none focus-within:ring-2 focus-within:ring-ring"
+                  className="pointer-events-auto flex h-full w-10 cursor-ew-resize touch-none items-center justify-center outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
                 >
                   <span
                     aria-hidden
@@ -145,7 +145,7 @@ export function ImageCanvas({
                 aria-pressed={selectedId === region.id}
                 onClick={() => onSelect(region.id)}
                 className={cn(
-                  "pointer-events-auto absolute border border-primary/60 bg-primary-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "pointer-events-auto absolute border border-primary/60 bg-primary-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                   selectedId === region.id && "border-2 border-primary bg-primary-muted",
                 )}
                 style={{

@@ -600,115 +600,123 @@ const IssueDetailPanelView = observer(
             />
 
             {showOwnerNoteField ? (
-              <section className="mt-2 grid gap-2 border-t border-border pt-4">
-                <TypographyP size="small" weight="medium" tone="content">
-                  <FormattedMessage {...messages.fieldOwnerNote} />
-                </TypographyP>
-                <IssueMarkdownField
-                  key={`${issue.id}-owner-note`}
-                  value={ownerNoteDraft}
-                  onChange={(value) => draftStore.setOwnerNoteDraft(value)}
-                  onCommit={saveOwnerNote}
-                  disabled={isSaving}
-                  readOnly={!canEdit}
-                  placeholder={intl.formatMessage(messages.fieldOwnerNotePlaceholder)}
-                  emptyMessage={intl.formatMessage(markdownFieldMessages.emptyOwnerNote)}
-                  ariaLabel={intl.formatMessage(messages.fieldOwnerNote)}
-                  imageUpload={{ organizationSlug, projectId }}
-                />
-              </section>
+              <Box paddingTop="1u">
+                <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
+                  <TypographyP size="small" weight="medium" tone="content">
+                    <FormattedMessage {...messages.fieldOwnerNote} />
+                  </TypographyP>
+                  <IssueMarkdownField
+                    key={`${issue.id}-owner-note`}
+                    value={ownerNoteDraft}
+                    onChange={(value) => draftStore.setOwnerNoteDraft(value)}
+                    onCommit={saveOwnerNote}
+                    disabled={isSaving}
+                    readOnly={!canEdit}
+                    placeholder={intl.formatMessage(messages.fieldOwnerNotePlaceholder)}
+                    emptyMessage={intl.formatMessage(markdownFieldMessages.emptyOwnerNote)}
+                    ariaLabel={intl.formatMessage(messages.fieldOwnerNote)}
+                    imageUpload={{ organizationSlug, projectId }}
+                  />
+                </Box>
+              </Box>
             ) : null}
 
             {showCustomColumns
               ? mainCustomColumns.map((column) => (
-                  <section key={column.id} className="mt-2 grid gap-2 border-t border-border pt-4">
+                  <Box key={column.id} paddingTop="1u">
+                    <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
+                      <TypographyP
+                        className="inline-flex items-center gap-1.5"
+                        size="small"
+                        weight="medium"
+                        tone="content"
+                      >
+                        <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
+                        {column.label}
+                      </TypographyP>
+                      <IssueCustomColumnField
+                        column={column}
+                        value={issue.values[column.key]}
+                        draft={customColumnDrafts[column.key] ?? ""}
+                        emptyValue={emptyValue}
+                        disabled={isSaving}
+                        readOnly={!canEdit}
+                        variant="main"
+                        members={assignableMembersQuery.data?.members ?? []}
+                        membersLoading={assignableMembersQuery.isLoading}
+                        imageUpload={{ organizationSlug, projectId }}
+                        onDraftChange={(value) =>
+                          draftStore.setCustomColumnDraft(column.key, value)
+                        }
+                        onCommit={() => saveCustomColumnDraft(column.key)}
+                        onChange={(value) => saveCustomColumnValue(column.key, value)}
+                      />
+                    </Box>
+                  </Box>
+                ))
+              : null}
+
+            {hasLinkedContext ? (
+              <Box paddingTop="1u">
+                <Box tagName="section" display="grid" spacing="1.5u" border="top" paddingTop="2u">
+                  <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                     <TypographyP
                       className="inline-flex items-center gap-1.5"
                       size="small"
                       weight="medium"
                       tone="content"
                     >
-                      <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
-                      {column.label}
+                      <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
+                      <FormattedMessage {...messages.linkedContext} />
                     </TypographyP>
-                    <IssueCustomColumnField
-                      column={column}
-                      value={issue.values[column.key]}
-                      draft={customColumnDrafts[column.key] ?? ""}
-                      emptyValue={emptyValue}
-                      disabled={isSaving}
-                      readOnly={!canEdit}
-                      variant="main"
-                      members={assignableMembersQuery.data?.members ?? []}
-                      membersLoading={assignableMembersQuery.isLoading}
-                      imageUpload={{ organizationSlug, projectId }}
-                      onDraftChange={(value) => draftStore.setCustomColumnDraft(column.key, value)}
-                      onCommit={() => saveCustomColumnDraft(column.key)}
-                      onChange={(value) => saveCustomColumnValue(column.key, value)}
-                    />
-                  </section>
-                ))
-              : null}
-
-            {hasLinkedContext ? (
-              <section className="mt-2 grid gap-3 border-t border-border pt-4">
-                <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                  <TypographyP
-                    className="inline-flex items-center gap-1.5"
-                    size="small"
-                    weight="medium"
-                    tone="content"
-                  >
-                    <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
-                    <FormattedMessage {...messages.linkedContext} />
-                  </TypographyP>
-                  {issue.translationKeyId && canEdit ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={isSaving}
-                      onClick={() => {
-                        updateIssue.mutate(
-                          { translationKeyId: null },
-                          {
-                            onSuccess: () => {
-                              toast.success(intl.formatMessage(messages.stringUnlinked));
+                    {issue.translationKeyId && canEdit ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={isSaving}
+                        onClick={() => {
+                          updateIssue.mutate(
+                            { translationKeyId: null },
+                            {
+                              onSuccess: () => {
+                                toast.success(intl.formatMessage(messages.stringUnlinked));
+                              },
                             },
-                          },
-                        );
-                      }}
-                    >
-                      <FormattedMessage {...messages.unlinkString} />
-                    </Button>
-                  ) : null}
-                </Row>
-                <Box display="grid" spacing="1.5u">
-                  {issue.key ? (
-                    <LinkedContextRow label={<FormattedMessage {...messages.fieldKey} />}>
-                      <ReadOnlyValue value={issue.key} empty={emptyValue} />
-                    </LinkedContextRow>
-                  ) : null}
-                  {issue.segmentId ? (
-                    <LinkedContextRow label={<FormattedMessage {...messages.fieldSegmentId} />}>
-                      <ReadOnlyValue value={issue.segmentId} empty={emptyValue} />
-                    </LinkedContextRow>
-                  ) : null}
-                  {issue.sourceText ? (
-                    <LinkedContextRow label={<FormattedMessage {...messages.fieldSourceText} />}>
-                      <ReadOnlyValue value={issue.sourceText} empty={emptyValue} />
-                    </LinkedContextRow>
-                  ) : null}
-                  {issue.linkKind ? (
-                    <LinkedContextRow label={<FormattedMessage {...messages.fieldLink} />}>
-                      <ReadOnlyValue
-                        value={linkKindLabel(intl, issue.linkKind)}
-                        empty={emptyValue}
-                      />
-                    </LinkedContextRow>
-                  ) : null}
+                          );
+                        }}
+                      >
+                        <FormattedMessage {...messages.unlinkString} />
+                      </Button>
+                    ) : null}
+                  </Row>
+                  <Box display="grid" spacing="1.5u">
+                    {issue.key ? (
+                      <LinkedContextRow label={<FormattedMessage {...messages.fieldKey} />}>
+                        <ReadOnlyValue value={issue.key} empty={emptyValue} />
+                      </LinkedContextRow>
+                    ) : null}
+                    {issue.segmentId ? (
+                      <LinkedContextRow label={<FormattedMessage {...messages.fieldSegmentId} />}>
+                        <ReadOnlyValue value={issue.segmentId} empty={emptyValue} />
+                      </LinkedContextRow>
+                    ) : null}
+                    {issue.sourceText ? (
+                      <LinkedContextRow label={<FormattedMessage {...messages.fieldSourceText} />}>
+                        <ReadOnlyValue value={issue.sourceText} empty={emptyValue} />
+                      </LinkedContextRow>
+                    ) : null}
+                    {issue.linkKind ? (
+                      <LinkedContextRow label={<FormattedMessage {...messages.fieldLink} />}>
+                        <ReadOnlyValue
+                          value={linkKindLabel(intl, issue.linkKind)}
+                          empty={emptyValue}
+                        />
+                      </LinkedContextRow>
+                    ) : null}
+                  </Box>
                 </Box>
-              </section>
+              </Box>
             ) : null}
 
             <IssueRelationshipSection
@@ -795,7 +803,7 @@ const IssueDetailPanelView = observer(
                         disabled={isSaving}
                         appearance="plain"
                         aria-label={intl.formatMessage(messages.fieldType)}
-                        triggerClassName={issuePropertyControlClassName}
+                        variant="ghost"
                       />
                     ) : (
                       <ReadOnlyValue
@@ -825,7 +833,9 @@ const IssueDetailPanelView = observer(
                         >
                           <SelectTrigger
                             aria-label={intl.formatMessage(messages.fieldPriority)}
-                            className={issuePropertyControlClassName}
+                            variant="ghost"
+                            size="sm"
+                            width="full"
                           >
                             {priority ? (
                               <Row
@@ -892,7 +902,7 @@ const IssueDetailPanelView = observer(
                         allowClear
                         disabled={isSaving}
                         size="sm"
-                        triggerClassName={issuePropertyControlClassName}
+                        variant="ghost"
                         aria-label={intl.formatMessage(messages.fieldLocale)}
                         onValueChange={(targetLocale) => {
                           updateIssue.mutate({ targetLocale });

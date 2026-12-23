@@ -152,7 +152,7 @@ export function LeaveWorkspaceDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 text-sm">
+        <Rows spacing="2u" textSize="small">
           {preview.isPending ? (
             <Text tone="subtle" size="inherit" role="status">
               <FormattedMessage {...messages.checking} />
@@ -160,9 +160,9 @@ export function LeaveWorkspaceDialog({
           ) : null}
 
           {isNoLongerMember ? (
-            <p role="alert">
+            <Text size="inherit" role="alert">
               <FormattedMessage {...messages.noLongerMember} />
-            </p>
+            </Text>
           ) : null}
 
           {preview.isError && !isNoLongerMember ? (
@@ -177,9 +177,9 @@ export function LeaveWorkspaceDialog({
           ) : null}
 
           {isLastAdmin ? (
-            <p role="alert">
+            <Text size="inherit" role="alert">
               <FormattedMessage {...messages.lastAdmin} />
-            </p>
+            </Text>
           ) : null}
 
           {!isLastAdmin && preview.data && preview.data.apiKeys.length > 0 ? (
@@ -235,7 +235,7 @@ export function LeaveWorkspaceDialog({
               <FormattedMessage {...messages.leaveFailed} />
             </Text>
           ) : null}
-        </div>
+        </Rows>
 
         <DialogFooter>
           <Button

@@ -128,7 +128,10 @@ export function BudgetsTab({
                             <Tooltip>
                               <TooltipTrigger
                                 render={
-                                  <span aria-label={intl.formatMessage(messages.incomplete)} />
+                                  <span
+                                    role="img"
+                                    aria-label={intl.formatMessage(messages.incomplete)}
+                                  />
                                 }
                               >
                                 {" "}

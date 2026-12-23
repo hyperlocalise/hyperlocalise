@@ -164,7 +164,9 @@ function DateGroupHeader({
       onClick={onToggle}
     >
       {createElement(chevron, { className: "size-3.5 text-muted-foreground" })}
-      <span>{label}</span>
+      <Text tagName="span" size="inherit">
+        {label}
+      </Text>
       <span className="rounded-full bg-card px-1.5 py-0.5 text-xs leading-none text-muted-foreground tabular-nums">
         {count}
       </span>
@@ -351,7 +353,7 @@ function JobListRow({
           </Tooltip>
         )}
       </span>
-      <div className="ms-auto shrink-0">
+      <Box pushToEnd flexSize="fixed">
         <JobRowActions
           buildJobDetailHref={buildDetailHref}
           job={job}
@@ -359,7 +361,7 @@ function JobListRow({
           projectId={projectId}
           renderJobLink={renderJobLink}
         />
-      </div>
+      </Box>
     </div>
   );
 }
@@ -397,6 +399,7 @@ export function JobsGroupedList({
   if (isLoading) {
     return (
       <Box
+        role="status"
         overflow="hidden"
         borderRadius="panel"
         border="standard"

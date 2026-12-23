@@ -2742,7 +2742,7 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, provider: value });
                 }}
               >
-                <SelectTrigger width="full">
+                <SelectTrigger aria-label={intl.formatMessage(messages.emailProvider)} width="full">
                   <SelectValue>
                     {config.provider === "sendgrid"
                       ? intl.formatMessage(messages.emailProviderSendgrid)
@@ -5208,7 +5208,7 @@ function AssignmentRuleRow({
       <Row spacing="1u" alignY="start" width="auto">
         <button
           type="button"
-          className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-m-1 flex min-w-0 flex-1 flex-col gap-1.5 rounded-md p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           aria-expanded={open}
           aria-label={intl.formatMessage(messages.pickAssigneeEditRule, { number })}
           onClick={() => onOpenChange(!open)}

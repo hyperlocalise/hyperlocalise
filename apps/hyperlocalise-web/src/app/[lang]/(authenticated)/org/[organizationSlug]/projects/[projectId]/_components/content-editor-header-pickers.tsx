@@ -323,7 +323,9 @@ export function ContentEditorLocaleSelect({
       <SelectTrigger
         size="sm"
         leading={<LocaleOptionFlag flag={selectedOption?.flag ?? null} />}
-        className="max-w-36 shrink-0 font-mono text-xs lg:w-32"
+        width="2xs"
+        font="mono"
+        textSize="xsmall"
         aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)}
       >
         <Text tagName="span" flexSize="grow" lineClamp={1} alignment="start" size="inherit">
@@ -443,7 +445,8 @@ export function ContentEditorRepositorySelect({
       <SelectTrigger
         size="sm"
         width="full"
-        className="font-mono text-xs"
+        font="mono"
+        textSize="xsmall"
         aria-label={intl.formatMessage(
           contentEditorHeaderPickersMessages.githubRepositoryAriaLabel,
         )}

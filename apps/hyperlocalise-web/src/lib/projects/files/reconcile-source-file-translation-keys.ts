@@ -28,6 +28,8 @@ import { pluralCategoriesUsedByLocales, withTargetPluralForms } from "./target-p
 import { htmlInlineTagsForTexts } from "./html-inline-tags";
 import { applySegmentEdits, isSegmentJoinKey, normalizeSegmentEdits } from "./segment-edits";
 import { sourceEdgeWhitespaceSignificant } from "./source-edge-whitespace";
+import { isYamlFilename } from "./yaml-locale-root";
+import { withYamlPluralForms } from "./yaml-plural-forms";
 import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
 
 const logger = createLogger("reconcile-source-file-translation-keys");
@@ -137,7 +139,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
     if (!file) throw new Error("Source file not found");
     // Segments translators split or joined replace the paragraphs they cover, when those still
     // read as they did.
-    const { entries: fileEntries, staleCount: staleSegmentEditCount } = applySegmentEdits(
+    const { entries: editedEntries, staleCount: staleSegmentEditCount } = applySegmentEdits(
       readEntries,
       normalizeSegmentEdits(file.segmentEdits),
     );
@@ -151,6 +153,9 @@ export async function reconcileSourceFileTranslationKeys(input: {
         "segment edits whose paragraphs changed were not applied",
       );
     }
+    const fileEntries = isYamlFilename(file.sourcePath)
+      ? withYamlPluralForms(editedEntries)
+      : editedEntries;
     const keys = new Set(fileEntries.map((entry) => entry.key));
 
     const [version] = await tx

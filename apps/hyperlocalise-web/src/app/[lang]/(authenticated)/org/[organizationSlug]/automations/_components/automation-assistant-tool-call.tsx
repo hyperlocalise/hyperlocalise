@@ -240,7 +240,7 @@ export function AutomationAssistantPageEdits({ edits }: { edits: AutomationAssis
   return (
     <Collapsible className="flex flex-col items-end">
       <CollapsibleTrigger
-        className={`group ${ROW_CLASS} cursor-pointer rounded-sm text-end transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
+        className={`group ${ROW_CLASS} -mx-1 cursor-pointer rounded-sm px-1 text-end transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none`}
       >
         <Text tagName="span" size="inherit">
           <FormattedMessage
@@ -332,7 +332,7 @@ export function AutomationAssistantToolCall({
   return (
     <Collapsible>
       <CollapsibleTrigger
-        className={`group ${ROW_CLASS} cursor-pointer rounded-sm text-start transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
+        className={`group ${ROW_CLASS} -mx-1 cursor-pointer rounded-sm px-1 text-start transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none`}
       >
         {made > 0 ? <CheckIcon className="size-3.5 shrink-0" /> : null}
         <Text tagName="span" size="inherit">

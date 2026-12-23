@@ -115,22 +115,9 @@ function RoleSelectItem({
     <SelectItem
       value={role}
       label={getRoleLabel(role, intl)}
-      className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
+      description={getRoleDescription(role, intl)}
     >
-      <Rows spacing="0.25u" minWidth="0" textAlign="start">
-        <Text tagName="span" weight="medium" size="inherit">
-          {getRoleLabel(role, intl)}
-        </Text>
-        <Text
-          lineHeight="loose"
-          wrapStyle="pretty"
-          size="xsmall"
-          breakBehavior="word"
-          tone="subtle"
-        >
-          {getRoleDescription(role, intl)}
-        </Text>
-      </Rows>
+      {getRoleLabel(role, intl)}
     </SelectItem>
   );
 }
@@ -248,7 +235,9 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
     <Row spacing="0.5u" alignY="center" width="auto">
       <FormattedMessage {...membersPageContentMessages.columnLastActive} />
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
-        <span aria-hidden>·</span>
+        <Text tagName="span" size="inherit" aria-hidden>
+          ·
+        </Text>
       ) : null}
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
         <Button
@@ -524,10 +513,10 @@ function ChangeMemberRoleDialog({
               onValueChange={(value) => setRole(value as OrganizationMembershipRole)}
               disabled={isSaving}
             >
-              <SelectTrigger className="border-border bg-muted">
+              <SelectTrigger>
                 <SelectValue>{getRoleLabel(role, intl)}</SelectValue>
               </SelectTrigger>
-              <SelectContent className="max-w-sm">
+              <SelectContent width="content">
                 {assignableRoles.map((assignableRole) => (
                   <RoleSelectItem key={assignableRole} role={assignableRole} intl={intl} />
                 ))}
@@ -693,14 +682,14 @@ export function MembersPageView({
             </Text>
           </Box>
         ) : members.length === 0 ? (
-          <div className="flex flex-col gap-2 py-10">
+          <Box display="flex" flexDirection="column" spacing="1u" paddingY="5u">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
             </Text>
             <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
             </Text>
-          </div>
+          </Box>
         ) : (
           <Rows spacing="3u">
             <div
@@ -708,9 +697,15 @@ export function MembersPageView({
               aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
               className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border py-3.5"
             >
-              <span className="me-1 text-xs font-medium text-muted-foreground">
+              <Box
+                tagName="span"
+                paddingEnd="0.5u"
+                textSize="xsmall"
+                textWeight="medium"
+                textTone="subtle"
+              >
                 <FormattedMessage {...membersPageContentMessages.filterRole} />
-              </span>
+              </Box>
               <Button
                 type="button"
                 variant="pill"
@@ -853,10 +848,10 @@ export function MembersPageView({
                 value={inviteRole}
                 onValueChange={(value) => onInviteRoleChange(value as OrganizationMembershipRole)}
               >
-                <SelectTrigger className="border-border bg-muted">
+                <SelectTrigger>
                   <SelectValue>{getRoleLabel(inviteRole, intl)}</SelectValue>
                 </SelectTrigger>
-                <SelectContent className="max-w-sm">
+                <SelectContent width="content">
                   {assignableRoles.map((role) => (
                     <RoleSelectItem key={role} role={role} intl={intl} />
                   ))}
@@ -887,7 +882,7 @@ export function MembersPageView({
                     }}
                     disabled={isInviting || isLoadingTeams}
                   >
-                    <SelectTrigger className="border-border bg-muted">
+                    <SelectTrigger>
                       <SelectValue>
                         {inviteTeams.find((team) => team.id === inviteTeamId)?.name ??
                           intl.formatMessage(membersPageContentMessages.loading)}

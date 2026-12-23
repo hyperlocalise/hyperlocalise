@@ -15,6 +15,8 @@
 import type { ReactNode } from "react";
 import {
   TextBIcon,
+  TextHThreeIcon,
+  TextHTwoIcon,
   TextItalicIcon,
   ListBulletsIcon,
   ListNumbersIcon,
@@ -27,17 +29,13 @@ import { useEditorState } from "@tiptap/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/primitives/cn";
 
-import type {
-  MarkdownEditorImageUploadConfig,
-  MarkdownEditorUploadImageFiles,
-} from "../adding-images/image-upload";
+import type { MarkdownEditorUploadImageFiles } from "../adding-images/image-upload";
 import {
   getMarkdownEditorImageSourceLabels,
   insertMarkdownEditorImageViaSourceDialog,
 } from "../adding-images/image-source-dialog";
-import { markdownEditorMessages } from "../markdown-editor.messages";
+import { formattingMessages } from "./formatting.messages";
 
 type MarkdownCommandChain = ReturnType<Editor["chain"]> & {
   toggleBold: () => MarkdownCommandChain;
@@ -52,13 +50,13 @@ function markdownCommandChain(editor: Editor): MarkdownCommandChain {
 }
 
 function MarkdownToolbarButton({
-  label,
+  icon,
   title,
   pressed = false,
   disabled = false,
   onClick,
 }: {
-  label: ReactNode;
+  icon: ReactNode;
   title: string;
   pressed?: boolean;
   disabled?: boolean;
@@ -80,7 +78,7 @@ function MarkdownToolbarButton({
       onClick={onClick}
       className="min-w-7 px-2"
     >
-      {label}
+      {icon}
     </Button>
   );
 }
@@ -88,10 +86,9 @@ function MarkdownToolbarButton({
 async function insertImageViaToolbar(
   editor: Editor,
   intl: ReturnType<typeof useIntl>,
-  imageUpload: MarkdownEditorImageUploadConfig | null,
   uploadImageFiles: MarkdownEditorUploadImageFiles | null,
 ) {
-  const allowUpload = Boolean(imageUpload && uploadImageFiles);
+  const allowUpload = Boolean(uploadImageFiles);
   await insertMarkdownEditorImageViaSourceDialog(editor, getMarkdownEditorImageSourceLabels(intl), {
     allowUpload,
     uploadImageFiles,
@@ -102,15 +99,11 @@ async function insertImageViaToolbar(
 export function EditorToolbar({
   editor,
   disabled,
-  document = false,
-  imageUpload = null,
   uploadImageFiles = null,
   isUploadingImage = false,
 }: {
   editor: Editor;
   disabled: boolean;
-  document?: boolean;
-  imageUpload?: MarkdownEditorImageUploadConfig | null;
   uploadImageFiles?: MarkdownEditorUploadImageFiles | null;
   isUploadingImage?: boolean;
 }) {
@@ -133,115 +126,70 @@ export function EditorToolbar({
   return (
     <div
       data-markdown-toolbar=""
-      className={cn(
-        "flex flex-wrap items-center gap-1 border-b border-border bg-muted px-2 py-1.5",
-        document && "sticky top-0 z-10 justify-center bg-background py-2",
-      )}
+      className="flex flex-wrap items-center gap-1 border-b border-border bg-muted px-2 py-1.5"
     >
       <MarkdownToolbarButton
-        label={
-          document ? (
-            <TextBIcon className="size-4" aria-hidden />
-          ) : (
-            intl.formatMessage(markdownEditorMessages.boldLabel)
-          )
-        }
-        title={intl.formatMessage(markdownEditorMessages.boldTitle)}
+        icon={<TextBIcon className="size-4" aria-hidden />}
+        title={intl.formatMessage(formattingMessages.boldTitle)}
         pressed={activeMarks.bold}
         disabled={isDisabled}
         onClick={() => markdownCommandChain(editor).toggleBold().run()}
       />
       <MarkdownToolbarButton
-        label={
-          document ? (
-            <TextItalicIcon className="size-4" aria-hidden />
-          ) : (
-            intl.formatMessage(markdownEditorMessages.italicLabel)
-          )
-        }
-        title={intl.formatMessage(markdownEditorMessages.italicTitle)}
+        icon={<TextItalicIcon className="size-4" aria-hidden />}
+        title={intl.formatMessage(formattingMessages.italicTitle)}
         pressed={activeMarks.italic}
         disabled={isDisabled}
         onClick={() => markdownCommandChain(editor).toggleItalic().run()}
       />
       <MarkdownToolbarButton
-        label={intl.formatMessage(markdownEditorMessages.heading2Label)}
-        title={intl.formatMessage(markdownEditorMessages.heading2Title)}
+        icon={<TextHTwoIcon className="size-4" aria-hidden />}
+        title={intl.formatMessage(formattingMessages.heading2Title)}
         pressed={activeMarks.heading2}
         disabled={isDisabled}
         onClick={() => markdownCommandChain(editor).toggleHeading({ level: 2 }).run()}
       />
       <MarkdownToolbarButton
-        label={intl.formatMessage(markdownEditorMessages.heading3Label)}
-        title={intl.formatMessage(markdownEditorMessages.heading3Title)}
+        icon={<TextHThreeIcon className="size-4" aria-hidden />}
+        title={intl.formatMessage(formattingMessages.heading3Title)}
         pressed={activeMarks.heading3}
         disabled={isDisabled}
         onClick={() => markdownCommandChain(editor).toggleHeading({ level: 3 }).run()}
       />
       <MarkdownToolbarButton
-        label={
-          document ? (
-            <ListBulletsIcon className="size-4" aria-hidden />
-          ) : (
-            intl.formatMessage(markdownEditorMessages.bulletListLabel)
-          )
-        }
-        title={intl.formatMessage(markdownEditorMessages.bulletListTitle)}
+        icon={<ListBulletsIcon className="size-4" aria-hidden />}
+        title={intl.formatMessage(formattingMessages.bulletListTitle)}
         pressed={activeMarks.bulletList}
         disabled={isDisabled}
         onClick={() => editor.chain().focus().toggleBulletList().run()}
       />
       <MarkdownToolbarButton
-        label={
-          document ? (
-            <ListNumbersIcon className="size-4" aria-hidden />
-          ) : (
-            intl.formatMessage(markdownEditorMessages.orderedListLabel)
-          )
-        }
-        title={intl.formatMessage(markdownEditorMessages.orderedListTitle)}
+        icon={<ListNumbersIcon className="size-4" aria-hidden />}
+        title={intl.formatMessage(formattingMessages.orderedListTitle)}
         pressed={activeMarks.orderedList}
         disabled={isDisabled}
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
       />
       <MarkdownToolbarButton
-        label={
-          document ? (
-            <QuotesIcon className="size-4" aria-hidden />
-          ) : (
-            intl.formatMessage(markdownEditorMessages.blockquoteLabel)
-          )
-        }
-        title={intl.formatMessage(markdownEditorMessages.blockquoteTitle)}
+        icon={<QuotesIcon className="size-4" aria-hidden />}
+        title={intl.formatMessage(formattingMessages.blockquoteTitle)}
         pressed={activeMarks.blockquote}
         disabled={isDisabled}
         onClick={() => markdownCommandChain(editor).toggleBlockquote().run()}
       />
       <MarkdownToolbarButton
-        label={
-          document ? (
-            <CodeIcon className="size-4" aria-hidden />
-          ) : (
-            intl.formatMessage(markdownEditorMessages.codeLabel)
-          )
-        }
-        title={intl.formatMessage(markdownEditorMessages.codeTitle)}
+        icon={<CodeIcon className="size-4" aria-hidden />}
+        title={intl.formatMessage(formattingMessages.codeTitle)}
         pressed={activeMarks.code}
         disabled={isDisabled}
         onClick={() => markdownCommandChain(editor).toggleCode().run()}
       />
       <MarkdownToolbarButton
-        label={
-          document ? (
-            <ImageIcon className="size-4" aria-hidden />
-          ) : (
-            intl.formatMessage(markdownEditorMessages.imageLabel)
-          )
-        }
-        title={intl.formatMessage(markdownEditorMessages.imageTitle)}
+        icon={<ImageIcon className="size-4" aria-hidden />}
+        title={intl.formatMessage(formattingMessages.imageTitle)}
         disabled={isDisabled || isUploadingImage}
         onClick={() => {
-          void insertImageViaToolbar(editor, intl, imageUpload, uploadImageFiles);
+          void insertImageViaToolbar(editor, intl, uploadImageFiles);
         }}
       />
     </div>

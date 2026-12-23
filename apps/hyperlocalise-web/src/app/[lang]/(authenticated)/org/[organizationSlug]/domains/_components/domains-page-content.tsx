@@ -120,17 +120,17 @@ const DomainsPageView = observer(function DomainsPageView({
               "hidden border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground md:grid",
             )}
           >
-            <span>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnDomain} />
-            </span>
-            <span>
+            </Text>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnLocales} />
-            </span>
+            </Text>
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnScore} />
             </Text>
-            <span />
-            <span />
+            <Text tagName="span" size="inherit" />
+            <Text tagName="span" size="inherit" />
           </div>
         ) : null}
         {store.isLoading ? (
@@ -153,7 +153,7 @@ const DomainsPageView = observer(function DomainsPageView({
         ) : (
           <ul className="divide-y divide-border">
             {store.domains.map((domain) => (
-              <li key={domain.id}>
+              <Box tagName="li" key={domain.id}>
                 <div
                   className={cn(
                     LIST_GRID_CLASS,
@@ -175,9 +175,17 @@ const DomainsPageView = observer(function DomainsPageView({
                       </Badge>
                     ))}
                   </Row>
-                  <span className="hidden text-end tabular-nums text-sm text-muted-foreground md:block">
+                  <Box
+                    tagName="span"
+                    textAlign="end"
+                    textNumeric="tabular"
+                    textSize="small"
+                    textTone="subtle"
+                    hideBelow="medium"
+                    display="block"
+                  >
                     {domain.score ?? intl.formatMessage(messages.scoreUnavailable)}
-                  </span>
+                  </Box>
                   <DomainStatusBadge status={domain.status} />
                   <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
                     {allowLinkDomains && domain.status === "verified" ? (
@@ -206,7 +214,7 @@ const DomainsPageView = observer(function DomainsPageView({
                     </Button>
                   </Row>
                 </div>
-              </li>
+              </Box>
             ))}
           </ul>
         )}

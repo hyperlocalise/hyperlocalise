@@ -17,7 +17,7 @@ import { DatabaseIcon, ImagesIcon, TagIcon, TextAaIcon } from "@phosphor-icons/r
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
 import { ContentEditorSegmentMaxLengthEditor } from "@/components/content-editor/segment/content-editor-segment-max-length-editor";
 import {
   ContentEditorSourceTextEditor,
@@ -210,7 +210,7 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
               <Badge
                 variant="success"
                 size="sm"
-                className="min-w-5 justify-center tabular-nums"
+                numeric="tabular"
                 aria-label={tmMatchCountLabel}
                 title={tmMatchCountLabel}
               >

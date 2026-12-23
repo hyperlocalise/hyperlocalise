@@ -40,9 +40,9 @@ import { toast } from "sonner";
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
@@ -185,9 +185,9 @@ type PropertyPickerItem = {
 const propertyTriggerClassName =
   "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-accent-muted hover:text-foreground";
 
-const kindTriggerClassName = {
-  translation: "text-info hover:text-info",
-  proofread: "text-category-2 hover:text-category-2",
+const KIND_ICON_CLASS_NAMES = {
+  translation: "text-info",
+  proofread: "text-category-2",
 } as const;
 
 const scopeNeeding = {
@@ -297,9 +297,17 @@ function CreateJobPropertyPicker({
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
         {loadError && items.length > 0 ? (
-          <p role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
+          <Box
+            tagName="p"
+            role="alert"
+            border="bottom"
+            paddingX="1.5u"
+            paddingY="1u"
+            textSize="xsmall"
+            textTone="critical"
+          >
             {loadError}
-          </p>
+          </Box>
         ) : null}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
@@ -1299,8 +1307,7 @@ export function CreateJobDialog({
                 disabled={createJob.isPending}
                 placeholder={intl.formatMessage(createJobDialogMessages.descriptionPlaceholder)}
                 ariaLabel={intl.formatMessage(createJobDialogMessages.descriptionLabel)}
-                chrome="default"
-                imageUpload={{ organizationSlug, projectId }}
+                images={organizationImages({ organizationSlug, projectId })}
                 className="min-h-28"
               />
 
@@ -1355,11 +1362,13 @@ export function CreateJobDialog({
                   <SelectTrigger
                     aria-label={intl.formatMessage(createJobDialogMessages.taskTypeLabel)}
                     showIcon={false}
-                    className={cn(propertyTriggerClassName, kindTriggerClassName[kind])}
+                    variant="ghost"
+                    size="compact"
+                    tone="subtle"
                   >
                     <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                       {createElement(kind === "proofread" ? ListChecksIcon : TranslateIcon, {
-                        className: "size-3.5",
+                        className: cn("size-3.5", KIND_ICON_CLASS_NAMES[kind]),
                       })}
                       {intl.formatMessage(
                         kind === "proofread"
@@ -1399,23 +1408,25 @@ export function CreateJobDialog({
                     <SelectTrigger
                       aria-label={intl.formatMessage(createJobDialogMessages.scopeLabel)}
                       showIcon={false}
-                      className={cn(propertyTriggerClassName, scope !== "all" && "text-foreground")}
+                      variant="ghost"
+                      size="compact"
+                      tone={scope === "all" ? "subtle" : "default"}
                     >
                       <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                         <FunnelSimpleIcon className="size-3.5" />
                         {scopeItems.find((item) => item.value === scope)?.label}
                       </Row>
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent width="content">
                       <SelectGroup>
                         {scopeItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value} label={item.label}>
-                            <Rows tagName="span" spacing="0">
-                              <span>{item.label}</span>
-                              <Text tagName="span" size="xsmall" tone="subtle">
-                                {item.hint}
-                              </Text>
-                            </Rows>
+                          <SelectItem
+                            key={item.value}
+                            value={item.value}
+                            label={item.label}
+                            description={item.hint}
+                          >
+                            {item.label}
                           </SelectItem>
                         ))}
                       </SelectGroup>
@@ -1583,11 +1594,11 @@ export function CreateJobDialog({
               ) : null}
 
               {!isProviderProject && !applyOnly && selectedAssignees.length > 1 ? (
-                <p className="px-1.5 text-xs text-muted-foreground">
+                <Box tagName="p" paddingX="0.75u" textSize="xsmall" textTone="subtle">
                   {intl.formatMessage(createJobDialogMessages.splitHint, {
                     count: selectedAssignees.length,
                   })}
-                </p>
+                </Box>
               ) : null}
             </Box>
           </ScrollArea>

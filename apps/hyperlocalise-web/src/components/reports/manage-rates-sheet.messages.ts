@@ -109,6 +109,11 @@ export const manageRatesSheetMessages = defineMessages({
     defaultMessage: "Rate (USD)",
     description: "Column heading: the rate",
   },
+  actionsColumn: {
+    defaultMessage: "Actions",
+    id: "kh3FsI6S3X",
+    description: "Hidden heading of the rate table column that holds the remove buttons",
+  },
   pricingColumn: {
     id: "FgG1jUc7rX",
     defaultMessage: "Band shares by",

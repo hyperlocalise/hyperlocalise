@@ -15,6 +15,7 @@
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -78,9 +79,9 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
               "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
-            <span>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnKeyword} />
-            </span>
+            </Text>
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnPosition} />
             </Text>
@@ -91,7 +92,7 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
               <FormattedMessage {...messages.columnEstimatedTraffic} />
             </Text>
           </div>
-          <div className="divide-y divide-border">
+          <Rows spacing="0" dividers>
             {overview.topKeywords.map((row) => (
               <div key={row.keyword} className={KEYWORD_GRID}>
                 <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
@@ -108,7 +109,7 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
                 </Text>
               </div>
             ))}
-          </div>
+          </Rows>
         </Box>
       ) : (
         <Box overflow="scrollX" borderRadius="medium" border="standard">
@@ -118,9 +119,9 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
               "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
-            <span>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnPage} />
-            </span>
+            </Text>
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnKeywords} />
             </Text>
@@ -128,7 +129,7 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
               <FormattedMessage {...messages.columnEstimatedTraffic} />
             </Text>
           </div>
-          <div className="divide-y divide-border">
+          <Rows spacing="0" dividers>
             {overview.topPages.map((row) => (
               <div key={row.page} className={PAGE_GRID}>
                 <Text tagName="span" lineClamp={1} font="mono" size="small">
@@ -142,7 +143,7 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
                 </Text>
               </div>
             ))}
-          </div>
+          </Rows>
         </Box>
       )}
     </Box>

@@ -14,17 +14,13 @@
  */
 import { FormattedMessage } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/primitives/cn";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 
 import { contentEditorHiddenStringMessages } from "@/components/content-editor/shared/content-editor.messages";
 
-export function ContentEditorHiddenStringBadge({ className }: { className?: string }) {
+export function ContentEditorHiddenStringBadge({ size }: { size?: BadgeProps["size"] }) {
   return (
-    <Badge
-      variant="outline"
-      className={cn("border-muted-foreground/30 font-normal text-muted-foreground", className)}
-    >
+    <Badge intent="neutral" appearance="outline" weight="regular" size={size}>
       <FormattedMessage {...contentEditorHiddenStringMessages.hidden} />
     </Badge>
   );

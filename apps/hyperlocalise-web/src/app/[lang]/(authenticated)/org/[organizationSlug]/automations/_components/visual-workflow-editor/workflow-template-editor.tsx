@@ -532,8 +532,8 @@ export function WorkflowTemplateEditor({
         data-slot="template-editor"
         className={cn(
           "w-full min-w-0 rounded-lg border border-input bg-input/30 px-3 text-base transition-colors md:text-sm",
-          "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
-          "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-[3px] has-[[aria-invalid=true]]:ring-destructive/20",
+          "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
+          "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-[3px] has-[[aria-invalid=true]]:ring-inset has-[[aria-invalid=true]]:ring-destructive/20",
           "[&_.tiptap]:outline-none [&_.tiptap_p]:leading-6",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none [&_.tiptap_p.is-editor-empty:first-child::before]:float-left [&_.tiptap_p.is-editor-empty:first-child::before]:h-0 [&_.tiptap_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.tiptap_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
           multiline

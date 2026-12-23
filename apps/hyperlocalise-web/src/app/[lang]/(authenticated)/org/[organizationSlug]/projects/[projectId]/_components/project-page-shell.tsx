@@ -122,5 +122,5 @@ export function ProjectSectionTitle({
   children: ReactNode;
   className?: string;
 }) {
-  return <h3 className={cn("text-sm font-medium text-foreground", className)}>{children}</h3>;
+  return <h2 className={cn("text-sm font-medium text-foreground", className)}>{children}</h2>;
 }

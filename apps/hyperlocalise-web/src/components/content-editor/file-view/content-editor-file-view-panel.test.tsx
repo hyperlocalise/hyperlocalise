@@ -17,10 +17,17 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
+import {
+  ContentEditorPresenceStore,
+  presenceFileKey,
+} from "@/components/content-editor/presence/content-editor-presence-store";
 import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
 import { ContentEditorLiveSyncContext } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import {
+  ContentEditorStaleFileError,
+  type ContentEditorSaveFile,
+} from "@/components/content-editor/shared/content-editor-file-save";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
 import { ContentEditorFileViewPanel } from "./content-editor-file-view-panel";
@@ -86,6 +93,35 @@ describe("ContentEditorFileViewPanel", () => {
     );
     expect(screen.getByText("Grace Hopper is on this string")).toBeInTheDocument();
     expect(screen.queryByText("Ada Lovelace is on this string")).not.toBeInTheDocument();
+  });
+
+  it("shows everyone in a document edited as a whole", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("# Guide\n")),
+    );
+    const presence = new ContentEditorPresenceStore();
+    presence.setPeers(presenceFileKey("file-1", "de"), "de", [
+      { userId: "grace", userName: "Grace Hopper", keyId: "heading", editing: false },
+      { userId: "ada", userName: "Ada Lovelace", keyId: "paragraph", editing: false },
+    ]);
+    render(
+      <ContentEditorTestProviders>
+        <ContentEditorLiveSyncContext.Provider
+          value={{ presence } as unknown as ContentEditorLiveSync}
+        >
+          <ContentEditorFileViewPanel
+            segment={imageSegment({ id: "file-1", contentKind: "document" })}
+            selectedSegmentId="heading"
+            viewerId="markdown"
+            isWholeDocument
+          />
+        </ContentEditorLiveSyncContext.Provider>
+      </ContentEditorTestProviders>,
+    );
+    expect(
+      screen.getByText("Ada Lovelace and Grace Hopper are in this document"),
+    ).toBeInTheDocument();
   });
 
   it("compares the original and blocks approval until document edits are saved", async () => {
@@ -200,6 +236,126 @@ describe("ContentEditorFileViewPanel", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled());
   });
 
+  describe("when someone else saved the file first", () => {
+    const theirsSrc = "https://example.com/theirs.txt";
+
+    async function editRefusedFile(id: string) {
+      const user = userEvent.setup();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (src: string) => new Response(src === theirsSrc ? "Theirs\n" : "Notes\n")),
+      );
+      const onUpload = vi
+        .fn<ContentEditorSaveFile>()
+        .mockRejectedValueOnce(new ContentEditorStaleFileError("changed", { theirsSrc }))
+        .mockResolvedValue({ targetAssetUrl: "https://example.com/mine.txt" });
+      render(
+        <ContentEditorTestProviders>
+          <ContentEditorFileViewPanel
+            segment={imageSegment({ id, contentKind: "document", sourcePath: "notes.txt" })}
+            viewerId="markdown"
+            onUpload={onUpload}
+          />
+        </ContentEditorTestProviders>,
+      );
+      const text = () => screen.getByLabelText<HTMLTextAreaElement>("Document source");
+      await user.click(await screen.findByLabelText("Document source"));
+      await user.keyboard("Mine");
+      const mine = text().value;
+      await user.keyboard("{Control>}s{/Control}");
+      await screen.findByText(/This file changed after you opened it/);
+      return { user, onUpload, text, mine };
+    }
+
+    it("keeps the edits on screen, and saves them over the newer file on request", async () => {
+      const { user, onUpload, text, mine } = await editRefusedFile("stale-keep");
+      expect(text().value).toBe(mine);
+      expect(onUpload.mock.calls[0]?.[1]).toMatchObject({
+        shownSrc: "https://example.com/target.png",
+      });
+      expect(screen.getByRole("link", { name: "Download theirs" })).toHaveAttribute(
+        "href",
+        theirsSrc,
+      );
+
+      await user.click(screen.getByRole("button", { name: "Keep mine" }));
+      await waitFor(() =>
+        expect(screen.queryByText(/This file changed after you opened it/)).not.toBeInTheDocument(),
+      );
+      expect(onUpload).toHaveBeenCalledTimes(2);
+      expect(onUpload.mock.calls[1]?.[1]).toMatchObject({ shownSrc: theirsSrc, keepMine: true });
+      expect(await onUpload.mock.calls[1]![0].text()).toBe(mine);
+
+      await user.click(text());
+      await user.keyboard("!{Control>}s{/Control}");
+      await waitFor(() => expect(onUpload).toHaveBeenCalledTimes(3));
+      expect(onUpload.mock.calls[2]?.[1]).toMatchObject({
+        shownSrc: "https://example.com/mine.txt",
+      });
+    });
+
+    it("shows the newer file when the person takes it", async () => {
+      const { user, onUpload, text } = await editRefusedFile("stale-take");
+      await user.click(screen.getByRole("button", { name: "Take theirs" }));
+      await waitFor(() => expect(text().value).toBe("Theirs\n"));
+      expect(screen.queryByText(/This file changed after you opened it/)).not.toBeInTheDocument();
+      expect(onUpload).toHaveBeenCalledTimes(1);
+
+      await user.click(text());
+      await user.keyboard("!{Control>}s{/Control}");
+      await waitFor(() => expect(onUpload).toHaveBeenCalledTimes(2));
+      expect(onUpload.mock.calls[1]?.[1]).toMatchObject({ shownSrc: theirsSrc });
+    });
+  });
+
+  it("keeps a refused paragraph when saving the others loads the document again", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("# Guide\n\nParagraph.\n")),
+    );
+    let refuse: () => void = () => {};
+    const onUpload = vi.fn<ContentEditorSaveFile>(
+      () =>
+        new Promise((_resolve, reject) => {
+          refuse = () =>
+            reject(
+              new ContentEditorStaleFileError("changed", { theirsSrc: null, paragraphCount: 1 }),
+            );
+        }),
+    );
+    const panel = (savedTranslationsRevision: string) => (
+      <ContentEditorTestProviders>
+        <ContentEditorFileViewPanel
+          segment={imageSegment({
+            id: "stale-paragraph",
+            contentKind: "document",
+            sourcePath: "guide.md",
+          })}
+          viewerId="markdown"
+          savedTranslationsRevision={savedTranslationsRevision}
+          onUpload={onUpload}
+        />
+      </ContentEditorTestProviders>
+    );
+    const { rerender } = render(panel(""));
+    await user.click(await screen.findByLabelText("Translated document"));
+    await user.keyboard("Mine{Control>}s{/Control}");
+    await waitFor(() => expect(onUpload).toHaveBeenCalledTimes(1));
+
+    rerender(panel("1"));
+    refuse();
+
+    expect(await screen.findByText(/1 paragraph you edited was changed/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Translated document")).toHaveTextContent("Mine");
+    expect(onUpload).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "Keep mine" }));
+    await waitFor(() => expect(onUpload).toHaveBeenCalledTimes(2));
+    expect(onUpload.mock.calls[1]?.[1]).toMatchObject({ keepMine: true });
+    expect(onUpload.mock.calls[1]?.[1]?.baseContent).not.toContain("Mine");
+  });
+
   it("renders source pane before translated pane", () => {
     render(
       <ContentEditorTestProviders>
@@ -246,7 +402,7 @@ describe("ContentEditorFileViewPanel", () => {
     expect(input).toBeTruthy();
     await user.upload(input as HTMLInputElement, file);
 
-    expect(onUpload).toHaveBeenCalledWith(file);
+    expect(onUpload).toHaveBeenCalledWith(file, { shownSrc: null });
   });
 
   it("offers Office file upload from the header menu", async () => {
@@ -271,7 +427,9 @@ describe("ContentEditorFileViewPanel", () => {
     const file = new File(["docx"], "de-brief.docx");
     await user.upload(screen.getByLabelText("Upload translated file"), file);
 
-    expect(onUpload).toHaveBeenCalledWith(file);
+    expect(onUpload).toHaveBeenCalledWith(file, {
+      shownSrc: "https://example.com/target.png",
+    });
   });
 
   it("shows unsupported preview when no viewer is registered", () => {

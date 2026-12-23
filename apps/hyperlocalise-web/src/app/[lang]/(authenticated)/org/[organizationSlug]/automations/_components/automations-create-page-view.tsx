@@ -78,7 +78,7 @@ export type AutomationWorkflowAccess = "available" | "upgrade" | "restricted" | 
 const BUILD_CARD_CLASS =
   "flex h-full flex-col gap-3 rounded-xl border border-border bg-card px-5 py-5 text-start";
 const BUILD_CARD_INTERACTIVE_CLASS =
-  "transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring";
+  "transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 function BuildCardBody({
   type,
@@ -257,7 +257,7 @@ export function AutomationsCreatePageView({
           <Rows tagName="section" aria-labelledby="describe-automation-title" spacing="2u">
             <Rows spacing="0.5u">
               <Title
-                tagName="h3"
+                tagName="h2"
                 id="describe-automation-title"
                 typographyRole="card-title"
                 weight="medium"
@@ -283,7 +283,7 @@ export function AutomationsCreatePageView({
 
         <Rows tagName="section" aria-labelledby="build-automation-title" spacing="2u">
           <Title
-            tagName="h3"
+            tagName="h2"
             id="build-automation-title"
             typographyRole="card-title"
             weight="medium"
@@ -326,7 +326,7 @@ export function AutomationsCreatePageView({
           <Rows tagName="section" aria-labelledby="automation-templates-title" spacing="2u">
             <Rows spacing="0.5u">
               <Title
-                tagName="h3"
+                tagName="h2"
                 id="automation-templates-title"
                 typographyRole="card-title"
                 weight="medium"

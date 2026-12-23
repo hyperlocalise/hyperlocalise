@@ -16,8 +16,10 @@ import noHardCodedText from "./rules/no-hard-coded-text.ts";
 import noEmDashCopy from "./rules/no-em-dash-copy.ts";
 import noNativeTitleTooltip from "./rules/no-native-title-tooltip.ts";
 import noPageImports from "./rules/no-page-imports.ts";
+import noOutsetStateIndicators from "./rules/no-outset-state-indicators.ts";
 import noRawHtml from "./rules/no-raw-html.ts";
 import noSparklesIcon from "./rules/no-sparkles-icon.ts";
+import packageBoundaries from "./rules/package-boundaries.ts";
 import requireCenteredScrollGutter from "./rules/require-centered-scroll-gutter.ts";
 import requireFormatLocale from "./rules/require-format-locale.ts";
 import requireIconButtonName from "./rules/require-icon-button-name.ts";
@@ -31,8 +33,10 @@ export default definePlugin({
     "no-em-dash-copy": noEmDashCopy,
     "no-native-title-tooltip": noNativeTitleTooltip,
     "no-page-imports": noPageImports,
+    "no-outset-state-indicators": noOutsetStateIndicators,
     "no-raw-html": noRawHtml,
     "no-sparkles-icon": noSparklesIcon,
+    "package-boundaries": packageBoundaries,
     "require-centered-scroll-gutter": requireCenteredScrollGutter,
     "require-format-locale": requireFormatLocale,
     "require-icon-button-name": requireIconButtonName,

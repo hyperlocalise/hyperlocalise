@@ -31,7 +31,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";

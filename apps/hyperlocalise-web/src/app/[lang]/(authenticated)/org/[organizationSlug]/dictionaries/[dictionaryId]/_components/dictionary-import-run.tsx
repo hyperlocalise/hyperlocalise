@@ -17,12 +17,12 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 
+import type { DictionaryImportSummary } from "../store/dictionary-detail-store";
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
 import {
   mergeImportResults,
   type DictionaryImportChunk,
   type DictionaryImportChunkResult,
-  type DictionaryImportSummary,
 } from "./dictionary-word-input";
 
 /** Sends one chunk of words. */

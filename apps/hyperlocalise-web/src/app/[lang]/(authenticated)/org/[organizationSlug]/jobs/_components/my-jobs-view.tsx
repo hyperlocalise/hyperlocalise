@@ -29,6 +29,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -172,7 +173,18 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
 
   return (
     <Tooltip>
-      <TooltipTrigger render={<span className="hidden min-w-0 items-center gap-1 md:flex" />}>
+      <TooltipTrigger
+        render={
+          <Box
+            tagName="span"
+            minWidth="0"
+            display="flex"
+            alignY="center"
+            spacing="0.5u"
+            hideBelow="medium"
+          />
+        }
+      >
         {visible.map((localeId) => (
           <span
             key={localeId}
@@ -306,7 +318,9 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
             </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={job} />
-              <span aria-hidden>·</span>
+              <Text tagName="span" size="inherit" aria-hidden>
+                ·
+              </Text>
               <Text tagName="span" lineClamp={1} size="inherit">
                 {jobSubtitle(job, intl)}
               </Text>
@@ -315,9 +329,9 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
         </TitleLink>
       </Box>
       {job.externalProviderKind ? (
-        <div className="hidden shrink-0 sm:block">
+        <Box flexSize="fixed" hideBelow="small">
           <JobSourceLabel job={job} compact />
-        </div>
+        </Box>
       ) : null}
       <LocaleChips localeIds={getJobTargetLocaleIds(job)} />
       <JobTime job={job} now={context.now} />
@@ -362,7 +376,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
   const localeIds = [...new Set(item.jobs.flatMap((job) => getJobTargetLocaleIds(job)))];
 
   return (
-    <div>
+    <Box>
       <div
         className={cn(
           "flex items-center gap-3 border-s-2 px-3 py-2 text-sm hover:bg-accent-muted",
@@ -396,7 +410,9 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
             </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={first} />
-              <span aria-hidden>·</span>
+              <Text tagName="span" size="inherit" aria-hidden>
+                ·
+              </Text>
               <Text tagName="span" lineClamp={1} size="inherit">
                 {[
                   intl.formatMessage(messages.relatedJobsCount, { count: item.jobs.length }),
@@ -417,7 +433,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
           ))}
         </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -542,6 +558,7 @@ function MyJobsLoading() {
   const intl = useIntl();
   return (
     <Box
+      role="status"
       overflow="hidden"
       borderRadius="panel"
       border="standard"
@@ -607,9 +624,16 @@ function MyJobsTabPanel({
 }: TabPanelProps) {
   if (error) {
     return (
-      <div className="rounded-xl border bg-card px-4 py-10 text-center">
+      <Box
+        borderRadius="panel"
+        border="standard"
+        background="surface"
+        paddingX="2u"
+        paddingY="5u"
+        textAlign="center"
+      >
         {renderError({ error, organizationSlug })}
-      </div>
+      </Box>
     );
   }
 
@@ -622,7 +646,7 @@ function MyJobsTabPanel({
   const context = { buildDetailHref, now, organizationSlug, renderJobLink, tab };
 
   return (
-    <div className="space-y-4">
+    <Rows spacing="2u">
       {extraError ? (
         <Box
           borderRadius="panel"
@@ -677,7 +701,7 @@ function MyJobsTabPanel({
           ))}
         </>
       )}
-    </div>
+    </Rows>
   );
 }
 
@@ -693,14 +717,14 @@ function TabLabel({
   const intl = useIntl();
   return (
     <>
-      <span>{label}</span>
+      <Text tagName="span" size="inherit">
+        {label}
+      </Text>
       {activeCount > 0 ? (
         <Badge
-          variant="secondary"
-          className={cn(
-            "ms-1.5 rounded-full px-1.5 tabular-nums",
-            needsAttention && "bg-warning-muted text-warning",
-          )}
+          variant={needsAttention ? "warning" : "secondary"}
+          size="sm"
+          numeric="tabular"
           aria-label={intl.formatMessage(messages.activeCountAria, { count: activeCount })}
         >
           {activeCount}
@@ -738,12 +762,12 @@ function AvailableJobsCard({
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.availableTitle} />
         </TypographyP>
-        <Badge variant="secondary" className="px-1.5 tabular-nums">
+        <Badge variant="secondary" size="sm" numeric="tabular">
           {jobs.length}
         </Badge>
-        <span className="ms-auto text-xs text-muted-foreground">
+        <Box tagName="span" pushToEnd textSize="xsmall" textTone="subtle">
           <FormattedMessage {...messages.availableDescription} />
-        </span>
+        </Box>
       </Box>
       <ul className="divide-y divide-border-faint">
         {jobs.map((job) => {
@@ -874,18 +898,18 @@ export function MyJobsView({
 
   if (!showCreatedTab) {
     return (
-      <div className="space-y-3">
+      <Rows spacing="1.5u">
         {availableCard}
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...jobsPageViewMessages.sectionAssignedToMe} />
         </TypographyP>
         {assignedPanel}
-      </div>
+      </Rows>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <Rows spacing="2u">
       {availableCard}
       <Tabs
         value={activeTab}
@@ -923,6 +947,6 @@ export function MyJobsView({
           />
         </TabsContent>
       </Tabs>
-    </div>
+    </Rows>
   );
 }

@@ -16,6 +16,15 @@ export interface CatDocumentParseBackBody {
   targetLocale: string;
   /** The edited target document. */
   content: string;
+  /**
+   * The document before this edit. What differs from it is the person's own change; without it,
+   * all text that differs from the strings is.
+   */
+  baseContent?: string;
+  /** The document as it was loaded, before the editor wrote it in its own way. */
+  openedContent?: string;
+  /** Saves the person's text over a paragraph someone else changed. */
+  keepMine?: boolean;
 }
 
 /** A segment whose text differs in the edited document. */
@@ -23,6 +32,8 @@ export interface CatDocumentChange {
   externalStringId: string;
   key: string;
   targetText: string;
+  /** Version to save the change with, so a later change is refused. Set with `baseContent`. */
+  baseVersion?: number;
 }
 
 /**
@@ -42,4 +53,8 @@ export interface CatDocumentUnmapped {
 export interface CatDocumentParseBackResponse {
   changes: CatDocumentChange[];
   unmapped: CatDocumentUnmapped[];
+  /** Paragraphs the person edited and someone else changed. Not in `changes`. */
+  conflicts?: { key: string; text: string }[];
+  /** The edited Markdown with the paragraphs other people changed, when there are any. */
+  content?: string;
 }

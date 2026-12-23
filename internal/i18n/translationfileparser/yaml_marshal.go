@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -52,6 +53,7 @@ func marshalYAML(template []byte, values map[string]string, pruneKeys map[string
 	if err := validateYAMLMarshalTemplate(root); err != nil {
 		return nil, fmt.Errorf("yaml validate template: %w", err)
 	}
+	addYAMLPluralForms(root, "", values)
 	if pruneKeys != nil {
 		pruneYAMLMappingStringFields(root, "", pruneKeys)
 	}
@@ -255,6 +257,81 @@ func rewriteYAMLSequence(node *yaml.Node, prefix string, values map[string]strin
 		}
 	}
 	return nil
+}
+
+// addYAMLPluralForms adds the plural forms values translates but a Rails-style plural lacks, such
+// as few: for a Polish file written from an English one. Forms go in CLDR order, written the way
+// the plural's other: is.
+func addYAMLPluralForms(node *yaml.Node, prefix string, values map[string]string) {
+	switch node.Kind {
+	case yaml.MappingNode:
+		if present, other := yamlPluralForms(node); other != nil {
+			missing := targetOnlyPluralCategories(present, func(category string) bool {
+				_, ok := values[prefix+"."+category]
+				return ok
+			})
+			for _, category := range missing {
+				insertYAMLPluralForm(node, category, other.Style)
+			}
+			return
+		}
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key, err := yamlMappingKey(node.Content[i], prefix)
+			if err != nil {
+				continue
+			}
+			if prefix != "" {
+				key = prefix + "." + key
+			}
+			addYAMLPluralForms(node.Content[i+1], key, values)
+		}
+	case yaml.SequenceNode:
+		for idx, item := range node.Content {
+			addYAMLPluralForms(item, prefix+"["+strconv.Itoa(idx)+"]", values)
+		}
+	}
+}
+
+// yamlPluralForms returns the plural categories of a mapping that has only those as keys, each
+// with a string, and its other: value. The value is nil when the mapping is not a plural: YAML
+// does not mark them, so one needs other: and at least one more form, as ingest requires
+// (withYamlPluralForms in the web app).
+func yamlPluralForms(node *yaml.Node) (map[string]struct{}, *yaml.Node) {
+	present := make(map[string]struct{}, len(node.Content)/2)
+	var other *yaml.Node
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		keyNode, valueNode := node.Content[i], node.Content[i+1]
+		if keyNode.Kind != yaml.ScalarNode || !isPluralCategory(keyNode.Value) ||
+			valueNode.Kind != yaml.ScalarNode || valueNode.Tag != "!!str" {
+			return nil, nil
+		}
+		present[keyNode.Value] = struct{}{}
+		if keyNode.Value == pluralCategoryOther {
+			other = valueNode
+		}
+	}
+	if len(present) < 2 {
+		return nil, nil
+	}
+	return present, other
+}
+
+// insertYAMLPluralForm puts an empty category before the first form that follows it in CLDR
+// order; rewriteYAMLNode then writes its text.
+func insertYAMLPluralForm(node *yaml.Node, category string, style yaml.Style) {
+	order := slices.Index(pluralCategoryOrder, category)
+	at := len(node.Content)
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if slices.Index(pluralCategoryOrder, node.Content[i].Value) > order {
+			at = i
+			break
+		}
+	}
+	node.Content = slices.Insert(
+		node.Content, at,
+		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: category},
+		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Style: style},
+	)
 }
 
 // renameYAMLLocaleRoot sets the target locale as the top-level key of a mapping whose only key

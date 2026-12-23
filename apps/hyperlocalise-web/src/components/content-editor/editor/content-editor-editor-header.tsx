@@ -88,10 +88,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
         {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
         {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
         {isTargetDirty ? (
-          <Badge
-            variant="outline"
-            className="border-category-3-border bg-category-3-muted text-category-3"
-          >
+          <Badge variant="unsaved">
             <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
           </Badge>
         ) : null}

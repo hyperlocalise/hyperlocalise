@@ -31,7 +31,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
 import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "../linking/link-dialog";
-import { markdownEditorMessages } from "../markdown-editor.messages";
+import { formattingMessages } from "./formatting.messages";
 
 function BubbleMenuButton({
   active,
@@ -103,32 +103,32 @@ export function SelectionToolbar({
         ) : null}
         <BubbleMenuButton
           active={editor.isActive("bold")}
-          label={intl.formatMessage(markdownEditorMessages.bubbleBold)}
+          label={intl.formatMessage(formattingMessages.bubbleBold)}
           icon={TextBIcon}
           onClick={() => editor.chain().focus().toggleBold().run()}
         />
         <BubbleMenuButton
           active={editor.isActive("italic")}
-          label={intl.formatMessage(markdownEditorMessages.bubbleItalic)}
+          label={intl.formatMessage(formattingMessages.bubbleItalic)}
           icon={TextItalicIcon}
           onClick={() => editor.chain().focus().toggleItalic().run()}
         />
         <BubbleMenuButton
           active={editor.isActive("strike")}
-          label={intl.formatMessage(markdownEditorMessages.bubbleStrike)}
+          label={intl.formatMessage(formattingMessages.bubbleStrike)}
           icon={TextStrikethroughIcon}
           onClick={() => editor.chain().focus().toggleStrike().run()}
         />
         <BubbleMenuButton
           active={editor.isActive("code")}
-          label={intl.formatMessage(markdownEditorMessages.bubbleCode)}
+          label={intl.formatMessage(formattingMessages.bubbleCode)}
           icon={CodeIcon}
           onClick={() => editor.chain().focus().toggleCode().run()}
         />
         <div className="mx-0.5 h-4 w-px bg-border" aria-hidden />
         <BubbleMenuButton
           active={editor.isActive("link")}
-          label={intl.formatMessage(markdownEditorMessages.bubbleLink)}
+          label={intl.formatMessage(formattingMessages.bubbleLink)}
           icon={LinkIcon}
           onClick={() => {
             if (editor.isActive("link")) {

@@ -155,7 +155,12 @@ export function TmImportHistory({
         </DialogHeader>
 
         {loading || attemptsQuery.isPending ? (
-          <Box display="grid" spacing="1.5u" aria-label={intl.formatMessage(messages.loading)}>
+          <Box
+            role="status"
+            display="grid"
+            spacing="1.5u"
+            aria-label={intl.formatMessage(messages.loading)}
+          >
             {Array.from({ length: 3 }, (_, index) => (
               <Skeleton key={index} height={24} width="full" />
             ))}

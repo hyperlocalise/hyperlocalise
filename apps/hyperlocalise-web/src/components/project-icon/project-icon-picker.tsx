@@ -169,7 +169,7 @@ export function ProjectIconPicker({
             type="button"
             aria-label={intl.formatMessage(projectIconPickerMessages.triggerLabel)}
             className={cn(
-              "rounded-xl outline-none transition-shadow focus-visible:ring-[3px] focus-visible:ring-ring/50 enabled:hover:ring-2 enabled:hover:ring-border disabled:cursor-not-allowed disabled:opacity-60",
+              "rounded-xl transition-shadow focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring enabled:hover:ring-2 enabled:hover:ring-border disabled:cursor-not-allowed disabled:opacity-60",
               className,
             )}
           />
@@ -219,7 +219,7 @@ export function ProjectIconPicker({
                           <button
                             style={projectIconSwatchStyle(color)}
                             className={cn(
-                              "group flex size-6 items-center justify-center rounded-full ring-1 ring-black/5 outline-none transition-transform hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-checked:ring-2 data-checked:ring-(--project-icon-fg) dark:ring-white/10 dark:data-checked:ring-(--project-icon-fg-dark)",
+                              "group flex size-6 items-center justify-center rounded-full ring-1 ring-black/5 outline-none transition-transform hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 data-checked:ring-2 data-checked:ring-inset data-checked:ring-(--project-icon-fg) dark:ring-white/10 dark:data-checked:ring-(--project-icon-fg-dark)",
                               PROJECT_ICON_TILE_CLASS,
                             )}
                           >
@@ -281,7 +281,7 @@ export function ProjectIconPicker({
                                 onClick={() => onChange(cell.icon)}
                                 style={projectIconSwatchStyle(value.color)}
                                 className={cn(
-                                  "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
+                                  "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
                                   selected &&
                                     "bg-(--project-icon-bg) hover:bg-(--project-icon-bg) dark:bg-(--project-icon-bg-dark) dark:hover:bg-(--project-icon-bg-dark)",
                                 )}

@@ -265,11 +265,7 @@ export function ProjectContentEditorBehaviorSettings({
               }
             }}
           >
-            <SelectTrigger
-              id="approved-translations-on-source-change"
-              width="full"
-              className="shrink-0 sm:w-44"
-            >
+            <SelectTrigger id="approved-translations-on-source-change" width="sm">
               <SelectValue>
                 {sourceChangeOptions.find((option) => option.value === sourceChange)?.label}
               </SelectValue>

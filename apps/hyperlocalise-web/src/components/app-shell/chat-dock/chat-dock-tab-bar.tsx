@@ -22,7 +22,7 @@ import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Text } from "@/components/ui/typography";
 
 import { chatDockMessages } from "./chat-dock.messages";
-import type { ChatDockTab } from "./chat-dock-store";
+import type { ChatDockTab } from "./store/chat-dock-store";
 
 export const ChatDockTabBar = observer(function ChatDockTabBar({
   tabs,
@@ -44,7 +44,7 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
   return (
     <div
       className="flex min-w-0 max-w-md items-center gap-1"
-      role="tablist"
+      role="group"
       aria-label={intl.formatMessage(chatDockMessages.tabListAriaLabel)}
     >
       <div className="flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain">
@@ -62,13 +62,13 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
             >
               <button
                 type="button"
-                role="tab"
-                aria-selected={selected}
+                aria-current={selected ? "true" : undefined}
                 className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch rounded-sm ps-4 py-1 text-start active:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring select-none"
                 onClick={() => onSelectTab(tab.id)}
               >
                 {tab.isStreaming ? (
                   <span
+                    role="img"
                     className="absolute start-1.5 size-1.5 motion-safe:animate-pulse rounded-full bg-success-solid"
                     aria-label={intl.formatMessage(chatDockMessages.streaming)}
                   />

@@ -131,9 +131,9 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             <Row spacing="1u" align="spaceBetween" alignY="center">
-              <span>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage {...messages.title} />
-              </span>
+              </Text>
               {unread > 0 ? (
                 <Button
                   variant="ghost"
@@ -150,9 +150,9 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         {items.length === 0 ? (
-          <p className="px-2 py-3 text-sm text-muted-foreground">
+          <Box tagName="p" paddingX="1u" paddingY="1.5u" textSize="small" textTone="subtle">
             <FormattedMessage {...messages.empty} />
-          </p>
+          </Box>
         ) : (
           items.map((item) => {
             const label = typeMessage(item.type);

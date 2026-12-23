@@ -390,7 +390,7 @@ function JobBoardCard({
             kind: "card",
             ariaLabel: intl.formatMessage(jobsKanbanBoardMessages.openJob, { name }),
             className:
-              "absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             children: null,
           })
         : null}
@@ -438,7 +438,17 @@ function JobBoardCard({
       {failureSummary ? (
         <Tooltip whenTruncated>
           <TooltipTrigger
-            render={<p className="mt-1.5 flex items-start gap-1 text-xs text-destructive" />}
+            render={
+              <Box
+                tagName="p"
+                display="flex"
+                alignY="start"
+                spacing="0.5u"
+                textSize="xsmall"
+                textTone="critical"
+                paddingTop="0.75u"
+              />
+            }
           >
             <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
             <Text tagName="span" lineClamp={2} size="inherit">
@@ -450,7 +460,7 @@ function JobBoardCard({
       ) : null}
 
       {hasMeta ? (
-        <div className="mt-2.5 flex items-center gap-1.5">
+        <Box display="flex" alignY="center" spacing="0.75u" paddingTop="1.25u">
           {localeIds.length > 0 ? <LocaleChips localeIds={localeIds} /> : null}
           {!projectId ? (
             <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
@@ -462,7 +472,7 @@ function JobBoardCard({
           <Box tagName="span" flexSize="grow" />
           <DueChip job={job} now={now} />
           <JobAssignees job={job} />
-        </div>
+        </Box>
       ) : null}
     </article>
   );
@@ -489,7 +499,7 @@ function CollapsedColumnRail({
       onClick={onExpand}
       aria-label={intl.formatMessage(jobsKanbanBoardMessages.expandColumn, { status: label })}
       className={cn(
-        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
         style.accentClassName,
         style.surfaceClassName,
       )}
@@ -556,7 +566,7 @@ function BoardColumn({
         paddingBottom="1u"
       >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+        <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
           {label}
         </Title>
         <span
@@ -691,6 +701,7 @@ function JobsKanbanBoardSkeleton() {
 
   return (
     <div
+      role="status"
       className={cn("overflow-x-auto pb-2", BOARD_HEIGHT_CLASS_NAME)}
       aria-busy="true"
       aria-label={intl.formatMessage(jobsKanbanBoardMessages.loadingBoardAriaLabel)}

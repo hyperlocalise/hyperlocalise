@@ -24,9 +24,9 @@ import {
 } from "@/components/app-shell/store/app-shell-store-context";
 
 import { ChatDockBridge, ChatDockPanelHost } from "./chat-dock";
-import { clearChatDockState } from "./chat-dock-persistence";
-import type { ChatDockPageContext, ChatDockStore } from "./chat-dock-store";
-import { disposeChatStreamManager, getChatStreamManager } from "./chat-stream-manager";
+import { clearChatDockState } from "./store/chat-dock-persistence";
+import type { ChatDockPageContext, ChatDockStore } from "./store/chat-dock-store";
+import { disposeChatStreamController, getChatStreamController } from "./chat-stream-controllers";
 
 const { inboxApiMock, readUIMessageStreamMock, sendMessagesMock } = vi.hoisted(() => ({
   inboxApiMock: {
@@ -88,7 +88,7 @@ function CaptureStore() {
 
 afterEach(() => {
   clearChatDockState("acme");
-  disposeChatStreamManager("acme");
+  disposeChatStreamController("acme");
 });
 
 it("sends a queued message with the string focused when it was typed", async () => {
@@ -125,7 +125,7 @@ it("sends a queued message with the string focused when it was typed", async () 
       </IntlProvider>
     </QueryClientProvider>,
   );
-  const manager = getChatStreamManager("acme", chatDock);
+  const manager = getChatStreamController("acme", chatDock);
   act(() => {
     chatDock.openTab({ id: "conv_1" });
     chatDock.setPageContext(focusedString("a"));

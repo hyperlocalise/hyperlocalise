@@ -72,6 +72,7 @@ export function ContentEditorPushProgressPercents({
       <TooltipTrigger
         render={
           <span
+            role="img"
             className="inline-flex items-center gap-1 font-mono tabular-nums"
             aria-label={intl.formatMessage(messages.progressLabel, {
               translated: translationProgress,

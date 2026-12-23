@@ -90,7 +90,7 @@ export function ProjectSourceLocalePicker({
         }}
         disabled={disabled}
       >
-        <SelectTrigger id={fieldId} width="full" className="border-border bg-muted text-foreground">
+        <SelectTrigger id={fieldId} width="full">
           <SelectValue
             placeholder={intl.formatMessage(projectLocalePickerMessages.selectLocalePlaceholder)}
           />

@@ -255,7 +255,7 @@ export function JobTemplateAssignmentFields({
                   }}
                 >
                   <SelectTrigger
-                    className="w-28 shrink-0"
+                    width="2xs"
                     aria-label={intl.formatMessage(messages.kindLabel, { index: index + 1 })}
                   >
                     <SelectValue />

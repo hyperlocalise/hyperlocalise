@@ -232,7 +232,7 @@ function PickerBody({
       const isOpen = Boolean(query) || expanded.has(node.path);
       const checkboxId = `vw-source-pick-${node.kind}-${node.path}`;
       return (
-        <Box tagName="li" key={`${node.kind}:${node.path}`} role="none">
+        <Box tagName="li" key={`${node.kind}:${node.path}`}>
           <div
             className="flex min-h-8 items-center gap-1.5 rounded-md pe-2 hover:bg-accent-muted"
             style={{ paddingInlineStart: `${depth * 16 + 4}px` }}
@@ -392,7 +392,7 @@ function PickerBody({
                     <FormattedMessage {...messages.noSearchResults} />
                   </Box>
                 ) : (
-                  <ul role="tree" aria-label={intl.formatMessage(messages.treeLabel)}>
+                  <ul aria-label={intl.formatMessage(messages.treeLabel)}>
                     {renderNodes(visibleTree, 0)}
                   </ul>
                 )}

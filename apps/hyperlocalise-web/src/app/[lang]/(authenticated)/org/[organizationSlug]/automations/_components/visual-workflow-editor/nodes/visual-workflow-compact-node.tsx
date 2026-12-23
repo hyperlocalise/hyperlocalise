@@ -187,6 +187,7 @@ type WorkflowHandleProps = ComponentProps<typeof Handle> & {
 function ExecutionHandle({ className, connected, ...props }: WorkflowHandleProps) {
   return (
     <Handle
+      role="img"
       {...props}
       data-connected={connected ? "" : undefined}
       className={cn(HANDLE_CLASS, "text-primary", className)}
@@ -204,6 +205,7 @@ function ExecutionHandle({ className, connected, ...props }: WorkflowHandleProps
 function DataHandle({ className, connected, ...props }: WorkflowHandleProps) {
   return (
     <Handle
+      role="img"
       {...props}
       data-connected={connected ? "" : undefined}
       className={cn(HANDLE_CLASS, className)}

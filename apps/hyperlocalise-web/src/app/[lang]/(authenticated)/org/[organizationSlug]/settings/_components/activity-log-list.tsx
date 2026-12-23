@@ -450,7 +450,7 @@ function ActivityLogRow({
             ) : null}
             {modelId ? (
               <Tooltip>
-                <TooltipTrigger render={<span />}>
+                <TooltipTrigger render={<Box tagName="span" />}>
                   {intl.formatMessage(messages.translationModel, {
                     model: formatModelName(modelId),
                   })}
@@ -477,7 +477,9 @@ function ActivityLogRow({
                   {apiKeyText}
                 </button>
               ) : (
-                <span>{apiKeyText}</span>
+                <Text tagName="span" size="inherit">
+                  {apiKeyText}
+                </Text>
               )
             ) : null}
             {organizationSlug && item.actor.credentialId ? (

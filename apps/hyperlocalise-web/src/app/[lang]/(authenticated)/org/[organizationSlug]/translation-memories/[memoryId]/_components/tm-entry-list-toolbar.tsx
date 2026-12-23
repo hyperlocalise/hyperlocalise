@@ -63,7 +63,7 @@ import {
   type TmEntryReviewStatus,
   type TmEntrySort,
   type TmEntrySortDir,
-} from "./tm-entry-list-state";
+} from "../store/tm-entry-list-state";
 
 function reviewStatusLabel(intl: ReturnType<typeof useIntl>, status: TmEntryReviewStatus): string {
   switch (status) {
@@ -294,7 +294,6 @@ export function TmEntryListToolbar({
                     allowClear
                     onValueChange={(locale) => onStateChange({ sourceLocale: locale ?? undefined })}
                     aria-label={intl.formatMessage(messages.sourceLocaleLabel)}
-                    variant="filter"
                   />
                 </FilterField>
                 <FilterField label={intl.formatMessage(messages.targetLocaleLabel)}>
@@ -304,7 +303,6 @@ export function TmEntryListToolbar({
                     allowClear
                     onValueChange={(locale) => onStateChange({ targetLocale: locale ?? undefined })}
                     aria-label={intl.formatMessage(messages.targetLocaleLabel)}
-                    variant="filter"
                   />
                 </FilterField>
                 <Collapsible defaultOpen={advancedFiltersActive} className="sm:col-span-2">
@@ -454,7 +452,7 @@ export function TmEntryListToolbar({
                 >
                   <SelectTrigger
                     size="sm"
-                    className="w-32"
+                    width="2xs"
                     aria-label={intl.formatMessage(messages.sortByLabel)}
                   >
                     <SelectValue />
@@ -476,7 +474,7 @@ export function TmEntryListToolbar({
                 >
                   <SelectTrigger
                     size="sm"
-                    className="w-32"
+                    width="2xs"
                     aria-label={intl.formatMessage(messages.orderLabel)}
                   >
                     <SelectValue />

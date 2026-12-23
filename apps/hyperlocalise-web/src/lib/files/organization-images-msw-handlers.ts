@@ -21,7 +21,7 @@ const storybookPngBytes = Uint8Array.from([
   0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 ]);
 
-export const markdownEditorImageMswHandlers = [
+export const organizationImagesMswHandlers = [
   http.post("/api/orgs/:organizationSlug/files", async ({ params, request }) => {
     const formData = await request.formData();
     const file = formData.get("file");

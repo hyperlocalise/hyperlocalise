@@ -44,14 +44,14 @@ export function DomainKeywordAnalysis({
         <Title tagName="h3" size="xxsmall">
           {t(messages.trends)}
         </Title>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
           {keyword?.keyword ?? t(messages.chooseKeyword)}
-        </p>
+        </Box>
         {history.length ? (
           <>
-            <p className="mt-2 text-xs text-muted-foreground">
+            <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="1u">
               {history[0]?.month} – {history.at(-1)?.month}
-            </p>
+            </Box>
             <ChartContainer
               className="mt-4 h-52 w-full"
               config={{ volume: { label: t(shared.columnVolume), color: "var(--primary)" } }}
@@ -115,14 +115,22 @@ export function DomainKeywordAnalysis({
           </Text>
         </Box>
         {loading ? (
-          <p className="p-4 text-sm text-muted-foreground">{t(shared.serpLoading)}</p>
+          <Box tagName="p" padding="2u" textSize="small" textTone="subtle">
+            {t(shared.serpLoading)}
+          </Box>
         ) : results.length ? (
           <ol className="divide-y divide-border px-4">
             {results.map((result) => (
               <Box tagName="li" key={result.url} display="flex" spacing="1.5u" paddingY="2u">
-                <span className="pt-0.5 text-xs tabular-nums text-muted-foreground">
+                <Box
+                  tagName="span"
+                  paddingTop="0.25u"
+                  textSize="xsmall"
+                  textNumeric="tabular"
+                  textTone="subtle"
+                >
                   {result.position}
-                </span>
+                </Box>
                 <Box minWidth="0">
                   <a
                     href={result.url}
@@ -132,23 +140,29 @@ export function DomainKeywordAnalysis({
                   >
                     {result.title}
                   </a>
-                  <p className="mt-1 truncate text-xs text-muted-foreground">
-                    {new URL(result.url).hostname}
-                  </p>
+                  <Box paddingTop="0.5u">
+                    <Text tagName="p" size="xsmall" tone="subtle" lineClamp={1}>
+                      {new URL(result.url).hostname}
+                    </Text>
+                  </Box>
                   {result.isOwn ? (
-                    <Badge variant="outline" className="mt-2">
-                      {t(shared.ownResult)}
-                    </Badge>
+                    <Box paddingTop="1u">
+                      <Badge variant="outline">{t(shared.ownResult)}</Badge>
+                    </Box>
                   ) : null}
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                    {result.snippet}
-                  </p>
+                  <Box paddingTop="1u">
+                    <Text tagName="p" size="xsmall" tone="subtle" lineHeight="relaxed">
+                      {result.snippet}
+                    </Text>
+                  </Box>
                 </Box>
               </Box>
             ))}
           </ol>
         ) : (
-          <p className="p-4 text-sm text-muted-foreground">{t(shared.serpEmpty)}</p>
+          <Box tagName="p" padding="2u" textSize="small" textTone="subtle">
+            {t(shared.serpEmpty)}
+          </Box>
         )}
       </Box>
     </Rows>

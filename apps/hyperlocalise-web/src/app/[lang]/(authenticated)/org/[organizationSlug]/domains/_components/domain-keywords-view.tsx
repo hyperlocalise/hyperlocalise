@@ -292,23 +292,23 @@ const KeywordScreen = observer(function KeywordScreen({
               aria-label={active.keyword}
             >
               <Box minWidth="0">
-                <Title tagName="h2" breakBehavior="word" typographyRole="card-title">
-                  {active.keyword}
-                </Title>
-                <Badge variant="outline" className="mt-1">
-                  {formatKeywordIntent(intl, active.intent)}
-                </Badge>
+                <Rows spacing="0.5u" align="start">
+                  <Title tagName="h2" breakBehavior="word" typographyRole="card-title">
+                    {active.keyword}
+                  </Title>
+                  <Badge variant="outline">{formatKeywordIntent(intl, active.intent)}</Badge>
+                </Rows>
               </Box>
               <dl className="flex flex-wrap gap-4">
                 {columns
                   .filter((col) => col.field !== "keyword")
                   .map((col) => (
-                    <div key={col.field}>
+                    <Box key={col.field}>
                       <dt className="text-xs text-muted-foreground">{t(col.label)}</dt>
                       <dd className="mt-1 text-sm font-medium tabular-nums">
                         {metric(active, col.field as "volume" | "kd" | "cpc" | "competition")}
                       </dd>
-                    </div>
+                    </Box>
                   ))}
               </dl>
             </section>

@@ -727,6 +727,8 @@ export async function persistFileProjectTranslationsStep(input: {
   lockKeys?: string[];
   /** Keys holding the translation memory's text, saved with the `memory` origin. */
   memoryKeys?: string[];
+  /** The job's key for each stored key spelled otherwise in the file. */
+  fileKeyByStoredKey?: Record<string, string>;
 }) {
   "use step";
   const { persistFileJobTranslations } =

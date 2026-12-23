@@ -18,10 +18,8 @@ import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  extractMentionIdsFromMarkdown,
-  MarkdownPreview,
-} from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { extractMentionIdsFromMarkdown } from "@/packages/editing-markdown/mention-links";
 
 import {
   IssueTypePicker,
@@ -108,10 +106,7 @@ function ContentEditorEditorCommentItem({
             textTone="subtlest"
           >
             {comment.type === "issue" ? (
-              <Badge
-                variant="outline"
-                className="border-destructive-border bg-destructive-muted text-destructive"
-              >
+              <Badge intent="destructive" appearance="muted">
                 <FormattedMessage {...contentEditorEditorPanelMessages.commentIssueLabel} />
               </Badge>
             ) : null}
@@ -276,7 +271,7 @@ function ThreadCommentBody({
         </Row>
         <MarkdownPreview
           value={comment.text}
-          chrome="minimal"
+          variant="minimal"
           className="border-0 bg-transparent p-0 text-sm leading-relaxed"
         />
       </Box>
@@ -648,7 +643,6 @@ export const ContentEditorEditorCommentsSection = observer(
                   onValueChange={handleIssueTypeChange}
                   disabled={!canAddComment || isPostingComment || isResolvingComment}
                   aria-label={intl.formatMessage(contentEditorEditorPanelMessages.issueTypeLabel)}
-                  triggerClassName="h-8 border-border bg-background"
                 />
               </div>
             ) : null}

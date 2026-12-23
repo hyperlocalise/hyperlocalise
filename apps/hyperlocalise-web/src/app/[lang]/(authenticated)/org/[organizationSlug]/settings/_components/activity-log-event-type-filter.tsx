@@ -47,6 +47,7 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import {
@@ -464,7 +465,7 @@ export function ActivityLogEventTypeFilter({
   const remainingCount = value.length - 2;
 
   return (
-    <div>
+    <Box>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
@@ -546,7 +547,9 @@ export function ActivityLogEventTypeFilter({
                     heading={
                       <Row tagName="span" spacing="1u" alignY="center" width="auto">
                         {createElement(group.icon, { className: "size-3.5 text-muted-foreground" })}
-                        <span>{intl.formatMessage(group.label)}</span>
+                        <Text tagName="span" size="inherit">
+                          {intl.formatMessage(group.label)}
+                        </Text>
                       </Row>
                     }
                   >
@@ -589,7 +592,7 @@ export function ActivityLogEventTypeFilter({
           {value.slice(0, 3).map((eventType) => {
             const label = formatEventType(eventType);
             return (
-              <Badge key={eventType} variant="secondary" className="max-w-full ps-2">
+              <Badge key={eventType} variant="secondary" maxWidth="full">
                 <Text tagName="span" lineClamp={1} size="inherit">
                   {label}
                 </Text>
@@ -598,7 +601,6 @@ export function ActivityLogEventTypeFilter({
                   variant="ghost"
                   size="icon-xs"
                   shape="pill"
-                  className="-me-1"
                   aria-label={intl.formatMessage(messages.removeEventType, { eventType: label })}
                   onClick={() => toggleEventType(eventType)}
                 >
@@ -614,6 +616,6 @@ export function ActivityLogEventTypeFilter({
           ) : null}
         </Row>
       ) : null}
-    </div>
+    </Box>
   );
 }

@@ -82,6 +82,9 @@ vi.mock("@/packages/editing-markdown/markdown-editor", () => ({
       onChange={(event) => onChange(event.currentTarget.value)}
     />
   ),
+}));
+
+vi.mock("@/packages/editing-markdown/markdown-content", () => ({
   MarkdownPreview: ({ value }: { value: string }) => <div>{value}</div>,
 }));
 

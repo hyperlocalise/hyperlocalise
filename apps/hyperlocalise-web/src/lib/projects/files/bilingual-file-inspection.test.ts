@@ -20,6 +20,7 @@ import {
   isDifferentLanguage,
   matchProjectLocale,
   matchProjectLocaleInFilename,
+  matchProjectLocaleInPath,
   matchSourcePathForTranslationFile,
   readFileSourceLocale,
   removeXliffTargets,
@@ -314,6 +315,38 @@ describe("isDifferentLanguage", () => {
   it("does not object to an unknown locale", () => {
     expect(isDifferentLanguage(null, "en-US")).toBe(false);
     expect(isDifferentLanguage("de-DE", null)).toBe(false);
+  });
+});
+
+describe("matchProjectLocaleInPath", () => {
+  const targets = ["fr-FR", "fr-CA", "de-DE", "id", "sr-Latn", "pt-BR", "zh-Hans"];
+
+  it.each([
+    ["res/values-de/strings.xml", "de-DE"],
+    ["values-fr-rCA/strings.xml", "fr-CA"],
+    ["values-fr-rFR-night/strings.xml", "fr-FR"],
+    ["values-b+sr+Latn/strings.xml", "sr-Latn"],
+    ["values-in/strings.xml", "id"],
+    ["App/de.lproj/Localizable.strings", "de-DE"],
+    ["zh-Hans.lproj/Localizable.strings", "zh-Hans"],
+    ["locales/pt_BR/LC_MESSAGES/app.po", "pt-BR"],
+    ["locales/de/common.json", "de-DE"],
+    ["de/app.fr-FR.json", "fr-FR"],
+  ])("reads %s as %s", (path, locale) => {
+    expect(matchProjectLocaleInPath(path, targets)).toBe(locale);
+  });
+
+  it.each([
+    "strings.xml",
+    "res/values/strings.xml",
+    "res/values-night/strings.xml",
+    "res/values-v21/strings.xml",
+    "res/values-sw600dp/strings.xml",
+    "values-fr/strings.xml",
+    "Base.lproj/Localizable.strings",
+    "es.lproj/Localizable.strings",
+  ])("finds no single target locale in %s", (path) => {
+    expect(matchProjectLocaleInPath(path, targets)).toBeNull();
   });
 });
 

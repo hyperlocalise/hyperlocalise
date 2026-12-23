@@ -16,27 +16,25 @@ import { Extension } from "@tiptap/core";
 import Suggestion from "@tiptap/suggestion";
 import { PluginKey } from "@tiptap/pm/state";
 
-import { createMarkdownMentionSuggestionRender } from "./mention-list";
+import { createMarkdownMentionSuggestionRender, type MentionListLabels } from "./mention-list";
 import {
   AGENT_MENTION_HREF,
   mentionHrefForIssue,
   mentionHrefForUser,
-  type MarkdownMentionConfig,
+  type MarkdownMentions,
   type MarkdownMentionSuggestion,
 } from "../mention-links";
 
 const markdownMentionPluginKey = new PluginKey("markdownMention");
 
-export function createMarkdownMentionExtension(getConfig: () => MarkdownMentionConfig | null) {
-  const renderSuggestion = createMarkdownMentionSuggestionRender(() => {
-    const config = getConfig();
-    return {
-      emptyLabel: config?.emptyLabel ?? "No matches",
-      usersSectionLabel: config?.usersSectionLabel ?? "Users",
-      issuesSectionLabel: config?.issuesSectionLabel ?? "Issues",
-      agentLabel: config?.agentLabel ?? "Agent",
-    };
-  });
+export function createMarkdownMentionExtension({
+  getMentions,
+  getLabels,
+}: {
+  getMentions: () => MarkdownMentions | null;
+  getLabels: () => MentionListLabels;
+}) {
+  const renderSuggestion = createMarkdownMentionSuggestionRender(getLabels);
 
   return Extension.create({
     name: "markdownMention",
@@ -54,11 +52,11 @@ export function createMarkdownMentionExtension(getConfig: () => MarkdownMentionC
             strategy: "fixed",
           },
           items: async ({ query }) => {
-            const config = getConfig();
-            if (!config) {
+            const mentions = getMentions();
+            if (!mentions) {
               return [];
             }
-            const result = await config.search(query);
+            const result = await mentions.search(query);
             return [...result.users, ...result.issues];
           },
           command: ({ editor, range, props }) => {

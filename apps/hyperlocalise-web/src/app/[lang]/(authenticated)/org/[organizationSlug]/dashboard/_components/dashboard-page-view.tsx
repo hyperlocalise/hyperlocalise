@@ -215,7 +215,7 @@ function StatusPill({ status }: { status: string }) {
     <Badge
       intent={STATUS_INTENTS[status] ?? "neutral"}
       appearance="muted"
-      className="border-transparent capitalize"
+      capitalization="capitalize"
     >
       {formatStatusLabel(status, intl)}
     </Badge>
@@ -276,7 +276,7 @@ function OverviewFeed({
 
   if (isLoading) {
     return (
-      <Rows spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
+      <Rows role="status" spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />
@@ -1140,7 +1140,7 @@ function OverviewProjectRow({
         />
       }
       badge={
-        <Badge intent={badge.intent} appearance="muted" className="border-transparent">
+        <Badge intent={badge.intent} appearance="muted">
           {badge.label}
         </Badge>
       }

@@ -105,6 +105,11 @@ export const dictionaryWordsPanelMessages = defineMessages({
     id: "YMoFosFdUp",
     description: "Word table column: the accepted word",
   },
+  actionsColumn: {
+    defaultMessage: "Actions",
+    id: "C8oyeP4klm",
+    description: "Hidden heading of the dictionary table column that holds the row actions",
+  },
   phrase: {
     defaultMessage: "phrase",
     id: "e6/i+KrGBf",

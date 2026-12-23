@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   forgetDocumentAutosaveDraft,
   peekDocumentAutosaveDraft,
+  settleDocumentAutosave,
   useDocumentAutosave,
 } from "./document-editor-autosave";
 
@@ -51,7 +52,7 @@ describe("useDocumentAutosave", () => {
     await act(() => vi.advanceTimersByTimeAsync(DELAY));
 
     expect(save).toHaveBeenCalledTimes(1);
-    expect(save).toHaveBeenCalledWith("abc");
+    expect(save).toHaveBeenCalledWith("abc", "a");
     expect(result.current.status.kind).toBe("saved");
     expect(result.current.hasUnsavedChanges).toBe(false);
   });
@@ -89,7 +90,7 @@ describe("useDocumentAutosave", () => {
     expect(result.current.hasUnsavedChanges).toBe(true);
 
     await act(() => result.current.retry());
-    expect(save).toHaveBeenLastCalledWith("abc");
+    expect(save).toHaveBeenLastCalledWith("abc", "a");
     expect(result.current.status.kind).toBe("saved");
   });
 
@@ -111,7 +112,7 @@ describe("useDocumentAutosave", () => {
     await act(() => Promise.resolve());
     await act(() => Promise.resolve());
 
-    expect(save).toHaveBeenCalledWith("ab");
+    expect(save).toHaveBeenCalledWith("ab", "a");
     expect(abandoned).toHaveBeenCalledTimes(1);
     expect(peekDocumentAutosaveDraft("doc-1")).toEqual({ value: "ab", failed: true });
   });
@@ -180,16 +181,44 @@ describe("useDocumentAutosave", () => {
     await act(() => vi.advanceTimersByTimeAsync(DELAY));
     rerender({ value: "abc" });
     unmount();
-    await act(() => Promise.resolve());
-    await act(() => Promise.resolve());
-    expect(peekDocumentAutosaveDraft("doc-1")).toEqual({ value: "abc", failed: true });
+    expect(peekDocumentAutosaveDraft("doc-1")).toEqual({ value: "abc", failed: false });
+    expect(save).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       finishOlder();
-      await Promise.resolve();
-      await Promise.resolve();
+      await settleDocumentAutosave("doc-1");
     });
 
+    expect(save).toHaveBeenLastCalledWith("abc", "ab");
     expect(peekDocumentAutosaveDraft("doc-1")).toEqual({ value: "abc", failed: true });
+  });
+  it("does not save twice when the editor starts again during a save, and keeps the draft", async () => {
+    let refuse: (error: Error) => void = () => {};
+    const save = vi.fn(() => new Promise<void>((_resolve, reject) => (refuse = reject)));
+    const draftBase = (saved: string) => ({ content: saved, opened: "a", src: "file-1" });
+    const editor = (initialProps: { value: string; baseline: string | null }) =>
+      renderHook(
+        (props: { value: string; baseline: string | null }) =>
+          useDocumentAutosave({ id: "doc-1", save, delayMs: DELAY, draftBase, ...props }),
+        { initialProps },
+      );
+    const first = editor({ value: "a", baseline: "a" });
+    first.rerender({ value: "ab", baseline: "a" });
+    await act(() => vi.advanceTimersByTimeAsync(DELAY));
+    first.unmount();
+
+    // The new editor is still loading, so it has no text yet.
+    editor({ value: "", baseline: null });
+    await act(async () => {
+      refuse(new Error("refused"));
+      await settleDocumentAutosave("doc-1");
+    });
+
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(peekDocumentAutosaveDraft("doc-1")).toEqual({
+      value: "ab",
+      failed: true,
+      base: { content: "a", opened: "a", src: "file-1" },
+    });
   });
 });

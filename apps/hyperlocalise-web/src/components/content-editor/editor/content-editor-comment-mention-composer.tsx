@@ -14,13 +14,9 @@
  */
 
 import { useMemo } from "react";
-import { useIntl } from "react-intl";
 
-import {
-  MarkdownEditor,
-  type MarkdownMentionConfig,
-} from "@/packages/editing-markdown/markdown-editor";
-import { markdownEditorMessages } from "@/packages/editing-markdown/markdown-editor.messages";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import type { MarkdownMentions } from "@/packages/editing-markdown/mention-links";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 
@@ -48,15 +44,10 @@ export function ContentEditorCommentMentionComposer({
   focusTarget?: boolean;
   className?: string;
 }) {
-  const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
 
-  const mentionConfig = useMemo<MarkdownMentionConfig>(
+  const mentions = useMemo<MarkdownMentions>(
     () => ({
-      emptyLabel: intl.formatMessage(markdownEditorMessages.mentionEmpty),
-      agentLabel: intl.formatMessage(markdownEditorMessages.mentionAgent),
-      usersSectionLabel: intl.formatMessage(markdownEditorMessages.mentionUsersSection),
-      issuesSectionLabel: intl.formatMessage(markdownEditorMessages.mentionIssuesSection),
       search: async (query) => {
         const body = await goSvcClient.inbox
           .mentions(organizationSlug, { q: query, projectId, limit: 5 })
@@ -79,7 +70,7 @@ export function ContentEditorCommentMentionComposer({
         };
       },
     }),
-    [goSvcClient, intl, organizationSlug, projectId],
+    [goSvcClient, organizationSlug, projectId],
   );
 
   return (
@@ -95,9 +86,8 @@ export function ContentEditorCommentMentionComposer({
         value={value}
         onChange={onChange}
         disabled={disabled}
-        chrome="minimal"
-        compact
-        mentionConfig={mentionConfig}
+        variant="compact"
+        mentions={mentions}
         placeholder={placeholder}
         ariaLabel={placeholder}
         className="min-h-14 border-0 bg-transparent p-0 text-sm shadow-none"

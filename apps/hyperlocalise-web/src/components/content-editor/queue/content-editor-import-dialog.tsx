@@ -97,6 +97,8 @@ export function ContentEditorImportDialog({
             type="file"
             accept={catBilingualImportAccept}
             className="sr-only"
+            tabIndex={-1}
+            aria-hidden
             onChange={(event) => {
               setSelectedFile(event.target.files?.[0] ?? null);
               event.currentTarget.value = "";

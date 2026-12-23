@@ -22,8 +22,8 @@ import {
   defineOnboardingFlow,
   onboardingAnchorSelector,
   type OnboardingStepContentProps,
-} from "@/components/onboarding/onboarding-flow";
-import { OnboardingFlowHost } from "@/components/onboarding/onboarding-flow-host";
+} from "@/packages/onboarding/onboarding-flow";
+import { OnboardingFlowHost } from "@/packages/onboarding/onboarding-flow-host";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
@@ -75,7 +75,7 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
             <button
               type="button"
               aria-label={intl.formatMessage(messages.pickerChoice, { name, hint })}
-              className="flex size-full flex-col gap-1.5 rounded-lg border border-border p-2 text-start outline-none hover:border-primary/60 hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex size-full flex-col gap-1.5 rounded-lg border border-border p-2 text-start outline-none hover:border-primary/60 hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               onClick={() => {
                 applyPreset(preset);
                 controls.complete();

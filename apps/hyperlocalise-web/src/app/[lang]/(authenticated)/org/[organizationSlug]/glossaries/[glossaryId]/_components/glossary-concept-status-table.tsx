@@ -572,9 +572,9 @@ export function GlossaryConceptTableFooter({
           <TermUsageDot status="admitted" />
           <FormattedMessage {...messages.statusAdmitted} />
         </Box>
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage {...messages.legendQa} />
-        </span>
+        </Text>
         {children}
       </Row>
     </Box>
@@ -613,7 +613,7 @@ export function GlossaryConceptBulkBar({
         <button
           type="button"
           disabled={busy}
-          className="rounded-sm px-1 text-sm text-neutral-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+          className="rounded-sm px-1 text-sm text-neutral-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           onClick={onClear}
         >
           <FormattedMessage {...messages.clearSelection} />
@@ -673,7 +673,7 @@ export function GlossaryConceptBulkBar({
             type="button"
             disabled={busy}
             onClick={onDelete}
-            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           >
             <FormattedMessage {...messages.deleteSelected} />
           </button>
@@ -745,10 +745,21 @@ export function DeleteConceptsDialog({
             </ListItem>
           ) : null}
         </List>
-        <p className="flex items-start gap-2 rounded-lg bg-destructive-muted px-3 py-2 text-xs text-destructive">
+        <Box
+          tagName="p"
+          display="flex"
+          alignY="start"
+          spacing="1u"
+          borderRadius="medium"
+          background="critical"
+          paddingX="1.5u"
+          paddingY="1u"
+          textSize="xsmall"
+          textTone="critical"
+        >
           <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
           <FormattedMessage {...messages.deleteDialogWarning} />
-        </p>
+        </Box>
         {progress}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>

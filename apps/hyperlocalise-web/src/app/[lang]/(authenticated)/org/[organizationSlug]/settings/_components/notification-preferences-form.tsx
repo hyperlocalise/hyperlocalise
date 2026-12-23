@@ -16,8 +16,13 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { SettingsSelectTrigger } from "@/components/settings/settings-select-trigger";
-import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/typography";
 import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sheet";
@@ -84,9 +89,9 @@ export function NotificationPreferencesForm({
             }
           }}
         >
-          <SettingsSelectTrigger id="notification-email-format">
+          <SelectTrigger variant="ghost" tone="subtle" id="notification-email-format">
             <SelectValue />
-          </SettingsSelectTrigger>
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="digest" label={intl.formatMessage(messages.formatDigest)}>
               <FormattedMessage {...messages.formatDigest} />

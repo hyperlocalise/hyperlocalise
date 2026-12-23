@@ -105,7 +105,10 @@ export function IssueCustomColumnField({
         disabled={disabled}
       >
         <SelectTrigger
-          className={variant === "sidebar" ? issuePropertyControlClassName : "w-full max-w-xs"}
+          aria-label={column.label}
+          {...(variant === "sidebar"
+            ? ({ variant: "ghost", size: "sm", width: "full" } as const)
+            : ({ width: "xl" } as const))}
         >
           <SelectValue placeholder={emptyValue} />
         </SelectTrigger>

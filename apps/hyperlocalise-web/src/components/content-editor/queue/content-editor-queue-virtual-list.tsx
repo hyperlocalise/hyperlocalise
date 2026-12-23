@@ -204,12 +204,12 @@ export function ContentEditorQueueVirtualList({
                                 />
                               ) : null}
                               {segment.isHidden ? (
-                                <ContentEditorHiddenStringBadge className="h-5 px-1.5 text-2xs" />
+                                <ContentEditorHiddenStringBadge size="sm" />
                               ) : null}
                               {segment.isLocked ? (
-                                <ContentEditorLockedStringBadge className="h-5 px-1.5 text-2xs" />
+                                <ContentEditorLockedStringBadge size="sm" />
                               ) : segment.outsideTask ? (
-                                <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-2xs" />
+                                <ContentEditorOutsideTaskBadge size="sm" />
                               ) : null}
                             </Box>
                           ) : null
@@ -230,6 +230,7 @@ export function ContentEditorQueueVirtualList({
                       />
                       {isDirty ? (
                         <span
+                          role="img"
                           className="size-2 rounded-full bg-category-3-solid"
                           aria-label={intl.formatMessage(
                             contentEditorQueuePanelMessages.unsavedChangesAria,

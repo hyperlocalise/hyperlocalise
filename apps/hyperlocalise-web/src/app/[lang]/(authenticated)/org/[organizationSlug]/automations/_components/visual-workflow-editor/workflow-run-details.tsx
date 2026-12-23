@@ -71,6 +71,7 @@ export function WorkflowRunDetails({
     <>
       {snapshot?.nodes && snapshot.edges ? (
         <div
+          role="group"
           className="h-64 rounded-md border border-border"
           aria-label={intl.formatMessage({
             defaultMessage: "Executed workflow graph",

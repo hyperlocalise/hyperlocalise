@@ -211,10 +211,7 @@ function ScopeSelect({
       items={items}
       onValueChange={(next) => onChange(!next || next === WORKSPACE_SCOPE ? null : next)}
     >
-      <SelectTrigger
-        className="w-60"
-        aria-label={intl.formatMessage(experimentMessages.scopeLabel)}
-      >
+      <SelectTrigger width="md" aria-label={intl.formatMessage(experimentMessages.scopeLabel)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

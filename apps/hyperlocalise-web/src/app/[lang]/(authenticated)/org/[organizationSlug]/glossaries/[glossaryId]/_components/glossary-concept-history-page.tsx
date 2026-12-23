@@ -203,7 +203,7 @@ export function GlossaryConceptHistoryPage({
             </Button>
           }
         />
-        <div>
+        <Box>
           <ViewToolbar className="bg-transparent px-0">
             <ViewToolbarViews
               views={KIND_FILTERS.map((filter) => ({
@@ -251,7 +251,7 @@ export function GlossaryConceptHistoryPage({
             onClearAll={() => setLocale(null)}
             className="px-0"
           />
-        </div>
+        </Box>
       </Rows>
 
       {historyQuery.isPending ? (
@@ -365,7 +365,14 @@ function HistoryEntry({
         avatarUrl={event.actorAvatarUrl}
       />
       <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <Row
+          spacing="1.5u"
+          spacingY="0.5u"
+          alignX="spaceBetween"
+          alignY="start"
+          wrap="wrap"
+          constrainChildren={false}
+        >
           <Box minWidth="0">
             <Text wrapStyle="pretty" breakBehavior="anywhere" size="inherit">
               <Text tagName="span" weight="medium" size="inherit">
@@ -395,7 +402,7 @@ function HistoryEntry({
               </Button>
             ) : null}
           </Box>
-        </div>
+        </Row>
         {event.reason ? (
           <Text size="small" tone="subtle">
             <FormattedMessage

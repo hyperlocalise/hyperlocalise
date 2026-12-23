@@ -218,6 +218,19 @@ func TestExtractSourceEntriesKeepsJavaScriptOrder(t *testing.T) {
 	require.Equal(t, projecttm.SourceEntry{Key: "2", SourceText: "Two"}, entries[0])
 }
 
+func TestExtractSourceEntriesNamesKeysAsTheProjectStoresThem(t *testing.T) {
+	const catalog = "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\n" +
+		"msgid \"Done\\n\"\nmsgstr \"\"\n\n" +
+		"msgid \"Open\"\nmsgstr \"\"\n\nmsgid \"Open\\n\"\nmsgstr \"\"\n"
+	entries, err := extractSourceEntries("en.po", []byte(catalog), translationfileparser.ImportOptions{})
+	require.NoError(t, err)
+	require.Equal(t, []projecttm.SourceEntry{
+		{Key: "Done", SourceText: "Done\n"},
+		{Key: "Open", SourceText: "Open"},
+		{Key: "Open\n", SourceText: "Open\n"},
+	}, entries)
+}
+
 func TestTextHelpers(t *testing.T) {
 	require.Equal(t, "x", jsTrim("\u3000\ufeff x\u2028"))
 	require.True(t, isArrayIndex("0"))

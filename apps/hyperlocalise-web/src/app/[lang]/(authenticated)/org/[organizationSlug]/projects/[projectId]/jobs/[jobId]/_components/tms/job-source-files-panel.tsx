@@ -247,7 +247,18 @@ export function JobSourceFilesPanel({
       {!isLoading && !isError && sortedFiles.length > 0 ? (
         <Rows spacing="1u">
           {encodedJobId ? (
-            <div className="flex flex-col gap-2 rounded-lg border border-border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <Box
+              display="flex"
+              spacing="1u"
+              alignY="center"
+              alignX="spaceBetween"
+              collapseBelow="small"
+              border="standard"
+              borderRadius="medium"
+              background="canvas"
+              paddingX="2u"
+              paddingY="1.5u"
+            >
               <Box minWidth="0">
                 <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
                   {selectedFileLabel}
@@ -273,7 +284,7 @@ export function JobSourceFilesPanel({
                 <ListBulletsIcon />
                 <FormattedMessage {...messages.openEditor} />
               </Button>
-            </div>
+            </Box>
           ) : null}
           <Box
             overflow="hidden"

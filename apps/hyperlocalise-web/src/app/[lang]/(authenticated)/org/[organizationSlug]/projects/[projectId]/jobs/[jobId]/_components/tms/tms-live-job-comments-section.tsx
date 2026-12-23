@@ -125,9 +125,11 @@ export function TmsLiveJobCommentsSection({
                 {formatJobDetailDate(comment.createdAt, intl)}
               </Text>
             </Row>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">
-              {comment.text}
-            </p>
+            <Box paddingTop="1u">
+              <Text tagName="p" size="small" lineHeight="loose" tone="content" preserveWhitespace>
+                {comment.text}
+              </Text>
+            </Box>
             {timeSpent ? (
               <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="1u">
                 <FormattedMessage {...messages.timeSpentLabel} values={{ duration: timeSpent }} />

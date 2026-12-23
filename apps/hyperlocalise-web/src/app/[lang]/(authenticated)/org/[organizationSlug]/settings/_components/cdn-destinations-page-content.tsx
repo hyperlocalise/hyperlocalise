@@ -106,18 +106,20 @@ export function CdnDestinationsPageContent({
   return (
     <SettingsPageBody width="wide" data-testid="page-storage-settings">
       <Rows spacing="4u">
-        <nav aria-label={intl.formatMessage(messages.breadcrumbLabel)}>
-          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-            <li>
+        <Box tagName="nav" aria-label={intl.formatMessage(messages.breadcrumbLabel)}>
+          <List ordered direction="row" spacing="0.75u" size="small" tone="subtle">
+            <Box tagName="li">
               <Link
                 className="underline-offset-4 hover:text-foreground hover:underline"
                 href={`/org/${organizationSlug}/settings/integrations`}
               >
                 <FormattedMessage {...messages.integrations} />
               </Link>
-            </li>
-            <li aria-hidden>/</li>
-            <li>
+            </Box>
+            <Box tagName="li" aria-hidden>
+              /
+            </Box>
+            <Box tagName="li">
               {selectedId ? (
                 <Link
                   className="underline-offset-4 hover:text-foreground hover:underline"
@@ -130,9 +132,9 @@ export function CdnDestinationsPageContent({
                   <FormattedMessage {...messages.pageTitle} />
                 </Text>
               )}
-            </li>
-          </ol>
-        </nav>
+            </Box>
+          </List>
+        </Box>
 
         {listQuery.isPending ? (
           <Box display="grid" spacing="1.5u" aria-busy="true">
@@ -160,7 +162,7 @@ export function CdnDestinationsPageContent({
             }}
           />
         ) : selectedId ? (
-          <div className="grid justify-items-start gap-3">
+          <Rows spacing="1.5u" alignX="start">
             <PageHeader
               titleVisibility="visible"
               title={intl.formatMessage(messages.notFoundTitle)}
@@ -168,7 +170,7 @@ export function CdnDestinationsPageContent({
             <Button variant="outline" render={<Link href={listPath} />}>
               <FormattedMessage {...messages.backToList} />
             </Button>
-          </div>
+          </Rows>
         ) : (
           <>
             <PageHeader
@@ -191,7 +193,7 @@ export function CdnDestinationsPageContent({
                 </AlertDescription>
               </Alert>
             )}
-            <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
+            <Box tagName="section" aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
               {listQuery.data.length === 0 ? (
                 <Empty frame="dashed">
                   <EmptyHeader>
@@ -219,7 +221,7 @@ export function CdnDestinationsPageContent({
                   </Text>
                 </Box>
               )}
-            </section>
+            </Box>
           </>
         )}
       </Rows>
@@ -252,7 +254,7 @@ function DestinationRow({
       <Row spacing="1.5u" alignY="center">
         <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
           <Link
-            className="text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+            className="text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-ring/50"
             href={storageSettingsPath(organizationSlug, { destination: destination.id })}
           >
             {destination.name}

@@ -10,21 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { dirname, relative, resolve, sep } from "node:path";
+import { relative, sep } from "node:path";
 
-import { defineRule, type ESTree } from "@oxlint/plugins";
+import { defineRule } from "@oxlint/plugins";
+
+import { importVisitor } from "../imports.ts";
 
 const SOURCE = "src/";
 const PAGES = "src/app/";
-
-/** The imported file's path from `root` without its extension, or null for a package. */
-function importedPath(source: string, filename: string, root: string) {
-  if (source.startsWith("@/")) return `src/${source.slice(2)}`;
-  if (!source.startsWith(".")) return null;
-  return relative(root, resolve(dirname(filename), source))
-    .split(sep)
-    .join("/");
-}
 
 export default defineRule({
   meta: {
@@ -59,25 +52,17 @@ export default defineRule({
     const allowed = new Set(options?.allowed?.[path]);
     const unused = new Set(allowed);
 
-    function check(source: ESTree.Node | null) {
-      if (source?.type !== "Literal" || typeof source.value !== "string") return;
-      const imported = importedPath(source.value, context.filename, root);
-      if (!imported?.startsWith(PAGES)) return;
-      unused.delete(imported);
-      if (allowed.has(imported)) return;
-      context.report({
-        node: source,
-        message:
-          "Shared code can't import from src/app. Move what both need to src/components, src/hooks or src/lib, and import it from there.",
-      });
-    }
-
     return {
-      ImportDeclaration: (node) => check(node.source),
-      ExportNamedDeclaration: (node) => check(node.source),
-      ExportAllDeclaration: (node) => check(node.source),
-      ImportExpression: (node) => check(node.source),
-      TSImportType: (node) => check(node.source),
+      ...importVisitor(context.filename, root, (imported, node) => {
+        if (!imported.startsWith(PAGES)) return;
+        unused.delete(imported);
+        if (allowed.has(imported)) return;
+        context.report({
+          node,
+          message:
+            "Shared code can't import from src/app. Move what both need to src/components, src/hooks or src/lib, and import it from there.",
+        });
+      }),
       "Program:exit"() {
         for (const imported of unused) {
           context.report({

@@ -40,9 +40,6 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer"
   ],
-  "src/components/app-shell/chat-dock/chat-dock-store.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api"
-  ],
   "src/components/app-shell/chat-dock/chat-dock-turn-controls.ts": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/chat-turn-controls"
   ],
@@ -155,8 +152,5 @@
     "src/app/[lang]/(marketing)/product/[slug]/product-route-metadata",
     "src/app/[lang]/(marketing)/startups/startups-route-metadata",
     "src/app/[lang]/(marketing)/use-cases/[slug]/use-case-route-metadata"
-  ],
-  "src/packages/editing-markdown/mentioning/mention-list.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-icon"
   ]
 }

@@ -2788,6 +2788,42 @@ describe("project file CAT routes", () => {
     expect(await response.json()).toMatchObject({ error: "translation_locked" });
   });
 
+  it("refuses a whole-file save made from an older version, and names the newer file", async () => {
+    const { identity, project, organization } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const sourcePath = "docs/guide.adoc";
+    await ensureRepositorySourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath,
+    });
+    const save = (content: string, baseFileId?: string) => {
+      const formData = new FormData();
+      formData.set("sourcePath", sourcePath);
+      formData.set("targetLocale", "fr-FR");
+      formData.set("file", new File([content], "guide.adoc", { type: "text/asciidoc" }));
+      if (baseFileId !== undefined) formData.set("baseFileId", baseFileId);
+      return app.request(
+        `/api/orgs/${encodeURIComponent(identity.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(project.id)}/files/detail/cat/images/upload`,
+        { method: "POST", headers, body: formData },
+      );
+    };
+
+    const first = await save("= Un", "");
+    expect(first.status).toBe(200);
+    const { imageVariant } = (await first.json()) as { imageVariant: { targetAssetUrl: string } };
+
+    const refused = await save("= Deux", "");
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      error: "stale_base",
+      details: { targetAssetUrl: imageVariant.targetAssetUrl },
+    });
+
+    // Older clients do not say what they started from.
+    expect((await save("= Trois")).status).toBe(200);
+  });
+
   it("returns all organization teams in CAT contributorTeams for operators", async () => {
     const admin = projectFixture.createWorkosIdentityWithRole("admin");
     const translator = projectFixture.createWorkosIdentityForOrganization(

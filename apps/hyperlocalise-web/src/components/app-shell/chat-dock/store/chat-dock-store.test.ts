@@ -79,7 +79,7 @@ describe("ChatDockStore", () => {
   });
 
   it("opens, selects, and closes tabs", () => {
-    const store = new ChatDockStore(createMemoryStorage());
+    const store = new ChatDockStore({ storage: createMemoryStorage() });
     store.setOrganizationSlug("acme");
 
     const pendingId = store.openNewTab();
@@ -104,13 +104,13 @@ describe("ChatDockStore", () => {
 
   it("persists and hydrates org-scoped state", () => {
     const storage = createMemoryStorage();
-    const store = new ChatDockStore(storage);
+    const store = new ChatDockStore({ storage });
     store.setOrganizationSlug("acme");
     const pendingId = store.openNewTab();
     store.setDraft(pendingId, "Translate this");
     store.promotePendingTab(pendingId, "conv_99", "Translate this");
 
-    const restored = new ChatDockStore(storage);
+    const restored = new ChatDockStore({ storage });
     restored.setOrganizationSlug("acme");
     expect(restored.tabs).toHaveLength(1);
     expect(restored.tabs[0]?.id).toBe("conv_99");
@@ -120,7 +120,7 @@ describe("ChatDockStore", () => {
   });
 
   it("tracks concurrent stream capacity", () => {
-    const store = new ChatDockStore(createMemoryStorage());
+    const store = new ChatDockStore({ storage: createMemoryStorage() });
     store.setOrganizationSlug("acme");
 
     for (let index = 0; index < CHAT_DOCK_MAX_CONCURRENT_STREAMS; index += 1) {
@@ -138,7 +138,7 @@ describe("ChatDockStore", () => {
   });
 
   it("stores stream snapshots without a dock tab and mirrors when opened", () => {
-    const store = new ChatDockStore(createMemoryStorage());
+    const store = new ChatDockStore({ storage: createMemoryStorage() });
     store.setOrganizationSlug("acme");
 
     store.setStreamSnapshot("conv_1", {
@@ -162,7 +162,7 @@ describe("ChatDockStore", () => {
   });
 
   it("propagates lastError when opening a tab over an error snapshot", () => {
-    const store = new ChatDockStore(createMemoryStorage());
+    const store = new ChatDockStore({ storage: createMemoryStorage() });
     store.setOrganizationSlug("acme");
 
     store.setStreamSnapshot("conv_err", {
@@ -188,7 +188,7 @@ describe("ChatDockStore", () => {
   });
 
   it("stores stream snapshots and clears them", () => {
-    const store = new ChatDockStore(createMemoryStorage());
+    const store = new ChatDockStore({ storage: createMemoryStorage() });
     store.setOrganizationSlug("acme");
     store.openTab({ id: "conv_1", title: "Chat" });
 
@@ -209,7 +209,7 @@ describe("ChatDockStore", () => {
 
   it("tracks ephemeral page context without persisting it", () => {
     const storage = createMemoryStorage();
-    const store = new ChatDockStore(storage);
+    const store = new ChatDockStore({ storage });
     store.setOrganizationSlug("acme");
     store.openNewTab();
     store.setPageContext({
@@ -224,7 +224,7 @@ describe("ChatDockStore", () => {
       key: "checkout.submit",
     });
 
-    const restored = new ChatDockStore(storage);
+    const restored = new ChatDockStore({ storage });
     restored.setOrganizationSlug("acme");
     expect(restored.pageContext).toBeNull();
 

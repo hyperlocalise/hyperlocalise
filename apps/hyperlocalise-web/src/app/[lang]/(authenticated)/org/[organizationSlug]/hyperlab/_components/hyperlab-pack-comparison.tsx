@@ -17,7 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldLabel } from "@/components/ui/field";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -239,7 +239,7 @@ export function HyperlabPackComparison({
           ) : (
             <List size="small" tone="subtle" spacing="0.5u">
               {coverage.map((entry) => (
-                <li key={entry.locale}>
+                <ListItem key={entry.locale}>
                   <FormattedMessage
                     {...messages.coverageMissing}
                     values={{
@@ -247,7 +247,7 @@ export function HyperlabPackComparison({
                       versions: intl.formatList(entry.missingFrom, { type: "conjunction" }),
                     }}
                   />
-                </li>
+                </ListItem>
               ))}
             </List>
           )}
@@ -263,9 +263,16 @@ function ComparedText({ text, locale }: { text: string | null; locale: string })
       <FormattedMessage {...messages.comparisonMissing} />
     </span>
   ) : (
-    <span lang={locale} dir="auto" className="break-words whitespace-pre-wrap">
+    <Text
+      tagName="span"
+      lang={locale}
+      dir="auto"
+      breakBehavior="word"
+      preserveWhitespace
+      size="inherit"
+    >
       {text}
-    </span>
+    </Text>
   );
 }
 

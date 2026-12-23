@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -100,7 +101,16 @@ export function GlossaryImportReview({
   );
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="wide"
+      display="grid"
+      spacing="3u"
+      paddingY="4u"
+      data-testid="page-glossary-import"
+    >
       <PageHeader
         titleVisibility="visible"
         back={{
@@ -125,7 +135,7 @@ export function GlossaryImportReview({
               {run.errorMessage || <FormattedMessage {...messages.reviewFailedFallback} />}
             </AlertDescription>
           </Alert>
-          <div>{chooseAnotherFile}</div>
+          <Box>{chooseAnotherFile}</Box>
         </>
       ) : !preview ? (
         <Box
@@ -222,7 +232,7 @@ export function GlossaryImportReview({
           </Row>
         </>
       )}
-    </main>
+    </Box>
   );
 }
 
@@ -332,14 +342,21 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
   const visible = expanded ? row.changes : row.changes.slice(0, VISIBLE_CHANGES);
   const hidden = row.changes.length - visible.length;
   return (
-    <div className="grid justify-items-start gap-1.5">
+    <Rows spacing="0.75u" alignX="start">
       <List spacing="0.75u">
         {visible.map((change, index) => {
           const field = glossaryImportFieldMessage(change.field);
           const fieldLabel = field ? intl.formatMessage(field) : change.field;
           return (
             <ListItem key={index}>
-              <span className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
+              <Row
+                tagName="span"
+                width="auto"
+                spacing="1u"
+                spacingY="0"
+                alignY="baseline"
+                wrap="wrap"
+              >
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
                 </Text>
@@ -362,7 +379,7 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
                     {change.after}
                   </ins>
                 ) : null}
-              </span>
+              </Row>
             </ListItem>
           );
         })}
@@ -372,7 +389,7 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
           <FormattedMessage {...messages.moreChanges} values={{ count: hidden }} />
         </Button>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 

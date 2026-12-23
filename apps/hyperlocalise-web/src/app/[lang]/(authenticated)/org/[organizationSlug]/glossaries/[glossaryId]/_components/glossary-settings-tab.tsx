@@ -89,9 +89,9 @@ export function GlossarySettingsTab({
   return (
     <div className="grid max-w-3xl divide-y divide-border">
       {canManage ? null : (
-        <p className="pb-4 text-sm text-muted-foreground">
+        <Box tagName="p" paddingBottom="2u" textSize="small" textTone="subtle">
           <FormattedMessage {...messages.readOnly} />
-        </p>
+        </Box>
       )}
       <SettingsSection title={messages.matchingTitle} description={messages.matchingDescription}>
         <SettingSwitch
@@ -329,7 +329,9 @@ function AddLanguageMenu({
                       <Text tagName="span" lineClamp={1} size="inherit">
                         {name}
                       </Text>
-                      <span className="ms-auto text-xs text-muted-foreground">{locale}</span>
+                      <Box tagName="span" pushToEnd textSize="xsmall" textTone="subtle">
+                        {locale}
+                      </Box>
                     </CommandItem>
                   );
                 }}

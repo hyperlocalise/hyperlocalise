@@ -16,7 +16,7 @@ import {
   readTmEntryCursorStack,
   writeTmEntryCursorStack,
   type TmEntryBulkFilters,
-} from "../_components/tm-entry-list-state";
+} from "./tm-entry-list-state";
 
 /** A Clean up action waiting for the user to confirm it. */
 export type TmEntryCleanupRequest = {
@@ -42,8 +42,6 @@ export function emptyTmEntryForm(): TmEntryForm {
 }
 
 export class TranslationMemoryDetailStore {
-  readonly organizationSlug: string;
-  readonly memoryId: string;
   entryForm: TmEntryForm = emptyTmEntryForm();
   selectedProjectId = "";
   addEntryOpen = false;
@@ -59,9 +57,7 @@ export class TranslationMemoryDetailStore {
   startInEditMode = false;
   cursorStack: string[] = [];
 
-  constructor(organizationSlug: string, memoryId: string) {
-    this.organizationSlug = organizationSlug;
-    this.memoryId = memoryId;
+  constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 

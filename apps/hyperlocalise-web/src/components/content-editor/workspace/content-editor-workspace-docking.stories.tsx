@@ -51,7 +51,16 @@ const TOLERANCE_PX = 3;
 const meta = {
   title: "CAT/Workspace/Docking",
   component: ContentEditorWorkspaceContainer,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    a11y: {
+      config: {
+        // The panels library puts its close button inside the tab. It stays out of the tab order,
+        // and the keyboard closes a panel with Delete or from the panel's menu.
+        rules: [{ id: "nested-interactive", enabled: false }],
+      },
+    },
+  },
   globals: { viewport: { value: "desktop", isRotated: false } },
   args: {
     initialState: createContentEditorWorkspaceState({

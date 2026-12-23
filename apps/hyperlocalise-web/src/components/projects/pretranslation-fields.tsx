@@ -77,7 +77,7 @@ export function PretranslationFields({
             if (next && next !== threshold) onChange({ memoryThreshold: Number(next) });
           }}
         >
-          <SelectTrigger id={`${idPrefix}-threshold`} width="full" className="shrink-0 sm:w-44">
+          <SelectTrigger id={`${idPrefix}-threshold`} width="sm">
             <SelectValue>
               {thresholdOptions.find((option) => option.value === threshold)?.label ??
                 `${value.memoryThreshold}%`}

@@ -24,6 +24,7 @@ var jobErrorResponses = []storeErrorResponse{
 	{errJobOwnerUnassigable, http.StatusBadRequest, "assignee_not_assignable", "The owner must be an active member with project access"},
 	{errJobOwnerVendor, http.StatusBadRequest, "vendor_owner_not_allowed", vendorOwnerNotAllowedMessage},
 	{errJobOwnerNotAudience, http.StatusBadRequest, "assignee_not_in_task_audience", "The owner must be one of the people this task was given to"},
+	{errJobOwnerExcluded, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner is left out of the task, or has another step of the same work. Choose someone else."},
 }
 
 func writeJobStoreError(w http.ResponseWriter, err error, operation string) {

@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/typography";
 import { PasswordInput } from "@/components/ui/password-input";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 
@@ -217,18 +218,18 @@ export function DestinationFailure({ error }: { error: unknown }) {
         <FormattedMessage {...(isProbe ? messages.notVerifiedTitle : messages.notSavedTitle)} />
       </AlertTitle>
       <AlertDescription>
-        <p>
+        <Text size="inherit">
           {isProbe
             ? intl.formatMessage(probeFailureMessage(error))
             : goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))}
-        </p>
+        </Text>
         {distributions.length > 0 ? (
-          <p>
+          <Text size="inherit">
             <FormattedMessage
               {...messages.blockedDistributions}
               values={{ names: intl.formatList(distributions, { type: "conjunction" }) }}
             />
-          </p>
+          </Text>
         ) : null}
       </AlertDescription>
     </Alert>

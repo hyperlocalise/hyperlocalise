@@ -176,7 +176,7 @@ export function DocumentEditorOutline({
                 type="button"
                 aria-label={entry.text}
                 aria-current={active ? "location" : undefined}
-                className="flex h-1.5 items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="-mx-1 -my-1 flex h-3.5 items-center rounded-full px-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 onMouseEnter={() => setHoveredPos(entry.pos)}
                 onClick={() => scrollTo(entry.pos)}
               >

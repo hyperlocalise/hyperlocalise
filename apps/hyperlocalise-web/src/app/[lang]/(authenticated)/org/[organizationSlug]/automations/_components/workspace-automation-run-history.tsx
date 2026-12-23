@@ -16,7 +16,7 @@ import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -145,7 +145,7 @@ function RunSummaryValue({
       return (
         <Row tagName="span" spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
           {value.map((entry, index) => (
-            <Badge key={index} variant="outline" className="font-normal">
+            <Badge key={index} variant="outline" weight="regular">
               <RunSummaryScalar value={entry} />
             </Badge>
           ))}
@@ -234,7 +234,12 @@ function RawJsonBlock({ value }: { value: unknown }) {
 
   return (
     <Box position="relative">
-      <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryJson)}
+        className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground"
+      >
         {json}
       </pre>
       <div className="absolute end-2 top-2">

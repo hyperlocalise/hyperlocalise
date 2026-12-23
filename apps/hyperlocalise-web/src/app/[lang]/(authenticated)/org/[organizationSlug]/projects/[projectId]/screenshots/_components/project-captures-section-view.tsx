@@ -352,11 +352,11 @@ function CaptureGroupCard({
           </Rows>
         )}
         <div className="absolute start-2 top-2 flex gap-1">
-          <Badge variant="outline" className="bg-card/90 backdrop-blur">
+          <Badge variant="secondary">
             <FormattedMessage {...SOURCE_LABELS[group.source]} />
           </Badge>
           {capture.inherited ? (
-            <Badge variant="outline" className="bg-card/90 backdrop-blur">
+            <Badge variant="secondary">
               <FormattedMessage {...messages.fromMain} />
             </Badge>
           ) : null}
@@ -441,7 +441,7 @@ function CaptureGroupCard({
         />
 
         {latest ? (
-          <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <Box display="flex" flexWrap="wrap" spacing="1.5u" textSize="xsmall" textTone="subtle">
             <Box>
               {latest.capturedAt ? (
                 <FormattedMessage
@@ -466,7 +466,7 @@ function CaptureGroupCard({
             <Box>
               <FormattedMessage {...messages.revision} values={{ revision: latest.revision }} />
             </Box>
-          </dl>
+          </Box>
         ) : (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.noRevision} />

@@ -28,6 +28,7 @@ import {
   paddingXClassNames,
   paddingYClassNames,
   alignItemsClassNames,
+  collapseBelowClassNames,
   justifyContentClassNames,
   layoutTextClassNames,
   withoutLayoutOverrides,
@@ -186,6 +187,8 @@ export type BoxProps = LayoutProps & {
   borderTone?: BoxBorderTone;
   borderRadius?: BoxBorderRadius;
   shadow?: "resting";
+  /** Stacks a flex row vertically below this breakpoint, for a row that is also a card. */
+  collapseBelow?: LayoutBreakpoint;
   /** Leaves the box out below this breakpoint. */
   hideBelow?: LayoutBreakpoint;
   /** Leaves the box out from this breakpoint up. */
@@ -227,6 +230,7 @@ function Box({
   borderTone = "standard",
   borderRadius,
   shadow,
+  collapseBelow,
   hideBelow,
   hideAbove,
   pushToEnd,
@@ -270,6 +274,7 @@ function Box({
       border && border !== "none" ? borderToneClassNames[borderTone] : undefined,
       borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
       shadow === "resting" && "shadow-resting",
+      collapseBelow && collapseBelowClassNames[collapseBelow],
       hideBelow && hideBelowClassNames[hideBelow],
       hideAbove && hideAboveClassNames[hideAbove],
       pushToEnd && "ms-auto",

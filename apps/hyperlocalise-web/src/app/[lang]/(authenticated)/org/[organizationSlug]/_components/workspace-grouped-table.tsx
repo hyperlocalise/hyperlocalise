@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -137,7 +138,7 @@ export function WorkspaceGroupedTable<T>({
   const columnCount = columns.length;
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       {groups.map((group, groupIndex) => {
         const isCollapsed = showGroupHeaders && (collapsed[group.id] ?? false);
         const tableLabel = groupIndex === 0 ? ariaLabel : group.title;
@@ -297,7 +298,7 @@ export function WorkspaceGroupedTable<T>({
           </Box>
         );
       })}
-    </div>
+    </Rows>
   );
 }
 
@@ -330,7 +331,9 @@ function MissingCellValue() {
 
   return (
     <>
-      <span aria-hidden="true">—</span>
+      <Text tagName="span" size="inherit" aria-hidden="true">
+        —
+      </Text>
       <VisuallyHidden>{intl.formatMessage(messages.missingValue)}</VisuallyHidden>
     </>
   );

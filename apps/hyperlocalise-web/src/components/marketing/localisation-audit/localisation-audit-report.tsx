@@ -83,7 +83,7 @@ import {
   ScoreRing,
 } from "./localisation-audit-score-visuals";
 import { LocalisationAuditThresholdLegend } from "./localisation-audit-scoring-explainer";
-import { auditToneBadgeClass, auditToneTextClass } from "./localisation-audit-tone";
+import { auditToneIntent, auditToneTextClass } from "./localisation-audit-tone";
 
 const FIX_FIRST_LIMIT = 3;
 const SEVERITY_ORDER = { critical: 0, high: 1, warning: 1, medium: 2, low: 3, info: 4 } as const;
@@ -472,7 +472,7 @@ export function LocalisationAuditReportView({
                     {displayName}
                   </h1>
                   {companyProfile?.industry ? (
-                    <Badge variant="outline" className="capitalize">
+                    <Badge variant="outline" capitalization="capitalize">
                       {companyProfile.industry}
                     </Badge>
                   ) : null}
@@ -538,8 +538,9 @@ export function LocalisationAuditReportView({
               <div className="min-w-0 text-center sm:text-start">
                 {ratingLabel ? (
                   <Badge
-                    variant="outline"
-                    className={cn("capitalize", auditToneBadgeClass(scoreTone(score)))}
+                    intent={auditToneIntent(scoreTone(score))}
+                    appearance="muted"
+                    capitalization="capitalize"
                   >
                     {ratingLabel}
                   </Badge>
@@ -732,11 +733,9 @@ export function LocalisationAuditReportView({
                   <Box minWidth="0">
                     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                       <Badge
-                        variant="outline"
-                        className={cn(
-                          "capitalize",
-                          auditToneBadgeClass(severityTone(finding.severity)),
-                        )}
+                        intent={auditToneIntent(severityTone(finding.severity))}
+                        appearance="muted"
+                        capitalization="capitalize"
                       >
                         {finding.severity}
                       </Badge>
@@ -1140,7 +1139,7 @@ function SampledPages({
                   </Text>
                 ) : null}
                 {isSuccessfulLocalisationAuditPageStatus(page.status) ? null : (
-                  <Badge variant="outline" className={auditToneBadgeClass("risk")}>
+                  <Badge intent="destructive" appearance="muted">
                     {copy.pagesHttpStatus({ status: page.status })}
                   </Badge>
                 )}

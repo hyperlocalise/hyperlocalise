@@ -14,6 +14,7 @@
  */
 import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import type { IntlShape } from "react-intl";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
 import { Box } from "@/components/ui/layout/box";
@@ -24,11 +25,11 @@ import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
-import { IssueStatusIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-icon";
 
 import type { MarkdownMentionSuggestion } from "../mention-links";
 import { floatingHost } from "../suggesting/floating-host";
 import { useSuggestionHighlight } from "../suggesting/use-suggestion-highlight";
+import { mentioningMessages } from "./mentioning.messages";
 
 const MENTION_SKELETON_ROW_COUNT = 5;
 
@@ -36,13 +37,30 @@ export type MentionListHandle = {
   onKeyDown: (event: globalThis.KeyboardEvent) => boolean;
 };
 
+export type MentionListLabels = {
+  /** What screen readers call the list. */
+  name: string;
+  empty: string;
+  users: string;
+  issues: string;
+  /** Badge on people who are agents. */
+  agent: string;
+};
+
+export function getMentionListLabels(intl: IntlShape): MentionListLabels {
+  return {
+    name: intl.formatMessage(mentioningMessages.mentionListName),
+    empty: intl.formatMessage(mentioningMessages.mentionEmpty),
+    users: intl.formatMessage(mentioningMessages.mentionUsersSection),
+    issues: intl.formatMessage(mentioningMessages.mentionIssuesSection),
+    agent: intl.formatMessage(mentioningMessages.mentionAgent),
+  };
+}
+
 type MentionListProps = {
   items: MarkdownMentionSuggestion[];
   loading?: boolean;
-  emptyLabel: string;
-  usersSectionLabel: string;
-  issuesSectionLabel: string;
-  agentLabel: string;
+  labels: MentionListLabels;
   command: (item: MarkdownMentionSuggestion) => void;
 };
 
@@ -78,15 +96,7 @@ function MentionListSkeleton() {
 }
 
 export const MentionList = forwardRef<MentionListHandle, MentionListProps>(function MentionList(
-  {
-    items,
-    loading = false,
-    emptyLabel,
-    usersSectionLabel,
-    issuesSectionLabel,
-    agentLabel,
-    command,
-  },
+  { items, loading = false, labels, command },
   ref,
 ) {
   const { listRef, selectedIndex, setSelectedIndex, moveSelection } = useSuggestionHighlight(items);
@@ -167,7 +177,7 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
             </Text>
             {item.isAgent ? (
               <Badge variant="secondary" size="sm">
-                {agentLabel}
+                {labels.agent}
               </Badge>
             ) : null}
           </>
@@ -190,14 +200,12 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
               </Text>
             </Text>
             <Badge variant="secondary" size="sm">
-              {agentLabel}
+              {labels.agent}
             </Badge>
           </>
         ) : (
           <>
-            <span className="flex size-6 shrink-0 items-center justify-center">
-              <IssueStatusIcon status={item.status} className="size-3.5" />
-            </span>
+            <span className="flex size-6 shrink-0 items-center justify-center">{item.icon}</span>
             <Text tagName="span" flexSize="fixed" font="mono" size="xsmall" tone="subtle">
               {item.displayKey}
             </Text>
@@ -212,17 +220,23 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
 
   return (
     <ScrollArea overscroll="contain" tabStop={false} frame="popover" maxHeight="large">
-      <Box ref={listRef} padding="0.75u" role="listbox" data-markdown-mention-menu="">
+      <Box
+        ref={listRef}
+        padding="0.75u"
+        role="listbox"
+        aria-label={labels.name}
+        data-markdown-mention-menu=""
+      >
         {loading ? (
           <MentionListSkeleton />
         ) : items.length === 0 ? (
-          <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
+          <p className="px-2.5 py-2 text-sm text-muted-foreground">{labels.empty}</p>
         ) : (
           <>
             {users.length > 0 ? (
               <div className="mb-1">
                 <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {usersSectionLabel}
+                  {labels.users}
                 </p>
                 {users.map((item) => {
                   const index = runningIndex;
@@ -234,7 +248,7 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
             {issues.length > 0 ? (
               <div>
                 <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {issuesSectionLabel}
+                  {labels.issues}
                 </p>
                 {issues.map((item) => {
                   const index = runningIndex;
@@ -250,14 +264,7 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
   );
 });
 
-export function createMarkdownMentionSuggestionRender(
-  getLabels: () => {
-    emptyLabel: string;
-    usersSectionLabel: string;
-    issuesSectionLabel: string;
-    agentLabel: string;
-  },
-) {
+export function createMarkdownMentionSuggestionRender(getLabels: () => MentionListLabels) {
   let root: Root | null = null;
   let listHandle: MentionListHandle | null = null;
   let unmountFloating: (() => void) | null = null;
@@ -271,7 +278,6 @@ export function createMarkdownMentionSuggestionRender(
     if (!root) {
       return;
     }
-    const labels = getLabels();
     root.render(
       <MentionList
         ref={(instance) => {
@@ -279,10 +285,7 @@ export function createMarkdownMentionSuggestionRender(
         }}
         items={props.items}
         loading={props.loading}
-        emptyLabel={labels.emptyLabel}
-        usersSectionLabel={labels.usersSectionLabel}
-        issuesSectionLabel={labels.issuesSectionLabel}
-        agentLabel={labels.agentLabel}
+        labels={getLabels()}
         command={props.command}
       />,
     );

@@ -372,7 +372,13 @@ export function ManageRatesSheet({
                         <TableHead>{intl.formatMessage(messages.basisColumn)}</TableHead>
                         <TableHead>{intl.formatMessage(messages.pricingColumn)}</TableHead>
                         <TableHead numeric>{intl.formatMessage(messages.rateColumn)}</TableHead>
-                        {canManage ? <TableHead /> : null}
+                        {canManage ? (
+                          <TableHead>
+                            <Text tagName="span" className="sr-only">
+                              {intl.formatMessage(messages.actionsColumn)}
+                            </Text>
+                          </TableHead>
+                        ) : null}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
