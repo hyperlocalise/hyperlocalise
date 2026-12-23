@@ -46,6 +46,14 @@ const recorded = await recordUsage(tx, {
 
 An invalid record writes nothing and leaves the transaction usable: Go returns `ErrInvalidRecord`, and TypeScript returns an `invalid_usage_record` error. A database error fails the transaction.
 
+### Lara translations
+
+Lara is billed per source character, for each target language, as `mt.lara.characters`. Use `addLaraCharacters` and `recordLaraUsage` in [`src/lib/billing/lara-usage.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/billing/lara-usage.ts).
+
+- Count the text exactly as it was sent to Lara, with spaces, tags and placeholders. Never count the translation.
+- Count a string once for each language whose translation was kept. Translation memory matches, failed strings and repeated requests are free.
+- No older charge covers Lara, so its usage is always recorded.
+
 ## Ask before expensive work
 
 `Client.Authorize` in Go and `authorizeUsage` in TypeScript ask whether work may start, and hold its estimated amount. Send the `hold_id` back with the record. An error means there is no answer: cheap work may go ahead, and expensive work must not.
