@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type SyntheticEvent } from "react";
 import Link from "next/link";
@@ -482,18 +483,14 @@ export function RevokeHyperlabKeyDialog({
             <FormattedMessage {...messages.revokeDescription} />
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-border p-3 text-sm">
-          <dt className="text-muted-foreground">
-            <FormattedMessage {...messages.columnPrefix} />
-          </dt>
-          <dd className="font-mono text-xs leading-5">{apiKey.keyPrefix}…</dd>
-          <dt className="text-muted-foreground">
-            <FormattedMessage {...messages.columnLastUsed} />
-          </dt>
-          <dd>
+        <DescriptionList frame="outline">
+          <DescriptionItem label={<FormattedMessage {...messages.columnPrefix} />} mono>
+            {apiKey.keyPrefix}…
+          </DescriptionItem>
+          <DescriptionItem label={<FormattedMessage {...messages.columnLastUsed} />}>
             <KeyDate value={apiKey.lastUsedAt} />
-          </dd>
-        </dl>
+          </DescriptionItem>
+        </DescriptionList>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.revokeAdvice} />
         </TypographyP>

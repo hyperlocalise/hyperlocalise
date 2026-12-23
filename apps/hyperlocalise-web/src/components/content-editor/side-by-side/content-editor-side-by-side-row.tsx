@@ -1010,10 +1010,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         >
           {tmMatchPercent === undefined ? null : (
             // Fits the compact line box, so the one-line row keeps its height.
-            <ContentEditorTmMatchPercent
-              matchPercent={tmMatchPercent}
-              className="inline-flex h-4 items-center px-1.5 py-0 text-2xs leading-none"
-            />
+            <ContentEditorTmMatchPercent matchPercent={tmMatchPercent} size="xs" />
           )}
         </div>
       ) : null}

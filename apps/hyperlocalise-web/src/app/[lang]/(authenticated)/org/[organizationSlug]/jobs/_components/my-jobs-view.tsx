@@ -12,6 +12,7 @@
  */
 "use client";
 
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
   CaretDownIcon,
@@ -78,7 +79,7 @@ type SectionStyle = {
   iconClassName: string;
   borderClassName: string;
   headerClassName: string;
-  countClassName: string;
+  countIntent: SemanticIntent;
 };
 
 /*
@@ -91,28 +92,28 @@ const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
     iconClassName: "text-warning",
     borderClassName: "border-warning-border",
     headerClassName: "bg-warning-muted hover:bg-warning-muted",
-    countClassName: "bg-warning-muted text-warning",
+    countIntent: "warning",
   },
   in_progress: {
     icon: CircleHalfIcon,
     iconClassName: "text-info",
     borderClassName: "border-info-border",
     headerClassName: "bg-info-muted hover:bg-info-muted",
-    countClassName: "bg-info-muted text-info",
+    countIntent: "info",
   },
   stale: {
     icon: ClockCounterClockwiseIcon,
     iconClassName: "text-subtle-foreground",
     borderClassName: "border-border",
     headerClassName: "bg-muted-faint hover:bg-accent-muted",
-    countClassName: "bg-neutral-muted text-neutral",
+    countIntent: "neutral",
   },
   completed: {
     icon: CheckCircleIcon,
     iconClassName: "text-success",
     borderClassName: "border-border",
     headerClassName: "hover:bg-success-muted",
-    countClassName: "bg-success-muted text-success",
+    countIntent: "success",
   },
 };
 
@@ -155,14 +156,9 @@ function JobStatusText({ job }: { job: JobRow }) {
   const intl = useIntl();
   if (!isKanbanStatus(job.status)) return null;
   return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-1.5 py-px text-2xs leading-4 font-medium",
-        columnStyles[job.status].countClassName,
-      )}
-    >
+    <Badge intent={columnStyles[job.status].countIntent} appearance="muted" size="xs">
       {intl.formatMessage(getJobDisplayStatusMessage(job))}
-    </span>
+    </Badge>
   );
 }
 
@@ -509,14 +505,9 @@ function MyJobsSectionCard({
         <Text tagName="span" size="small" weight="medium" tone="content">
           {title}
         </Text>
-        <span
-          className={cn(
-            "rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums",
-            style.countClassName,
-          )}
-        >
+        <Badge intent={style.countIntent} appearance="muted" size="sm" numeric="tabular">
           {section.jobCount}
-        </span>
+        </Badge>
         {description ? (
           <span className="ms-2 hidden truncate text-xs text-muted-foreground sm:inline">
             {description}

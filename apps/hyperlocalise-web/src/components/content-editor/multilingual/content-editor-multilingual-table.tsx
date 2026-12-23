@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { reaction } from "mobx";
@@ -593,22 +594,19 @@ function MultilingualHelpPopover() {
         <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.shortcutsTitle)}
         </Text>
-        <dl className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 text-sm">
+        <DescriptionList layout="spread" labelTone="content">
           {SHORTCUTS.map((shortcut) => (
-            <div key={shortcut.message.id} className="contents">
-              <dt>{intl.formatMessage(shortcut.message)}</dt>
-              <dd className="justify-self-end">
-                <KbdGroup>
-                  {shortcut.keys ? (
-                    shortcut.keys.map((key) => <Kbd key={key}>{key}</Kbd>)
-                  ) : (
-                    <Kbd>{intl.formatMessage(messages.shortcutEditKey)}</Kbd>
-                  )}
-                </KbdGroup>
-              </dd>
-            </div>
+            <DescriptionItem key={shortcut.message.id} label={intl.formatMessage(shortcut.message)}>
+              <KbdGroup>
+                {shortcut.keys ? (
+                  shortcut.keys.map((key) => <Kbd key={key}>{key}</Kbd>)
+                ) : (
+                  <Kbd>{intl.formatMessage(messages.shortcutEditKey)}</Kbd>
+                )}
+              </KbdGroup>
+            </DescriptionItem>
           ))}
-        </dl>
+        </DescriptionList>
         <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.legendTitle)}
         </Text>

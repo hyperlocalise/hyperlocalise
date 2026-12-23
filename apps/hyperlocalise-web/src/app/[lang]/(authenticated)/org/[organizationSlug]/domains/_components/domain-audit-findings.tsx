@@ -11,6 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -366,7 +367,7 @@ export function DomainAuditFindings({
   };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(18rem,2fr)_3fr]">
+    <Grid columns={{ base: 1, large: [{ min: "18rem", max: "2fr" }, "3fr"] }} spacing="2.5u">
       <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
         <CardContent className="grid gap-4 p-4">
           <TypographyH2 className="text-base">
@@ -532,6 +533,6 @@ export function DomainAuditFindings({
           ) : null}
         </CardContent>
       </Card>
-    </div>
+    </Grid>
   );
 }

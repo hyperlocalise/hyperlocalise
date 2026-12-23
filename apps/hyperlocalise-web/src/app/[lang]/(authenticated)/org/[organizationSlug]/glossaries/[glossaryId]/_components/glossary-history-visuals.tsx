@@ -10,12 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
-import { cn } from "@/lib/primitives/cn";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
@@ -49,14 +49,9 @@ export function GlossaryCategoryBadge({ category }: { category: string | undefin
   const badge = category ? CATEGORY_BADGES[category as GlossaryHistoryCategory] : undefined;
   if (!badge) return null;
   return (
-    <span
-      className={cn(
-        "inline-flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium",
-        badge.className,
-      )}
-    >
+    <Badge intent={badge.intent} appearance="muted">
       <FormattedMessage {...badge.message} />
-    </span>
+    </Badge>
   );
 }
 

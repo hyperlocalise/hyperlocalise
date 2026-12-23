@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Badge } from "@/components/ui/badge";
 import { useState, type ComponentType } from "react";
 import {
   ArrowsInLineHorizontalIcon,
@@ -80,7 +82,7 @@ type ColumnStyle = {
   iconClassName: string;
   accentClassName: string;
   surfaceClassName: string;
-  countClassName: string;
+  countIntent: SemanticIntent;
 };
 
 /*
@@ -94,7 +96,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconClassName: "text-neutral",
     accentClassName: "border-t-neutral",
     surfaceClassName: "bg-muted-faint",
-    countClassName: "bg-neutral-muted text-neutral",
+    countIntent: "neutral",
   },
   running: {
     icon: CircleHalfIcon,
@@ -102,7 +104,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconClassName: "text-info",
     accentClassName: "border-t-info",
     surfaceClassName: "bg-muted-faint",
-    countClassName: "bg-info-muted text-info",
+    countIntent: "info",
   },
   waiting_for_review: {
     icon: EyeIcon,
@@ -110,7 +112,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconClassName: "text-warning",
     accentClassName: "border-t-warning",
     surfaceClassName: "bg-warning-muted",
-    countClassName: "bg-warning-muted text-warning",
+    countIntent: "warning",
   },
   failed: {
     icon: XCircleIcon,
@@ -118,7 +120,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconClassName: "text-destructive",
     accentClassName: "border-t-destructive",
     surfaceClassName: "bg-destructive-muted",
-    countClassName: "bg-destructive-muted text-destructive",
+    countIntent: "destructive",
   },
   succeeded: {
     icon: CheckCircleIcon,
@@ -126,7 +128,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconClassName: "text-success",
     accentClassName: "border-t-success",
     surfaceClassName: "bg-muted-faint",
-    countClassName: "bg-success-muted text-success",
+    countIntent: "success",
   },
   cancelled: {
     icon: ProhibitIcon,
@@ -134,7 +136,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
     surfaceClassName: "bg-muted-faint",
-    countClassName: "bg-neutral-muted text-neutral",
+    countIntent: "neutral",
   },
   other: {
     icon: QuestionIcon,
@@ -142,7 +144,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
     surfaceClassName: "bg-muted-faint",
-    countClassName: "bg-neutral-muted text-neutral",
+    countIntent: "neutral",
   },
 };
 
@@ -528,14 +530,9 @@ function CollapsedColumnRail({
       )}
     >
       <Icon className={cn("size-4", style.iconClassName)} weight={style.iconWeight} />
-      <span
-        className={cn(
-          "rounded-full px-1.5 py-0.5 text-xs leading-none font-medium tabular-nums",
-          style.countClassName,
-        )}
-      >
+      <Badge intent={style.countIntent} appearance="muted" size="sm" numeric="tabular">
         {count}
-      </span>
+      </Badge>
       <span className="text-sm font-medium text-foreground [writing-mode:vertical-rl]">
         {label}
       </span>
@@ -592,14 +589,9 @@ function BoardColumn({
         <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
           {label}
         </Title>
-        <span
-          className={cn(
-            "rounded-full px-1.5 py-0.5 text-xs leading-none font-medium tabular-nums",
-            style.countClassName,
-          )}
-        >
+        <Badge intent={style.countIntent} appearance="muted" size="sm" numeric="tabular">
           {column.jobs.length}
-        </span>
+        </Badge>
         <Button
           type="button"
           variant="quiet"
