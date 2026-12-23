@@ -195,6 +195,16 @@ func TestLaraTranslateSendsTheCodeLaraListsForAScript(t *testing.T) {
 	}
 }
 
+func TestLaraTranslateLetsLaraDetectAnAutoSource(t *testing.T) {
+	server := &fakeLaraServer{}
+	client := newLaraTestClient(t, server)
+
+	resp, err := client.Translate(context.Background(), Request{SourceLocale: "auto", TargetLocale: "fr", Sources: []string{"a"}})
+	require.NoError(t, err)
+	require.Equal(t, []string{"a [fr]"}, resp.Translations)
+	require.Empty(t, server.bodies[0].Source)
+}
+
 func TestLaraTranslateChunksAt128AndReusesToken(t *testing.T) {
 	server := &fakeLaraServer{}
 	client := newLaraTestClient(t, server)

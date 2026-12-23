@@ -74,7 +74,11 @@ func NewLaraClient(cfg Config) (*LaraClient, error) {
 }
 
 func (c *LaraClient) Translate(ctx context.Context, req Request) (Response, error) {
-	if err := validateRequest(req); err != nil {
+	checked := req
+	if req.SourceLocale == laraDetectSource {
+		checked.SourceLocale = "und"
+	}
+	if err := validateRequest(checked); err != nil {
 		return Response{}, err
 	}
 
@@ -115,7 +119,7 @@ func (c *LaraClient) translateChunk(ctx context.Context, source, target string, 
 	go func() {
 		// The SDK call cannot be cancelled; when ctx wins below, the call
 		// finishes in the background and still returns its translator.
-		result, err := translator.Translate(sources, laraLocale(source), laraLocale(target), opts)
+		result, err := translator.Translate(sources, laraSourceLocale(source), laraLocale(target), opts)
 		c.release(translator)
 		done <- laraCallResult{result: result, err: err}
 	}()
@@ -160,6 +164,17 @@ var laraLocales = map[string]string{
 	"zh-mo":      "zh-HK",
 	"sr-cyrl":    "sr-Cyrl-RS",
 	"sr-latn":    "sr-Latn-RS",
+}
+
+// laraDetectSource is the source locale of a config that doesn't know the source language. Lara
+// detects the language when a request names none.
+const laraDetectSource = "auto"
+
+func laraSourceLocale(locale string) string {
+	if locale == laraDetectSource {
+		return ""
+	}
+	return laraLocale(locale)
 }
 
 // laraLocale is locale as Lara lists it, or locale itself when it needs no mapping.
