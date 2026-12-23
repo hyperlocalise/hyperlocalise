@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
@@ -105,4 +106,62 @@ func TestReadsOfALargeProjectSendFewStatements(t *testing.T) {
 			return projectMutationRequest(projects, scope, http.MethodGet, scope.OrgPath("/projects/"+scope.ProjectID+path), nil)
 		})
 	}
+}
+
+// seedLargeQaScan adds a finished, scored scan of the scope's project and returns its ID. It has
+// about one finding for each translation, of every kind that the score treats differently: missing
+// translations, wrong terms that repeat, errors that repeat only on the same source text, and
+// errors marked by AI, some of which repeat what a check found. Every fiftieth finding is linked
+// to a query. The project must come from seedLargeProject.
+func seedLargeQaScan(tb testing.TB, scope *testenv.Scope, findingCount int) string {
+	tb.Helper()
+	exec := func(sql string, args ...any) {
+		tb.Helper()
+		_, err := scope.Pool.Exec(tb.Context(), sql, args...)
+		require.NoError(tb, err)
+	}
+	runID := uuid.NewString()
+	exec(`update projects set qa_scoring_policy = '{"enabled":true,"passThreshold":80}'::jsonb where id = $1`, scope.ProjectID)
+	exec(`
+		insert into translation_qa_runs (
+			id, organization_id, project_id, trigger, status, finding_count, error_count, warning_count, summary, completed_at
+		) values ($1, $2, $3, 'manual', 'succeeded', $4, $4, 0, '{"quality":{"version":3,"model":"mqm","threshold":80,"passed":true,
+			"byLocale":{"fr":{"wordCount":500000},"de":{"wordCount":500000}}}}'::jsonb, now())`,
+		runID, scope.OrganizationID, scope.ProjectID, findingCount)
+	exec(`
+		insert into translation_qa_findings (
+			run_id, organization_id, project_id, translation_key_id, translation_id, source_path, key, target_locale,
+			check_type, severity, category, message, related_tokens, source_text, target_text,
+			origin, mqm_dimension, mqm_subcategory, mqm_severity, span_start, span_end
+		)
+		select $1, $2, $3, k.id, t.id, f.source_path, k.key, locale,
+			kind.check_type, 'error', 'qa', kind.message, kind.tokens, k.source_text, coalesce(t.text, ''),
+			kind.origin, kind.dimension, kind.subcategory, kind.severity, kind.span_start, kind.span_end
+		from project_translation_keys k
+		join repository_source_files f on f.id = k.repository_source_file_id
+		cross join unnest(array['fr', 'de']) locale
+		left join project_translations t on t.translation_key_id = k.id and t.target_locale = locale
+		join lateral (values
+			('not_localized', 'Target is empty', '[]'::jsonb, 'automatic', null, null, null, null::int, null::int, t.id is null),
+			('glossary_violation', 'Use the approved term', jsonb_build_array('Term' || k.position / 10 % 400), 'automatic', null, null, null, null, null,
+				t.id is not null and k.position % 10 in (0, 1, 2)),
+			('numbers_mismatch', 'Numbers differ', jsonb_build_array(k.position::text), 'automatic', null, null, null, null, null,
+				t.id is not null and k.position % 10 in (4, 5, 6)),
+			('spelling', 'Check the spelling', jsonb_build_array('Ouvrir'), 'automatic', null, null, null, null, null,
+				t.id is not null and k.position % 10 in (7, 8)),
+			('quality_estimate', 'Misspelled word', '[]'::jsonb, 'ai', 'linguistic_conventions', 'spelling', 'minor', 0, 6,
+				t.id is not null and k.position % 10 in (8, 9))
+		) kind(check_type, message, tokens, origin, dimension, subcategory, severity, span_start, span_end, found) on kind.found
+		where k.project_id = $3 and k.branch_name = 'main'
+		order by k.position, locale
+		limit $4`, runID, scope.OrganizationID, scope.ProjectID, findingCount)
+	exec(`
+		insert into issue_sheet_issues (organization_id, project_id, number, identifier, title, issue_type, metadata)
+		select $1, $2, n, 'QA-' || n, 'Fix this finding', 'qa_failure', jsonb_build_object('qaFinding', jsonb_build_object('findingId', id, 'runId', run_id))
+		from (select id, run_id, row_number() over (order by key, id) n from translation_qa_findings where run_id = $3) findings
+		where n % 50 = 0`, scope.OrganizationID, scope.ProjectID, runID)
+	for _, table := range []string{"translation_qa_runs", "translation_qa_findings", "issue_sheet_issues"} {
+		exec("analyze " + table)
+	}
+	return runID
 }

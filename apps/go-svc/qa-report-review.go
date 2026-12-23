@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -127,7 +128,7 @@ func (api *qaReportAPI) applyQaFindingReview(ctx context.Context, actor qaReport
 	if err != nil {
 		return err
 	}
-	if err := rescoreQaRunsForFindings(ctx, tx, actor.organizationID, ids); err != nil {
+	if err := api.rescoreQaRunsForFindings(ctx, tx, actor.organizationID, ids); err != nil {
 		return err
 	}
 	eventType := qaActivityFindingReopened
@@ -157,7 +158,7 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
           and i.project_id = f.project_id and i.metadata->'qaFinding'->>'findingId' = f.id::text limit 1),
         f.check_type, f.severity, f.origin, coalesce(f.mqm_dimension, ''), coalesce(f.mqm_subcategory, ''),
         coalesce(f.mqm_severity, ''), f.span_start, f.span_end, f.classified_at is not null,
-        r.id, r.summary->'quality', p.qa_scoring_policy
+        r.id, r.updated_at, r.summary->'quality', p.qa_scoring_policy
         from translation_qa_findings f
         join translation_qa_runs r on r.id = f.run_id
         join projects p on p.id = f.project_id and p.organization_id = f.organization_id
@@ -173,6 +174,7 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		spanStart, spanEnd                                                           *int
 		changed, classified                                                          bool
 		runID                                                                        uuid.UUID
+		runUpdatedAt                                                                 time.Time
 		quality, policy                                                              []byte
 	}
 	var enriched []enrichedRow
@@ -180,7 +182,7 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		var row enrichedRow
 		if err := rows.Scan(&row.id, &row.status, &row.reason, &row.changed, &row.issueIdentifier,
 			&row.checkType, &row.severity, &row.origin, &row.dimension, &row.subcategory, &row.mqmSeverity,
-			&row.spanStart, &row.spanEnd, &row.classified, &row.runID, &row.quality, &row.policy); err != nil {
+			&row.spanStart, &row.spanEnd, &row.classified, &row.runID, &row.runUpdatedAt, &row.quality, &row.policy); err != nil {
 			rows.Close()
 			return err
 		}
@@ -194,9 +196,9 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 	// A scored run's findings report what they cost in its score: a repeat, a duplicate or a
 	// missing translation costs nothing.
 	type runScoring struct {
-		rules   qaScoringRules
-		scored  bool
-		charges map[string]qaFindingCharge
+		rules     qaScoringRules
+		scored    bool
+		uncounted map[string]string
 	}
 	runs := map[uuid.UUID]*runScoring{}
 	for _, row := range enriched {
@@ -208,11 +210,11 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		// The run's snapshot, else the project's current policy, as rescoring reads it.
 		run := &runScoring{scored: scored, rules: qaQualityRules(quality, resolveQaScoringSetting(row.policy).Penalties)}
 		if scored {
-			charges, err := qaRunCharges(ctx, api.pool, row.runID, run.rules)
+			uncounted, err := api.uncountedQaFindings(ctx, row.runID, row.runUpdatedAt, run.rules)
 			if err != nil {
 				return err
 			}
-			run.charges = charges
+			run.uncounted = uncounted
 		}
 		runs[row.runID] = run
 	}
@@ -232,8 +234,8 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 			(row.checkType == "quality_estimate" && row.mqmSeverity == "") {
 			charge, points = qaChargeUnscored, 0
 		}
-		if found, ok := run.charges[row.id]; ok {
-			charge, points = found.Status, found.Charged
+		if status, ok := run.uncounted[row.id]; ok {
+			charge, points = status, 0
 		}
 		f["mqm"] = map[string]any{
 			"dimension":   qaOptionalString(dimension),
