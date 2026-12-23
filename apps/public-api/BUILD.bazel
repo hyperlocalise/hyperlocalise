@@ -193,6 +193,7 @@ go_integration_test(
         "rate-limit_test.go",
         "reports-handlers_test.go",
         "request-log_test.go",
+        "requests-at-once_test.go",
         "resources_test.go",
         "screenshots-handlers_test.go",
         "screenshots-store_test.go",

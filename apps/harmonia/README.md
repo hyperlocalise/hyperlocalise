@@ -59,6 +59,7 @@ It listens on `http://localhost:8082`. Set `NEXT_PUBLIC_HARMONIA_BASE_URL=http:/
 | `HARMONIA_MAX_DB_CONNS` | `10` | Database connections for each task |
 | `HARMONIA_MAX_CONNECTIONS` | `10000` | Clients for each task |
 | `HARMONIA_MAX_SUBSCRIPTIONS_PER_ORGANIZATION` | `4000` | Open files for each workspace on a task |
+| `HARMONIA_MIN_IRIS_VERSION`, `HARMONIA_MIN_WEB_VERSION` | none | The oldest client to accept. Older ones are told to update and keep their unsent edits. See [when to raise it](../../docs/contributing/protobuf.mdx#versions-and-old-clients). |
 | `HARMONIA_ALLOW_JSON` | `false` | Accept JSON messages, for debugging. Development only. |
 | `HARMONIA_CONNECTION_METRIC_NAMESPACE`, `HARMONIA_CONNECTION_METRIC_NAME` | none, `Connections` | The CloudWatch metric ECS scales on |
 | `DD_DOGSTATSD_URL` | none | Where metrics go |

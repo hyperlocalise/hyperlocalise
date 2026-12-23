@@ -32,7 +32,7 @@ func benchmarkMarshal(b *testing.B, template []byte, values map[string]string, m
 }
 
 // zipFixtureWith zips an OOXML fixture directory with some parts replaced.
-func zipFixtureWith(b *testing.B, dir string, replace map[string]string) []byte {
+func zipFixtureWith(b testing.TB, dir string, replace map[string]string) []byte {
 	b.Helper()
 	parts := map[string][]byte{}
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {

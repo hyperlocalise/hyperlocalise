@@ -30,7 +30,7 @@ func editorCatPathFor(scope *testenv.Scope, suffix string) string {
 	return scope.OrgPath("/projects/" + scope.ProjectID + suffix)
 }
 
-func editorCatTestAPI(t *testing.T, role string) (*editorCatAPI, *testenv.Scope) {
+func editorCatTestAPI(t testing.TB, role string) (*editorCatAPI, *testenv.Scope) {
 	t.Helper()
 	scope := testenv.Seed(t, testenv.Options{Role: role, WithProject: true})
 	if role == "member" || role == "translator" || role == "reviewer" || role == "developer" {

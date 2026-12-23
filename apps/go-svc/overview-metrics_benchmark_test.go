@@ -13,11 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// BenchmarkOverviewMetrics times the dashboard metrics for a workspace of 30 projects with 10,000
+// BenchmarkDatabaseOverviewMetrics times the dashboard metrics for a workspace of 30 projects with 10,000
 // translations each, 9 in 10 of them updated in the last week as in production. A second workspace
 // holds half as many, so the table is not all one workspace. The time is spent in PostgreSQL, so it
 // needs a migrated database named by DATABASE_URL and is skipped without one.
-func BenchmarkOverviewMetrics(b *testing.B) {
+func BenchmarkDatabaseOverviewMetrics(b *testing.B) {
 	const (
 		projects          = 30
 		otherProjects     = 15

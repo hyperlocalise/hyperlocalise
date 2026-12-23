@@ -105,11 +105,12 @@ func (api *memoryAPI) requireMemoryCapability(ctx context.Context, actor memoryA
 
 func (api *memoryAPI) memoryEntryReviewSummaryHandler(r *http.Request, _ memoryActor, m memoryRecord) (any, int, error) {
 	var summary memoryEntryReviewSummary
+	// Three counts, not one scan with filters, so each reads only its own index range.
+	// `source_text = target_text` must match idx_memory_entries_memory_same_as_source.
 	err := api.pool.QueryRow(r.Context(), `select
-		count(*) filter (where review_status = 'pending'),
-		count(*) filter (where review_status = 'rejected'),
-		count(*) filter (where source_text = target_text)
-		from memory_entries where memory_id=$1`, m.ID).Scan(&summary.Pending, &summary.Rejected, &summary.SameAsSource)
+		(select count(*) from memory_entries where memory_id=$1 and review_status = 'pending'),
+		(select count(*) from memory_entries where memory_id=$1 and review_status = 'rejected'),
+		(select count(*) from memory_entries where memory_id=$1 and source_text = target_text)`, m.ID).Scan(&summary.Pending, &summary.Rejected, &summary.SameAsSource)
 	if err != nil {
 		return nil, 0, err
 	}

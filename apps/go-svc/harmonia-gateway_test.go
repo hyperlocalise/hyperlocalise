@@ -287,3 +287,74 @@ func TestHarmoniaPeople(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, person.Name)
 }
+
+// What a client needs to draw the file's list without the REST API.
+func TestHarmoniaStoreSendsListFields(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	ctx := t.Context()
+	store := harmoniaservice.Store{Pool: f.scope.Pool}
+	key := func(locale string) *harmoniav1.Key {
+		var found *harmoniav1.Key
+		_, err := store.Snapshot(ctx, f.harmoniaScope(t, f.path, locale), 100, func(page []*harmoniav1.Record) error {
+			for _, record := range page {
+				if record.GetKey() != nil {
+					found = record.GetKey()
+				}
+			}
+			return nil
+		})
+		require.NoError(t, err)
+		require.NotNil(t, found)
+		return found
+	}
+
+	_, err := f.scope.Pool.Exec(ctx, `
+        update project_translation_keys
+        set position = null, type = null, metadata = '{"contentKind":"other"}', inline_tags = null,
+            plural_category = null, plural_target_only = false
+        where id = $1`, f.keyID)
+	require.NoError(t, err)
+	plain := key("fr")
+	require.Zero(t, plain.GetPosition())
+	require.Empty(t, plain.GetType())
+	require.Empty(t, plain.GetContentKind())
+	require.Empty(t, plain.GetInlineTags())
+	require.Empty(t, plain.GetPluralCategory())
+	require.False(t, plain.GetUnusedPluralForm())
+
+	_, err = f.scope.Pool.Exec(ctx, `
+        update project_translation_keys
+        set position = 7, type = 'text', metadata = '{"contentKind":"image_url"}', inline_tags = '{"PH_1":"<b>"}',
+            plural_category = 'few', plural_target_only = true
+        where id = $1`, f.keyID)
+	require.NoError(t, err)
+	french := key("fr")
+	require.Equal(t, int32(7), french.GetPosition())
+	require.Equal(t, "text", french.GetType())
+	require.Equal(t, "image_url", french.GetContentKind())
+	require.Equal(t, map[string]string{"PH_1": "<b>"}, french.GetInlineTags())
+	require.Equal(t, "few", french.GetPluralCategory())
+	require.True(t, french.GetUnusedPluralForm(), "French has no few")
+	require.False(t, key("pl").GetUnusedPluralForm(), "Polish has")
+
+	for change, unlisted := range map[string]bool{
+		`is_hidden = true`: false,
+		`is_hidden = true, hidden_by_sync_at = now()`:               true,
+		`hidden_by_sync_at = null, source_text = ':::callout info'`: true,
+		`is_hidden = false, source_text = 'Hello'`:                  false,
+	} {
+		_, err = f.scope.Pool.Exec(ctx, `update project_translation_keys set is_hidden = false, hidden_by_sync_at = null, source_text = 'Hello' where id = $1`, f.keyID)
+		require.NoError(t, err)
+		_, err = f.scope.Pool.Exec(ctx, `update project_translation_keys set `+change+` where id = $1`, f.keyID)
+		require.NoError(t, err)
+		require.Equal(t, unlisted, key("fr").GetUnlisted(), change)
+	}
+	french = key("fr")
+
+	changes, err := store.Changes(ctx, f.harmoniaScope(t, f.path, "fr"), []harmoniafeed.Change{
+		{Kind: harmoniafeed.KindTranslationKey, EntityID: f.keyID, Version: french.GetVersion()},
+	})
+	require.NoError(t, err)
+	require.Len(t, changes, 1)
+	require.Equal(t, int32(7), changes[0].GetUpsert().GetKey().GetPosition())
+}

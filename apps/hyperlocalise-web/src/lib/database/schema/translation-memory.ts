@@ -676,6 +676,10 @@ export const memoryEntries = pgTable(
     index("idx_memory_entries_memory_created_at_id").on(table.memoryId, table.createdAt, table.id),
     index("idx_memory_entries_memory_updated_at_id").on(table.memoryId, table.updatedAt, table.id),
     index("idx_memory_entries_memory_review_status").on(table.memoryId, table.reviewStatus),
+    // Counts translations equal to their source for the review summary, without reading every entry.
+    index("idx_memory_entries_memory_same_as_source")
+      .on(table.memoryId)
+      .where(sql`${table.sourceText} = ${table.targetText}`),
     index("idx_memory_entries_memory_provenance").on(table.memoryId, table.provenance),
     index("idx_memory_entries_memory_created_by").on(table.memoryId, table.createdByUserId),
     index("idx_memory_entries_memory_import_batch").on(table.memoryId, table.importBatchId),

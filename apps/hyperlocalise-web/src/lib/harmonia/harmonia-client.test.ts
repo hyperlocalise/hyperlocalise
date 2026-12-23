@@ -795,6 +795,67 @@ it("does not take the person's own save for someone else's", async () => {
   expect(socket.messages("push").at(-1)!.mutations[0].baseVersion).toBe(BigInt(2));
 });
 
+it("approves the text the person just saved, also when both were queued offline", async () => {
+  const instance = client();
+  const { last } = follow(instance);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  const approve = () =>
+    instance.edit(
+      scope,
+      {
+        case: "setTranslationStatus",
+        value: { keyId: "a", locale: "fr", status: TranslationStatus.APPROVED },
+      },
+      { baseVersion: BigInt(1) },
+    );
+  await instance.saveTranslation(scope, "a", "mine", BigInt(1));
+  await approve();
+  expect(last().rows.get("a")).toMatchObject({ text: "mine", status: TranslationStatus.APPROVED });
+  answer(socket, { case: "applied", value: { version: BigInt(2) } });
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(2));
+  expect(socket.messages("push")[1].mutations[0]).toMatchObject({
+    baseVersion: BigInt(2),
+    intent: { case: "setTranslationStatus" },
+  });
+  // A save typed over version 1 follows the approval too.
+  answer(socket, { case: "applied", value: { version: BigInt(3) } });
+  await vi.waitFor(() => expect(applied).toHaveBeenCalledTimes(2));
+  await instance.saveTranslation(scope, "a", "again", BigInt(1));
+  expect(socket.messages("push").at(-1)!.mutations[0].baseVersion).toBe(BigInt(3));
+});
+
+it("keeps a refused approval, and never drops refused text for one", async () => {
+  const instance = client();
+  const { last } = follow(instance);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  const conflict = { reason: RejectReason.CONFLICT, current: record("a", "theirs", 2) };
+  await instance.saveTranslation(scope, "a", "mine", BigInt(1));
+  await instance.edit(
+    scope,
+    {
+      case: "setTranslationStatus",
+      value: { keyId: "a", locale: "fr", status: TranslationStatus.APPROVED },
+    },
+    { baseVersion: BigInt(1) },
+  );
+  answer(socket, { case: "rejected", value: conflict });
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(2));
+  // The save was refused, so the approval still names the version the person saw.
+  expect(socket.messages("push")[1].mutations[0].baseVersion).toBe(BigInt(1));
+  answer(socket, { case: "rejected", value: conflict });
+  const kinds = () => edits.mock.lastCall![0].rejected.map((edit) => edit.mutation.intent.case);
+  await vi.waitFor(() => expect(kinds()).toEqual(["saveTranslation", "setTranslationStatus"]));
+  expect((await new IndexedDbReplica().queue(owner)).rejected).toHaveLength(2);
+
+  // Saving the string again answers both.
+  await instance.saveTranslation(scope, "a", "mine", BigInt(2));
+  expect(kinds()).toEqual([]);
+});
+
 it("sends an edit in a file the person lost, so that the edits behind it can go", async () => {
   const instance = client();
   const { last } = follow(instance);
