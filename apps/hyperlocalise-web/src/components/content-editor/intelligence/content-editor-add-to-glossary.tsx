@@ -385,13 +385,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
               </Text>
               <CaretDownIcon className="size-3" />
             </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              side="top"
-              padding="0"
-              spacing="0"
-              className="w-max min-w-[12rem] max-w-[min(22rem,calc(100vw-2rem))]"
-            >
+            <PopoverContent align="start" side="top" padding="0" spacing="0">
               <Command>
                 <CommandInput
                   placeholder={intl.formatMessage(

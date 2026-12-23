@@ -177,14 +177,8 @@ function PartPopover({
       >
         {label}
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        width="lg"
-        padding="1.5u"
-        spacing="1.5u"
-        className="max-h-[70vh] overflow-y-auto"
-      >
-        <PopoverTitle className="text-xs font-medium text-muted-foreground">
+      <PopoverContent align="start" width="lg" padding="1.5u" spacing="1.5u" overflow="auto">
+        <PopoverTitle>
           <FormattedMessage {...title} />
         </PopoverTitle>
         {children}

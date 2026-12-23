@@ -276,14 +276,9 @@ export function TmEntryListToolbar({
                 ) : null}
               </PopoverTrigger>
             </ToolbarTool>
-            <PopoverContent
-              align="end"
-              padding="1.5u"
-              spacing="1.5u"
-              className="w-[22rem] sm:w-[28rem]"
-            >
-              <PopoverHeader className="px-1">
-                <PopoverTitle className="text-sm font-medium">
+            <PopoverContent align="end" padding="1.5u" spacing="1.5u" width="2xl">
+              <PopoverHeader>
+                <PopoverTitle>
                   <FormattedMessage {...messages.filterPopoverTitle} />
                 </PopoverTitle>
               </PopoverHeader>
@@ -439,7 +434,7 @@ export function TmEntryListToolbar({
                 <SlidersHorizontalIcon />
               </PopoverTrigger>
             </ToolbarTool>
-            <PopoverContent align="end" spacing="1.5u" className="w-84">
+            <PopoverContent align="end" spacing="1.5u" width="xl">
               <Row spacing="1u" alignY="center" textSize="small" width="auto">
                 <Text tagName="span" flexSize="grow" tone="subtle" size="inherit">
                   <FormattedMessage {...messages.sortByLabel} />

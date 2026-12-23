@@ -117,7 +117,7 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
             <Icon className="size-4" aria-hidden />
             {label}
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80">
+          <PopoverContent align="end" width="lg">
             {isOffline || isWaiting ? (
               <Text wrapStyle="pretty" tone="subtle" size="inherit">
                 {intl.formatMessage(isOffline ? messages.offlineDetail : messages.unsyncedDetail)}

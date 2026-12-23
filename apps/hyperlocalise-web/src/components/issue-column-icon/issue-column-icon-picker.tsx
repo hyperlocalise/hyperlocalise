@@ -82,7 +82,7 @@ export function IssueColumnIconPicker({
         </PopoverTrigger>
         <PopoverContent align="start" padding="1u" spacing="1u">
           <PopoverHeader>
-            <PopoverTitle className="px-1 text-sm">
+            <PopoverTitle>
               <FormattedMessage {...messages.title} />
             </PopoverTitle>
           </PopoverHeader>

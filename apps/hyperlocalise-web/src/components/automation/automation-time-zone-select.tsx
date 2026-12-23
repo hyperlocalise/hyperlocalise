@@ -98,7 +98,7 @@ export function AutomationTimeZoneSelect({
         </Text>
         <CaretUpDownIcon data-icon="inline-end" />
       </PopoverTrigger>
-      <PopoverContent align="start" padding="0" className="min-w-72" sideOffset={4}>
+      <PopoverContent align="start" padding="0" sideOffset={4}>
         <Command filter={false} query={search} onQueryChange={setSearch}>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>

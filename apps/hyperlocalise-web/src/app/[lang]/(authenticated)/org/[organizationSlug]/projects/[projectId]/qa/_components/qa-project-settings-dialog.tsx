@@ -685,10 +685,8 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
         {intl.formatMessage(d.languages, { count: overrideCount })}
       </PopoverTrigger>
       <PopoverContent align="start" width="xl">
-        <PopoverTitle className="text-sm">
-          {intl.formatMessage(d.languagesTitle, { check: label })}
-        </PopoverTitle>
-        <PopoverDescription className="text-xs">
+        <PopoverTitle>{intl.formatMessage(d.languagesTitle, { check: label })}</PopoverTitle>
+        <PopoverDescription>
           {intl.formatMessage(targetLocales.length > 0 ? d.languagesHelp : d.languagesEmpty)}
         </PopoverDescription>
         {targetLocales.length > 0 ? (

@@ -119,8 +119,8 @@ export function JobsListToolbar({
               )}
             </PopoverTrigger>
             <PopoverContent align="end" padding="1.5u" spacing="1.5u">
-              <PopoverHeader className="px-1">
-                <PopoverTitle className="text-sm font-medium">
+              <PopoverHeader>
+                <PopoverTitle>
                   <FormattedMessage {...messages.filterPopoverTitle} />
                 </PopoverTitle>
               </PopoverHeader>

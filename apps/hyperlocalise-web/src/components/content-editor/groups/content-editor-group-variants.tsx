@@ -172,7 +172,7 @@ export function ContentEditorGroupVariantsCell({
       >
         <ContentEditorDifferentTranslationsBadge />
       </PopoverTrigger>
-      <PopoverContent align="start" width="2xl" className="max-h-[min(32rem,70vh)] overflow-y-auto">
+      <PopoverContent align="start" width="2xl" overflow="auto">
         <GroupVariantsContent segment={segment} locale={locale}>
           {null}
         </GroupVariantsContent>

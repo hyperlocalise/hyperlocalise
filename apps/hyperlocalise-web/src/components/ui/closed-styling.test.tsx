@@ -33,6 +33,15 @@ import { Badge } from "./badge";
 import { Checkbox } from "./checkbox";
 import { Input } from "./input";
 import { InputGroupInput, InputGroupTextarea } from "./input-group";
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "./popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Textarea } from "./textarea";
 import {
@@ -162,6 +171,33 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a popover", async () => {
+    render(
+      <Popover defaultOpen>
+        {/* @ts-expect-error The trigger takes no className. */}
+        <PopoverTrigger className="mt-9">Open</PopoverTrigger>
+        {/* @ts-expect-error The content takes no className. */}
+        <PopoverContent className="mt-9" data-testid="popover">
+          {/* @ts-expect-error The header takes no style. */}
+          <PopoverHeader style={{ color: "red" }} data-testid="popover-header">
+            {/* @ts-expect-error The title takes no className. */}
+            <PopoverTitle className="mt-9">Title</PopoverTitle>
+            {/* @ts-expect-error The description takes no className. */}
+            <PopoverDescription className="mt-9">Description</PopoverDescription>
+          </PopoverHeader>
+          {/* @ts-expect-error The close button takes no className. */}
+          <PopoverClose className="mt-9">Close</PopoverClose>
+        </PopoverContent>
+      </Popover>,
+    );
+
+    const popover = await screen.findByTestId("popover");
+    expect(popover).not.toHaveClass("mt-9");
+    expect(popover.querySelector(".mt-9")).toBeNull();
+    expect(screen.getByTestId("popover-header")).not.toHaveAttribute("style");
+    expect(document.querySelector(".mt-9")).toBeNull();
   });
 
   it("ignores styling passed to the parts of tabs", () => {

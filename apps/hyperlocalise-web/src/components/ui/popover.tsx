@@ -15,22 +15,27 @@
 import * as React from "react";
 import * as SDK from "@ui-sdk/react/popover";
 
-import { type LayoutSpace, gapClassNames, paddingClassNames } from "@/components/ui/layout/tokens";
+import {
+  type LayoutSpace,
+  type WithoutStyling,
+  gapClassNames,
+  paddingClassNames,
+  withoutLayoutOverrides,
+} from "@/components/ui/layout/tokens";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
 import { POPUP_MOTION_CLASS_NAME } from "@/components/ui/popup-motion";
 import { cn } from "@/lib/primitives/cn";
 
-type SlotProps<T extends React.ElementType> = Omit<React.ComponentProps<T>, "className"> & {
-  className?: string;
-};
+type SlotProps<T extends React.ElementType> = WithoutStyling<React.ComponentProps<T>>;
 
 /** Opens from a trigger. `presentation="auto"` shows a sheet on small touch screens. */
 function Popover(props: SDK.PopoverProps) {
   return <SDK.Popover {...props} />;
 }
 
-function PopoverTrigger(props: React.ComponentProps<typeof SDK.PopoverTrigger>) {
-  return <SDK.PopoverTrigger {...props} />;
+/** Has no look of its own. Pass `render` with a `Button`, or another control of your own. */
+function PopoverTrigger(props: SlotProps<typeof SDK.PopoverTrigger>) {
+  return <SDK.PopoverTrigger {...withoutLayoutOverrides(props)} />;
 }
 
 const popoverWidthClassNames = {
@@ -46,11 +51,18 @@ const popoverWidthClassNames = {
 
 export type PopoverWidth = keyof typeof popoverWidthClassNames;
 
+const popoverOverflowClassNames = {
+  visible: "",
+  auto: "max-h-(--available-height) overflow-y-auto",
+  hidden: "max-h-(--available-height) overflow-hidden",
+} as const;
+
 function PopoverContent({
-  className,
   width = "md",
   padding = "2u",
   spacing = "2u",
+  overflow = "visible",
+  animated = true,
   align = "center",
   side = "bottom",
   sideOffset = 4,
@@ -61,10 +73,18 @@ function PopoverContent({
   padding?: LayoutSpace;
   /** Gap between the direct children. */
   spacing?: LayoutSpace;
+  /**
+   * `auto` scrolls content that is taller than the room on the screen. `hidden` is for a child that
+   * scrolls itself.
+   */
+  overflow?: keyof typeof popoverOverflowClassNames;
+  /** Turn it off for a popover opened from the keyboard. */
+  animated?: boolean;
 }) {
   const defaultContainer = useTopLayerContainer();
   return (
     <SDK.PopoverContent
+      {...withoutLayoutOverrides(props)}
       align={align}
       side={side}
       sideOffset={sideOffset}
@@ -77,39 +97,47 @@ function PopoverContent({
         popoverWidthClassNames[width],
         paddingClassNames[padding],
         gapClassNames[spacing],
-        className,
+        popoverOverflowClassNames[overflow],
+        !animated && "transition-none",
       )}
-      {...props}
     />
   );
 }
 
-function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {
+function PopoverHeader(props: SlotProps<"div">) {
   return (
     <div
       data-slot="popover-header"
-      className={cn("flex flex-col gap-1 text-sm wrap-anywhere", className)}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="flex flex-col gap-1 text-sm wrap-anywhere"
     />
   );
 }
 
-function PopoverTitle({ className, ...props }: SlotProps<typeof SDK.PopoverTitle>) {
+function PopoverTitle({
+  visuallyHidden = false,
+  ...props
+}: SlotProps<typeof SDK.PopoverTitle> & {
+  /** Names the popover for screen readers only. */
+  visuallyHidden?: boolean;
+}) {
   return (
     <SDK.PopoverTitle
-      className={cn("text-base font-semibold text-balance", className)}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className={visuallyHidden ? "sr-only" : "text-sm font-semibold text-balance"}
     />
   );
 }
 
-function PopoverDescription({ className, ...props }: SlotProps<typeof SDK.PopoverDescription>) {
-  return <SDK.PopoverDescription className={cn("text-muted-foreground", className)} {...props} />;
+function PopoverDescription(props: SlotProps<typeof SDK.PopoverDescription>) {
+  return (
+    <SDK.PopoverDescription {...withoutLayoutOverrides(props)} className="text-muted-foreground" />
+  );
 }
 
 /** Closes the popover around it. Pass `render` to use a button of your own. */
-function PopoverClose(props: React.ComponentProps<typeof SDK.PopoverClose>) {
-  return <SDK.PopoverClose {...props} />;
+function PopoverClose(props: SlotProps<typeof SDK.PopoverClose>) {
+  return <SDK.PopoverClose {...withoutLayoutOverrides(props)} />;
 }
 
 /** Opens and closes a popover from code, or connects triggers outside it. */

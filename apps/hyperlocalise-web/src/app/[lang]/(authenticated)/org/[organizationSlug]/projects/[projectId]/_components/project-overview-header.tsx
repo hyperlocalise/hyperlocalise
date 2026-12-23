@@ -127,7 +127,7 @@ function BranchSwitcher({
       }}
     >
       <PopoverTrigger
-        className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-open:bg-muted data-open:text-foreground"
+        render={<Button type="button" variant="quiet" size="sm" />}
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
         <GitBranchIcon className="size-3.5" />
