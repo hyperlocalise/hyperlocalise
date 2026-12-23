@@ -229,7 +229,7 @@ const mcpGetReportInputSchema = z.object({
     .enum(AI_USAGE_MEASURES)
     .optional()
     .describe(
-      "AI only: what the largest groups are by: tokens (default, including cache and reasoning), calls or charge (AI credit used).",
+      "AI only: what the largest groups are by: tokens (default, including cache and reasoning), characters (source characters translated by Lara, which has no tokens), calls or charge (AI credit used).",
     ),
   area: z.enum(AI_ORIGINS).optional().describe("AI only: where the AI was called."),
   feature: z

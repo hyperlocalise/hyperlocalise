@@ -46,6 +46,7 @@ import {
   fieldReference,
   type UpstreamField,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
 /** How a field reference reads as a pill. */
@@ -550,13 +551,22 @@ export function WorkflowTemplateEditor({
               className="max-h-72 w-80 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-floating"
             >
               {groups.length === 0 ? (
-                <p className="px-2 py-1.5 text-sm text-muted-foreground">{emptyLabel}</p>
+                <Box tagName="p" paddingX="1u" paddingY="0.75u" textSize="small" textTone="subtle">
+                  {emptyLabel}
+                </Box>
               ) : (
                 groups.map((group) => (
-                  <div key={group.nodeId} role="group" aria-label={group.title}>
-                    <p className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                  <Box key={group.nodeId} role="group" aria-label={group.title}>
+                    <Box
+                      tagName="p"
+                      paddingX="1u"
+                      paddingY="0.5u"
+                      textSize="xsmall"
+                      textWeight="medium"
+                      textTone="subtle"
+                    >
                       {group.title}
-                    </p>
+                    </Box>
                     {group.items.map(({ field, index }) => (
                       // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- Focus stays in the editor, which handles the keys.
                       <div
@@ -578,7 +588,7 @@ export function WorkflowTemplateEditor({
                         {renderField(field)}
                       </div>
                     ))}
-                  </div>
+                  </Box>
                 ))
               )}
             </div>,

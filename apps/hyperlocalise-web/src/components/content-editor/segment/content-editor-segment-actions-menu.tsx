@@ -105,7 +105,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
       >
         <DotsThreeIcon className="size-4" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" width="xs">
         {leadingItems ? <DropdownMenuGroup>{leadingItems}</DropdownMenuGroup> : null}
         {leadingItems && (canEditSegment || canSendBack || hasShareOrIssue || canOpenActivity) ? (
           <DropdownMenuSeparator />

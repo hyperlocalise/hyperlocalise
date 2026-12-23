@@ -18,12 +18,14 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { Grid } from "@/components/ui/layout/grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   workspaceAutomationTemplateMatchesCategory,
   type WorkspaceAutomationTemplate,
@@ -254,12 +256,16 @@ export function AutomationsCreatePageView({
         {assistant ? (
           <Rows tagName="section" aria-labelledby="describe-automation-title" spacing="2u">
             <Rows spacing="0.5u">
-              <h3
+              <Title
+                tagName="h3"
                 id="describe-automation-title"
-                className="font-sans text-base font-medium text-balance text-foreground"
+                typographyRole="card-title"
+                weight="medium"
+                wrapStyle="balance"
+                tone="content"
               >
                 <FormattedMessage {...messages.describeTitle} />
-              </h3>
+              </Title>
               {assistant.aiFeaturesStatus === "denied" ? null : (
                 <TypographyP tone="subtle">
                   <FormattedMessage {...messages.describeDescription} />
@@ -276,13 +282,17 @@ export function AutomationsCreatePageView({
         ) : null}
 
         <Rows tagName="section" aria-labelledby="build-automation-title" spacing="2u">
-          <h3
+          <Title
+            tagName="h3"
             id="build-automation-title"
-            className="font-sans text-base font-medium text-balance text-foreground"
+            typographyRole="card-title"
+            weight="medium"
+            wrapStyle="balance"
+            tone="content"
           >
             <FormattedMessage {...(assistant ? messages.buildTitle : messages.buildTitleAlone)} />
-          </h3>
-          <div className="grid gap-4 sm:grid-cols-2">
+          </Title>
+          <Grid columns={{ base: 1, small: 2 }} spacing="2u">
             {renderAutomationLink({
               href: `${automationsBasePath}/new`,
               className: cn(BUILD_CARD_CLASS, BUILD_CARD_INTERACTIVE_CLASS),
@@ -309,18 +319,22 @@ export function AutomationsCreatePageView({
                 onCreate={onCreateWorkflow}
               />
             )}
-          </div>
+          </Grid>
         </Rows>
 
         {showWorkflowTemplates || usableTemplates.length > 0 ? (
           <Rows tagName="section" aria-labelledby="automation-templates-title" spacing="2u">
             <Rows spacing="0.5u">
-              <h3
+              <Title
+                tagName="h3"
                 id="automation-templates-title"
-                className="font-sans text-base font-medium text-balance text-foreground"
+                typographyRole="card-title"
+                weight="medium"
+                wrapStyle="balance"
+                tone="content"
               >
                 <FormattedMessage {...messages.templatesTitle} />
-              </h3>
+              </Title>
               <TypographyP tone="subtle">
                 <FormattedMessage
                   {...(showWorkflowTemplates
@@ -360,7 +374,7 @@ export function AutomationsCreatePageView({
                   onCreate={onCreateWorkflow}
                 />
               ) : (
-                <div className="grid gap-4 md:grid-cols-2">
+                <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
                   {shownTemplates.map((template) => (
                     <AutomationTemplateCard
                       key={template.id}
@@ -369,11 +383,11 @@ export function AutomationsCreatePageView({
                       template={template}
                     />
                   ))}
-                </div>
+                </Grid>
               )}
             </Tabs>
             {categoryTemplates.length > COLLAPSED_TEMPLATE_COUNT ? (
-              <div>
+              <Box>
                 <Button variant="outline" onClick={() => setShowAllTemplates((shown) => !shown)}>
                   {showAllTemplates ? (
                     <FormattedMessage {...messages.showFewerTemplates} />
@@ -384,7 +398,7 @@ export function AutomationsCreatePageView({
                     />
                   )}
                 </Button>
-              </div>
+              </Box>
             ) : null}
           </Rows>
         ) : null}

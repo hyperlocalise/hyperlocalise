@@ -102,9 +102,9 @@ export function VisualWorkflowExecutionsPanel({
         <ScrollArea overscroll="contain" className="min-h-0 flex-1">
           <Box>
             {runsQuery.isLoading ? (
-              <p className="px-4 py-3 text-sm text-muted-foreground">
+              <Box tagName="p" paddingX="2u" paddingY="1.5u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.executionsLoading} />
-              </p>
+              </Box>
             ) : runsQuery.isError && !runsQuery.data ? (
               <Box paddingX="2u" paddingY="0.5u">
                 <LoadError
@@ -115,13 +115,13 @@ export function VisualWorkflowExecutionsPanel({
                 />
               </Box>
             ) : runs.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-muted-foreground">
+              <Box tagName="p" paddingX="2u" paddingY="1.5u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.executionsEmpty} />
-              </p>
+              </Box>
             ) : (
               <ul className="divide-y divide-border">
                 {runs.map((run) => (
-                  <li key={run.id}>
+                  <Box tagName="li" key={run.id}>
                     <Button
                       type="button"
                       variant={selectedRunId === run.id ? "secondary" : "ghost"}
@@ -147,7 +147,7 @@ export function VisualWorkflowExecutionsPanel({
                         </Text>
                       </Box>
                     </Button>
-                  </li>
+                  </Box>
                 ))}
               </ul>
             )}
@@ -274,7 +274,14 @@ export function VisualWorkflowExecutionsPanel({
                 </Text>
               )}
               {(selectedRunQuery.data.childRuns ?? []).length > 0 ? (
-                <div className="space-y-2 rounded-lg border border-border p-3">
+                <Box
+                  display="flex"
+                  flexDirection="column"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  padding="1.5u"
+                >
                   <Title tagName="h3" size="xxsmall" weight="medium">
                     <FormattedMessage {...messages.executionChildRuns} />
                   </Title>
@@ -305,7 +312,7 @@ export function VisualWorkflowExecutionsPanel({
                       </pre>
                     </details>
                   ))}
-                </div>
+                </Box>
               ) : null}
               {selectedRunQuery.data.error ? (
                 <pre className="overflow-x-auto rounded-lg border border-destructive-border bg-destructive-muted p-3 text-xs text-destructive">

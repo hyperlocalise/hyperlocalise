@@ -240,7 +240,7 @@ export function GlossaryLanguagesMenu({
           <TranslateIcon />
         </DropdownMenuTrigger>
       </ToolbarTool>
-      <DropdownMenuContent align="end" className="min-w-56">
+      <DropdownMenuContent align="end" minWidth="xs">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             <FormattedMessage {...messages.languagesMenuLabel} />
@@ -399,7 +399,6 @@ export function GlossaryConceptStatusTable({
             {selectable ? (
               <TableHead width="icon">
                 <Checkbox
-                  className="flex"
                   aria-label={intl.formatMessage(messages.selectAllOnPage)}
                   checked={allSelected ? true : someSelected ? "indeterminate" : false}
                   disabled={selectionLocked || concepts.length === 0}
@@ -438,7 +437,6 @@ export function GlossaryConceptStatusTable({
                 {selectable ? (
                   <TableCell onClick={stop}>
                     <Checkbox
-                      className="mt-0.5 flex"
                       aria-label={intl.formatMessage(messages.selectConcept, {
                         term: concept.primaryTerm,
                       })}
@@ -476,10 +474,17 @@ export function GlossaryConceptStatusTable({
                 <TableCell align="end" onClick={stop}>
                   <DropdownMenu>
                     <DropdownMenuTrigger
-                      aria-label={intl.formatMessage(messages.rowActions, {
-                        term: concept.primaryTerm,
-                      })}
-                      className="-my-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      render={
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          size="icon-compact"
+                          className="-my-1"
+                          aria-label={intl.formatMessage(messages.rowActions, {
+                            term: concept.primaryTerm,
+                          })}
+                        />
+                      }
                     >
                       <DotsThreeIcon weight="bold" className="size-4" />
                     </DropdownMenuTrigger>
@@ -601,12 +606,19 @@ export function GlossaryConceptBulkBar({
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={busy || languages.length === 0}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-sm font-medium hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="compact"
+                className="px-2 text-sm hover:bg-neutral-solid-hover hover:text-inherit aria-expanded:bg-neutral-solid-hover aria-expanded:text-inherit"
+              />
+            }
           >
             <FormattedMessage {...messages.changeStatus} />
             <CaretRightIcon className="size-3" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-56">
+          <DropdownMenuContent align="end" minWidth="xs">
             {languages.map((language) => (
               <DropdownMenuSub key={language.locale}>
                 <DropdownMenuSubTrigger>
@@ -617,7 +629,7 @@ export function GlossaryConceptBulkBar({
                     {language.locale}
                   </Text>
                 </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="min-w-52">
+                <DropdownMenuSubContent minWidth="xs">
                   <DropdownMenuGroup>
                     <DropdownMenuLabel>
                       {intl.formatMessage(messages.setStatusIn, { language: language.name })}
@@ -625,7 +637,7 @@ export function GlossaryConceptBulkBar({
                     {glossaryTermUsageStatusValues.map((status) => (
                       <DropdownMenuItem
                         key={status}
-                        className={cn(status === "forbidden" && "text-destructive")}
+                        variant={status === "forbidden" ? "destructive" : "default"}
                         onClick={() => onChangeStatus(language.locale, status)}
                       >
                         <TermUsageDot status={status} className="size-2" />

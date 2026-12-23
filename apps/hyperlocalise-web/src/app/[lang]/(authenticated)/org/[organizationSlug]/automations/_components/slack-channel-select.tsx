@@ -21,7 +21,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseSlackConversationId } from "@/lib/agents/slack/channel-query";
 import { createApiClient } from "@/lib/api-client";
-import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
@@ -188,23 +187,25 @@ export function SlackChannelSelect({
         </Text>
       ) : null}
       {verifiedLabel ? (
-        <p className={cn("text-xs text-muted-foreground")}>{verifiedLabel}</p>
+        <Text size="xsmall" tone="subtle">
+          {verifiedLabel}
+        </Text>
       ) : null}
       {/* The ones a save is refused for carry the mark the editor scrolls to. */}
       {showInvalidFormat ? (
-        <p data-slot="field-error" className="text-xs text-destructive">
+        <Text data-slot="field-error" size="xsmall" tone="critical">
           <FormattedMessage {...workspaceAutomationFormMessages.invalidChannelId} />
-        </p>
+        </Text>
       ) : null}
       {showNotFound ? (
-        <p data-slot="field-error" className="text-xs text-destructive">
+        <Text data-slot="field-error" size="xsmall" tone="critical">
           <FormattedMessage {...workspaceAutomationFormMessages.channelNotFound} />
-        </p>
+        </Text>
       ) : null}
       {helperError ? (
-        <p data-slot={saveError ? "field-error" : undefined} className="text-xs text-destructive">
+        <Text data-slot={saveError ? "field-error" : undefined} size="xsmall" tone="critical">
           {helperError}
-        </p>
+        </Text>
       ) : null}
       {!helperError && !showInvalidFormat && !showNotFound && !verifiedLabel ? (
         <Text size="xsmall" tone="subtle">

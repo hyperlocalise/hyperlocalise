@@ -425,7 +425,7 @@ func parseProjectFindingsQuery(r *http.Request) (locale, checkType, severity str
 			gotLimit = true
 			if val != "" {
 				n, parseErr := strconv.Atoi(val)
-				if parseErr != nil || n < 1 || n > 100 {
+				if parseErr != nil || n < 1 || n > qaFindingsMaxLimit {
 					return "", "", "", 0, 0, qaReportFailure(400, "invalid_qa_report_query", "Invalid QA report query")
 				}
 				limit = n
@@ -523,15 +523,22 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 	}
 
 	listSQL := `
-        select id, run_id, key, source_path, target_locale, check_type, severity, category, message,
-               related_tokens, source_text, target_text, passage_id, passage_text, reasoning_available
-        from translation_qa_findings
-        where ` + filterSQL + `
-        -- Rank each key's group by its worst finding so errors come first and a
-        -- group's findings stay together across pages.
-        order by min(severity) over (partition by source_path, key, target_locale),
-            target_locale, key, source_path, severity, id
-        limit $` + strconv.Itoa(arg) + ` offset $` + strconv.Itoa(arg+1)
+        -- Sorts ids only, and reads the texts of this page's findings after it.
+        with page as materialized (
+            select id,
+                -- Rank each key's group by its worst finding so errors come first and a
+                -- group's findings stay together across pages.
+                min(severity) over (partition by source_path, key, target_locale) as worst
+            from translation_qa_findings
+            where ` + filterSQL + `
+            order by worst, target_locale, key, source_path, severity, id
+            limit $` + strconv.Itoa(arg) + ` offset $` + strconv.Itoa(arg+1) + `
+        )
+        select f.id, f.run_id, f.key, f.source_path, f.target_locale, f.check_type, f.severity, f.category, f.message,
+               f.related_tokens, f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available
+        from page
+        inner join translation_qa_findings f on f.id = page.id
+        order by page.worst, f.target_locale, f.key, f.source_path, f.severity, f.id`
 	listArgs := append(filters, limit, offset)
 	rows, err := api.pool.Query(ctx, listSQL, listArgs...)
 	if err != nil {

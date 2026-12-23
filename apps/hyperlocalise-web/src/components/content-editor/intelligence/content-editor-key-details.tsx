@@ -487,7 +487,16 @@ function DesignLink({
             />
           </a>
         ) : (
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-foreground">{name}</span>
+          <Box
+            tagName="span"
+            display="inline-flex"
+            minWidth="0"
+            alignY="center"
+            spacing="0.75u"
+            textTone="content"
+          >
+            {name}
+          </Box>
         )}
         {editing ? (
           <span

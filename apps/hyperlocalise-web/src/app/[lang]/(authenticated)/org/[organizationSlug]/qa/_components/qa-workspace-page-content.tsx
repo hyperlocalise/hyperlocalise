@@ -43,6 +43,7 @@ import {
   buildWorkspaceQaXlsx,
   QA_EXPORT_CSV_CONTENT_TYPE,
   QA_EXPORT_XLSX_CONTENT_TYPE,
+  QA_EXPORT_PAGE_SIZE,
   QA_SCORECARD_MAX_FINDINGS,
   workspaceQaFilename,
   type QaExportFormat,
@@ -58,8 +59,6 @@ import {
 import { qaWorkspaceMessages as messages } from "../qa-workspace.messages";
 import { QaWorkspaceOverview } from "./qa-workspace-overview";
 import { summarizeWorkspaceQa } from "./qa-workspace-summary";
-
-const EXPORT_PAGE_SIZE = 100;
 
 export function QaWorkspacePageContent({
   organizationSlug,
@@ -160,7 +159,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
       do {
         const page = await api.listFindings({
           param: { organizationSlug },
-          query: { status: "all", limit: String(EXPORT_PAGE_SIZE), offset: String(all.length) },
+          query: { status: "all", limit: String(QA_EXPORT_PAGE_SIZE), offset: String(all.length) },
         });
         total = page.total;
         all.push(...page.findings);

@@ -253,7 +253,7 @@ function BranchPatternSelector({
         </Text>
         <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="min-w-56" align="start">
+      <DropdownMenuContent minWidth="xs" align="start">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             <FormattedMessage {...workspaceAutomationFormMessages.branchPatternsMenu} />
@@ -279,37 +279,45 @@ function BranchPatternSelector({
           )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuPanel className="flex gap-2">
-          <Input
-            aria-label={intl.formatMessage(workspaceAutomationFormMessages.branchPatternAriaLabel)}
-            value={branchInput}
-            disabled={disabled}
-            placeholder="main"
-            size="sm"
-            className="min-w-0 flex-1 rounded-lg"
-            onChange={(event) => {
-              setBranchInput(event.target.value);
-              setInputError(undefined);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                handleAdd();
-              }
-            }}
-          />
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={disabled}
+        <DropdownMenuPanel>
+          <Row spacing="1u">
+            <Input
+              aria-label={intl.formatMessage(
+                workspaceAutomationFormMessages.branchPatternAriaLabel,
+              )}
+              value={branchInput}
+              disabled={disabled}
+              placeholder="main"
+              size="sm"
+              className="min-w-0 flex-1 rounded-lg"
+              onChange={(event) => {
+                setBranchInput(event.target.value);
+                setInputError(undefined);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  handleAdd();
+                }
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled}
 
-            onClick={handleAdd}
-          >
-            <FormattedMessage {...workspaceAutomationFormMessages.addBranch} />
-          </Button>
+              onClick={handleAdd}
+            >
+              <FormattedMessage {...workspaceAutomationFormMessages.addBranch} />
+            </Button>
+          </Row>
         </DropdownMenuPanel>
-        {inputError ? <p className="px-2 pb-2 text-xs text-destructive">{inputError}</p> : null}
+        {inputError ? (
+          <Box tagName="p" paddingX="1u" paddingBottom="1u" textSize="xsmall" textTone="critical">
+            {inputError}
+          </Box>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -566,7 +574,7 @@ function ContentfulTriggerDetails(props: TriggerFieldsProps) {
 
   return (
     <TriggerDetailRow>
-      <span className={cn("text-xs", startsNothing ? "text-destructive" : "text-muted-foreground")}>
+      <Text tagName="span" size="xsmall" tone={startsNothing ? "critical" : "subtle"}>
         {startsNothing ? (
           <FormattedMessage {...workspaceAutomationTriggerMessages.contentfulNoStartingType} />
         ) : (
@@ -577,7 +585,7 @@ function ContentfulTriggerDetails(props: TriggerFieldsProps) {
             }}
           />
         )}
-      </span>
+      </Text>
       <Button
         type="button"
         variant="outline"
@@ -891,15 +899,14 @@ function TriggerMenu({
     const options = TRIGGER_OPTIONS.filter((candidate) => candidate.group === option.group);
     entries.push(
       <DropdownMenuSub key={option.group}>
-        {/* Same gap as a plain item, so the labels line up. */}
-        <DropdownMenuSubTrigger className="gap-2.5">
+        <DropdownMenuSubTrigger>
           <group.icon className={TRIGGER_MENU_ICON_CLASS} />
           <Box tagName="span" flexSize="grow">
             <FormattedMessage {...group.label} />
           </Box>
           {options.includes(selected) ? <CheckIcon className="size-4" /> : null}
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="w-80">{options.map(renderItem)}</DropdownMenuSubContent>
+        <DropdownMenuSubContent width="lg">{options.map(renderItem)}</DropdownMenuSubContent>
       </DropdownMenuSub>,
     );
   }
@@ -923,7 +930,7 @@ function TriggerMenu({
         </Text>
         <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-72" align="start" sideOffset={4}>
+      <DropdownMenuContent width="md" align="start" sideOffset={4}>
         {entries}
       </DropdownMenuContent>
     </DropdownMenu>

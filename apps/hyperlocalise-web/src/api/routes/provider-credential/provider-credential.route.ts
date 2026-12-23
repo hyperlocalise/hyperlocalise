@@ -12,7 +12,13 @@
  */
 import { isJobCreateAllowed } from "@/api/auth/capability-guards";
 import { badRequestResponse } from "@/api/response.schema";
+import { isWorkspaceFeatureFlagEnabled } from "@/api/middleware/workspace-feature-flag";
+import { workspaceLaraTranslationFlag } from "@/lib/flags/workspace-flags";
 import { modelSettings, setModelPreference } from "@/lib/providers/model-preferences";
+import {
+  isMachineTranslationChoice,
+  managedMachineTranslationEngines,
+} from "@/lib/providers/shared/model-preferences";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -41,6 +47,7 @@ import {
   invalidProviderModelResponse,
   isProviderCredentialMutationAllowed,
   isProviderCredentialReadAllowed,
+  machineTranslationUnavailableResponse,
   providerCredentialNotFoundResponse,
   providerValidationFailedResponse,
 } from "./provider-credential.shared";
@@ -88,6 +95,13 @@ export function createProviderCredentialRoutes() {
           models: {
             canManage,
             preferences,
+            // Empty when the workspace cannot choose one, so no picker lists it.
+            machineTranslationEngines: (await isWorkspaceFeatureFlagEnabled(
+              workspaceLaraTranslationFlag,
+              c.var.auth,
+            ))
+              ? [...managedMachineTranslationEngines]
+              : [],
             connections: connections.map(({ provider, maskedApiKeySuffix, lastValidatedAt }) => ({
               provider,
               ...(canManage ? { maskedApiKeySuffix, lastValidatedAt } : {}),
@@ -107,9 +121,15 @@ export function createProviderCredentialRoutes() {
       async (c) => {
         if (!isProviderCredentialMutationAllowed(c.var.auth.membership.role))
           return forbiddenResponse(c);
+        const update = c.req.valid("json");
+        if (
+          isMachineTranslationChoice(update.choice) &&
+          !(await isWorkspaceFeatureFlagEnabled(workspaceLaraTranslationFlag, c.var.auth))
+        )
+          return machineTranslationUnavailableResponse(c);
         const preferences = await setModelPreference(
           c.var.auth.organization.localOrganizationId,
-          c.req.valid("json"),
+          update,
         );
         if (!preferences) return providerCredentialNotFoundResponse(c);
         return c.json({ preferences }, 200);

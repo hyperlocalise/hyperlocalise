@@ -16,6 +16,7 @@ import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import {
   COMMAND_MENU_SHORTCUT,
@@ -185,15 +186,23 @@ export function AppShellClient({
                   variant="header"
                 />
               </div>
-              <div className="flex h-full min-w-0 flex-1 items-center gap-3 px-3">
+              <Box
+                display="flex"
+                height="full"
+                minWidth="0"
+                flexSize="grow"
+                alignY="center"
+                spacing="1.5u"
+                paddingX="1.5u"
+              >
                 <SidebarTrigger className="size-8" />
                 <Separator
                   orientation="vertical"
                   className="data-vertical:h-4 data-vertical:self-auto"
                 />
                 <AppShellBreadcrumb organizationSlug={organizationSlug} />
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
+              </Box>
+              <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
                 {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
@@ -215,7 +224,7 @@ export function AppShellClient({
                     avatar: user.avatarUrl ?? "",
                   }}
                 />
-              </div>
+              </Box>
             </header>
 
             <div className="flex min-h-0 flex-1 pb-(--app-shell-footer-height)">

@@ -163,7 +163,7 @@ export function QaSendToLinearMenu({
         {intl.formatMessage(messages.trigger)}
         <CaretDownIcon data-icon="inline-end" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto min-w-56">
+      <DropdownMenuContent align="end" minWidth="xs">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{intl.formatMessage(messages.chooseTeam)}</DropdownMenuLabel>
           {tooMany ? (

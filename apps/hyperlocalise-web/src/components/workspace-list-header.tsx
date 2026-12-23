@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { PageHeader } from "@/components/ui/page-header";
 import { type ReactNode } from "react";
 import { FunnelSimpleIcon } from "@phosphor-icons/react";
@@ -120,17 +122,24 @@ export function WorkspaceListHeader({
             </Popover>
           ) : null}
           {statusLabel ? (
-            <span className="text-xs text-muted-foreground">{statusLabel}</span>
+            <Text tagName="span" size="xsmall" tone="subtle">
+              {statusLabel}
+            </Text>
           ) : null}
           {actions}
         </>
       }
     >
       {views.length > 0 ? (
-        <div
+        <Row
           role="group"
           aria-label={intl.formatMessage(workspaceListHeaderMessages.view)}
-          className="flex min-w-0 flex-wrap items-center gap-1.5"
+          spacing="0.75u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          minWidth="0"
         >
           <span className="me-1 text-xs font-medium text-muted-foreground">
             {intl.formatMessage(workspaceListHeaderMessages.view)}
@@ -147,7 +156,7 @@ export function WorkspaceListHeader({
               {view.label}
             </Button>
           ))}
-        </div>
+        </Row>
       ) : null}
     </PageHeader>
   );

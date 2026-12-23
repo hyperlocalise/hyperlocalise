@@ -32,6 +32,7 @@ import {
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HARMONIA_READS_FLAG,
   WORKSPACE_HYPERLAB_FLAG,
+  WORKSPACE_LARA_TRANSLATION_FLAG,
   WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
   WORKSPACE_QUERY_AGENT_REPLIES_FLAG,
   WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
@@ -116,6 +117,13 @@ export const workspaceTranslateVisualContextFlag = flag<boolean, WorkosFlagEntit
   key: WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
   defaultValue: false,
   description: "Send bound screenshots of short UI strings with their AI translation.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceLaraTranslationFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_LARA_TRANSLATION_FLAG,
+  defaultValue: false,
+  description: "Lara machine translation can be chosen for translations.",
   adapter: workosAdapter(),
 });
 

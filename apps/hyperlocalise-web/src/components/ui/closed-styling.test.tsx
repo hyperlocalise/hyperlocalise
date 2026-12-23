@@ -29,6 +29,26 @@ import {
   AvatarGroupCount,
   AvatarImage,
 } from "./avatar";
+import { Checkbox } from "./checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuContextTrigger,
+  DropdownMenuGroup,
+  DropdownMenuHint,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuPanel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "./dropdown-menu";
 import {
   Dialog,
   DialogClose,
@@ -95,6 +115,107 @@ describe("components without className", () => {
     expect(screen.getByText("MC")).not.toHaveClass("text-9xl");
     expect(screen.getByTestId("badge")).not.toHaveClass("p-9");
     expect(screen.getByText("+3")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a checkbox", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <Checkbox aria-label="Class" className="size-9" />
+        {/* @ts-expect-error style is not a prop */}
+        <Checkbox aria-label="Style" style={{ color: "red" }} />
+      </>,
+    );
+    expect(screen.getByRole("checkbox", { name: "Class" })).not.toHaveClass("size-9");
+    expect(screen.getByRole("checkbox", { name: "Style" }).style.color).toBe("");
+  });
+
+  it("ignores styling passed to the dropdown menu parts", () => {
+    render(
+      <DropdownMenu open>
+        {/* @ts-expect-error className is not a prop */}
+        <DropdownMenuTrigger data-testid="trigger" className="p-9">
+          Open
+        </DropdownMenuTrigger>
+        {/* @ts-expect-error className is not a prop */}
+        <DropdownMenuContent data-testid="content" className="max-w-none">
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuGroup data-testid="group" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuLabel data-testid="label" className="p-9">
+              Label
+            </DropdownMenuLabel>
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuItem data-testid="item" className="p-9">
+              Item
+              {/* @ts-expect-error className is not a prop */}
+              <DropdownMenuShortcut data-testid="shortcut" className="p-9">
+                S
+              </DropdownMenuShortcut>
+              {/* @ts-expect-error className is not a prop */}
+              <DropdownMenuHint data-testid="hint" className="p-9">
+                Hint
+              </DropdownMenuHint>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuSeparator data-testid="separator" className="p-9" />
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuPanel data-testid="panel" className="p-9" />
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuCheckboxItem data-testid="checkbox" className="p-9">
+            Check
+          </DropdownMenuCheckboxItem>
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuRadioGroup data-testid="radio-group" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuRadioItem data-testid="radio" value="a" className="p-9">
+              A
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSub open>
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuSubTrigger data-testid="sub-trigger" className="p-9">
+              More
+            </DropdownMenuSubTrigger>
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuSubContent data-testid="sub-content" className="max-w-none">
+              Sub
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    for (const part of [
+      "trigger",
+      "group",
+      "label",
+      "item",
+      "shortcut",
+      "hint",
+      "separator",
+      "panel",
+      "checkbox",
+      "radio-group",
+      "radio",
+      "sub-trigger",
+    ]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("content")).not.toHaveClass("max-w-none");
+    expect(screen.getByTestId("sub-content")).not.toHaveClass("max-w-none");
+  });
+
+  it("ignores styling passed to a right-click area", () => {
+    render(
+      <DropdownMenu>
+        {/* @ts-expect-error className is not a prop */}
+        <DropdownMenuContextTrigger data-testid="area" className="p-9">
+          Row
+        </DropdownMenuContextTrigger>
+      </DropdownMenu>,
+    );
+    expect(screen.getByTestId("area")).not.toHaveClass("p-9");
   });
 
   it("ignores styling passed to a spinner", () => {

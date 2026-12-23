@@ -266,11 +266,11 @@ export function QaFindingFilterBar({
                 />
               ) : null}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuContent align="end" width="xs">
               {fields.map((field) => (
                 <DropdownMenuSub key={field.key}>
                   <DropdownMenuSubTrigger>{field.label}</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="max-h-80">
+                  <DropdownMenuSubContent maxHeight="large">
                     <DropdownMenuRadioGroup
                       value={field.value}
                       onValueChange={(value) => onChange(field.key, String(value))}

@@ -54,6 +54,8 @@ vi.mock("./visual-workflow-resource-options", () => ({
     defaultModelKey: null,
     modelKeysLoading: false,
     modelKeysKnown: true,
+    machineTranslationEngines: [],
+    defaultTranslationChoice: null,
   }),
 }));
 

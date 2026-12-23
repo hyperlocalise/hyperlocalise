@@ -818,7 +818,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 >
                   <DotsThreeIcon className="size-4" weight="bold" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-52">
+                <DropdownMenuContent align="end" minWidth="xs">
                   {glossary.source === "native" ? (
                     <DropdownMenuItem
                       onClick={() => router.push(store.importHref)}

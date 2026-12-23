@@ -833,7 +833,7 @@ function UploadDialog({
         >
           <label className="flex items-start gap-2">
             <Checkbox
-              className="mt-0.5"
+              align="text"
               checked={matchAfterUpload}
               onCheckedChange={(checked) => onMatchAfterUploadChange(checked === true)}
             />

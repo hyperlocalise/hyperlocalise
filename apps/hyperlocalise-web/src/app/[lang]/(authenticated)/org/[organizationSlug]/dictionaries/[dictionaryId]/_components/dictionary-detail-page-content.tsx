@@ -556,7 +556,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 >
                   <DotsThreeIcon weight="bold" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-56">
+                <DropdownMenuContent align="end" minWidth="xs">
                   <DropdownMenuGroup>
                     {canEdit ? (
                       <DropdownMenuItem onClick={() => store.openDetailDialog("edit")}>

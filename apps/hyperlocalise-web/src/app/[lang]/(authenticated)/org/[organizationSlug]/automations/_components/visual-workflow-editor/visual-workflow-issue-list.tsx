@@ -21,7 +21,7 @@ import type {
 } from "@/lib/visual-workflows/schema/types";
 import type { VisualWorkflowV3ValidationIssue } from "@/lib/visual-workflows/validation/validate-workflow-v3";
 import { Box } from "@/components/ui/layout/box";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
@@ -162,7 +162,9 @@ export function VisualWorkflowIssueList({
   };
   const node = stop.node;
   const lines = stop.issues.map((issue) => (
-    <span key={issueKey(issue)}>{issueText(intl, issue, node)}</span>
+    <Text tagName="span" size="inherit" key={issueKey(issue)}>
+      {issueText(intl, issue, node)}
+    </Text>
   ));
 
   return (
@@ -335,7 +337,7 @@ export function VisualWorkflowSetupChecklist({
             </Text>
           ));
           return (
-            <li key={stop.key}>
+            <ListItem key={stop.key}>
               {stop.node ? (
                 <button
                   type="button"
@@ -378,7 +380,7 @@ export function VisualWorkflowSetupChecklist({
                   </Text>
                 </Box>
               )}
-            </li>
+            </ListItem>
           );
         })}
       </List>

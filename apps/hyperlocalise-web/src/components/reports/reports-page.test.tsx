@@ -664,6 +664,50 @@ describe("Reports page", () => {
     );
   });
 
+  it("shows Lara by its characters, and leaves characters out when no Lara was used", async () => {
+    mocks.search = "tab=ai&ai=model";
+    const lara = {
+      ...reportsAiUsage.totals,
+      calls: 2,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheAndReasoningTokens: 0,
+      characters: 1_500,
+      images: 0,
+      videos: 0,
+      chargeUsd: "0.03000000",
+      unrecordedCharges: 0,
+      ownKeyCalls: 0,
+    };
+    mocks.bodies = {
+      ...reportsResponseBodies(),
+      "ai-usage": {
+        aiUsage: {
+          ...reportsAiUsage,
+          groupBy: "model",
+          thenBy: null,
+          totals: lara,
+          rows: [{ key: "lara/lara", label: null, ...lara, children: [] }],
+        },
+      },
+    };
+    const { unmount } = renderPage();
+    const card = (await screen.findByText("Characters translated")).closest<HTMLElement>(
+      "[data-slot=stat]",
+    )!;
+    expect(within(card).getByText("1.5K")).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "Breakdown" });
+    expect(within(table).getByRole("columnheader", { name: "Characters" })).toBeInTheDocument();
+    expect(within(table).getByRole("button", { name: "Show only Lara" })).toBeInTheDocument();
+    unmount();
+
+    mocks.bodies = reportsResponseBodies();
+    renderPage();
+    await screen.findByRole("table", { name: "Breakdown" });
+    expect(screen.queryByText("Characters translated")).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Characters" })).toBeNull();
+  });
+
   it("narrows only where a filter can stand for the row, and keeps the chosen task", async () => {
     mocks.search = "tab=ai&task=job_release&ai=project&ai2=model";
     const totals = {
@@ -671,6 +715,7 @@ describe("Reports page", () => {
       inputTokens: 400,
       outputTokens: 40,
       cacheAndReasoningTokens: 0,
+      characters: 0,
       images: 0,
       videos: 0,
       chargeUsd: "0.00400000",

@@ -693,7 +693,7 @@ export function AutomationDetailPageContent({
         >
           <DotsThreeIcon />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuContent align="end">
           <DropdownMenuItem
             disabled={writeInFlight || !hasChanges}
             onClick={() => setDiscardDialogOpen(true)}
@@ -824,13 +824,13 @@ export function AutomationDetailPageContent({
                 <FormattedMessage {...automationDetailPageContentMessages.loadingSourceFiles} />
               </Box>
             ) : sourceFilesQuery.isError ? (
-              <p className="p-6 text-center text-sm text-destructive">
+              <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="critical">
                 <FormattedMessage {...automationDetailPageContentMessages.loadSourceFilesError} />
-              </p>
+              </Box>
             ) : visibleSourceFiles.length === 0 ? (
-              <p className="p-6 text-center text-sm text-muted-foreground">
+              <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="subtle">
                 <FormattedMessage {...automationDetailPageContentMessages.noSourceFiles} />
-              </p>
+              </Box>
             ) : (
               <div className="divide-y divide-border">
                 {visibleSourceFiles.map((file) => {

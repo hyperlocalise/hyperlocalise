@@ -566,12 +566,7 @@ export function ActivityLogEventTypeFilter({
                             className={cn("gap-3", isSelected && "bg-muted/60")}
                           >
                             {/* The row owns the press and says whether it is checked. */}
-                            <Checkbox
-                              checked={isSelected}
-                              tabIndex={-1}
-                              aria-hidden
-                              className="pointer-events-none"
-                            />
+                            <Checkbox checked={isSelected} decorative />
                             <Text tagName="span" lineClamp={1} size="inherit">
                               {label}
                             </Text>

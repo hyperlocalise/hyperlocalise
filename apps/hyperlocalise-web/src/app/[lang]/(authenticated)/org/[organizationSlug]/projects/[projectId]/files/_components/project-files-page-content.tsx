@@ -1279,7 +1279,7 @@ export function ProjectFilesPageContentView({
               <Checkbox
                 id="keep-approved-translations"
                 aria-describedby="keep-approved-translations-help"
-                className="mt-0.5"
+                align="text"
                 checked={keepApprovedTranslations}
                 disabled={isUploading}
                 onCheckedChange={(checked) => onKeepApprovedTranslationsChange?.(checked === true)}
@@ -1299,7 +1299,7 @@ export function ProjectFilesPageContentView({
               <Checkbox
                 id="delete-missing-keys"
                 aria-describedby="delete-missing-keys-help"
-                className="mt-0.5"
+                align="text"
                 checked={deleteMissingKeys}
                 disabled={isUploading}
                 onCheckedChange={(checked) => onDeleteMissingKeysChange?.(checked === true)}
@@ -1517,7 +1517,7 @@ function BilingualUploadControl({
       <Checkbox
         id={checkboxId}
         aria-describedby={helpId}
-        className="mt-0.5"
+        align="text"
         checked={option.include}
         disabled={disabled}
         onCheckedChange={(checked) => onIncludeChange(checked === true)}

@@ -22,6 +22,7 @@ import { app, createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
+import { WORKSPACE_LARA_TRANSLATION_FLAG } from "@/lib/flags/workos-flag-entities";
 import {
   GO_SVC_SERVICE_TOKEN_HEADER,
   mintGoSvcServiceToken,
@@ -106,6 +107,21 @@ vi.mock("@/lib/billing/ai-features", async (importOriginal) => {
   };
 });
 
+const laraFlag = vi.hoisted(() => ({ enabled: false }));
+
+vi.mock("@/api/middleware/workspace-feature-flag", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/middleware/workspace-feature-flag")>();
+  return {
+    ...actual,
+    isWorkspaceFeatureFlagEnabled: async (
+      ...args: Parameters<typeof actual.isWorkspaceFeatureFlagEnabled>
+    ) =>
+      args[0].key === WORKSPACE_LARA_TRANSLATION_FLAG
+        ? laraFlag.enabled
+        : actual.isWorkspaceFeatureFlagEnabled(...args),
+  };
+});
+
 vi.mock("@/lib/reporting/task-analysis-start", () => ({
   startTaskAnalysis: startTaskAnalysisMock,
 }));
@@ -131,6 +147,7 @@ beforeAll(async () => {
 
 afterEach(async () => {
   vi.clearAllMocks();
+  laraFlag.enabled = false;
   ensureAiFeaturesAllowedMock.mockResolvedValue(ok(undefined));
   await projectFixture.cleanup();
 });
@@ -1018,6 +1035,13 @@ describe("project job create", () => {
         { headers },
       );
 
+    const unavailable = await create();
+    expect(unavailable.status).toBe(403);
+    await expect(unavailable.json()).resolves.toMatchObject({
+      error: "machine_translation_unavailable",
+    });
+
+    laraFlag.enabled = true;
     const response = await create();
     expect(response.status).toBe(201);
     const body = (await response.json()) as { job: { id: string } };

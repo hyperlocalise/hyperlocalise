@@ -22,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -59,15 +60,15 @@ export function VisualWorkflowRealTestDialog({
           {steps.map((step) => (
             <Row tagName="li" key={step.nodeId} spacing="1u" alignY="start" width="auto">
               <BroadcastIcon weight="bold" className="mt-0.5 size-3.5 shrink-0 text-warning" />
-              <span className="grid gap-0.5">
-                <span>
+              <Box tagName="span" display="grid" spacing="0.25u">
+                <Text tagName="span" size="inherit">
                   <Text tagName="span" weight="medium" size="inherit">
                     {step.title}
                   </Text>{" "}
                   <Text tagName="span" font="mono" size="xsmall" tone="subtle">
                     {step.nodeId}
                   </Text>
-                </span>
+                </Text>
                 {step.fedBy.length > 0 ? (
                   <Text tagName="span" tone="warn" size="inherit">
                     {intl.formatMessage(messages.confirmRealTestFedBy, {
@@ -75,7 +76,7 @@ export function VisualWorkflowRealTestDialog({
                     })}
                   </Text>
                 ) : null}
-              </span>
+              </Box>
             </Row>
           ))}
         </ul>

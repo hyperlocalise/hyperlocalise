@@ -128,24 +128,30 @@ export function DictionaryStatusMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={pending}
-        aria-label={intl.formatMessage(dictionaryStatusMessages.changeStatus, { status: label })}
-        className={cn(
-          badgeClass,
-          "hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        )}
+        render={
+          <Button
+            type="button"
+            variant="secondary"
+            size="compact"
+            className={cn(badgeClass, "hover:opacity-90")}
+            aria-label={intl.formatMessage(dictionaryStatusMessages.changeStatus, {
+              status: label,
+            })}
+          />
+        }
       >
         {pending ? <Spinner size="xs" /> : <StatusDot status={status} />}
         {label}
         <CaretDownIcon aria-hidden className="size-3" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-80">
+      <DropdownMenuContent align="start" width="lg">
         {STATUSES.map((option) => (
           <DropdownMenuItem
             key={option}
             onClick={() => {
               if (option !== status) onChange(option);
             }}
-            className="items-start gap-2.5 py-2"
+            align="start"
           >
             <span className="mt-1.5">
               <StatusDot status={option} />
