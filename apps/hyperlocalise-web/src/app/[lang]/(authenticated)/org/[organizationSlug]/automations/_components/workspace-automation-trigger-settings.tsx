@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import type React from "react";
 import { useState, type ComponentType, type ReactNode } from "react";
@@ -52,7 +53,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { FieldError } from "@/components/ui/field";
 import {
@@ -649,9 +650,9 @@ function WebChatTriggerDetails({ automationId, organizationSlug }: TriggerFields
       <Prose>
         <FormattedMessage {...workspaceAutomationTriggerMessages.chatUrl} />
       </Prose>
-      <div className="min-w-0 flex-1 basis-64">
+      <Column minWidth="16rem">
         <WebChatUrlCopyField automationId={automationId} organizationSlug={organizationSlug} />
-      </div>
+      </Column>
       <Button
         type="button"
         variant="outline"
@@ -978,9 +979,11 @@ export function TriggerSettings({
 
   return (
     <Rows tagName="section" spacing="1u">
-      <h2 className="px-2 text-xs font-medium text-muted-foreground">
-        <FormattedMessage {...workspaceAutomationFormMessages.triggerSection} />
-      </h2>
+      <Box paddingX="1u">
+        <Title tagName="h2" typographyRole="label-title" tone="subtle">
+          <FormattedMessage {...workspaceAutomationFormMessages.triggerSection} />
+        </Title>
+      </Box>
       <Box
         display="flex"
         flexDirection="column"

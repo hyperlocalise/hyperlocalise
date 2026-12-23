@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { BroadcastIcon, PlayIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -56,7 +57,7 @@ export function VisualWorkflowRealTestDialog({
             <FormattedMessage {...messages.confirmRealTestDescription} />
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ul className="grid gap-2 text-sm" data-slot="real-test-steps">
+        <List size="small">
           {steps.map((step) => (
             <Row tagName="li" key={step.nodeId} spacing="1u" alignY="start" width="auto">
               <BroadcastIcon weight="bold" className="mt-0.5 size-3.5 shrink-0 text-warning" />
@@ -79,7 +80,7 @@ export function VisualWorkflowRealTestDialog({
               </Box>
             </Row>
           ))}
-        </ul>
+        </List>
         <AlertDialogFooter>
           <AlertDialogCancel>
             <FormattedMessage {...messages.confirmRealTestCancel} />

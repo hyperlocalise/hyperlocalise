@@ -103,7 +103,9 @@ function BuildCardBody({
         <AutomationIconTile tone="builtIn" className="size-9 rounded-lg">
           <TypeIcon className="size-5" />
         </AutomationIconTile>
-        <span className="font-sans text-base font-medium text-foreground">{title}</span>
+        <Title tagName="span" size="xsmall" weight="medium" tone="content">
+          {title}
+        </Title>
         {badge}
       </Row>
       <Text size="small" wrapStyle="pretty" tone="content">

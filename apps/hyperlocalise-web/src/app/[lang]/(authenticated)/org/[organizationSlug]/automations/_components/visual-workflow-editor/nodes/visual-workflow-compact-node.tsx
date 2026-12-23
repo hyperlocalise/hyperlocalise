@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { readWorkflowPath } from "@/lib/visual-workflows/runtime/bindings";
 import { BroadcastIcon, PencilSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import {
@@ -756,16 +757,14 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         {createElement(catalog.icon, { className: "size-7 text-foreground" })}
         <Tooltip whenTruncated>
           <TooltipTrigger
-            render={<p className="max-w-full truncate text-sm font-medium text-foreground" />}
+            render={<Text size="small" weight="medium" tone="content" minWidth="0" lineClamp={1} />}
           >
             {title}
           </TooltipTrigger>
           <TooltipContent>{title}</TooltipContent>
         </Tooltip>
         <Tooltip whenTruncated>
-          <TooltipTrigger
-            render={<p className="max-w-full truncate text-xs text-muted-foreground" />}
-          >
+          <TooltipTrigger render={<Text size="xsmall" tone="subtle" minWidth="0" lineClamp={1} />}>
             {subtitle}
           </TooltipTrigger>
           <TooltipContent>{subtitle}</TooltipContent>
@@ -900,9 +899,16 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         </div>
       ) : null}
       {data.runStatus && data.runStatus !== "idle" ? (
-        <p className="mt-2 text-center text-xs text-muted-foreground" role="status">
+        <Box
+          tagName="p"
+          role="status"
+          paddingTop="1u"
+          textAlign="center"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           {intl.formatMessage(nodeStatusMessages[data.runStatus])}
-        </p>
+        </Box>
       ) : null}
 
       {summary.rows.length > 0 ? (

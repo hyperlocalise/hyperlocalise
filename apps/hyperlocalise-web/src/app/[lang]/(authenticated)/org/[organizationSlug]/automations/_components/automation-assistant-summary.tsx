@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -138,16 +140,23 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
       {assistant.working && assistant.appliedCallCount === 0 ? (
         <Row tagName="p" role="status" spacing="1u" alignY="center" textTone="subtle">
           <AgentPulse />
-          <span className="agent-shimmer">
-            <FormattedMessage
-              {...(assistant.mode === "detail" ? messages.workingSettings : messages.workingSetup)}
-            />
-          </span>
+          <Shimmer as="span">
+            {intl.formatMessage(
+              assistant.mode === "detail" ? messages.workingSettings : messages.workingSetup,
+            )}
+          </Shimmer>
         </Row>
       ) : null}
       {assistant.appliedCallCount > 0 ? (
         <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Row
+            spacing="1.5u"
+            spacingY="1u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             <Row tagName="p" spacing="1u" alignY="center" textWeight="medium" width="auto">
               <UnicornIcon className="size-4 shrink-0" />
               <FormattedMessage {...header} />
@@ -170,19 +179,19 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
                 values={{ count: assistant.appliedChangeCount }}
               />
             </Text>
-          </div>
+          </Row>
           {assistant.steps.length > 0 ? (
             <>
               <Text size="xsmall" weight="medium" tone="subtle">
                 <FormattedMessage {...messages.stillNeeded} />
               </Text>
-              <ul className="list-disc space-y-1 ps-5">
+              <List marker="disc" spacing="0.5u">
                 {assistant.steps.map((step) => (
                   <Box tagName="li" key={setupStepKey(step)}>
                     {describeStep(step)}
                   </Box>
                 ))}
-              </ul>
+              </List>
             </>
           ) : (
             <Text tone="subtle" size="inherit">

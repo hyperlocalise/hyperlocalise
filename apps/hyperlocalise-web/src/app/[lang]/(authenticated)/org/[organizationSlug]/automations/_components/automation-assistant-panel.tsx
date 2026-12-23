@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { ArrowCounterClockwiseIcon, XIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { UIMessage } from "ai";
@@ -147,6 +148,7 @@ function useFieldReferencePills(referenceLabel: ((reference: string) => string |
 }
 
 function Reply({ parts, pending }: { parts: UIMessage["parts"]; pending: boolean }) {
+  const intl = useIntl();
   const assistant = useAutomationAssistant();
   const onWorkflow = assistant?.mode === "visual_workflow";
   const pills = useFieldReferencePills(assistant?.referenceLabel ?? null);
@@ -178,9 +180,7 @@ function Reply({ parts, pending }: { parts: UIMessage["parts"]; pending: boolean
       {showWorking ? (
         <TypographyMuted size="xsmall" role="status" className="flex items-center gap-1.5">
           <AgentPulse />
-          <span className="agent-shimmer">
-            <FormattedMessage {...messages.working} />
-          </span>
+          <Shimmer as="span">{intl.formatMessage(messages.working)}</Shimmer>
         </TypographyMuted>
       ) : null}
       {madeNoCall ? (

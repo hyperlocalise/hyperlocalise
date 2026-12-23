@@ -282,9 +282,9 @@ export function SourceUploadTriggerFields({
             <PlusIcon aria-hidden data-icon="inline-start" />
             <FormattedMessage {...messages.addPattern} />
           </Button>
-          <span className="ms-1 text-xs text-muted-foreground">
+          <Box tagName="span" paddingStart="0.5u" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...messages.examplesLabel} />
-          </span>
+          </Box>
           {EXAMPLES[syntax].map((example) => (
             <Button
               key={example}
