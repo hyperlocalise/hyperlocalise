@@ -32,6 +32,8 @@ import {
 } from "@/components/content-editor/segment/content-editor-source-text-editor";
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
 import { Badge } from "@/components/ui/badge";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
@@ -170,11 +172,11 @@ function AgentContextSkeleton() {
         <Skeleton shape="round" height={4} width="full" />
         <Skeleton shape="round" height={4} width="10/12" />
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <Row spacing="0.75u" wrap="wrap" constrainChildren={false}>
         <Skeleton shape="control" height={5} width={28} />
         <Skeleton shape="control" height={5} width={20} />
         <Skeleton shape="control" height={5} width={36} />
-      </div>
+      </Row>
     </div>
   );
 }
@@ -359,23 +361,29 @@ function ContentEditorDetailsAgentBody(props: ContentEditorDetailsSectionProps) 
           </div>
         ) : null}
         {agentBadges.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
+          <Row spacing="0.75u" wrap="wrap" constrainChildren={false}>
             {intelligence.locationBreadcrumb ? (
               <Badge variant="outline" className="max-w-full font-normal">
-                <span className="truncate">{intelligence.locationBreadcrumb}</span>
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {intelligence.locationBreadcrumb}
+                </Text>
               </Badge>
             ) : null}
             {intelligence.componentName ? (
               <Badge variant="outline" className="max-w-full font-normal">
-                <span className="truncate">{intelligence.componentName}</span>
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {intelligence.componentName}
+                </Text>
               </Badge>
             ) : null}
             {intelligence.filePath ? (
               <Badge variant="outline" font="mono" className="max-w-full font-normal">
-                <span className="truncate">{intelligence.filePath}</span>
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {intelligence.filePath}
+                </Text>
               </Badge>
             ) : null}
-          </div>
+          </Row>
         ) : null}
       </div>
     </ContentEditorExpandableContent>
@@ -467,23 +475,23 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
         ) : null}
 
         <div className={showProperties ? "space-y-2 border-t border-border pt-3" : "space-y-2"}>
-          <div className="flex items-center gap-1.5">
+          <Row spacing="0.75u" alignY="center" width="auto">
             <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <h4 className="text-xs font-medium text-muted-foreground">
               <FormattedMessage {...contentEditorIntelligencePanelMessages.fileContextTitle} />
             </h4>
-          </div>
+          </Row>
           <ContentEditorDetailsContextBody {...props} />
         </div>
 
         {showCodeContext ? (
           <div className="space-y-2 border-t border-border pt-3">
-            <div className="flex items-center gap-1.5">
+            <Row spacing="0.75u" alignY="center">
               <ListMagnifyingGlassIcon className="size-3.5 shrink-0 text-muted-foreground" />
               <h4 className="text-xs font-medium text-muted-foreground">
                 <FormattedMessage {...contentEditorIntelligencePanelMessages.agentContextTitle} />
               </h4>
-            </div>
+            </Row>
             {showFindContextButton && onFindContext ? (
               <ContentEditorFindContextButton
                 isLookingUpContext={props.isLookingUpContext}
@@ -560,9 +568,9 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
               onUpload={onUploadVisualContext}
             />
           ) : (
-            <span className="truncate text-xs text-muted-foreground">
+            <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
               <FormattedMessage {...contentEditorVisualContextPanelMessages.emptyShort} />
-            </span>
+            </Text>
           )}
         </ContentEditorDetailsCompactRow>
       ) : (

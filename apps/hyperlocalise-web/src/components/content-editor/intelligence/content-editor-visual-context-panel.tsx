@@ -18,6 +18,8 @@ import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
@@ -179,7 +181,7 @@ export function ContentEditorVisualContextAddRow({
   }
 
   return (
-    <div className="min-w-0 flex-1">
+    <Box minWidth="0" flexSize="grow">
       <button
         type="button"
         disabled={isUploading}
@@ -200,13 +202,13 @@ export function ContentEditorVisualContextAddRow({
         ) : (
           <PlusIcon className="size-3 shrink-0" aria-hidden />
         )}
-        <span className="truncate">
+        <Text tagName="span" lineClamp={1} size="inherit">
           {isUploading ? (
             <FormattedMessage {...contentEditorVisualContextPanelMessages.uploading} />
           ) : (
             <FormattedMessage {...contentEditorVisualContextPanelMessages.addScreenshot} />
           )}
-        </span>
+        </Text>
       </button>
       <input
         ref={inputRef}
@@ -225,7 +227,7 @@ export function ContentEditorVisualContextAddRow({
           {error}
         </p>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -311,7 +313,13 @@ export function ContentEditorVisualContextPanel({
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-background">
+    <Box
+      tagName="section"
+      overflow="hidden"
+      borderRadius="panel"
+      border="standard"
+      background="canvas"
+    >
       <div className="flex items-center gap-2 border-b border-border px-3.5 py-(--editor-item-py)">
         <ImagesIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <h3 className="min-w-0 flex-1 text-sm font-medium text-foreground">
@@ -319,6 +327,6 @@ export function ContentEditorVisualContextPanel({
         </h3>
       </div>
       <div className="px-3.5 py-(--editor-panel-py)">{body}</div>
-    </section>
+    </Box>
   );
 }

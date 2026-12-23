@@ -25,6 +25,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { FieldError } from "@/components/ui/field";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -218,7 +219,7 @@ function KeyTags({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-1">
+      <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         {tags.map((tag) => (
           <span key={tag} className={chipClassName}>
             {filterByTag ? (
@@ -238,7 +239,7 @@ function KeyTags({
               <Button
                 variant="quiet"
                 size="icon-xs"
-                className="-mr-1 size-4 rounded-sm"
+                className="-me-1 size-4 rounded-sm"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 disabled={isSaving}
                 onClick={() => void change([], [tag])}
@@ -300,7 +301,7 @@ function KeyTags({
           </Button>
         ) : null}
         {isPending ? <Spinner className="size-3 text-muted-foreground" /> : null}
-      </div>
+      </Row>
       {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
     </div>
   );
@@ -395,7 +396,7 @@ function DesignLink({
             placeholder="https://www.figma.com/…"
             aria-invalid={error ? true : undefined}
             aria-describedby={hintId}
-            className={cn("h-7 text-xs", isPending && "pr-7")}
+            className={cn("h-7 text-xs", isPending && "pe-7")}
             readOnly={isPending}
             onChange={(event) => {
               setDraft(event.target.value);
@@ -415,7 +416,7 @@ function DesignLink({
             }}
           />
           {isPending ? (
-            <Spinner className="absolute top-1/2 right-2 size-3 -translate-y-1/2 text-muted-foreground" />
+            <Spinner className="absolute top-1/2 end-2 size-3 -translate-y-1/2 text-muted-foreground" />
           ) : null}
         </div>
         {error ? (
@@ -479,7 +480,7 @@ function DesignLink({
           </span>
         )}
         {editing ? (
-          <span className="ml-auto flex shrink-0 items-center opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+          <span className="ms-auto flex shrink-0 items-center opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             <Button
               type="button"
               variant="ghost"

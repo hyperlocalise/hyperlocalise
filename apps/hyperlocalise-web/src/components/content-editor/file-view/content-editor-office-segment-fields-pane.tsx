@@ -22,6 +22,8 @@ import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segme
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/primitives/cn";
 
@@ -118,16 +120,27 @@ export function ContentEditorOfficeSegmentFieldsPane({
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <div className="min-w-0">
-          <h2 className="text-sm font-medium">
+    <Box tagName="section" display="flex" height="full" minHeight="0" flexDirection="column">
+      <Box
+        tagName="header"
+        display="flex"
+        flexSize="fixed"
+        flexWrap="wrap"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1u"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1u"
+      >
+        <Box minWidth="0">
+          <Title tagName="h2" size="xxsmall" weight="medium">
             <FormattedMessage {...m.officeSegmentsHeading} />
-          </h2>
-          <p className="text-xs text-muted-foreground">
+          </Title>
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...m.officeSegmentsHint} />
-          </p>
-        </div>
+          </Text>
+        </Box>
         {canEdit ? (
           <Button
             type="button"
@@ -144,15 +157,15 @@ export function ContentEditorOfficeSegmentFieldsPane({
             <FormattedMessage {...m.officeSaveDraftsFailed} values={{ count: failedCount }} />
           </p>
         ) : null}
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      </Box>
+      <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1.5u">
         <ol className="flex flex-col gap-4">
           {groupOfficeSegments(segments).map((run, runIndex) => (
             <li key={`${run.group.id}:${runIndex}`} className="flex flex-col gap-2">
               <h3 className="text-xs font-medium text-muted-foreground">
                 {groupHeading(intl, run.group)}
               </h3>
-              <ol className="flex flex-col gap-3 border-l border-border pl-3">
+              <ol className="flex flex-col gap-3 border-s border-border ps-3">
                 {run.segments.map((segment) => {
                   const readOnly = !canEdit || isContentEditorSegmentReadOnly(segment) || isSaving;
                   const label = fieldLabel(intl, segment.key);
@@ -210,7 +223,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
             <FormattedMessage {...m.officeLoadMoreSegments} />
           </Button>
         ) : null}
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }

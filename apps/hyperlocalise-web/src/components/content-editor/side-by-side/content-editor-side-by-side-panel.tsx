@@ -51,6 +51,8 @@ import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/wor
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
+import { Box } from "@/components/ui/layout/box";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
@@ -107,9 +109,9 @@ function SideBySideColumnHeader({
       {showSegmentNumbers ? (
         <p className={cn(SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME, "text-end")}>
           <span aria-hidden="true">#</span>
-          <span className="sr-only">
+          <VisuallyHidden>
             <FormattedMessage {...contentEditorSideBySidePanelMessages.segmentNumberColumn} />
-          </span>
+          </VisuallyHidden>
         </p>
       ) : null}
       {/* Compact's status column is a dot wide: its name stays for screen readers. */}
@@ -157,7 +159,15 @@ function SideBySideFileToolbar({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      alignY="center"
+      spacing="1u"
+      border="bottom"
+      paddingX="2u"
+      paddingY="1u"
+    >
       <FileIcon className="size-4 shrink-0 text-muted-foreground" />
       <p className="min-w-0 truncate text-sm font-medium" title={filename}>
         {filename}
@@ -201,7 +211,7 @@ function SideBySideFileToolbar({
           <ArrowRightIcon className="size-3.5" />
         </Button>
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -210,9 +220,16 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
     const { fileContext, ui } = useContentEditorWorkspace();
     return (
       <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-        <div className="flex shrink-0 items-center border-b border-border px-4 py-2">
+        <Box
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          border="bottom"
+          paddingX="2u"
+          paddingY="1u"
+        >
           <div className="h-7 w-32 rounded bg-skeleton" />
-        </div>
+        </Box>
         <SideBySideColumnHeader
           sourceLocale={fileContext.sourceLocale}
           targetLocale={fileContext.targetLocale}
@@ -220,9 +237,9 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
           showSegmentNumbers={ui.showSegmentNumbers}
           showTmMatch={ui.showTmMatchColumn}
         />
-        <div className="flex min-h-0 flex-1 flex-col">
+        <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
           <ContentEditorQueueSkeletonList className="px-4 py-3" />
-        </div>
+        </Box>
       </div>
     );
   },
@@ -418,7 +435,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         showTmMatch={showTmMatch}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col">
+      <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
         {isTranslationViewLoading && segments.length === 0 ? (
           <ContentEditorQueueSkeletonList className="px-(--editor-cell-px) py-(--editor-row-py)" />
         ) : segments.length === 0 ? (
@@ -516,7 +533,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             <span />
           )}
         </div>
-      </div>
+      </Box>
     </div>
   );
 

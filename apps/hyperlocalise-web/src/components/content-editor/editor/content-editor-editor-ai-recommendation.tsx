@@ -28,6 +28,8 @@ import { cn } from "@/lib/primitives/cn";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 export function ContentEditorEditorAiRecommendation({
   intelligence,
@@ -67,12 +69,12 @@ export function ContentEditorEditorAiRecommendation({
       )}
       aria-busy={isLoading}
     >
-      <div className="flex items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" width="auto">
         <UnicornIcon className="size-3.5 shrink-0 text-success" aria-hidden />
-        <p className="text-xs font-medium text-muted-foreground">
+        <Text size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...contentEditorEditorPanelMessages.aiRecommendation} />
-        </p>
-      </div>
+        </Text>
+      </Row>
 
       <div className="mt-2.5">
         {error ? (
@@ -91,7 +93,9 @@ export function ContentEditorEditorAiRecommendation({
                   values={{
                     reasoning: intelligence.aiReasoning,
                     b: (chunks) => (
-                      <span className="font-medium text-subtle-foreground">{chunks}</span>
+                      <Text tagName="span" weight="medium" tone="subtlest" size="inherit">
+                        {chunks}
+                      </Text>
                     ),
                   }}
                 />

@@ -54,6 +54,7 @@ import {
 } from "react-resizable-panels";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -348,9 +349,15 @@ const ContentEditorWorkspaceTabContent = observer(function ContentEditorWorkspac
   return (
     <>
       {isRail ? <ContentEditorWorkspaceSidebarHeader view={view} /> : null}
-      <div className="flex min-h-0 flex-1 flex-col" data-testid={`content-editor-panel-${view.id}`}>
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        data-testid={`content-editor-panel-${view.id}`}
+      >
         <ContentEditorViewOutlet id={tab.data.view} />
-      </div>
+      </Box>
     </>
   );
 });
@@ -703,7 +710,7 @@ function renderLoadingPanel(tab: ContentEditorLayoutTab) {
 function LoadingWorkspace({ model }: { model: ContentEditorLayoutModel }) {
   useMountedWorkspace();
   return (
-    <div inert aria-busy="true" className="h-full min-h-0 min-w-0">
+    <Box inert aria-busy="true" height="full" minHeight="0" minWidth="0">
       <Workspace<TabData, TabsetData>
         id={WORKSPACE_ID + "-loading"}
         className="h-full min-h-0 min-w-0 overflow-hidden"
@@ -720,7 +727,7 @@ function LoadingWorkspace({ model }: { model: ContentEditorLayoutModel }) {
         )}
         renderTabContent={renderLoadingPanel}
       />
-    </div>
+    </Box>
   );
 }
 

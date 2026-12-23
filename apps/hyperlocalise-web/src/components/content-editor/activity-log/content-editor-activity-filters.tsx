@@ -14,6 +14,7 @@
 import { useId } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -172,7 +173,7 @@ function FilterSelect({
 }) {
   const labels = new Map(items.map((item) => [item.value, item.label]));
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <Rows spacing="0.5u" minWidth="0">
       <label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </label>
@@ -192,6 +193,6 @@ function FilterSelect({
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </Rows>
   );
 }

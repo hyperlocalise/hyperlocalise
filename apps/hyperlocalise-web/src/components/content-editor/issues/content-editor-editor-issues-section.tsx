@@ -29,6 +29,8 @@ import {
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -231,13 +233,20 @@ export function ContentEditorEditorIssuesSection({
   if (!translationKeyId) {
     return (
       <IssuePanelFrame canCreate={false} onClose={() => onOpenChange?.(false)}>
-        <div className="flex min-h-0 flex-1 items-center justify-center p-4">
+        <Box
+          display="flex"
+          minHeight="0"
+          flexSize="grow"
+          alignY="center"
+          alignX="center"
+          padding="2u"
+        >
           <div className="w-full rounded-xl border bg-card px-4 py-12 text-center">
-            <p className="text-sm font-medium text-foreground">
+            <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.unavailable} />
-            </p>
+            </Text>
           </div>
-        </div>
+        </Box>
       </IssuePanelFrame>
     );
   }
@@ -249,7 +258,7 @@ export function ContentEditorEditorIssuesSection({
       onClose={() => onOpenChange?.(false)}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className="p-4">
+        <Box padding="2u">
           <IssueGroupedList
             organizationSlug={organizationSlug}
             issues={listIssues}
@@ -268,7 +277,7 @@ export function ContentEditorEditorIssuesSection({
             empty={<IssuesEmptyState sourceText={stringLink?.defaultTitle} />}
             error={<FormattedMessage {...messages.loadError} />}
           />
-        </div>
+        </Box>
       </ScrollArea>
 
       {stringLink ? (
@@ -292,14 +301,14 @@ function IssuesEmptyState({ sourceText }: { sourceText?: string }) {
   const source = emptyStateSourceLabel(sourceText);
 
   return (
-    <div className="px-1 py-2">
-      <p className="text-sm font-medium text-foreground">
+    <Box paddingX="0.5u" paddingY="1u">
+      <Text size="small" weight="medium" tone="content">
         {source ? (
           <FormattedMessage {...messages.emptyTitle} values={{ source }} />
         ) : (
           <FormattedMessage {...messages.emptyTitleUnnamed} />
         )}
-      </p>
+      </Text>
       <p className="mt-1 text-sm text-muted-foreground">
         {source ? (
           <FormattedMessage {...messages.emptyDescription} values={{ source }} />
@@ -307,7 +316,7 @@ function IssuesEmptyState({ sourceText }: { sourceText?: string }) {
           <FormattedMessage {...messages.emptyDescriptionUnnamed} />
         )}
       </p>
-    </div>
+    </Box>
   );
 }
 

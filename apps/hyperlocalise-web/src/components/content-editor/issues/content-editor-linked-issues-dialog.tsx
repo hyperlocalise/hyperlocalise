@@ -21,6 +21,9 @@ import {
   IssueSheetCreateIssueDialog,
   type IssueSheetCreateStringLink,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -221,7 +224,14 @@ export function ContentEditorLinkedIssuesDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-wrap gap-2 border-b border-border px-6 py-3">
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            spacing="1u"
+            border="bottom"
+            paddingX="3u"
+            paddingY="1.5u"
+          >
             <Button type="button" size="sm" onClick={() => setCreateOpen(true)} disabled={!segment}>
               <FormattedMessage {...messages.createIssue} />
             </Button>
@@ -245,7 +255,9 @@ export function ContentEditorLinkedIssuesDialog({
                               disabled={linkIssue.isPending}
                               onSelect={() => linkIssue.mutate(issue.id)}
                             >
-                              <span className="truncate">{issue.title}</span>
+                              <Text tagName="span" lineClamp={1} size="inherit">
+                                {issue.title}
+                              </Text>
                               <span className="ms-auto text-xs text-muted-foreground">
                                 {issue.status}
                               </span>
@@ -265,18 +277,18 @@ export function ContentEditorLinkedIssuesDialog({
                 </PopoverContent>
               </Popover>
             ) : null}
-          </div>
+          </Box>
 
           <ScrollArea overscroll="contain" className="min-h-0 flex-1">
-            <div className="px-6 py-4">
+            <Box paddingX="3u" paddingY="2u">
               {!canManageLinks ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.linkingUnavailable} />
-                </p>
+                </Text>
               ) : linkedIssuesQuery.isLoading ? (
-                <div className="flex justify-center py-8">
+                <Box display="flex" alignX="center" paddingY="4u">
                   <Spinner className="size-5" />
-                </div>
+                </Box>
               ) : linkedIssuesQuery.isError ? (
                 <LoadError
                   size="compact"
@@ -284,9 +296,9 @@ export function ContentEditorLinkedIssuesDialog({
                   onRetry={() => void linkedIssuesQuery.refetch()}
                 />
               ) : (linkedIssuesQuery.data?.length ?? 0) === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.emptyLinked} />
-                </p>
+                </Text>
               ) : (
                 <ul className="space-y-2">
                   {linkedIssuesQuery.data?.map((issue) => (
@@ -294,10 +306,14 @@ export function ContentEditorLinkedIssuesDialog({
                       key={issue.id}
                       className="flex items-start gap-2 rounded-md border border-border px-3 py-2"
                     >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{issue.title}</p>
-                        <p className="text-xs text-muted-foreground">{issue.status}</p>
-                      </div>
+                      <Column alignY="start">
+                        <Text lineClamp={1} size="small" weight="medium">
+                          {issue.title}
+                        </Text>
+                        <Text size="xsmall" tone="subtle">
+                          {issue.status}
+                        </Text>
+                      </Column>
                       <Button
                         type="button"
                         size="sm"
@@ -319,7 +335,7 @@ export function ContentEditorLinkedIssuesDialog({
                   ))}
                 </ul>
               )}
-            </div>
+            </Box>
           </ScrollArea>
         </DialogContent>
       </Dialog>

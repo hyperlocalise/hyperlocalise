@@ -19,6 +19,8 @@ import { HighlighterIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { QaMqmErrorForm, type QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
 import { qaMqmMessages } from "@/components/qa/qa-mqm.messages";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorMqmErrorSectionMessages as m } from "./content-editor-editor-mqm-error-section.messages";
 
@@ -64,13 +66,25 @@ export function ContentEditorEditorMqmErrorSection({
           onCancel={() => setOpen(false)}
         />
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted px-3 py-3">
-          <p className="text-xs text-muted-foreground">{intl.formatMessage(m.hint)}</p>
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1.5u"
+          borderRadius="large"
+          background="muted"
+          paddingX="1.5u"
+          paddingY="1.5u"
+        >
+          <Text size="xsmall" tone="subtle">
+            {intl.formatMessage(m.hint)}
+          </Text>
           <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
             <HighlighterIcon data-icon="inline-start" />
             {intl.formatMessage(qaMqmMessages.markError)}
           </Button>
-        </div>
+        </Box>
       )}
     </section>
   );

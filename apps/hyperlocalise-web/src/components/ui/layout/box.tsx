@@ -144,6 +144,8 @@ export type BoxProps = LayoutProps & {
    */
   flexSize?: keyof typeof flexSizeClassNames;
   overflow?: keyof typeof overflowClassNames;
+  /** Keeps room for the scrollbar on both sides, so centred content does not shift when it appears. */
+  scrollbarGutter?: "both";
   centered?: boolean;
   /** `0` lets a flex or grid child shrink, so its own content can scroll or truncate. */
   minHeight?: keyof typeof minHeightClassNames;
@@ -177,6 +179,7 @@ function Box({
   maxWidth,
   flexSize,
   overflow,
+  scrollbarGutter,
   centered,
   minHeight,
   minWidth,
@@ -202,6 +205,7 @@ function Box({
       maxWidth && maxWidthClassNames[maxWidth],
       flexSize && flexSizeClassNames[flexSize],
       overflow && overflowClassNames[overflow],
+      scrollbarGutter === "both" && "scrollbar-gutter-both",
       centered ? "mx-auto" : undefined,
       minHeight && minHeightClassNames[minHeight],
       textColor === "foreground" ? "text-foreground" : undefined,

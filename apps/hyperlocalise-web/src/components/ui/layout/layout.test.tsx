@@ -167,6 +167,7 @@ describe("layout components", () => {
           maxWidth: "workspace",
           flexSize: "fill",
           overflow: "scrollY",
+          scrollbarGutter: "both",
         },
         "Panel",
       ),
@@ -181,6 +182,7 @@ describe("layout components", () => {
     expect(markup).toContain("min-w-0");
     expect(markup).toContain("flex-1");
     expect(markup).toContain("overflow-y-auto");
+    expect(markup).toContain("scrollbar-gutter-both");
     expect(markup).toContain("Panel");
   });
 

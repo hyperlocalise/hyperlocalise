@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import type { CatSegmentEditResponse } from "@/lib/go-svc/go-svc-cat-segment-edit.types";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorSegmentEditsMessages as messages } from "./content-editor-segment-edits.messages";
 import {
@@ -239,9 +240,9 @@ export function ContentEditorSegmentSplitDialog({
           </DialogDescription>
         </DialogHeader>
         {points.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noSplitPoints} />
-          </p>
+          </Text>
         ) : (
           <div
             role="listbox"

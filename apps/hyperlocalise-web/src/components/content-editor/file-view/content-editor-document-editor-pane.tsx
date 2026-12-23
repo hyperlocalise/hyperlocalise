@@ -81,6 +81,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -526,7 +527,7 @@ export function ContentEditorDocumentEditorPane({
   const canTranslate = Boolean(editable && assistant && sourceDoc && !codeMode);
 
   return (
-    <div ref={rootRef} className="flex min-h-0 flex-1">
+    <Box ref={rootRef} display="flex" minHeight="0" flexSize="grow">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
       <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
         <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border/50 bg-background/90 px-4 py-1.5 backdrop-blur">
@@ -678,7 +679,7 @@ export function ContentEditorDocumentEditorPane({
                 })}
               </p>
               {codeMode ? (
-                <div className="px-6">
+                <Box paddingX="3u">
                   <Textarea
                     value={load.status === "ready" ? load.sourceBody : ""}
                     readOnly
@@ -690,7 +691,7 @@ export function ContentEditorDocumentEditorPane({
                     font="mono"
                     className="min-h-[40rem] resize-y bg-muted/20 leading-relaxed"
                   />
-                </div>
+                </Box>
               ) : (
                 <DocumentEditor
                   key={`source-${documentKey}`}
@@ -706,8 +707,9 @@ export function ContentEditorDocumentEditorPane({
               )}
             </section>
           ) : null}
-          <section
-            className="min-w-0"
+          <Box
+            tagName="section"
+            minWidth="0"
             aria-label={intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
               locale: targetLocale,
             })}
@@ -778,7 +780,7 @@ export function ContentEditorDocumentEditorPane({
                 flaggedBlocks={flaggedBlocks}
               />
             </div>
-          </section>
+          </Box>
         </div>
         {editor && !codeMode ? (
           <DocumentSuggestionBar
@@ -851,6 +853,6 @@ export function ContentEditorDocumentEditorPane({
           void translation.start(tasks, instructions || undefined);
         }}
       />
-    </div>
+    </Box>
   );
 }

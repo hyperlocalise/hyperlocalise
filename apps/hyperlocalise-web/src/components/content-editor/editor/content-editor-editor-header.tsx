@@ -30,6 +30,8 @@ import {
 } from "@/components/content-editor/segment/content-editor-segment-status";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { getCatShortcutLabel } from "./content-editor-keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
@@ -69,8 +71,8 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+        <Text tagName="span" font="mono" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.segmentPosition}
             values={{
@@ -78,7 +80,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
               total: String(totalSegments).padStart(2, "0"),
             }}
           />
-        </span>
+        </Text>
         {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
           <SegmentStatusBadge status={segment.status} />
         ) : null}
@@ -93,8 +95,8 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
             <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
           </Badge>
         ) : null}
-      </div>
-      <div className="flex items-center gap-1">
+      </Row>
+      <Row spacing="0.5u" alignY="center" width="auto">
         {canEditTranslations && onToggleLocked ? (
           <ContentEditorSegmentLockToggle
             isLocked={Boolean(segment.isLocked)}
@@ -142,7 +144,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
           <ArrowRightIcon className="size-4" />
           <ContentEditorShortcutHint shortcut="next" placement="below" />
         </Button>
-      </div>
+      </Row>
     </div>
   );
 });

@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 
 export function ContentEditorSegmentKeyMeta({
   segmentKey,
@@ -67,7 +68,7 @@ export function ContentEditorSegmentKeyMeta({
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-0.5", className)}>
-      <div className="flex min-w-0 items-center justify-between gap-2">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto" minWidth="0">
         <p
           className={cn(
             "min-w-0 flex-1 truncate font-mono text-2xs leading-5 text-muted-foreground",
@@ -78,7 +79,7 @@ export function ContentEditorSegmentKeyMeta({
           {segmentKey}
         </p>
         {trailing}
-      </div>
+      </Row>
       {sourcePath ? (
         <p
           className={cn(

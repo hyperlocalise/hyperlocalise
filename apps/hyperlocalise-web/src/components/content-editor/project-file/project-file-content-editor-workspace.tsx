@@ -48,7 +48,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { useStableValue } from "@/hooks/use-stable-value";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
 import {
@@ -2484,13 +2484,15 @@ export function ProjectFileContentEditorWorkspace({
                           value={locale}
                           label={formatLocaleOptionLabel(intl, locale)}
                         >
-                          <span className="truncate">{formatLocaleDisplayName(intl, locale)}</span>
-                          <span className="font-mono text-muted-foreground">
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {formatLocaleDisplayName(intl, locale)}
+                          </Text>
+                          <Text tagName="span" font="mono" tone="subtle" size="inherit">
                             <FormattedMessage
                               {...projectFileCatWorkspaceMessages.localeCodeInParens}
                               values={{ locale }}
                             />
-                          </span>
+                          </Text>
                         </SelectItem>
                       ))}
                     </SelectContent>

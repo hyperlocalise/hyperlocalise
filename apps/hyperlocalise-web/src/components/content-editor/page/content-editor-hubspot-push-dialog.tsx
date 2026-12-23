@@ -18,6 +18,9 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -160,7 +163,7 @@ export function ContentEditorHubspotPushDialog({
           showBlogLanguageReminder={hasBlogItems}
         />
         {candidates.length > 1 ? (
-          <div className="flex shrink-0 flex-col gap-1.5">
+          <Box display="flex" flexSize="fixed" flexDirection="column" spacing="0.75u">
             <Label htmlFor="hubspot-push-automation">
               <FormattedMessage {...messages.automationLabel} />
             </Label>
@@ -183,9 +186,9 @@ export function ContentEditorHubspotPushDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         ) : null}
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="1u">
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
             <Input
               value={search}
@@ -194,7 +197,7 @@ export function ContentEditorHubspotPushDialog({
               aria-label={intl.formatMessage(messages.searchItemsLabel)}
               className="min-w-0 flex-1"
             />
-            <div className="flex items-center gap-1.5">
+            <Row spacing="0.75u" alignY="center" width="auto">
               <Button
                 type="button"
                 variant="link"
@@ -222,7 +225,7 @@ export function ContentEditorHubspotPushDialog({
                   void itemsQuery.refetch();
                 }}
               />
-            </div>
+            </Row>
           </div>
           <ScrollArea
             overscroll="contain"
@@ -259,7 +262,7 @@ export function ContentEditorHubspotPushDialog({
               </div>
             )}
           </ScrollArea>
-        </div>
+        </Box>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             <FormattedMessage {...messages.cancelItemSelection} />
@@ -301,11 +304,11 @@ function HubspotPushNotes({
   showBlogLanguageReminder: boolean;
 }) {
   return (
-    <div className="flex shrink-0 flex-col gap-2">
+    <Box display="flex" flexSize="fixed" flexDirection="column" spacing="1u">
       <p className="text-xs leading-5 text-muted-foreground">
-        <span className="font-medium text-foreground">
+        <Text tagName="span" weight="medium" tone="content" size="inherit">
           <FormattedMessage {...messages.pushPolicyLabel} />
-        </span>
+        </Text>
         {": "}
         <FormattedMessage
           {...(overwriteWhenRemoteNewer
@@ -315,23 +318,23 @@ function HubspotPushNotes({
       </p>
       <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
         <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <p className="text-foreground">
+        <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">
+          <Text tone="content" size="inherit">
             <FormattedMessage {...pushProgressMessages.approveHint} />
-          </p>
+          </Text>
           {showBlogLanguageReminder ? (
-            <p className="text-foreground">
-              <span className="font-medium">
+            <Text tone="content" size="inherit">
+              <Text tagName="span" weight="medium" size="inherit">
                 <FormattedMessage {...messages.blogLanguageReminderTitle} />
-              </span>{" "}
-              <span className="text-muted-foreground">
+              </Text>{" "}
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.blogLanguageReminder} />
-              </span>
-            </p>
+              </Text>
+            </Text>
           ) : null}
-        </div>
+        </Box>
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -355,7 +358,9 @@ function HubspotPushItemRow({
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{item.name}</span>
+        <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
+          {item.name}
+        </Text>
         <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
           {item.sourcePath}
         </span>

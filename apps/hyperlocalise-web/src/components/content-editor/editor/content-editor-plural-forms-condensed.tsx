@@ -23,6 +23,8 @@ import {
   pluralFormStatus,
   pluralFormsFor,
 } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
 import {
@@ -173,18 +175,25 @@ export function ContentEditorPluralFormsCondensed({
           ))}
         </ul>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground tabular-nums">
+      <Row
+        spacing="1u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
+        <Text size="xsmall" tone="subtle" numeric="tabular">
           {intl.formatMessage(messages.formsFilled, {
             filled: state.filledCount,
             total: state.forms.length,
           })}
-        </p>
-        <div className="flex items-center gap-2">
+        </Text>
+        <Row spacing="1u" alignY="center" width="auto">
           <ContentEditorPluralFormsModeToggle state={state} disabled={disabled} />
           {footerActions}
-        </div>
-      </div>
+        </Row>
+      </Row>
     </div>
   );
 }

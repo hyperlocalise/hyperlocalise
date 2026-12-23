@@ -34,6 +34,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -299,11 +302,13 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
             </DialogTitle>
           </DialogHeader>
           {loadError ? (
-            <p className="text-sm text-destructive">{loadError}</p>
+            <Text size="small" tone="critical">
+              {loadError}
+            </Text>
           ) : !segment ? (
-            <div className="flex justify-center py-8">
+            <Box display="flex" alignX="center" paddingY="4u">
               <Spinner className="size-5" />
-            </div>
+            </Box>
           ) : (
             <DialogBody>
               <FieldGroup>
@@ -355,7 +360,11 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
                     onDelete={match.canDelete ? () => setPendingDelete(pickedRecord) : undefined}
                   />
                 ) : null}
-                {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
+                {formError ? (
+                  <Text size="small" tone="critical">
+                    {formError}
+                  </Text>
+                ) : null}
               </FieldGroup>
             </DialogBody>
           )}
@@ -416,7 +425,7 @@ function TmSegmentRecordField({
   const id = `tm-segment-${record.id}-${record.locale}`;
   return (
     <Field>
-      <div className="flex items-center justify-between gap-2">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
         <FieldLabel htmlFor={id}>{formatLocaleDisplayName(intl, record.locale)}</FieldLabel>
         {onDelete ? (
           <Button
@@ -429,7 +438,7 @@ function TmSegmentRecordField({
             <TrashIcon className="size-4" />
           </Button>
         ) : null}
-      </div>
+      </Row>
       <Textarea
         id={id}
         value={value}

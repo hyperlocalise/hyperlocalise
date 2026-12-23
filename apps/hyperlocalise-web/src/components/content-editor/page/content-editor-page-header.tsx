@@ -36,7 +36,7 @@ import { useContentEditorWorkspace } from "@/components/content-editor/workspace
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -92,9 +92,9 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           >
             {intl.formatMessage(messages.backToFiles)}
           </Link>
-          <span aria-hidden className="text-subtle-foreground">
+          <Text tagName="span" aria-hidden tone="subtlest" size="inherit">
             /
-          </span>
+          </Text>
         </nav>
 
         {showFilePicker ? (

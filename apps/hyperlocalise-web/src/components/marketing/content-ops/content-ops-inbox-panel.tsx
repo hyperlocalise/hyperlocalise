@@ -267,7 +267,7 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
         </Box>
       </Box>
 
-      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
+      <Box minHeight="0" flexSize="grow" overflow="scrollY" scrollbarGutter="both">
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-5 sm:px-6">
           <ConversationThreadMessage
             role="user"
@@ -288,7 +288,7 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
             </TypographyP>
           </ConversationThreadMessage>
         </div>
-      </div>
+      </Box>
     </Box>
   );
 }
