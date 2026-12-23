@@ -100,3 +100,34 @@ func TestMarshalYAMLWritesCharactersOutsideTheBasicPlane(t *testing.T) {
 		t.Fatalf("got  %q\nwant %q", out, want)
 	}
 }
+
+func TestMarshalPlainTextKeepsByteOrderMarkAndLineEndings(t *testing.T) {
+	source := "\ufeffNeed a hand?\r\nWrite to us\r\n\r\nPay now\r\n"
+	out := MarshalPlainText([]byte(source), map[string]string{"txt.0001": "Besoin d'aide ?\nÉcrivez-nous"})
+	want := "\ufeffBesoin d'aide ?\r\nÉcrivez-nous\r\n\r\nPay now\r\n"
+	if string(out) != want {
+		t.Fatalf("got  %q\nwant %q", out, want)
+	}
+}
+
+func TestMarshalSubtitlesKeepsByteOrderMarkAndLineEndings(t *testing.T) {
+	source := "\ufeff1\r\n00:00:01,000 --> 00:00:02,000\r\nHello\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nBye\r\n"
+	entries, err := (SubtitleParser{Kind: SubtitleSRT}).Parse([]byte(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]string{}
+	for key, text := range entries {
+		if text == "Hello" {
+			values[key] = "Bonjour\nà tous"
+		}
+	}
+	out, err := MarshalSubtitles([]byte(source), values, SubtitleSRT)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Replace(source, "Hello", "Bonjour\r\nà tous", 1)
+	if string(out) != want {
+		t.Fatalf("got  %q\nwant %q", out, want)
+	}
+}
