@@ -119,7 +119,7 @@ export const InDialog: Story = {
     await expect(field).toHaveValue("main a");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(page.queryByRole("menu")).not.toBeInTheDocument());
-    await expect(dialog).toBeVisible();
+    await waitFor(() => expect(dialog).toBeVisible());
   },
 };
 

@@ -368,7 +368,8 @@ export function WebChatPage({
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={intl.formatMessage(webChatPageMessages.composerPlaceholder)}
                 disabled={sendMutation.isPending}
-                className="min-h-11 max-h-40 resize-none"
+                minHeight="line"
+                maxHeight="small"
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();

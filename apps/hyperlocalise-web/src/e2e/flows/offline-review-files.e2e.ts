@@ -163,7 +163,11 @@ describe("an offline review of the editor's list", () => {
       const revisionsBefore = await revisionCounts(file.keyIds);
 
       const exported = await exportBilingualFile(page, format);
-      expect(await readReviewTargets(format, exported)).toEqual(textsOf(REVIEWED));
+      expect(await readReviewTargets(format, exported)).toEqual({
+        ...textsOf(REVIEWED),
+        // A spreadsheet would run the text as a formula without the apostrophe.
+        ...(format === "CSV" ? { formula: "'=SOMME(A1:A3)" } : {}),
+      });
       await importReview(page, format, await changeReviewTargets(format, exported, CHANGES), {
         imported: 2,
       });

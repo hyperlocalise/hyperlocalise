@@ -812,7 +812,12 @@ function SecretDialog({
         ) : null}
         {secret ? (
           <InputGroup>
-            <InputGroupInput readOnly value={secret} font="mono" />
+            <InputGroupInput
+              readOnly
+              aria-label={intl.formatMessage(messages.secretDialogTitle)}
+              value={secret}
+              font="mono"
+            />
             <InputGroupAddon align="inline-end">
               <InputGroupButton size="compact" onClick={() => handleCopy(secret)}>
                 {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}

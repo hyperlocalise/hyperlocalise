@@ -763,7 +763,8 @@ export function ContentEditorDocumentEditorPane({
                     })}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y bg-muted-faint leading-relaxed"
+                    minHeight="page"
+                    resize="vertical"
                   />
                 </Box>
               ) : (
@@ -810,7 +811,8 @@ export function ContentEditorDocumentEditorPane({
                     aria-label={intl.formatMessage(paneMessages.codeAria)}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y leading-relaxed"
+                    minHeight="page"
+                    resize="vertical"
                   />
                 </Box>
               ) : (
@@ -821,7 +823,8 @@ export function ContentEditorDocumentEditorPane({
                     aria-label={intl.formatMessage(paneMessages.codeAria)}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y leading-relaxed"
+                    minHeight="page"
+                    resize="vertical"
                   />
                 </div>
               )

@@ -800,10 +800,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   disabled={updateGlossaryName.isPending}
                   aria-label={intl.formatMessage(messages.editName)}
                   rows={1}
-                  className={cn(
-                    "font-heading min-h-0 shrink-0 resize-none overflow-hidden rounded-md border-transparent bg-transparent px-1 py-0 -ms-1 text-2xl font-bold tracking-tight text-balance text-foreground shadow-none md:text-2xl",
-                    "hover:bg-accent-muted focus-visible:border-transparent focus-visible:bg-accent-muted focus-visible:ring-0",
-                  )}
+                  variant="title"
+                  titleSize="lg"
                 />
               </>
             ) : (

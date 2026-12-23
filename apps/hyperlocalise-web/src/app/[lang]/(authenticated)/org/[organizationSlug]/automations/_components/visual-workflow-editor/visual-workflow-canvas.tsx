@@ -210,7 +210,8 @@ export function presentVisualWorkflowEdges(
   return [...presented, ...referenceLines].map(toCanvasEdgeHandles);
 }
 
-const SHOW_WIRING_STORAGE_KEY = "hyperlocalise.visual-workflow.show-wiring";
+/** Exported for stories, which must each start from a known choice. */
+export const SHOW_WIRING_STORAGE_KEY = "hyperlocalise.visual-workflow.show-wiring";
 
 /** Whether this browser last left Show wiring on; off when storage cannot be read. */
 function readShowWiring(): boolean {

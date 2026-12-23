@@ -288,7 +288,8 @@ export function ReplyComposerView({
                 setReplyText(next);
                 onDraftChange?.(next);
               }}
-              className="min-h-12 max-h-28 px-3 py-3 text-sm leading-5"
+              minHeight="line"
+              maxHeight="small"
               placeholder={
                 canQueue
                   ? intl.formatMessage(replyComposerMessages.queuePlaceholder)

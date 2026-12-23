@@ -346,7 +346,6 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             onChange={(event) => store.setGlossaryDefinition(event.target.value)}
             disabled={isBusy}
             rows={2}
-            className="min-h-12"
           />
         </Field>
         <label className="flex min-w-0 items-center gap-2 text-sm text-foreground">

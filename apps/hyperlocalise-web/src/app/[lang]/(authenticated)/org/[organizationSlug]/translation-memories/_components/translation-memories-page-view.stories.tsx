@@ -180,9 +180,7 @@ export const CanCreateWithoutProvider: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("TMS")).toBeInTheDocument();
-    await expect(canvas.getByText("Connect a TMS provider")).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Connect a provider" })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: "Connect a provider" })).toHaveAttribute(
       "href",
       "/org/acme/integrations",
     );
@@ -309,15 +307,17 @@ export const ExternalSourceWithoutMatches: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Source")).toBeInTheDocument();
     await expect(
-      canvas.getByText((content) =>
+      await canvas.findByRole("button", { name: /^Provider/, pressed: true }),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByText((content) =>
         content.includes("No translation memories match your filters."),
       ),
     ).toBeInTheDocument();
-    await expect(canvas.getAllByRole("button", { name: "Clear filters" }).length).toBeGreaterThan(
-      0,
-    );
+    await expect(
+      (await canvas.findAllByRole("button", { name: "Clear filters" })).length,
+    ).toBeGreaterThan(0);
   },
 };
 

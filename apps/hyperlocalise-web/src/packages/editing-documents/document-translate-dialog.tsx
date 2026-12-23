@@ -86,7 +86,7 @@ export function DocumentTranslateDialog({
           <Textarea
             value={instructions}
             onChange={(event) => setInstructions(event.currentTarget.value)}
-            className="min-h-20"
+            minHeight="medium"
           />
         </label>
         <DialogFooter>

@@ -120,7 +120,9 @@ export const Empty: Story = {
   play: async () => {
     const body = within(document.body);
     await waitFor(() => expect(body.getByText("Import translations")).toBeVisible());
-    await expect(body.getByRole("button", { name: "choose files" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await body.findByRole("button", { name: "Choose files" })).toBeVisible(),
+    );
   },
 };
 
@@ -132,9 +134,11 @@ export const BilingualFiles: Story = {
     ]);
     const body = within(document.body);
     await waitFor(() => expect(body.getByText("fr-FR · from file")).toBeVisible());
-    await expect(body.getByText("2 of 3 units translated")).toBeVisible();
-    await expect(body.getByText("pt-BR isn't a target locale. Choose one.")).toBeVisible();
-    await expect(body.getByRole("button", { name: "Import 2 files" })).toBeVisible();
+    await waitFor(() => expect(body.getByText("2 of 3 units translated")).toBeVisible());
+    await waitFor(() =>
+      expect(body.getByText("pt-BR isn't a target locale. Choose one.")).toBeVisible(),
+    );
+    await waitFor(() => expect(body.getByRole("button", { name: "Import 2 files" })).toBeVisible());
   },
 };
 
@@ -156,11 +160,13 @@ export const Importing: Story = {
   play: async () => {
     const body = within(document.body);
     await waitFor(() => expect(body.getByText("142 imported")).toBeVisible());
-    await expect(body.getByText("Importing translations")).toBeVisible();
-    await expect(body.getByText("Importing…")).toBeVisible();
-    await expect(
-      body.getByText("You can close this. A notice appears when the import finishes."),
-    ).toBeVisible();
+    await waitFor(() => expect(body.getByText("Importing translations")).toBeVisible());
+    await waitFor(() => expect(body.getByText("Importing…")).toBeVisible());
+    await waitFor(() =>
+      expect(
+        body.getByText("You can close this. A notice appears when the import finishes."),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -188,9 +194,9 @@ export const Imported: Story = {
   play: async () => {
     const body = within(document.body);
     await waitFor(() => expect(body.getByText("Translations imported")).toBeVisible());
-    await expect(body.getByText("26 no match")).toBeVisible();
+    await waitFor(() => expect(body.getByText("26 no match")).toBeVisible());
     await expect(body.getAllByRole("link", { name: /Open in editor/ })).toHaveLength(2);
-    await expect(body.getByRole("button", { name: "Done" })).toBeVisible();
+    await waitFor(() => expect(body.getByRole("button", { name: "Done" })).toBeVisible());
   },
 };
 
@@ -207,9 +213,11 @@ export const SomeFailed: Story = {
   play: async () => {
     const body = within(document.body);
     await waitFor(() => expect(body.getByText("Some imports didn't finish")).toBeVisible());
-    await expect(
-      body.getByText("The source file couldn't be read, so nothing was imported."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        body.getByText("The source file couldn't be read, so nothing was imported."),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -226,7 +234,7 @@ export const UploadsAndImports: Story = {
   play: async () => {
     const body = await importFrenchXliff();
     await waitFor(() => expect(body.getByText("142 imported")).toBeVisible());
-    await expect(body.getByText("Translations imported")).toBeVisible();
+    await waitFor(() => expect(body.getByText("Translations imported")).toBeVisible());
   },
 };
 
@@ -238,6 +246,6 @@ export const StorageRefusesUpload: Story = {
     await waitFor(() =>
       expect(body.getByText("Couldn't start the import. Try again.")).toBeVisible(),
     );
-    await expect(body.getByText("Some imports didn't finish")).toBeVisible();
+    await waitFor(() => expect(body.getByText("Some imports didn't finish")).toBeVisible());
   },
 };

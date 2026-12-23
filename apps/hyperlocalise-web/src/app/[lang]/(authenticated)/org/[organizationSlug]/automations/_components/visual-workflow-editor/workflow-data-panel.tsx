@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 "use client";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { WorkflowCredentialField } from "./workflow-credential-field";
 import { useState } from "react";
 import { useIntl } from "react-intl";
@@ -34,6 +35,17 @@ import {
   computeRetryBodyNodeIds,
 } from "@/lib/visual-workflows/editor/for-each-body-membership";
 const HTTP_SECRET_BINDING_PATH = /^(headers|body)\.[A-Za-z0-9_.-]+$/;
+
+/** What a step last took in or gave back. A keyboard can reach a long one to scroll it. */
+export function WorkflowJsonValue({ value }: { value: unknown }) {
+  return (
+    <Box background="muted" borderRadius="standard">
+      <ScrollArea maxHeight="small">
+        <pre className="p-2 text-xs">{JSON.stringify(value, null, 2)}</pre>
+      </ScrollArea>
+    </Box>
+  );
+}
 
 export function listHttpSecretBindings(
   inputs: Record<string, WorkflowBinding> | undefined,
@@ -283,16 +295,8 @@ export function WorkflowDataPanel({
           onChange({ outputFields: value as WorkflowNodeContract["outputFields"] })
         }
       />
-      {node.data.lastOutput ? (
-        <pre className="max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs">
-          {JSON.stringify(node.data.lastOutput, null, 2)}
-        </pre>
-      ) : null}
-      {node.data.lastInput ? (
-        <pre className="max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs">
-          {JSON.stringify(node.data.lastInput, null, 2)}
-        </pre>
-      ) : null}
+      {node.data.lastOutput ? <WorkflowJsonValue value={node.data.lastOutput} /> : null}
+      {node.data.lastInput ? <WorkflowJsonValue value={node.data.lastInput} /> : null}
     </FieldGroup>
   );
 }

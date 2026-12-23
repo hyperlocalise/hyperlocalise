@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Checkbox } from "./checkbox";
 import { Input } from "./input";
@@ -78,6 +78,8 @@ export const Options: Story = {
     const path = canvas.getByText(/payment-methods/);
     await expect(path.scrollWidth).toBeGreaterThan(path.clientWidth);
     await expect(getComputedStyle(path).textOverflow).toBe("ellipsis");
-    await expect(canvas.getByRole("textbox", { name: "Automation name" })).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByRole("textbox", { name: "Automation name" })).toBeVisible(),
+    );
   },
 };

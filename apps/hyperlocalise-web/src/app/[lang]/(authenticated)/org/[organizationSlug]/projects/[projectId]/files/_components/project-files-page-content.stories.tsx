@@ -130,16 +130,18 @@ type Story = StoryObj<typeof meta>;
 
 export const RepositoryFiles: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole("heading", { name: "Files" })).toBeInTheDocument();
-    await expect(canvas.getByRole("heading", { name: "Project files" })).toBeInTheDocument();
-    await expect(canvas.getByText("3 files")).toBeInTheDocument();
-    await expect(canvas.getAllByText("marketing/home.json").length).toBeGreaterThan(0);
+    await expect(await canvas.findByRole("heading", { name: "Files" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("heading", { name: "Project files" })).toBeInTheDocument();
+    await expect(await canvas.findByText("3 files")).toBeInTheDocument();
     await expect(canvas.queryByRole("link", { name: "Open Editor" })).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Translate with agent" })).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Import translations" })).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Download" })).toBeNull();
     await waitFor(() => {
-      void expect(canvasElement.querySelector("file-tree-container")).toBeTruthy();
+      // The tree draws its rows in its own shadow root.
+      void expect(
+        canvasElement.querySelector("file-tree-container")?.shadowRoot?.textContent,
+      ).toContain("pricing");
     });
   },
 };
@@ -215,15 +217,17 @@ export const ReadyToUploadBilingual: Story = {
     onImportTranslations: () => undefined,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Bilingual · en-US → fr-FR")).toBeInTheDocument();
+    await expect(await canvas.findByText("Bilingual · en-US → fr-FR")).toBeInTheDocument();
     await expect(
-      canvas.getByRole("checkbox", { name: "Also import the fr-FR translations" }),
+      await canvas.findByRole("checkbox", { name: "Also import the fr-FR translations" }),
     ).toBeChecked();
-    await expect(canvas.getByRole("button", { name: "Changed rows" })).toHaveAttribute(
+    await expect(await canvas.findByRole("button", { name: "None" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await expect(canvas.getByRole("button", { name: "Import translations" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: "Import translations" }),
+    ).toBeInTheDocument();
   },
 };
 

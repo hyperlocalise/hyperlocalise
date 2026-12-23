@@ -92,7 +92,7 @@ export const Working: Story = {
   args: { config: { ...config, request: () => new Promise(() => {}) } },
   play: async () => {
     await ask("Shorten");
-    await expect(await screen.findByRole("status")).toBeInTheDocument();
+    await expect(await screen.findByText("Reviewing the selected text…")).toBeInTheDocument();
   },
 };
 

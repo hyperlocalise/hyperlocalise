@@ -224,12 +224,14 @@ export const PluralIcuSegment: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("ICU structure")).toBeInTheDocument();
-    await expect(canvas.getAllByText("count").at(0)).toBeInTheDocument();
-    await expect(canvas.getByText(/^·\s*plural$/)).toBeInTheDocument();
-    await expect(canvas.getAllByText("one").at(0)).toBeInTheDocument();
-    await expect(canvas.getAllByText("other").at(0)).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "{count, plural}" })).toBeInTheDocument();
+    await expect(await canvas.findByText("ICU structure")).toBeInTheDocument();
+    await expect((await canvas.findAllByText("count")).at(0)).toBeInTheDocument();
+    await expect(await canvas.findByText(/^·\s*plural$/)).toBeInTheDocument();
+    await expect((await canvas.findAllByText("one")).at(0)).toBeInTheDocument();
+    await expect((await canvas.findAllByText("other")).at(0)).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: "{count, plural}" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -264,11 +266,11 @@ export const MissingPlaceholderSegment: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("Required tokens")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "{name}" })).toBeInTheDocument();
-    await expect(canvas.getByText("Missing placeholders")).toBeInTheDocument();
+    await expect(await canvas.findByText("Required tokens")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "{name}" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Missing placeholders")).toBeInTheDocument();
     await expect(
-      canvas.getByText("Target is missing {name} from the source string."),
+      await canvas.findByText("Target is missing {name} from the source string"),
     ).toBeInTheDocument();
   },
 };

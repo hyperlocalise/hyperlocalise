@@ -80,7 +80,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Destinations: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Customer CDN")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Customer CDN")).toBeVisible());
   },
 };
 
@@ -136,8 +136,10 @@ export const Loading: Story = {
 export const LoadFailed: Story = {
   parameters: { msw: { handlers: cdnHandlers({ state: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Could not load storage destinations.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Could not load storage destinations.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };

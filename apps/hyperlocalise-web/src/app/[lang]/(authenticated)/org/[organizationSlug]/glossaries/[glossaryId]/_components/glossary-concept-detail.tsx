@@ -799,7 +799,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             autoFocus={
                                               store.creatingTermDrafts.at(-1)?.id === term.id
                                             }
-                                            className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
+                                            size="compact"
+                                            resize="vertical"
+                                            aria-label={intl.formatMessage(messages.termLabel)}
                                             placeholder={intl.formatMessage(messages.termLabel)}
                                             value={term.term}
                                             required={isSourceTerm}
@@ -1107,7 +1109,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                       <Row spacing="1u" alignY="center" width="auto">
                                         {canContribute ? (
                                           <Textarea
-                                            className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
+                                            size="compact"
+                                            resize="vertical"
+                                            aria-label={intl.formatMessage(messages.termLabel)}
                                             value={draft.term}
                                             onChange={(event) =>
                                               store.updateTermDraft(term.id, {
@@ -1362,7 +1366,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                     <Row spacing="1u" alignY="center" width="auto">
                                       <Textarea
                                         autoFocus
-                                        className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
+                                        size="compact"
+                                        resize="vertical"
+                                        aria-label={intl.formatMessage(messages.termLabel)}
                                         placeholder={intl.formatMessage(messages.termLabel)}
                                         value={store.newTermDraft.term}
                                         onChange={(event) =>

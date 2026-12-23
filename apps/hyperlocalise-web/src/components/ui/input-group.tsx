@@ -151,17 +151,9 @@ function InputGroupInput(
   return <Input data-slot="input-group-control" {...props} variant="bare" />;
 }
 
-function InputGroupTextarea({ className, ...props }: React.ComponentProps<typeof Textarea>) {
-  return (
-    <Textarea
-      data-slot="input-group-control"
-      className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent",
-        className,
-      )}
-      {...props}
-    />
-  );
+/** The group draws the border and the focus ring. */
+function InputGroupTextarea(props: Omit<React.ComponentProps<typeof Textarea>, "variant">) {
+  return <Textarea data-slot="input-group-control" {...props} variant="bare" />;
 }
 
 export {

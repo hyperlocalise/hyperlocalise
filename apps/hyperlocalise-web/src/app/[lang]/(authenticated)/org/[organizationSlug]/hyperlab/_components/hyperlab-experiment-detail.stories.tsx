@@ -57,7 +57,7 @@ export const AbTest: Story = {
       await canvas.findByRole("heading", { name: "Japan checkout headline" }),
     ).toBeInTheDocument();
     await expect(canvas.getAllByText("new-headline").length).toBeGreaterThan(0);
-    await expect(canvas.getByText("japan-checkout-cta")).toBeInTheDocument();
+    await expect(await canvas.findByText("japan-checkout-cta")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Add version" })).toBeInTheDocument();
     await expect(canvas.getAllByRole("button", { name: "Add flag" }).length).toBeGreaterThan(0);
     await userEvent.click(canvas.getByRole("tab", { name: "Audience and traffic" }));

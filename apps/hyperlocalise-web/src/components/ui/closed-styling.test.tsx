@@ -32,7 +32,8 @@ import {
 import { Badge } from "./badge";
 import { Checkbox } from "./checkbox";
 import { Input } from "./input";
-import { InputGroupInput } from "./input-group";
+import { InputGroupInput, InputGroupTextarea } from "./input-group";
+import { Textarea } from "./textarea";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -160,6 +161,23 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to a textarea", () => {
+    render(
+      <>
+        {/* @ts-expect-error The textarea takes no className. */}
+        <Textarea aria-label="Class" className="min-h-9" />
+        {/* @ts-expect-error The textarea takes no style. */}
+        <Textarea aria-label="Style" style={{ color: "red" }} />
+        {/* @ts-expect-error A grouped textarea takes no className. */}
+        <InputGroupTextarea aria-label="Grouped" className="min-h-9" />
+      </>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Class" })).not.toHaveClass("min-h-9");
+    expect(screen.getByRole("textbox", { name: "Style" })).not.toHaveAttribute("style");
+    expect(screen.getByRole("textbox", { name: "Grouped" })).not.toHaveClass("min-h-9");
   });
 
   it("ignores styling passed to an input", () => {

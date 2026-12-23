@@ -227,9 +227,11 @@ export const DrawAndBind: Story = {
     await expect(marker.top).toBeCloseTo(30, 0);
     await expect(marker.width).toBeCloseTo(30, 0);
     await expect(marker.height).toBeCloseTo(10, 0);
-    await expect(
-      await body.findByRole("button", { name: /^Box( \d+)? for checkout\.pay$/ }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await body.findByRole("button", { name: /^Box( \d+)? for checkout\.pay$/ }),
+      ).toBeVisible(),
+    );
     await expect(body.queryByTestId("image-lightbox-draft-marker")).not.toBeInTheDocument();
   },
 };
@@ -296,9 +298,11 @@ export const DragAndBind: Story = {
     await expect(marker.left + marker.width / 2).toBeCloseTo(50, 0);
     await expect(marker.top + marker.height / 2).toBeCloseTo(50, 0);
     await expect(marker.width).toBeCloseTo(7, 0);
-    await expect(
-      await body.findByRole("button", { name: /^Box( \d+)? for checkout\.pay$/ }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await body.findByRole("button", { name: /^Box( \d+)? for checkout\.pay$/ }),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -308,7 +312,7 @@ export const MoveSelectAndRemove: Story = {
     await editLayer();
     await userEvent.click(await body.findByRole("button", { name: "Tagged 1" }));
     await userEvent.click(await body.findByRole("button", { name: /checkout\.title Manual$/ }));
-    const marker = body.getByRole("button", { name: /^Box( \d+)? for checkout\.title$/ });
+    const marker = await body.findByRole("button", { name: /^Box( \d+)? for checkout\.title$/ });
     await expect(marker).toHaveAttribute("aria-pressed", "true");
 
     await userEvent.keyboard("{ArrowRight}");
@@ -329,15 +333,15 @@ export const MoveSelectAndRemove: Story = {
       ).not.toBeInTheDocument(),
     );
 
-    await userEvent.click(body.getByRole("button", { name: "To review 1" }));
+    await userEvent.click(await body.findByRole("button", { name: "To review 1" }));
     await userEvent.click(
-      body.getByRole("button", { name: "Reject the match for checkout.total" }),
+      await body.findByRole("button", { name: "Reject the match for checkout.total" }),
     );
     await waitFor(() => expect(args.onRemoveBinding).toHaveBeenCalledWith("binding-total"));
-    await userEvent.click(body.getByRole("button", { name: "Tagged 0" }));
-    await expect(
-      await body.findByText("No strings are tagged on this screenshot yet."),
-    ).toBeVisible();
+    await userEvent.click(await body.findByRole("button", { name: "Tagged 0" }));
+    await waitFor(async () =>
+      expect(await body.findByText("No strings are tagged on this screenshot yet.")).toBeVisible(),
+    );
   },
 };
 

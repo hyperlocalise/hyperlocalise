@@ -15,7 +15,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
-export function QueryProvider({ children }: { children: React.ReactNode }) {
+export function QueryProvider({
+  children,
+  retry,
+}: {
+  children: React.ReactNode;
+  /** Storybook turns retries off, so a story shows its error at once. */
+  retry?: boolean;
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -23,6 +30,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
           queries: {
             staleTime: 30 * 1000,
             refetchOnWindowFocus: false,
+            ...(retry === undefined ? undefined : { retry }),
           },
         },
       }),

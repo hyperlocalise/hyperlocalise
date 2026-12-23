@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { BitbucketConnectionPanel } from "./bitbucket-connection-panel";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
@@ -57,29 +57,29 @@ type Story = StoryObj<typeof meta>;
 export const Disconnected: Story = {
   parameters: { msw: { handlers: bitbucketHandlers({}) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("button", { name: "Connect" })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Connect" })).toBeVisible());
   },
 };
 
 export const Connected: Story = {
   parameters: { msw: { handlers: bitbucketHandlers({ connected: true, accountName: "Acme" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Connected for the whole workspace as Acme."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByText("Connected for the whole workspace as Acme.")).toBeVisible(),
+    );
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByRole("button", { name: "Disconnect" })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Disconnect" })).toBeVisible());
   },
 };
 
 export const NeedsReconnect: Story = {
   parameters: { msw: { handlers: bitbucketHandlers({ needsReconnect: true }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText(
-        "Bitbucket needs to be connected again before project syncs can run.",
-      ),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Bitbucket needs to be connected again before project syncs can run."),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -88,11 +88,13 @@ export const ConnectorLeft: Story = {
     msw: { handlers: bitbucketHandlers({ needsReconnect: true, connectorLeft: true }) },
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText(
-        "The admin who connected Bitbucket has left this workspace. Connect it again so project syncs keep running.",
-      ),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText(
+          "The admin who connected Bitbucket has left this workspace. Connect it again so project syncs keep running.",
+        ),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -100,7 +102,7 @@ export const ReadOnly: Story = {
   args: { disabled: true },
   parameters: { msw: { handlers: bitbucketHandlers({ connected: true }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Admins can connect")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Admins can connect")).toBeVisible());
   },
 };
 

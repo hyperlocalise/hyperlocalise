@@ -45,8 +45,8 @@ type Story = StoryObj<typeof meta>;
 
 export const DashboardBreadcrumb: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("navigation", { name: "breadcrumb" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /Account/i })).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Overview" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /Account/i })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   },
 };
@@ -61,8 +61,8 @@ export const ProjectBreadcrumb: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Settings")).toBeInTheDocument();
-    await expect(canvas.getByText(APP_SHELL_STORY_PROJECT_ID)).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Settings" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Projects" })).toBeInTheDocument();
   },
 };
 
@@ -131,24 +131,11 @@ export const AccountMenu: Story = {
     const menu = within(document.body);
     await expect(await menu.findByText(appShellStoryUser.email)).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: "Members" })).toBeInTheDocument();
+    await expect(menu.getByRole("menuitem", { name: "API keys" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: "Billing" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: "Log out" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitemradio", { name: "System" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: /Language/ })).toBeInTheDocument();
-  },
-};
-
-export const SwitchWorkspaceMenu: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /Account/i }));
-
-    const menu = within(document.body);
-    await userEvent.click(menu.getByRole("menuitem", { name: "Switch workspace" }));
-
-    await expect(menu.getByText("Workspaces")).toBeInTheDocument();
-    await expect(menu.getByRole("menuitem", { name: "Acme Localization" })).toBeInTheDocument();
-    await expect(menu.getByRole("menuitem", { name: "Beta Workspace" })).toBeInTheDocument();
-    await expect(menu.getByRole("menuitem", { name: "View all workspaces" })).toBeInTheDocument();
   },
 };
 

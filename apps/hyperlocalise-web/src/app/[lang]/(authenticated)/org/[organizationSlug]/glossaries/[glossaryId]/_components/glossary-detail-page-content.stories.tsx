@@ -188,23 +188,25 @@ export const ConceptList: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Product terminology" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Glossaries" })).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Activity" })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: "Glossaries" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Activity" })).toHaveAttribute(
       "href",
       `/org/acme/glossaries/${glossaryId}?tab=activity`,
     );
-    await expect(canvas.getByText("Used in")).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Marketing site" })).toHaveAttribute(
+    await expect(await canvas.findByText("Used in")).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Marketing site" })).toHaveAttribute(
       "href",
       "/org/acme/projects/project-1",
     );
-    await expect(canvas.getByRole("button", { name: "Manage projects" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Manage projects" }),
+    ).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: "More actions" }));
     await expect(
       await within(document.body).findByRole("menuitem", { name: "Delete glossary" }),
     ).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    const nameInput = canvas.getByRole("textbox", { name: "Edit glossary name" });
+    const nameInput = await canvas.findByRole("textbox", { name: "Edit glossary name" });
     await userEvent.clear(nameInput);
     await userEvent.type(nameInput, "Canceled terminology");
     await userEvent.keyboard("{Escape}");
@@ -216,9 +218,11 @@ export const ConceptList: Story = {
       await canvas.findByRole("heading", { name: "Updated terminology" }),
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Agency")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add term" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: /^Filters/ }));
-    const filtersDialog = await canvas.findByRole("dialog", { name: "Filter concepts" });
+    await expect(await canvas.findByRole("button", { name: "Add term" })).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: /^Filters/ }));
+    const filtersDialog = await within(document.body).findByRole("dialog", {
+      name: "Filter concepts",
+    });
     await expect(within(filtersDialog).getByLabelText("Languages")).toHaveTextContent(
       "Languages: All",
     );
@@ -233,11 +237,11 @@ export const ConceptList: Story = {
     await expect(within(filtersDialog).getByLabelText("Gender")).toHaveTextContent("Gender: All");
     await expect(within(filtersDialog).getByLabelText("Author")).toHaveTextContent("Author: All");
     await userEvent.click(within(filtersDialog).getByLabelText("Author"));
-    await expect(await canvas.findByText("Ada Lovelace")).toBeInTheDocument();
-    await expect(await canvas.findByText("Grace Hopper")).toBeInTheDocument();
+    await expect(await within(document.body).findByText("Ada Lovelace")).toBeInTheDocument();
+    await expect(await within(document.body).findByText("Grace Hopper")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(within(filtersDialog).getByLabelText("Gender"));
-    await userEvent.click(await canvas.findByRole("option", { name: "Feminine" }));
+    await userEvent.click(await within(document.body).findByRole("option", { name: "Feminine" }));
     await expect(within(filtersDialog).getByLabelText("Gender")).toHaveTextContent(
       "Gender: Feminine",
     );
@@ -331,6 +335,10 @@ export const TeamTranslatorConceptList: Story = {
         reason: "Used in contracts",
       }),
     );
+    await waitFor(async () => {
+      // The list is dimmed until it has loaded again.
+      await expect(document.querySelector("[aria-busy='true']")).toBeNull();
+    });
   },
 };
 
@@ -368,33 +376,42 @@ export const ConceptDetail: Story = {
     const primaryTermInput = await canvas.findByRole("textbox", { name: "Primary term" });
     await expect(primaryTermInput).toHaveValue("Agency");
     await expect(primaryTermInput).toHaveAttribute("readonly");
-    const sourceTermInput = canvas
-      .getAllByDisplayValue("Agency")
-      .find((element) => element !== primaryTermInput);
-    if (!sourceTermInput) throw new Error("Source term input not found");
+    // The languages load after the concept.
+    const sourceTermInput = await waitFor(() => {
+      const input = canvas
+        .getAllByDisplayValue("Agency")
+        .find((element) => element !== primaryTermInput);
+      if (!input) throw new Error("Source term input not found");
+      return input;
+    });
     await userEvent.clear(sourceTermInput);
     await userEvent.type(sourceTermInput, "Agency updated");
     await expect(primaryTermInput).toHaveValue("Agency updated");
     await expect(await canvas.findByDisplayValue("Đại lý")).toBeInTheDocument();
-    await expect(canvas.getByText("vi-VN")).toBeInTheDocument();
-    await expect(canvas.getByText("SOURCE")).toBeInTheDocument();
-    await expect(canvas.getAllByText("Technical").length).toBeGreaterThan(0);
-    await expect(canvas.getByText("Draft")).toBeInTheDocument();
-    const addTermButtons = canvas.getAllByRole("button", { name: "Add term" });
+    await expect(await canvas.findByText("vi-VN")).toBeInTheDocument();
+    await expect(await canvas.findByText("SOURCE")).toBeInTheDocument();
+    await expect(await canvas.findAllByText("Draft")).not.toHaveLength(0);
+    const addTermButtons = await canvas.findAllByRole("button", { name: "Add term" });
     await expect(addTermButtons.length).toBeGreaterThan(0);
     await userEvent.click(addTermButtons[0]!);
-    const localeDialog = canvas.getByRole("dialog", { name: "Choose a language" });
+    const localeDialog = await within(document.body).findByRole("dialog", {
+      name: "Choose a language",
+    });
     await expect(localeDialog).toBeInTheDocument();
     await expect(localeDialog.querySelector('[class*="max-h-"]')).toBeTruthy();
-    await expect(canvas.getByRole("button", { name: /French/ })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: /French/ }));
-    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await expect(
+      await within(document.body).findByRole("button", { name: /French \(France\)/ }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      await within(document.body).findByRole("button", { name: /French \(France\)/ }),
+    );
+    await expect(await canvas.findByRole("button", { name: "Save changes" })).toBeEnabled();
 
-    const termInput = canvas.getByDisplayValue("Đại lý");
+    const termInput = await canvas.findByDisplayValue("Đại lý");
     const termRow = termInput.closest("tr");
     await expect(termRow?.querySelector(".bg-success-solid")).toBeNull();
     await userEvent.type(termInput, " updated");
-    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Save changes" })).toBeEnabled();
     await waitFor(() => {
       void expect(termRow?.querySelector(".bg-success-solid")).toBeTruthy();
     });
@@ -404,14 +421,16 @@ export const ConceptDetail: Story = {
     );
     if (!expandTermButton) throw new Error("Term details button not found");
     await userEvent.click(expandTermButton);
-    await userEvent.click(canvas.getByRole("button", { name: "Delete term" }));
-    const deleteDialog = canvas.getByRole("dialog", { name: "Delete this term?" });
-    await userEvent.click(within(deleteDialog).getByRole("button", { name: "Delete term" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Delete" }));
+    const deleteDialog = await within(document.body).findByRole("alertdialog", {
+      name: "Delete this term?",
+    });
+    await userEvent.click(within(deleteDialog).getByRole("button", { name: "Delete" }));
     await expect(canvas.queryByDisplayValue("Đại lý updated")).not.toBeInTheDocument();
     await expect(onTermDelete).not.toHaveBeenCalled();
-    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Save changes" })).toBeEnabled();
     await expect(onConceptUpdate).not.toHaveBeenCalled();
-    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Save changes" }));
     await waitFor(() => {
       void expect(onConceptUpdate).toHaveBeenCalledWith(["term-en-1"]);
     });
@@ -431,16 +450,21 @@ export const ConceptCreationWithTerms: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Add term" })).toBeInTheDocument();
-    const primaryTermInput = canvas.getByRole("textbox", { name: "Primary term" });
-    const sourceTermInput = canvas.getAllByPlaceholderText("Term")[0]!;
+    const primaryTermInput = await canvas.findByRole("textbox", { name: "Primary term" });
+    const sourceTermInput = (await canvas.findAllByPlaceholderText("Term"))[0]!;
     await userEvent.type(sourceTermInput, "Checkout");
     await expect(primaryTermInput).toHaveValue("Checkout");
-    const addTermButton = canvas.getByRole("button", { name: "Add term" });
+    // The first one adds a language; the ones below it add a term to their own language.
+    const addTermButton = (await canvas.findAllByRole("button", { name: "Add term" }))[0]!;
     await expect(addTermButton).toBeEnabled();
     await userEvent.click(addTermButton);
-    await userEvent.click(canvas.getByRole("button", { name: /French/ }));
-    await expect(canvas.getByText("French")).toBeInTheDocument();
-    await expect(canvas.getByPlaceholderText("Term")).toBeInTheDocument();
+    await userEvent.click(
+      await within(document.body).findByRole("button", { name: /French \(France\)/ }),
+    );
+    await expect(await canvas.findByText("French (France)")).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(await canvas.findAllByPlaceholderText("Term")).toHaveLength(2),
+    );
   },
 };
 
@@ -740,6 +764,10 @@ export const ManageProjects: Story = {
         orders: [{ projectId: "project-1", glossaryIds: [glossaryId, "glossary-2"] }],
       }),
     );
+    await waitFor(async () => {
+      // The list is dimmed until it has loaded again.
+      await expect(document.querySelector("[aria-busy='true']")).toBeNull();
+    });
   },
 };
 
@@ -835,16 +863,16 @@ export const Activity: Story = {
     await expect(
       await canvas.findByText("imported terms.csv: 12 added, 3 updated"),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Report" })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: "Report" })).toHaveAttribute(
       "href",
       `/org/acme/glossaries/${glossaryId}/imports/run-1`,
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Filter" }));
     const page = within(document.body);
     await userEvent.click(await page.findByRole("menuitem", { name: "Type" }));
     await userEvent.click(await page.findByRole("menuitemcheckbox", { name: "Status changes" }));
     await waitFor(() => expect(canvas.getAllByRole("article")).toHaveLength(1));
-    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Clear" }));
     await waitFor(() => expect(canvas.getAllByRole("article")).toHaveLength(8));
   },
 };

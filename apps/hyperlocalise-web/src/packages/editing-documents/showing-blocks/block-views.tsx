@@ -190,7 +190,7 @@ function MdxSourcePopover({
           value={draft}
           onChange={(event) => setDraft(event.currentTarget.value)}
           font="mono"
-          className="min-h-32"
+          minHeight="large"
           aria-label={intl.formatMessage(messages.mdxEditSource)}
         />
         <Row spacing="1u" alignX="end" width="auto">

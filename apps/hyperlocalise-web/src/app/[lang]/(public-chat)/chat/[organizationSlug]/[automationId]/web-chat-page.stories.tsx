@@ -150,9 +150,11 @@ async function attachScreenshot(canvasElement: HTMLElement) {
 export const Empty: Story = {
   parameters: { msw: { handlers: [conversationHandler(() => [])] } },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Ask a question to start chatting with Localisation helper."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Ask a question to start chatting with Localisation helper."),
+      ).toBeVisible(),
+    );
     await expect(canvas.getByRole("button", { name: "Send" })).toBeDisabled();
   },
 };
@@ -161,8 +163,8 @@ export const Conversation: Story = {
   args: { automationId: "automation_conversation" },
   parameters: { msw: { handlers: [conversationHandler(() => conversation)] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(REPLY)).toBeVisible();
-    await expect(canvas.getByAltText("checkout.png")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText(REPLY)).toBeVisible());
+    await waitFor(() => expect(canvas.getByAltText("checkout.png")).toBeVisible());
   },
 };
 
@@ -171,7 +173,9 @@ export const ImageAttached: Story = {
   parameters: { msw: { handlers: [conversationHandler(() => [])] } },
   play: async ({ canvas, canvasElement }) => {
     await attachScreenshot(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Remove checkout.png" })).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Remove checkout.png" })).toBeVisible(),
+    );
     await expect(canvas.getByRole("button", { name: "Send" })).toBeEnabled();
   },
 };
@@ -185,8 +189,8 @@ export const SendsAnImage: Story = {
     await expect(composer).toHaveValue("Is this right?");
     await attachScreenshot(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Send" }));
-    await expect(await canvas.findByText("Is this right?")).toBeVisible();
-    await expect(await canvas.findByText(REPLY)).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Is this right?")).toBeVisible());
+    await waitFor(async () => expect(await canvas.findByText(REPLY)).toBeVisible());
     await expect(canvas.queryByRole("button", { name: "Remove checkout.png" })).toBeNull();
   },
 };
@@ -231,7 +235,7 @@ export const Paused: Story = {
   args: { automationId: "automation_paused", status: "paused" },
   parameters: { msw: { handlers: [conversationHandler(() => [])] } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("This chat is paused")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("This chat is paused")).toBeVisible());
     await expect(canvas.queryByRole("button", { name: "Send" })).toBeNull();
   },
 };

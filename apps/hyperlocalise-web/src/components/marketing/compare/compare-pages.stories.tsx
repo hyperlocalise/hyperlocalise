@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { CompareDetailPage } from "./compare-detail-page";
 import { CompareIndexPage } from "./compare-index-page";
@@ -46,16 +46,18 @@ type Story = StoryObj<typeof meta>;
 
 export const Index: Story = {
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("heading", { level: 1, name: "How Hyperlocalise compares" }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("heading", { level: 1, name: "How Hyperlocalise compares" }),
+      ).toBeVisible(),
+    );
   },
 };
 
 export const Crowdin: Story = {
   args: { slug: "crowdin" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { level: 1 })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("heading", { level: 1 })).toBeVisible());
     await expect(canvas.getAllByRole("table").length).toBeGreaterThan(0);
   },
 };
