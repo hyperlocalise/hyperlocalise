@@ -15,7 +15,6 @@ import { expect } from "storybook/test";
 
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
-import { Badge } from "./badge";
 import {
   StatusPanel,
   StatusPanelBar,
@@ -37,11 +36,7 @@ export const Overview: Story = {
     <div className="w-80 p-6">
       <StatusPanel aria-label="Job status">
         <StatusPanelGroup title="Status">
-          <StatusPanelRow
-            status="working"
-            label="Running"
-            detail={<Badge variant="outline">Translating</Badge>}
-          />
+          <StatusPanelRow status="working" label="Running" />
         </StatusPanelGroup>
         <StatusPanelGroup title="People and agents">
           <StatusPanelRow status="working" label="Agents" detail="Translating">

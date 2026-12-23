@@ -68,7 +68,7 @@ describe("the status panel of an agent's job", () => {
   it("shows the run, its locales and what the agent loaded while it works", () => {
     const { row } = renderPanel({ events: translating, laterOpenJobCount: 2 });
 
-    expect(row("Job running").textContent).toContain("Translating");
+    expect(row("Agents").textContent).toContain("Translating");
     expect(row("Agents").dataset.status).toBe("working");
     expect(row("Next step").textContent).toContain("2 tasks");
     expect(row("Locales").textContent).toContain("1 of 3");

@@ -12,7 +12,6 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import {
   StatusPanel,
   StatusPanelBar,
@@ -24,7 +23,7 @@ import {
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { isJobStatusActive, latestWorkItem, type JobActivityRun } from "./build-job-activity";
-import { isRunActive, liveStatus, localeStatus, runStatus, STAGE_LABEL } from "./job-activity-view";
+import { liveStatus, localeStatus, runStatus, STAGE_LABEL } from "./job-activity-view";
 import { jobActivityViewMessages } from "./job-activity-view.messages";
 import { jobAgentStatusPanelMessages as messages } from "./job-agent-status-panel.messages";
 import type { JobActivity } from "./use-job-activity";
@@ -188,7 +187,6 @@ export function JobAgentStatusPanel({
         ? null
         : (activity.items?.findLast((item) => item.kind === "run") ?? null);
   const live = !activity.loadFailed;
-  const runActive = run !== null && isRunActive(run.stage);
   const agentStatus = run ? runStatus(run, live) : "waiting";
   const preparing = run?.stage === "preparing";
 
@@ -198,13 +196,6 @@ export function JobAgentStatusPanel({
         <StatusPanelRow
           status={liveStatus(jobStatusIcon(jobStatus), live)}
           label={jobStatusLabel}
-          detail={
-            runActive ? (
-              <Badge variant="outline">
-                <FormattedMessage {...STAGE_LABEL[run.stage]} />
-              </Badge>
-            ) : null
-          }
         />
       </StatusPanelGroup>
 

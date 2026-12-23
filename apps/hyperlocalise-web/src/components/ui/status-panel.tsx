@@ -10,10 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, type ReactNode, type Ref } from "react";
-import { CheckIcon, CircleDashedIcon, ProhibitIcon, XIcon } from "@phosphor-icons/react";
+import { useId, useState, type ReactNode, type Ref } from "react";
+import { CheckIcon, CircleIcon, ProhibitIcon, XIcon } from "@phosphor-icons/react";
 
 import { AgentLoader } from "@/components/ui/agent-progress";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Rows } from "@/components/ui/layout/rows";
 import { cn } from "@/lib/primitives/cn";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -41,21 +42,32 @@ const DISC_CLASS_NAMES = {
 } as const;
 
 /**
- * The 16px icon that carries a row's only colour, so its text stays neutral. Leave out `label`
- * when the text beside it already says so.
+ * The icon that carries a row's only colour, so its text stays neutral. Leave out `label` when the
+ * text beside it already says so.
  */
-export function StatusIcon({ status, label }: { status: StatusPanelStatus; label?: string }) {
+export function StatusIcon({
+  status,
+  size = "default",
+  label,
+}: {
+  status: StatusPanelStatus;
+  /** `small` is 14px, for a `StatusPanel`. `default` is 16px. */
+  size?: "small" | "default";
+  label?: string;
+}) {
   const a11y = label
     ? ({ role: "img", "aria-label": label } as const)
     : ({ "aria-hidden": true } as const);
+  const sizeClassName = size === "small" ? "size-3.5" : "size-4";
+  const quietClassName = cn(sizeClassName, "shrink-0 text-subtle-foreground");
 
   switch (status) {
     case "working":
-      return <AgentLoader label={label} />;
+      return <AgentLoader label={label} className={sizeClassName} />;
     case "waiting":
-      return <CircleDashedIcon {...a11y} className="size-4 shrink-0 text-muted-foreground" />;
+      return <CircleIcon {...a11y} className={quietClassName} />;
     case "stopped":
-      return <ProhibitIcon {...a11y} className="size-4 shrink-0 text-muted-foreground" />;
+      return <ProhibitIcon {...a11y} className={quietClassName} />;
     case "finished":
     case "passed":
     case "failed":
@@ -63,7 +75,8 @@ export function StatusIcon({ status, label }: { status: StatusPanelStatus; label
         <span
           {...a11y}
           className={cn(
-            "flex size-4 shrink-0 items-center justify-center rounded-full [&_svg]:size-2.5",
+            "flex shrink-0 items-center justify-center rounded-full [&_svg]:size-2.5",
+            sizeClassName,
             DISC_CLASS_NAMES[status],
           )}
         >
@@ -79,7 +92,7 @@ export function StatusIcon({ status, label }: { status: StatusPanelStatus; label
 export function StatusPanel({ children, ...props }: { "aria-label": string; children: ReactNode }) {
   return (
     <section {...props} data-slot="status-panel">
-      <Rows spacing="6u">{children}</Rows>
+      <Rows spacing="3u">{children}</Rows>
     </section>
   );
 }
@@ -99,7 +112,7 @@ export function StatusPanelColumn({
   return (
     <>
       <div ref={detailsRef} className="peer empty:hidden" />
-      <div className="flex flex-col gap-12 peer-[:not(:empty)]:hidden">{children}</div>
+      <div className="flex flex-col gap-6 peer-[:not(:empty)]:hidden">{children}</div>
     </>
   );
 }
@@ -107,7 +120,7 @@ export function StatusPanelColumn({
 /** For a section beside the groups that is not made of status rows, such as a list of properties. */
 export function StatusPanelTitle({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="text-xs font-medium text-muted-foreground">
+    <h2 id={id} className="text-sm/5 font-normal text-subtle-foreground">
       {children}
     </h2>
   );
@@ -125,41 +138,55 @@ export function StatusPanelGroup({ title, children }: { title: string; children:
   );
 }
 
+const DETAIL_CLASS_NAME =
+  "ms-auto flex shrink-0 items-center gap-2 ps-2 text-xs text-subtle-foreground tabular-nums";
+
 /**
  * One line of a group. Give it `children`, a few `StatusPanelItem`s, only while someone needs to
- * see them, so a settled row stays one line.
+ * see them, so a settled row stays one line. They glide open and closed.
  */
 export function StatusPanelRow({
   status,
   statusLabel,
+  icon,
   label,
   detail,
   children,
 }: {
-  status: StatusPanelStatus;
   /** Says the status aloud when neither `label` nor `detail` does. */
   statusLabel?: string;
   label: ReactNode;
-  /** At the end of the line: a word or two, a count, a `Badge` or a `StatusPanelBar`. */
+  /** At the end of the line: a word or two, a count, a link or a `StatusPanelBar`. */
   detail?: ReactNode;
   children?: ReactNode;
-}) {
+} & (
+  | { status: StatusPanelStatus; icon?: never }
+  /** For a fact without a status, or a record that has its own status icon. */
+  | { status?: never; icon: ReactNode }
+)) {
+  const open = Boolean(children);
+  // Kept while the row closes, so the items don't vanish before it has.
+  const [lastChildren, setLastChildren] = useState(children);
+  if (open && children !== lastChildren) setLastChildren(children);
+
   return (
     <li data-slot="status-panel-row" data-status={status} className="text-sm">
-      <div className="flex min-h-7 items-center gap-2">
-        <StatusIcon status={status} label={statusLabel} />
+      <div className="flex min-h-7 items-center gap-2 [&>svg]:size-3.5 [&>svg]:shrink-0">
+        {status ? <StatusIcon status={status} size="small" label={statusLabel} /> : icon}
         <span className="min-w-0 truncate">{label}</span>
-        {detail ? (
-          <span className="ms-auto flex shrink-0 items-center gap-2 ps-2 text-xs text-muted-foreground tabular-nums">
-            {detail}
-          </span>
-        ) : null}
+        {detail ? <span className={DETAIL_CLASS_NAME}>{detail}</span> : null}
       </div>
-      {children ? (
-        <ul role="list" className="list-none ps-6">
-          {children}
-        </ul>
-      ) : null}
+      <Collapsible open={open}>
+        <CollapsibleContent>
+          {/* Each item draws its own part of the line that ties it to the row's icon. */}
+          <ul
+            role="list"
+            className="list-none ps-5.5 [&>li]:relative [&>li]:before:absolute [&>li]:before:-start-3.75 [&>li]:before:top-0 [&>li]:before:h-1/2 [&>li]:before:w-2.5 [&>li]:before:rounded-es-md [&>li]:before:border-s [&>li]:before:border-b [&>li]:before:border-border [&>li:not(:last-child)]:after:absolute [&>li:not(:last-child)]:after:-start-3.75 [&>li:not(:last-child)]:after:inset-y-0 [&>li:not(:last-child)]:after:border-s [&>li:not(:last-child)]:after:border-border"
+          >
+            {children ?? lastChildren}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
     </li>
   );
 }
@@ -177,16 +204,36 @@ export function StatusPanelItem({
   return (
     <li
       data-slot="status-panel-item"
-      className="flex min-h-6.5 items-center gap-2 [&_svg]:size-4 [&_svg]:shrink-0"
+      className="flex min-h-6.5 items-center gap-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0"
     >
       {media}
       <span className="min-w-0 truncate">{children}</span>
-      {detail ? (
-        <span className="ms-auto shrink-0 ps-2 text-xs text-muted-foreground tabular-nums">
-          {detail}
-        </span>
-      ) : null}
+      {detail ? <span className={DETAIL_CLASS_NAME}>{detail}</span> : null}
     </li>
+  );
+}
+
+/** Names and values under the status rows, with the same type and line height. */
+export function StatusPanelProperties({ children }: { children: ReactNode }) {
+  return (
+    <dl data-slot="status-panel-properties" className="mt-1.5">
+      {children}
+    </dl>
+  );
+}
+
+export function StatusPanelProperty({
+  label,
+  children,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 py-1 text-sm/5">
+      <dt className="truncate text-subtle-foreground">{label}</dt>
+      <dd className="min-w-0 wrap-break-word">{children}</dd>
+    </div>
   );
 }
 
@@ -225,7 +272,7 @@ export function StatusPanelBar({
       {...props}
       role="img"
       data-slot="status-panel-bar"
-      className="flex h-1.5 w-16 gap-0.5 overflow-hidden rounded-full"
+      className="flex h-1 w-15 gap-0.5 overflow-hidden rounded-full"
     >
       {segments.map(({ status, size }, index) => (
         <span

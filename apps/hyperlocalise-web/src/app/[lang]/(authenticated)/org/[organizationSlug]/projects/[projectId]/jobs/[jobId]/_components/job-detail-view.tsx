@@ -19,7 +19,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { StatusPanelColumn, StatusPanelTitle } from "@/components/ui/status-panel";
+import {
+  StatusPanelColumn,
+  StatusPanelProperty,
+  StatusPanelTitle,
+} from "@/components/ui/status-panel";
 import { Text, TypographyH1, TypographyH4 } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -69,8 +73,16 @@ function MetricItem({ icon, label }: JobDetailViewMetric) {
   );
 }
 
-function CompactPropertyRow({ label, value }: JobDetailViewProperty) {
+function CompactPropertyRow({ framed, label, value }: JobDetailViewProperty & { framed: boolean }) {
   const intl = useIntl();
+
+  if (!framed) {
+    return (
+      <StatusPanelProperty label={label}>
+        {value ?? intl.formatMessage(messages.emptyValue)}
+      </StatusPanelProperty>
+    );
+  }
 
   return (
     <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 py-2">
@@ -114,13 +126,13 @@ function PropertiesCard({
       )}
       {hasSecondary ? (
         <Collapsible open={showMore} onOpenChange={setShowMore}>
-          <dl className="mt-3">
+          <dl className={framed ? "mt-3" : "mt-1.5"}>
             {properties.map((property) => (
-              <CompactPropertyRow key={property.label} {...property} />
+              <CompactPropertyRow key={property.label} framed={framed} {...property} />
             ))}
             <CollapsibleContent>
               {secondaryProperties.map((property) => (
-                <CompactPropertyRow key={property.label} {...property} />
+                <CompactPropertyRow key={property.label} framed={framed} {...property} />
               ))}
             </CollapsibleContent>
           </dl>
@@ -143,9 +155,9 @@ function PropertiesCard({
           </CollapsibleTrigger>
         </Collapsible>
       ) : (
-        <dl className="mt-3">
+        <dl className={framed ? "mt-3" : "mt-1.5"}>
           {properties.map((property) => (
-            <CompactPropertyRow key={property.label} {...property} />
+            <CompactPropertyRow key={property.label} framed={framed} {...property} />
           ))}
         </dl>
       )}
