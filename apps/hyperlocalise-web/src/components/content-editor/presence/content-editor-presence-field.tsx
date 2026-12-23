@@ -106,14 +106,14 @@ const LiveField = observer(function LiveField({
     >
       <Box position="relative">
         {children}
-        <ContentEditorPresenceMarker segmentIds={segmentIds} targetLocale={targetLocale} />
+        <ContentEditorPresenceMarker segmentIds={segmentIds} targetLocale={targetLocale} isInput />
       </Box>
       <ContentEditorConflictNotice segmentIds={segmentIds} targetLocale={targetLocale} />
       {/* Mounted with the focus, before it has anything to say, so that it is read out. */}
       {isFocused ? (
         <p
           role="status"
-          className={cn("text-xs text-pretty text-warning", editors.length > 0 && "mt-1.5")}
+          className={cn("text-xs text-pretty text-warning", editors.length > 0 && "mt-3")}
         >
           {editors.length > 0
             ? intl.formatMessage(messages.alsoEditing, {
