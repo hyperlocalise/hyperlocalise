@@ -13,6 +13,7 @@
 import { definePlugin } from "@oxlint/plugins";
 
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
+import noRawHtml from "./rules/no-raw-html.ts";
 import noSparklesIcon from "./rules/no-sparkles-icon.ts";
 import requireCenteredScrollGutter from "./rules/require-centered-scroll-gutter.ts";
 import requireFormatLocale from "./rules/require-format-locale.ts";
@@ -24,6 +25,7 @@ export default definePlugin({
   meta: { name: "hyperlocalise" },
   rules: {
     "no-hard-coded-text": noHardCodedText,
+    "no-raw-html": noRawHtml,
     "no-sparkles-icon": noSparklesIcon,
     "require-centered-scroll-gutter": requireCenteredScrollGutter,
     "require-format-locale": requireFormatLocale,
