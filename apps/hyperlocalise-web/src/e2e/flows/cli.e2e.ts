@@ -30,6 +30,7 @@ import {
   type HlVersion,
   type HlWorkspace,
   installHl,
+  OLDER_API_RELEASE,
 } from "../helpers/hl-cli";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { readSourceFiles, translateFileInBrowser } from "../helpers/project-files";
@@ -37,9 +38,7 @@ import { BACKGROUND_WORK, createApiKey, waitForStrings } from "../helpers/public
 
 const SOURCE_PATH = "locales/en-US.json";
 const FRENCH_PATH = "locales/fr-FR.json";
-/** The last release that uploads to the web app's older `/api/v1` routes, not to public-api. */
-const RELEASED_VERSION = "1.15.1";
-const VERSIONS: HlVersion[] = [CHECKOUT, RELEASED_VERSION];
+const VERSIONS: HlVersion[] = [CHECKOUT, OLDER_API_RELEASE];
 const PUSH = ["sync", "push", "--output", "json"];
 /** Without the flag, a pull also writes translations that nobody has approved. */
 const PULL_APPROVED = ["sync", "pull", "--approved-only", "--output", "json"];
