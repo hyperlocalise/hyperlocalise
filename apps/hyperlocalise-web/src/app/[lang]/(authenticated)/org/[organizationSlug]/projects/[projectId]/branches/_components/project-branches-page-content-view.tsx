@@ -12,21 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useId } from "react";
 import { GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +28,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -46,7 +39,8 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { List, ListItem } from "@/components/ui/list";
 
 import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
 import { projectBranchesPageContentMessages as messages } from "./project-branches-page-content.messages";
@@ -154,15 +148,15 @@ export function ProjectBranchesPageContentView({
           <FormattedMessage {...messages.providerUnavailable} />
         </TypographyP>
       ) : isLoading ? (
-        <div className="flex items-center gap-2">
+        <Row spacing="1u" alignY="center" width="auto">
           <Spinner />
-        </div>
+        </Row>
       ) : isError ? (
         <TypographyP size="small" tone="subtle">
           {errorMessage ?? intl.formatMessage(messages.loadFailed)}
         </TypographyP>
       ) : (
-        <div className="grid gap-5">
+        <Box display="grid" spacing="2.5u">
           {canManage ? (
             <form
               className="grid gap-3 rounded-lg border border-border bg-card p-4 md:grid-cols-[1fr_1fr_12rem_auto] md:items-end"
@@ -172,9 +166,9 @@ export function ProjectBranchesPageContentView({
               }}
             >
               <label className="grid gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">
+                <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                   <FormattedMessage {...messages.nameLabel} />
-                </span>
+                </Text>
                 <Input
                   value={name}
                   onChange={(event) => onNameChange(event.target.value)}
@@ -183,12 +177,12 @@ export function ProjectBranchesPageContentView({
                 />
               </label>
               <label className="grid gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">
+                <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                   <FormattedMessage {...messages.titleLabel} />
-                </span>
+                </Text>
                 <Input value={title} onChange={(event) => onTitleChange(event.target.value)} />
               </label>
-              <div className="grid gap-1.5">
+              <Box display="grid" spacing="0.75u">
                 <label htmlFor={baseBranchId} className="text-xs font-medium text-muted-foreground">
                   <FormattedMessage {...messages.baseLabel} />
                 </label>
@@ -211,9 +205,8 @@ export function ProjectBranchesPageContentView({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <Button type="submit" disabled={isCreating || name.trim().length === 0}>
-                {isCreating ? <Spinner /> : null}
+              </Box>
+              <Button type="submit" pending={isCreating} disabled={name.trim().length === 0}>
                 <FormattedMessage {...messages.createAction} />
               </Button>
             </form>
@@ -224,94 +217,109 @@ export function ProjectBranchesPageContentView({
               <FormattedMessage {...messages.empty} />
             </TypographyP>
           ) : (
-            <ul className="grid gap-3">
+            <List spacing="1.5u">
               {branches.map((branch) => (
-                <li
-                  key={branch.id}
-                  className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:flex-row md:items-center md:justify-between"
-                >
-                  <div className="grid gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{branch.title?.trim() || branch.name}</span>
-                      {branch.title?.trim() ? (
-                        <span className="text-sm text-muted-foreground">{branch.name}</span>
-                      ) : null}
-                      {branch.isDefault ? (
-                        <Badge variant="outline">
-                          <FormattedMessage {...messages.defaultBadge} />
-                        </Badge>
-                      ) : null}
-                      {branch.isProtected ? (
-                        <Badge variant="outline">
-                          <FormattedMessage {...messages.protectedBadge} />
-                        </Badge>
-                      ) : null}
-                      {branch.status === "merged" ? (
-                        <Badge variant="outline">
-                          <FormattedMessage {...messages.mergedBadge} />
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <TypographyP size="xsmall" tone="subtle">
-                      <FormattedMessage
-                        {...messages.fileCount}
-                        values={{ fileCount: branch.fileCount }}
-                      />
-                      {" · "}
-                      <FormattedMessage
-                        {...messages.keyCount}
-                        values={{ keyCount: branch.keyCount }}
-                      />
-                    </TypographyP>
-                  </div>
-                  {canManage && branch.status === "active" ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="flex items-center gap-2 text-sm">
-                        <Switch
-                          checked={branch.isProtected}
-                          onCheckedChange={(isProtected) =>
-                            onProtectChange({ name: branch.name, isProtected })
-                          }
+                <ListItem key={branch.id}>
+                  <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:flex-row md:items-center md:justify-between">
+                    <Box display="grid" spacing="0.5u">
+                      <Row
+                        spacing="1u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
+                        <Text tagName="span" weight="medium" size="inherit">
+                          {branch.title?.trim() || branch.name}
+                        </Text>
+                        {branch.title?.trim() ? (
+                          <Text tagName="span" size="small" tone="subtle">
+                            {branch.name}
+                          </Text>
+                        ) : null}
+                        {branch.isDefault ? (
+                          <Badge variant="outline">
+                            <FormattedMessage {...messages.defaultBadge} />
+                          </Badge>
+                        ) : null}
+                        {branch.isProtected ? (
+                          <Badge variant="outline">
+                            <FormattedMessage {...messages.protectedBadge} />
+                          </Badge>
+                        ) : null}
+                        {branch.status === "merged" ? (
+                          <Badge variant="outline">
+                            <FormattedMessage {...messages.mergedBadge} />
+                          </Badge>
+                        ) : null}
+                      </Row>
+                      <TypographyP size="xsmall" tone="subtle">
+                        <FormattedMessage
+                          {...messages.fileCount}
+                          values={{ fileCount: branch.fileCount }}
                         />
-                        <FormattedMessage {...messages.protectLabel} />
-                      </label>
-                      {branch.isDefault ? null : (
-                        <>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onSync(branch.name)}
-                            disabled={isSyncing}
-                          >
-                            <FormattedMessage {...messages.syncAction} />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onOpenMerge(branch)}
-                          >
-                            <FormattedMessage {...messages.mergeAction} />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onDelete(branch.name)}
-                            disabled={isDeleting}
-                          >
-                            <FormattedMessage {...messages.deleteAction} />
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  ) : null}
-                </li>
+                        {" · "}
+                        <FormattedMessage
+                          {...messages.keyCount}
+                          values={{ keyCount: branch.keyCount }}
+                        />
+                      </TypographyP>
+                    </Box>
+                    {canManage && branch.status === "active" ? (
+                      <Row
+                        spacing="1u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
+                        <label className="flex items-center gap-2 text-sm">
+                          <Switch
+                            checked={branch.isProtected}
+                            onCheckedChange={(isProtected) =>
+                              onProtectChange({ name: branch.name, isProtected })
+                            }
+                          />
+                          <FormattedMessage {...messages.protectLabel} />
+                        </label>
+                        {branch.isDefault ? null : (
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onSync(branch.name)}
+                              disabled={isSyncing}
+                            >
+                              <FormattedMessage {...messages.syncAction} />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onOpenMerge(branch)}
+                            >
+                              <FormattedMessage {...messages.mergeAction} />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onDelete(branch.name)}
+                              disabled={isDeleting}
+                            >
+                              <FormattedMessage {...messages.deleteAction} />
+                            </Button>
+                          </>
+                        )}
+                      </Row>
+                    ) : null}
+                  </div>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
-        </div>
+        </Box>
       )}
 
       <Dialog open={Boolean(mergeBranch)} onOpenChange={(open) => !open && onCloseMerge()}>
@@ -407,30 +415,17 @@ export function ProjectBranchesPageContentView({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={Boolean(deleteBranch)} onOpenChange={(open) => !open && onCloseDelete()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} values={{ name: deleteBranch ?? "" }} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.deleteDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={onConfirmDelete}
-              disabled={isDeleting}
-            >
-              <FormattedMessage {...messages.confirmDelete} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={Boolean(deleteBranch)}
+        onOpenChange={(open) => !open && onCloseDelete()}
+        title={<FormattedMessage {...messages.deleteTitle} values={{ name: deleteBranch ?? "" }} />}
+        description={<FormattedMessage {...messages.deleteDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.confirmDelete} />}
+        destructive
+        pending={isDeleting}
+        onConfirm={onConfirmDelete}
+      />
     </ProjectPageShell>
   );
 }

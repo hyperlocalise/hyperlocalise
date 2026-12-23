@@ -15,8 +15,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TmsProviderLiveJobComment } from "@/lib/providers/jobs/tms-provider-live";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { List, ListItem } from "@/components/ui/list";
 
 import { formatJobDetailDate } from "../job-detail-types";
 import { tmsLiveJobCommentsSectionMessages as messages } from "./tms-live-job-comments-section.messages";
@@ -53,39 +57,38 @@ export function TmsLiveJobCommentsSection({
   encodedJobId: string;
 }) {
   const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
   const commentsQuery = useQuery({
     queryKey: tmsLiveJobCommentsQueryKey(organizationSlug, encodedJobId),
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].comments.$get({
-        param: { organizationSlug, encodedJobId },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          intl.formatMessage(messages.failedToLoadComments, { status: response.status }),
+      try {
+        const body = await goSvcClient.tms.listJobComments<TmsProviderLiveJobComment>(
+          organizationSlug,
+          encodedJobId,
         );
+        return body.comments;
+      } catch (error) {
+        const status = error instanceof GoSvcClientError ? (error.status ?? 0) : 0;
+        throw new Error(intl.formatMessage(messages.failedToLoadComments, { status }), {
+          cause: error,
+        });
       }
-
-      const body = (await response.json()) as { comments: TmsProviderLiveJobComment[] };
-      return body.comments;
     },
   });
 
   if (commentsQuery.isLoading) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.loadingComments} />
-      </p>
+      </Text>
     );
   }
 
   if (commentsQuery.isError) {
     return (
-      <p className="text-sm text-destructive">
+      <Text size="small" tone="critical">
         <FormattedMessage {...messages.unableToLoadComments} />
-      </p>
+      </Text>
     );
   }
 
@@ -93,27 +96,34 @@ export function TmsLiveJobCommentsSection({
 
   if (comments.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.noCommentsYet} />
-      </p>
+      </Text>
     );
   }
 
   return (
-    <ul className="divide-y divide-border rounded-md border border-border bg-card">
+    <List variant="divided" frame="card">
       {comments.map((comment) => {
         const timeSpent = formatTimeSpent(comment.timeSpentSeconds, intl);
 
         return (
-          <li key={comment.id} className="px-3 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium text-foreground">
+          <ListItem key={comment.id}>
+            <Row
+              spacing="1u"
+              alignX="spaceBetween"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+            >
+              <Text tagName="span" size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.userLabel} values={{ userId: comment.userId }} />
-              </span>
-              <span className="text-xs text-muted-foreground">
+              </Text>
+              <Text tagName="span" size="xsmall" tone="subtle">
                 {formatJobDetailDate(comment.createdAt, intl)}
-              </span>
-            </div>
+              </Text>
+            </Row>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">
               {comment.text}
             </p>
@@ -122,9 +132,9 @@ export function TmsLiveJobCommentsSection({
                 <FormattedMessage {...messages.timeSpentLabel} values={{ duration: timeSpent }} />
               </p>
             ) : null}
-          </li>
+          </ListItem>
         );
       })}
-    </ul>
+    </List>
   );
 }

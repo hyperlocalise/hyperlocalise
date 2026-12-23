@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -105,6 +107,44 @@ func TestMemoryImportApply(t *testing.T) {
 	require.Equal(t, 201, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"imported":1`)
 	require.Contains(t, rec.Body.String(), `"importAttemptId"`)
+}
+
+func TestMemoryImportCorrectsTheSourceOfAnEntryWithTheSameTuid(t *testing.T) {
+	for _, conflictMode := range []string{"add", "overwrite"} {
+		t.Run(conflictMode, func(t *testing.T) {
+			api, scope := memoryTestAPI(t, "admin")
+			id := scope.MustMemory(t, "", "Product TM")
+			importTMX := func(source, target string) memoryImportResponse {
+				t.Helper()
+				content := fmt.Sprintf(`<tmx version="1.4"><header srclang="en-US"/><body><tu tuid="checkout"><tuv xml:lang="en-US"><seg>%s</seg></tuv><tuv xml:lang="fr-FR"><seg>%s</seg></tuv></tu></body></tmx>`, source, target)
+				body, err := json.Marshal(map[string]any{"format": "tmx", "content": content, "conflictMode": conflictMode})
+				require.NoError(t, err)
+				rec := memoryRequest(api, scope, http.MethodPost, scope.OrgPath("/translation-memories/"+id+"/entries/import"), string(body))
+				require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+				var response memoryImportResponse
+				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &response))
+				return response
+			}
+
+			require.Equal(t, 1, importTMX("Chekout", "Paiement").Report.Created)
+			corrected := importTMX("Checkout", "Règlement")
+			require.Equal(t, 1, corrected.Report.Updated)
+			require.Zero(t, corrected.Report.Created)
+
+			rows, err := scope.Pool.Query(t.Context(), `select source_text || '|' || normalized_source_text || '|' || target_text from memory_entries where memory_id=$1`, id)
+			require.NoError(t, err)
+			entries, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			require.NoError(t, err)
+			require.Equal(t, []string{"Checkout|" + memoryinterchange.NormalizeSourceText("Checkout") + "|Règlement"}, entries)
+		})
+	}
+}
+
+type memoryImportResponse struct {
+	Report struct {
+		Created int `json:"created"`
+		Updated int `json:"updated"`
+	} `json:"report"`
 }
 
 func TestMemoryImportAttemptReport(t *testing.T) {

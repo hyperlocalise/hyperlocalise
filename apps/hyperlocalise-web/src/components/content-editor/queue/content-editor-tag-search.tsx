@@ -19,6 +19,9 @@ import { TagIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 import {
   isValidLabelId,
@@ -211,46 +214,58 @@ export function useContentEditorTagSearch({
         }
       : {},
     suggestions: open ? (
-      <div className="absolute top-full left-0 z-50 mt-1 max-h-60 w-full min-w-48 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-1 text-xs text-popover-foreground shadow-floating">
-        {suggestions.length > 0 ? (
-          <ul id={listboxId} role="listbox" aria-label={intl.formatMessage(messages.suggestions)}>
-            {suggestions.map((tag, index) => (
-              <li
-                key={tag}
-                id={`${listboxId}-${index}`}
-                role="option"
-                aria-selected={index === highlight}
-                className={cn(
-                  "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono transition-colors duration-75 select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/60 [@media(pointer:fine)]:py-1.5",
-                  index === highlight && "bg-accent text-accent-foreground",
-                )}
-                onMouseDown={(event) => {
-                  // Keep the focus in the search box.
-                  event.preventDefault();
-                  choose(tag);
-                }}
-                onMouseEnter={() => setHighlight(index)}
+      <div className="absolute top-full start-0 z-popover mt-1 w-full min-w-48 overflow-hidden rounded-md border border-border bg-popover text-xs text-popover-foreground shadow-floating">
+        <ScrollArea overscroll="contain" tabStop={false} className="max-h-60">
+          <Box padding="0.5u">
+            {suggestions.length > 0 ? (
+              <ul
+                id={listboxId}
+                role="listbox"
+                aria-label={intl.formatMessage(messages.suggestions)}
               >
-                <TagIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 truncate" title={tag}>
-                  {tag}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="px-2 py-1.5 break-words text-muted-foreground">
-            {pending && isValidLabelId(pending)
-              ? intl.formatMessage(messages.noMatch, { tag: pending })
-              : intl.formatMessage(messages.typeTag)}
-          </p>
-        )}
+                {suggestions.map((tag, index) => (
+                  <li
+                    key={tag}
+                    id={`${listboxId}-${index}`}
+                    role="option"
+                    aria-selected={index === highlight}
+                    className={cn(
+                      "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(pointer:fine)]:py-1.5",
+                      index === highlight && "bg-accent text-accent-foreground",
+                    )}
+                    onMouseDown={(event) => {
+                      // Keep the focus in the search box.
+                      event.preventDefault();
+                      choose(tag);
+                    }}
+                    onMouseEnter={() => setHighlight(index)}
+                  >
+                    <TagIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                    <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" title={tag}>
+                      {tag}
+                    </Text>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-2 py-1.5 break-words text-muted-foreground">
+                {pending && isValidLabelId(pending)
+                  ? intl.formatMessage(messages.noMatch, { tag: pending })
+                  : intl.formatMessage(messages.typeTag)}
+              </p>
+            )}
+          </Box>
+        </ScrollArea>
       </div>
     ) : null,
     chips:
       active && chosenTags.length > 0 ? (
-        <span
-          className="flex shrink-0 items-center gap-1"
+        <Box
+          tagName="span"
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          spacing="0.5u"
           role="group"
           aria-label={intl.formatMessage(messages.chipsLabel)}
         >
@@ -262,12 +277,12 @@ export function useContentEditorTagSearch({
               className="inline-flex h-5 max-w-40 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-primary-border bg-primary-muted px-1.5 font-mono text-xs leading-none font-medium text-primary select-none"
             >
               <TagIcon className="size-3 shrink-0 opacity-70" />
-              <span className="min-w-0 truncate" title={tag}>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" title={tag}>
                 {tag}
-              </span>
+              </Text>
               <button
                 type="button"
-                className="shrink-0 touch-manipulation rounded-sm opacity-70 transition-[opacity,transform] duration-100 ease-out focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
+                className="shrink-0 touch-manipulation rounded-sm opacity-70 transition-[opacity,transform] duration-feedback ease-out-quint focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 onClick={() => onQueueAdvancedChange?.(withoutIncludedTag(queueAdvanced, tag))}
               >
@@ -275,7 +290,7 @@ export function useContentEditorTagSearch({
               </button>
             </span>
           ))}
-        </span>
+        </Box>
       ) : null,
   };
 }

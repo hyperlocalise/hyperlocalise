@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import type { ChatTurnControls } from "./chat-turn-controls";
@@ -189,7 +190,13 @@ export function InboxPageView({
           className="min-h-0 min-w-0 flex-1"
           resetKeys={[selectionKey]}
         >
-          <div key={selectionKey} className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+          <Box
+            key={selectionKey}
+            flexSize="fill"
+            display="flex"
+            height="full"
+            flexDirection="column"
+          >
             {selection?.kind === "notification" ? (
               selectedNotification ? (
                 selectedNotification.issueId ? (
@@ -229,13 +236,19 @@ export function InboxPageView({
                   />
                 )
               ) : selectedNotificationIsLoading ? (
-                <section
-                  className="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+                <Box
+                  tagName="section"
+                  display="flex"
+                  height="full"
+                  minHeight="0"
+                  flexSize="grow"
+                  flexDirection="column"
+                  overflow="hidden"
                   aria-busy="true"
                   aria-label={intl.formatMessage(inboxNotificationsMessages.issuePanelLoading)}
                 >
                   <InboxIssuePanelSkeleton />
-                </section>
+                </Box>
               ) : (
                 <InboxNotificationUnavailablePanel onRetry={onRetrySelectedNotification} />
               )
@@ -264,7 +277,7 @@ export function InboxPageView({
                 turnControls={turnControls}
               />
             )}
-          </div>
+          </Box>
         </InboxPanelErrorBoundary>
       </div>
     </main>
@@ -274,12 +287,20 @@ export function InboxPageView({
 function InboxIssuePanelSkeleton() {
   return (
     <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-none">
-      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 py-5">
+      <Box
+        display="flex"
+        minHeight="0"
+        flexDirection="column"
+        spacing="2u"
+        overflow="scrollY"
+        paddingX="3u"
+        paddingY="2.5u"
+      >
         <Skeleton height={8} width="2/3" />
         <Skeleton height={40} width="full" />
         <Skeleton height={24} width="full" />
-      </div>
-      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted/20 px-4 py-5 md:border-t-0 md:border-s">
+      </Box>
+      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted-faint px-4 py-5 md:border-t-0 md:border-s">
         <Skeleton height={8} width="full" />
         <Skeleton height={7} width={24} align="end" />
         <Skeleton height={7} width={20} align="end" />

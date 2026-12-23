@@ -17,6 +17,8 @@ type fakeSmartlingDiscoveryClient struct {
 	locales  []smartling.LocaleListItem
 	projects []smartling.ProjectListItem
 	project  smartling.ProjectInfo
+	progress []smartling.LocaleProgress
+	strings  []smartling.SourceString
 	err      error
 	assert   func(kind string, in any)
 }
@@ -29,6 +31,20 @@ func (f *fakeSmartlingDiscoveryClient) ListFiles(_ context.Context, in smartling
 		return nil, f.err
 	}
 	return f.files, nil
+}
+
+func (f *fakeSmartlingDiscoveryClient) GetProjectStatus(_ context.Context, in smartling.ProjectStatusInput) ([]smartling.LocaleProgress, error) {
+	if f.assert != nil {
+		f.assert("project-status", in)
+	}
+	return f.progress, f.err
+}
+
+func (f *fakeSmartlingDiscoveryClient) ListSourceStrings(_ context.Context, in smartling.SourceStringListInput) ([]smartling.SourceString, error) {
+	if f.assert != nil {
+		f.assert("strings", in)
+	}
+	return f.strings, f.err
 }
 
 func (f *fakeSmartlingDiscoveryClient) GetFileStatus(_ context.Context, in smartling.FileStatusInput) (smartling.FileStatus, error) {
@@ -263,7 +279,7 @@ func TestSmartlingFilesStatusRequiresFileURIAndZeroTotals(t *testing.T) {
 	}
 }
 
-func TestSmartlingFilesStatusPercentFromAuthorizedCounts(t *testing.T) {
+func TestSmartlingFilesStatusCountsCompletedAndAuthorized(t *testing.T) {
 	t.Setenv("SMARTLING_USER_IDENTIFIER", "uid")
 	t.Setenv("SMARTLING_USER_SECRET", "secret")
 	orig := newSmartlingDiscoveryClient
@@ -296,10 +312,10 @@ func TestSmartlingFilesStatusPercentFromAuthorizedCounts(t *testing.T) {
 		t.Fatalf("status: %v", err)
 	}
 	text := out.String()
-	if !strings.Contains(text, "completed_strings=5") || !strings.Contains(text, "total_strings=10") || !strings.Contains(text, "percent=50") {
+	if !strings.Contains(text, "completed_strings=5") || !strings.Contains(text, "total_strings=15") || !strings.Contains(text, "percent=33") {
 		t.Fatalf("status output=%s", text)
 	}
-	if !strings.Contains(text, "completed_words=8") || !strings.Contains(text, "total_words=20") {
+	if !strings.Contains(text, "completed_words=8") || !strings.Contains(text, "total_words=28") {
 		t.Fatalf("status output=%s", text)
 	}
 }

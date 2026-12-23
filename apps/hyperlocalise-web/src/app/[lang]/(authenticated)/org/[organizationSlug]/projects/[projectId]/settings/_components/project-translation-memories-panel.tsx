@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,6 +33,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import type {
@@ -40,6 +43,7 @@ import type {
 } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import { projectTranslationMemoriesMessages as messages } from "./project-translation-memories-panel.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
@@ -154,7 +158,15 @@ export function ProjectTranslationMemoriesPanel({
   );
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={DatabaseIcon}
         tone="beam"
@@ -163,9 +175,11 @@ export function ProjectTranslationMemoriesPanel({
       />
       {attachmentsQuery.isLoading ? <Spinner /> : null}
       {attachmentsQuery.isError ? (
-        <TypographyP size="small" tone="subtle">
-          {attachmentsQuery.error.message}
-        </TypographyP>
+        <LoadError
+          size="compact"
+          title={attachmentsQuery.error.message}
+          onRetry={() => void attachmentsQuery.refetch()}
+        />
       ) : null}
       {attachmentsQuery.isSuccess && attachments.length === 0 ? (
         <TypographyP size="small" tone="subtle">
@@ -180,66 +194,87 @@ export function ProjectTranslationMemoriesPanel({
         </Alert>
       ) : null}
       {attachments.length > 0 ? (
-        <ul className="grid gap-2">
+        <List spacing="1u">
           {attachments.map((attachment) => {
             const pending = attachment.pendingPromotionCount;
             return (
-              <li
-                key={attachment.memoryId}
-                className="grid gap-2 rounded-lg border border-border bg-card px-3 py-2.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <OrgNavLink
-                      href={`/org/${organizationSlug}/translation-memories/${attachment.memoryId}`}
-                      className="truncate text-sm font-medium text-foreground hover:underline"
-                    >
-                      {attachment.memoryName}
-                    </OrgNavLink>
-                    {attachment.source === "external_tms" ? (
-                      <Badge variant="outline">
-                        <FormattedMessage {...messages.external} />
-                      </Badge>
-                    ) : null}
-                  </div>
-                  <MemoryRoleSelect
-                    id={`project-memory-role-${attachment.memoryId}`}
-                    role={attachment.role}
-                    autoPromote={attachment.autoPromote}
-                    disabled={!canManage || updateRole.isPending}
-                    masterDisabled={
-                      attachment.source !== "native" || attachment.status !== "active"
-                    }
-                    onRoleChange={(role) =>
-                      updateRole.mutate({ memoryId: attachment.memoryId, role })
-                    }
-                    onAutoPromoteChange={(autoPromote) =>
-                      updateRole.mutate({ memoryId: attachment.memoryId, autoPromote })
-                    }
-                  />
-                </div>
-                {attachment.role === "master" && pending !== null ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <TypographyP size="small" tone="subtle" numeric="tabular">
-                      <FormattedMessage {...messages.pendingCount} values={{ count: pending }} />
-                    </TypographyP>
-                    {canManage ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={pending === 0 || promote.isPending}
-                        onClick={() => setPromoteTarget(attachment)}
+              <ListItem key={attachment.memoryId}>
+                <Box
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  background="surface"
+                  paddingX="1.5u"
+                  paddingY="1.25u"
+                >
+                  <Row
+                    spacing="1.5u"
+                    alignX="spaceBetween"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
+                    <Row spacing="1u" alignY="center" width="auto" minWidth="0">
+                      <OrgNavLink
+                        href={`/org/${organizationSlug}/translation-memories/${attachment.memoryId}`}
+                        className="truncate text-sm font-medium text-foreground hover:underline"
                       >
-                        <FormattedMessage {...messages.promoteNow} />
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </li>
+                        {attachment.memoryName}
+                      </OrgNavLink>
+                      {attachment.source === "external_tms" ? (
+                        <Badge variant="outline">
+                          <FormattedMessage {...messages.external} />
+                        </Badge>
+                      ) : null}
+                    </Row>
+                    <MemoryRoleSelect
+                      id={`project-memory-role-${attachment.memoryId}`}
+                      role={attachment.role}
+                      autoPromote={attachment.autoPromote}
+                      disabled={!canManage || updateRole.isPending}
+                      masterDisabled={
+                        attachment.source !== "native" || attachment.status !== "active"
+                      }
+                      onRoleChange={(role) =>
+                        updateRole.mutate({ memoryId: attachment.memoryId, role })
+                      }
+                      onAutoPromoteChange={(autoPromote) =>
+                        updateRole.mutate({ memoryId: attachment.memoryId, autoPromote })
+                      }
+                    />
+                  </Row>
+                  {attachment.role === "master" && pending !== null ? (
+                    <Row
+                      spacing="1.5u"
+                      alignX="spaceBetween"
+                      alignY="center"
+                      wrap="wrap"
+                      constrainChildren={false}
+                      width="auto"
+                    >
+                      <TypographyP size="small" tone="subtle" numeric="tabular">
+                        <FormattedMessage {...messages.pendingCount} values={{ count: pending }} />
+                      </TypographyP>
+                      {canManage ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={pending === 0 || promote.isPending}
+                          onClick={() => setPromoteTarget(attachment)}
+                        >
+                          <FormattedMessage {...messages.promoteNow} />
+                        </Button>
+                      ) : null}
+                    </Row>
+                  ) : null}
+                </Box>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       ) : null}
 
       <AlertDialog
@@ -267,20 +302,12 @@ export function ProjectTranslationMemoriesPanel({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {sharedProjectsQuery.isError ? (
-            <Alert intent="destructive" announce="static">
-              <AlertDescription className="flex flex-wrap items-center gap-2">
-                <FormattedMessage {...messages.sharedProjectsError} />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={sharedProjectsQuery.isFetching}
-                  onClick={() => void sharedProjectsQuery.refetch()}
-                >
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              </AlertDescription>
-            </Alert>
+            <LoadError
+              size="compact"
+              title={<FormattedMessage {...messages.sharedProjectsError} />}
+              onRetry={() => void sharedProjectsQuery.refetch()}
+              retrying={sharedProjectsQuery.isFetching}
+            />
           ) : null}
           {otherProjects > 0 ? (
             <Alert intent="warning" announce="static">
@@ -298,22 +325,20 @@ export function ProjectTranslationMemoriesPanel({
             </AlertDialogCancel>
             <Button
               type="button"
+              pending={promote.isPending || sharedProjectsQuery.isPending}
               // Wait for the shared-project check, so the warning is seen before confirming.
-              disabled={
-                promote.isPending || promoteTarget === null || !sharedProjectsQuery.isSuccess
-              }
+              disabled={promoteTarget === null || !sharedProjectsQuery.isSuccess}
               onClick={() => {
                 if (!promoteTarget || isPromoting.current) return;
                 isPromoting.current = true;
                 promote.mutate(promoteTarget.memoryId);
               }}
             >
-              {promote.isPending || sharedProjectsQuery.isPending ? <Spinner /> : null}
               <FormattedMessage {...messages.promoteNow} />
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </Box>
   );
 }

@@ -29,6 +29,9 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { GoSvcTaskAfter, GoSvcTaskAfterCandidate } from "@/lib/go-svc/go-svc-job-api";
@@ -92,16 +95,20 @@ export function JobComesAfterField({
       : buildJobDetailHref(organizationSlug, projectId, afterJobId);
 
   return (
-    <span data-testid="job-comes-after-field" className="flex min-w-0 flex-col gap-1">
-      <span className="flex min-w-0 items-center gap-2">
+    <Rows tagName="span" data-testid="job-comes-after-field" spacing="0.5u" minWidth="0">
+      <Row tagName="span" spacing="1u" alignY="center">
         {!afterJobId ? (
-          <span className="text-muted-foreground">{intl.formatMessage(messages.none)}</span>
+          <Text tagName="span" tone="subtle" size="inherit">
+            {intl.formatMessage(messages.none)}
+          </Text>
         ) : href ? (
           <Link href={href} className="truncate underline underline-offset-2">
             {title}
           </Link>
         ) : (
-          <span className="truncate">{title}</span>
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {title}
+          </Text>
         )}
         {editing ? (
           <JobComesAfterPicker
@@ -110,13 +117,13 @@ export function JobComesAfterField({
             editing={editing}
           />
         ) : null}
-      </span>
+      </Row>
       {waiting && afterJobId ? (
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           {intl.formatMessage(messages.waiting)}
-        </span>
+        </Text>
       ) : null}
-    </span>
+    </Rows>
   );
 }
 
@@ -249,14 +256,28 @@ function JobComesAfterPicker({
                           checked={afterJobId === candidate.id}
                           onSelect={() => choose(candidate.id)}
                         >
-                          <span className="min-w-0 flex-1 truncate">
-                            <span className="block truncate">{label}</span>
+                          <Text
+                            tagName="span"
+                            minWidth="0"
+                            flexSize="grow"
+                            lineClamp={1}
+                            size="inherit"
+                          >
+                            <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                              {label}
+                            </Text>
                             {candidate.targetLocales.length > 0 ? (
-                              <span className="block truncate text-xs text-muted-foreground">
+                              <Text
+                                tagName="span"
+                                display="block"
+                                lineClamp={1}
+                                size="xsmall"
+                                tone="subtle"
+                              >
                                 {intl.formatList(candidate.targetLocales, { type: "unit" })}
-                              </span>
+                              </Text>
                             ) : null}
-                          </span>
+                          </Text>
                         </CommandItem>
                       );
                     }}

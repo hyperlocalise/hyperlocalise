@@ -27,8 +27,11 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldControl, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -186,31 +189,31 @@ export function BrazeConnectionPanel({
       isLoading={statusQuery.isLoading}
       isLast={isLast}
     >
-      <div className="grid gap-3">
+      <Box display="grid" spacing="1.5u">
         {needsReauthorization ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}
             />
-          </p>
+          </Text>
         ) : null}
         {isConnected && apiKeyLast4 ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             {intl.formatMessage(brazeConnectionPanelMessages.tokenSuffix, {
               suffix: apiKeyLast4,
             })}
-          </p>
+          </Text>
         ) : (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...brazeConnectionPanelMessages.connectIntro} />
-          </p>
+          </Text>
         )}
         <Field>
           <FieldLabel htmlFor={apiKeyFieldId}>
             <FormattedMessage {...brazeConnectionPanelMessages.apiKeyLabel} />
           </FieldLabel>
-          <div className="relative">
+          <Box position="relative">
             <Input
               id={apiKeyFieldId}
               type={showApiKey ? "text" : "password"}
@@ -226,7 +229,7 @@ export function BrazeConnectionPanel({
               size="icon-xs"
               onClick={() => setShowApiKey((current) => !current)}
               disabled={!userCanManage || saveConnection.isPending}
-              className="absolute inset-y-0 right-2 my-auto"
+              className="absolute inset-y-0 end-2 my-auto"
               aria-label={intl.formatMessage(
                 showApiKey
                   ? brazeConnectionPanelMessages.hideApiKeyAriaLabel
@@ -235,14 +238,14 @@ export function BrazeConnectionPanel({
             >
               {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </Box>
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected
                 ? brazeConnectionPanelMessages.apiKeyRotateHint
                 : brazeConnectionPanelMessages.apiKeyHint)}
             />
-          </p>
+          </Text>
         </Field>
         <Field>
           <FieldLabel>
@@ -253,28 +256,28 @@ export function BrazeConnectionPanel({
             disabled={!userCanManage || saveConnection.isPending}
             onValueChange={setSelectedEndpoint}
           />
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...brazeConnectionPanelMessages.clusterHint} />
-          </p>
+          </Text>
         </Field>
         {userCanManage ? (
-          <div className="flex flex-wrap justify-end gap-2">
+          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
             {isConnected ? (
               <Button
                 type="button"
                 variant="ghost"
-                disabled={disconnect.isPending || saveConnection.isPending}
+                pending={disconnect.isPending}
+                pendingLabel={<FormattedMessage {...brazeConnectionPanelMessages.disconnecting} />}
+                disabled={saveConnection.isPending}
                 onClick={() => disconnect.mutate()}
               >
-                {disconnect.isPending ? (
-                  <FormattedMessage {...brazeConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...brazeConnectionPanelMessages.disconnect} />
-                )}
+                <FormattedMessage {...brazeConnectionPanelMessages.disconnect} />
               </Button>
             ) : null}
             <Button
               type="button"
+              pending={saveConnection.isPending}
+              pendingLabel={<FormattedMessage {...brazeConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {
                 if (!selectedEndpoint) {
@@ -286,16 +289,12 @@ export function BrazeConnectionPanel({
                 });
               }}
             >
-              <FloppyDiskIcon />
-              {saveConnection.isPending ? (
-                <FormattedMessage {...brazeConnectionPanelMessages.saving} />
-              ) : (
-                <FormattedMessage {...brazeConnectionPanelMessages.save} />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...brazeConnectionPanelMessages.save} />
             </Button>
-          </div>
+          </Row>
         ) : null}
-      </div>
+      </Box>
     </CollapsibleIntegrationRow>
   );
 }
@@ -329,20 +328,23 @@ function BrazeRestEndpointSelect({
     >
       <PopoverTrigger
         render={
-          <Button
-            type="button"
-            variant="outline"
-            disabled={disabled}
-            aria-expanded={open}
-            aria-haspopup="listbox"
-            aria-label={intl.formatMessage(brazeConnectionPanelMessages.clusterLabel)}
-            width="full"
-            align="between"
-            className="h-auto min-h-9 gap-1.5 border-input bg-input/30 py-2 font-normal"
+          <FieldControl
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
+                aria-expanded={open}
+                aria-haspopup="listbox"
+                width="full"
+                align="between"
+                className="h-auto min-h-9 gap-1.5 border-input bg-input/30 py-2 font-normal"
+              />
+            }
           />
         }
       >
-        <span className="min-w-0 flex-1 whitespace-normal text-left">
+        <span className="min-w-0 flex-1 whitespace-normal text-start">
           {value
             ? brazeRestEndpointOptionLabel(value)
             : intl.formatMessage(brazeConnectionPanelMessages.clusterPlaceholder)}

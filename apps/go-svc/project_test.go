@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -285,6 +286,43 @@ func TestProjectRoutes(t *testing.T) {
 			if file.SourcePath == "home.json" {
 				require.Equal(t, "ready", file.LocaleReadiness["fr-FR"])
 			}
+		}
+	})
+
+	t.Run("counts a plural form only in the languages that use it", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		_, err := scope.Pool.Exec(t.Context(), `
+            update projects set target_locales = '["fr-FR", "pl-PL"]' where id = $1`, scope.ProjectID)
+		require.NoError(t, err)
+		versionID := mustRepositoryFileVersion(t, api, scope.OrganizationID, scope.ProjectID, "home.json", "home.json", time.Now())
+		var fileID string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            select repository_source_file_id from repository_source_file_versions where id = $1`, versionID).Scan(&fileID))
+		title := mustEditorCatKey(t, scope, fileID, "title", "Title")
+		few := mustEditorCatKey(t, scope, fileID, "items_few", "Items")
+		_, err = scope.Pool.Exec(t.Context(), `
+            update project_translation_keys set plural_target_only = true, plural_category = 'few' where id = $1`, few)
+		require.NoError(t, err)
+		mustEditorCatTranslation(t, scope, title, "fr-FR", "Titre", "approved")
+		mustEditorCatTranslation(t, scope, title, "pl-PL", "Tytuł", "approved")
+		// French has no "few" form and Japanese is not a target language, so neither row counts.
+		mustEditorCatTranslation(t, scope, few, "fr-FR", "Articles", "draft")
+		mustEditorCatTranslation(t, scope, title, "ja-JP", "タイトル", "approved")
+
+		for path, name := range map[string]string{
+			"/projects/" + scope.ProjectID + "/files": "project files",
+			"/workspace-files":                        "workspace files",
+		} {
+			rec := projectRequest(api, scope, scope.OrgPath(path))
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				Files []struct {
+					LocaleReadiness map[string]string `json:"localeReadiness"`
+				} `json:"files"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			require.Len(t, body.Files, 1, name)
+			require.Equal(t, map[string]string{"fr-FR": "ready", "pl-PL": "in_progress"}, body.Files[0].LocaleReadiness, name)
 		}
 	})
 

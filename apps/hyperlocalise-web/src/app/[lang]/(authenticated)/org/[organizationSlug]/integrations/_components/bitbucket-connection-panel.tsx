@@ -246,12 +246,11 @@ export function BitbucketConnectionPanel({
               type="button"
               variant="outline"
               size="sm"
-              disabled={disconnect.isPending}
+              pending={disconnect.isPending}
+              pendingLabel={<FormattedMessage {...messages.disconnecting} />}
               onClick={() => disconnect.mutate()}
             >
-              <FormattedMessage
-                {...(disconnect.isPending ? messages.disconnecting : messages.disconnect)}
-              />
+              <FormattedMessage {...messages.disconnect} />
             </Button>
           </div>
         ) : null}

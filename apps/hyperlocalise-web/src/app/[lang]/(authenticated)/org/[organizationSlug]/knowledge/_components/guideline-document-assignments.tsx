@@ -18,8 +18,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -28,7 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GuidelineProjectAssignment } from "@/lib/go-svc/go-svc-guidelines-api";
@@ -95,11 +99,13 @@ function ProjectPicker({
   const selectedName = selected ? (projectNames.get(selected) ?? selected) : null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       <Select value={selected} onValueChange={(value) => setSelected(value ?? "")}>
         <SelectTrigger className="w-56">
           {selectedName ? (
-            <span className="truncate">{selectedName}</span>
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {selectedName}
+            </Text>
           ) : (
             <SelectValue placeholder={intl.formatMessage(messages.selectProject)} />
           )}
@@ -123,7 +129,7 @@ function ProjectPicker({
       >
         <FormattedMessage {...messages.assign} />
       </Button>
-    </div>
+    </Row>
   );
 }
 
@@ -237,17 +243,11 @@ export function GuidelineDocumentAssignments({
   }
   if (assignmentsQuery.isError) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground">
-        <FormattedMessage {...messages.loadFailed} />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void assignmentsQuery.refetch()}
-        >
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </div>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.loadFailed} />}
+        onRetry={() => void assignmentsQuery.refetch()}
+      />
     );
   }
 
@@ -260,14 +260,14 @@ export function GuidelineDocumentAssignments({
   const isGlobal = documentQuery.data?.isGlobal ?? false;
 
   return (
-    <section data-testid="guideline-document-assignments" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-medium text-foreground">
+    <Rows tagName="section" data-testid="guideline-document-assignments" spacing="1.5u">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Title tagName="h2" typographyRole="card-title" weight="medium" tone="content">
           <FormattedMessage {...messages.sectionTitle} />
-        </h2>
+        </Title>
         <ScopeBadge isGlobal={isGlobal} projectIds={projectIds} />
-      </div>
-      <TypographyP size="small" tone="subtle" className="max-w-2xl leading-6">
+      </Row>
+      <TypographyP size="small" tone="subtle" lineHeight="loose" className="max-w-2xl">
         <FormattedMessage {...messages.sectionDescription} />
       </TypographyP>
       {canUpdate ? (
@@ -282,12 +282,27 @@ export function GuidelineDocumentAssignments({
           <FormattedMessage {...messages.allProjects} />
         </label>
       ) : null}
-      <div className="rounded-xl border border-border px-4 py-3">
-        <div className="grid gap-2">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+        borderRadius="panel"
+        border="standard"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
+        <Box display="grid" spacing="1u">
           {assigned.map((project) => (
-            <div
+            <Box
               key={project.projectId}
-              className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+              display="flex"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1u"
+              borderRadius="medium"
+              border="standard"
+              paddingX="1.5u"
+              paddingY="1u"
             >
               <Link
                 href={buildProjectPath(organizationSlug, project.projectId)}
@@ -306,11 +321,11 @@ export function GuidelineDocumentAssignments({
                   <FormattedMessage {...messages.remove} />
                 </Button>
               ) : null}
-            </div>
+            </Box>
           ))}
-        </div>
+        </Box>
         {canUpdate && !isGlobal ? (
-          <div className="mt-3">
+          <div>
             <ProjectPicker
               organizationSlug={organizationSlug}
               assignedIds={assignedIds}
@@ -319,7 +334,7 @@ export function GuidelineDocumentAssignments({
             />
           </div>
         ) : null}
-      </div>
-    </section>
+      </Box>
+    </Rows>
   );
 }

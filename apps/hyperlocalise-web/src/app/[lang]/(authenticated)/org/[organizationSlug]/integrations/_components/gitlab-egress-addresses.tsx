@@ -12,14 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
 
@@ -31,7 +31,6 @@ import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server
 export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
-  const [copied, setCopied] = useState<string | null>(null);
   const egressQuery = useQuery({
     queryKey: ["gitlab", organizationSlug, "egress"],
     staleTime: 5 * 60 * 1000,
@@ -43,54 +42,50 @@ export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: 
   });
   const allowlist = egressQuery.data?.egress.allowlist ?? [];
 
-  const copyAddress = async (address: string) => {
-    try {
-      await navigator.clipboard.writeText(address);
-    } catch {
-      toast.error(intl.formatMessage(messages.egressUnavailable));
-      return;
-    }
-    setCopied(address);
-    toast.success(intl.formatMessage(messages.egressCopied));
-  };
-
   return (
-    <div
-      className="grid gap-2 rounded-md border border-border bg-background p-3"
+    <Box
+      display="grid"
+      spacing="1u"
+      borderRadius="standard"
+      border="standard"
+      background="canvas"
+      padding="1.5u"
       aria-live="polite"
     >
-      <p className="text-sm font-medium">
+      <Text size="small" weight="medium">
         <FormattedMessage {...messages.egressTitle} />
-      </p>
-      <p className="text-xs text-muted-foreground">
+      </Text>
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...messages.egressHint} />
-      </p>
+      </Text>
       {egressQuery.isPending ? (
-        <p className="text-xs text-muted-foreground" role="status">
+        <Text size="xsmall" tone="subtle" role="status">
           <FormattedMessage {...messages.egressLoading} />
-        </p>
+        </Text>
       ) : egressQuery.isError || allowlist.length === 0 ? (
-        <p className="text-xs text-muted-foreground" role="status">
+        <Text size="xsmall" tone="subtle" role="status">
           <FormattedMessage {...messages.egressUnavailable} />
-        </p>
+        </Text>
       ) : (
         <ul className="grid gap-1">
           {allowlist.map((address) => (
-            <li key={address} className="flex items-center justify-between gap-2">
+            <Row
+              tagName="li"
+              key={address}
+              spacing="1u"
+              alignX="spaceBetween"
+              alignY="center"
+              width="auto"
+            >
               <code className="text-sm">{address}</code>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => void copyAddress(address)}
-                aria-label={intl.formatMessage(messages.egressCopyAddress, { address })}
-              >
-                {copied === address ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
-              </Button>
-            </li>
+              <CopyButton
+                value={address}
+                label={intl.formatMessage(messages.egressCopyAddress, { address })}
+              />
+            </Row>
           ))}
         </ul>
       )}
-    </div>
+    </Box>
   );
 }

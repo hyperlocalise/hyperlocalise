@@ -109,7 +109,7 @@ export const Search: Story = {
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "Choose column icon" }));
-    await userEvent.type(body.getByRole("textbox", { name: "Search icons" }), "rocket");
+    await userEvent.type(body.getByRole("searchbox", { name: "Search icons" }), "rocket");
     await expect(body.getByRole("button", { name: "rocket" })).toBeInTheDocument();
     await expect(body.queryByRole("button", { name: "calendar" })).not.toBeInTheDocument();
   },

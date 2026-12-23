@@ -52,9 +52,8 @@ export function DestinationTextField({
   onChange: (value: string) => void;
 }) {
   const id = useId();
-  const describedBy = error ? `${id}-error` : help ? `${id}-help` : undefined;
   return (
-    <Field className="gap-1.5" data-invalid={Boolean(error)}>
+    <Field className="gap-1.5" invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>
         <FormattedMessage {...label} />
       </FieldLabel>
@@ -66,15 +65,14 @@ export function DestinationTextField({
         autoComplete="off"
         spellCheck={false}
         aria-invalid={Boolean(error)}
-        aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
       />
       {error ? (
-        <FieldError id={`${id}-error`}>
+        <FieldError>
           <FormattedMessage {...error} />
         </FieldError>
       ) : help ? (
-        <FieldDescription id={`${id}-help`}>
+        <FieldDescription>
           <FormattedMessage {...help} />
         </FieldDescription>
       ) : null}
@@ -101,7 +99,7 @@ function SecretField({
   const id = useId();
   const field = intl.formatMessage(label);
   return (
-    <Field className="gap-1.5" data-invalid={Boolean(error)}>
+    <Field className="gap-1.5" invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>{field}</FieldLabel>
       <PasswordInput
         id={id}
@@ -109,17 +107,16 @@ function SecretField({
         disabled={disabled}
         autoComplete="new-password"
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : help ? `${id}-help` : undefined}
         showLabel={intl.formatMessage(messages.showSecret, { field })}
         hideLabel={intl.formatMessage(messages.hideSecret, { field })}
         onChange={(event) => onChange(event.target.value)}
       />
       {error ? (
-        <FieldError id={`${id}-error`}>
+        <FieldError>
           <FormattedMessage {...error} values={{ count: MIN_KEY_LENGTH }} />
         </FieldError>
       ) : help ? (
-        <FieldDescription id={`${id}-help`}>
+        <FieldDescription>
           <FormattedMessage {...help} />
         </FieldDescription>
       ) : null}
@@ -170,7 +167,7 @@ export function CredentialFields({
   const accessKeyId = useId();
   return (
     <>
-      <Field className="gap-1.5" data-invalid={Boolean(errors.accessKeyId)}>
+      <Field className="gap-1.5" invalid={Boolean(errors.accessKeyId)}>
         <FieldLabel htmlFor={accessKeyId}>
           <FormattedMessage {...messages.accessKeyLabel} />
         </FieldLabel>
@@ -181,11 +178,10 @@ export function CredentialFields({
           autoComplete="off"
           spellCheck={false}
           aria-invalid={Boolean(errors.accessKeyId)}
-          aria-describedby={errors.accessKeyId ? `${accessKeyId}-error` : undefined}
           onChange={(event) => onChange({ accessKeyId: event.target.value })}
         />
         {errors.accessKeyId ? (
-          <FieldError id={`${accessKeyId}-error`}>
+          <FieldError>
             {intl.formatMessage(errors.accessKeyId, { count: MIN_KEY_LENGTH })}
           </FieldError>
         ) : null}

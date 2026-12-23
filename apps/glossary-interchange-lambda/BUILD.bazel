@@ -53,6 +53,7 @@ go_binary(
 go_integration_test(
     name = "glossary-interchange-lambda_test",
     srcs = [
+        "database_benchmark_test.go",
         "database_connection_test.go",
         "fixture_test.go",
         "handler_test.go",
@@ -60,6 +61,7 @@ go_integration_test(
         "integration_test.go",
         "locale_test.go",
         "log_test.go",
+        "lost-connection_test.go",
         "main_test.go",
         "preview_test.go",
         "tbx2-repeat_test.go",

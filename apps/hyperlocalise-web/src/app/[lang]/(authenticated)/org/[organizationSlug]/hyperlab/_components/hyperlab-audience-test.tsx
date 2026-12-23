@@ -19,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import { TypographyH4, TypographyP } from "@/components/ui/typography";
 import type { ExperimentCriterionNode } from "@/lib/database/schema/experiments";
 
@@ -75,15 +76,15 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
 
   const shown = result?.key === key ? result : null;
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
+    <Rows tagName="section" spacing="1.5u">
+      <Rows spacing="0.5u">
         <TypographyH4 className="pb-0">
           <FormattedMessage {...messages.testTitle} />
         </TypographyH4>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.testDescription} />
         </TypographyP>
-      </div>
+      </Rows>
       <form
         className="flex flex-wrap items-end gap-3"
         onSubmit={(event) => {
@@ -160,6 +161,6 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
       <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...messages.testNote} />
       </TypographyP>
-    </section>
+    </Rows>
   );
 }

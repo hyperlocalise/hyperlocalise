@@ -76,13 +76,17 @@ describe("QaFindingsTableStore", () => {
     expect(store.reason).toBe("");
   });
 
-  it("closes the form and clears the selection after a bulk ignore", () => {
+  it("deselects what a bulk ignore finished and closes the form once nothing is left", () => {
     const store = new QaFindingsTableStore();
     store.selectAll(["a", "b"]);
     store.startBulkIgnore();
     store.setReason("False positive");
 
-    store.finishBulkIgnore();
+    store.finishBulkIgnore(["a"]);
+    expect([...store.selectedIds]).toEqual(["b"]);
+    expect(store.reason).toBe("False positive");
+
+    store.finishBulkIgnore(["b"]);
 
     expect(store.selectedIds.size).toBe(0);
     expect(store.ignoringId).toBeNull();

@@ -17,6 +17,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { Box } from "@/components/ui/layout/box";
 import { ViewToolbarExtensionControls } from "@/components/ui/view-toolbar-connected";
 
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
@@ -217,12 +218,15 @@ export const ContentEditorQueueToolbarConnected = observer(
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
         isBulkActionPending={bulk.isPending}
+        bulkAction={bulk.isPending ? bulk.action : null}
         bulkActionLocale={store.showsMultilingual ? store.fileContext.targetLocale : undefined}
         bulkProgress={
           bulk.isPending && bulk.totalCount > 0
-            ? `${bulk.completedCount}/${bulk.totalCount}`
+            ? { completed: bulk.completedCount, total: bulk.totalCount }
             : undefined
         }
+        onStopBulkAction={bulk.isPending && bulk.canStop ? () => bulk.stop() : undefined}
+        isBulkActionStopping={bulk.isStopping}
         onDownloadFilteredView={onDownloadFilteredView}
         isDownloadingFilteredView={isDownloadingFilteredView}
         onImportBilingualFile={onImportBilingualFile}
@@ -237,9 +241,18 @@ export const ContentEditorQueueToolbarConnected = observer(
 
     if (!host) {
       return (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+        <Box
+          display="flex"
+          flexSize="fixed"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="1u"
+          border="bottom"
+          paddingX="2u"
+          paddingY="1u"
+        >
           {toolbar}
-        </div>
+        </Box>
       );
     }
 

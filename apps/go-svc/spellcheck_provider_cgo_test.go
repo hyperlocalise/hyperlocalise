@@ -61,13 +61,13 @@ func TestHunspellSpellCheckerCheckSupportedLocale(t *testing.T) {
 		want []SpellingIssue
 	}{
 		{name: "known word has no issues", word: "hello", want: nil},
-		{name: "misspelling produces an issue with suggestions", word: "helo", want: []SpellingIssue{{Word: "helo", Suggestions: []string{"hello"}}}},
-		{name: "word absent from the dictionary has no suggestions", word: "zzzqqqxxx", want: []SpellingIssue{{Word: "zzzqqqxxx", Suggestions: nil}}},
+		{name: "misspelling produces an issue with suggestions", word: "helo", want: []SpellingIssue{{Word: spellcheck.Word{Text: "helo"}, Suggestions: []string{"hello"}}}},
+		{name: "word absent from the dictionary has no suggestions", word: "zzzqqqxxx", want: []SpellingIssue{{Word: spellcheck.Word{Text: "zzzqqqxxx"}, Suggestions: nil}}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := checker.Check(context.Background(), "xx-YY", []string{tt.word})
+			got, err := checker.Check(context.Background(), "xx-YY", spellcheck.NewWords(tt.word))
 			if err != nil {
 				t.Fatalf("Check() error = %v, want nil", err)
 			}
@@ -97,14 +97,14 @@ func TestHunspellSpellCheckerCheckReportsEveryIssueAndLimitsSuggestions(t *testi
 		{name: "past the suggestion limit", words: append(append([]string{"hello"}, unknown...), "helo")},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := checker.Check(context.Background(), "xx-YY", tt.words)
+			got, err := checker.Check(context.Background(), "xx-YY", spellcheck.NewWords(tt.words...))
 			if err != nil {
 				t.Fatalf("Check() error = %v, want nil", err)
 			}
 			gotWords := make([]string, 0, len(got))
 			for _, issue := range got {
-				gotWords = append(gotWords, issue.Word)
-				if issue.Word == "helo" && !reflect.DeepEqual(issue.Suggestions, tt.wantSuggestions) {
+				gotWords = append(gotWords, issue.Word.Text)
+				if issue.Word.Text == "helo" && !reflect.DeepEqual(issue.Suggestions, tt.wantSuggestions) {
 					t.Errorf("suggestions for helo = %v, want %v", issue.Suggestions, tt.wantSuggestions)
 				}
 			}
@@ -120,16 +120,16 @@ func TestHunspellSpellCheckerCheckDeduplicatesRepeatedWords(t *testing.T) {
 		"xx-YY": {AffFile: "test.aff", DicFile: "test.dic"},
 	})
 
-	got, err := checker.Check(context.Background(), "xx-YY", []string{
+	got, err := checker.Check(context.Background(), "xx-YY", spellcheck.NewWords(
 		"helo", "hello", "helo", "helo", "zzzqqqxxx", "hello", "zzzqqqxxx",
-	})
+	))
 	if err != nil {
 		t.Fatalf("Check() error = %v, want nil", err)
 	}
 
 	want := []SpellingIssue{
-		{Word: "helo", Suggestions: []string{"hello"}},
-		{Word: "zzzqqqxxx", Suggestions: nil},
+		{Word: spellcheck.Word{Text: "helo"}, Suggestions: []string{"hello"}},
+		{Word: spellcheck.Word{Text: "zzzqqqxxx"}, Suggestions: nil},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Check() = %+v, want %+v", got, want)
@@ -141,7 +141,7 @@ func TestHunspellSpellCheckerCheckUnsupportedLocale(t *testing.T) {
 		"xx-YY": {AffFile: "test.aff", DicFile: "test.dic"},
 	})
 
-	_, err := checker.Check(context.Background(), "zz-WW", []string{"hello"})
+	_, err := checker.Check(context.Background(), "zz-WW", spellcheck.NewWords("hello"))
 	if !errors.Is(err, spellcheck.ErrUnsupportedLocale) {
 		t.Fatalf("Check() error = %v, want error wrapping spellcheck.ErrUnsupportedLocale", err)
 	}
@@ -155,7 +155,7 @@ func TestHunspellSpellCheckerCheckPropagatesContextCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := checker.Check(ctx, "xx-YY", []string{"hello"})
+	_, err := checker.Check(ctx, "xx-YY", spellcheck.NewWords("hello"))
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("Check() error = %v, want error wrapping context.Canceled", err)
 	}
@@ -171,7 +171,7 @@ func TestNewHunspellSpellCheckerPartialLoadFromFixtures(t *testing.T) {
 		"zz-ZZ": {AffFile: "locale-bad.aff", DicFile: "locale-bad.dic"},
 	})
 
-	got, err := checker.Check(context.Background(), "aa-AA", []string{"hello"})
+	got, err := checker.Check(context.Background(), "aa-AA", spellcheck.NewWords("hello"))
 	if err != nil {
 		t.Fatalf("Check(aa-AA) error = %v, want nil", err)
 	}
@@ -179,7 +179,7 @@ func TestNewHunspellSpellCheckerPartialLoadFromFixtures(t *testing.T) {
 		t.Errorf("Check(aa-AA, %q) = %+v, want no issues", "hello", got)
 	}
 
-	_, err = checker.Check(context.Background(), "zz-ZZ", []string{"hello"})
+	_, err = checker.Check(context.Background(), "zz-ZZ", spellcheck.NewWords("hello"))
 	if !errors.Is(err, spellcheck.ErrUnsupportedLocale) {
 		t.Fatalf("Check(zz-ZZ) error = %v, want error wrapping spellcheck.ErrUnsupportedLocale", err)
 	}
@@ -195,7 +195,7 @@ func TestHunspellSpellCheckerChecksAreIsolatedPerLocale(t *testing.T) {
 		"bb-BB": {AffFile: "locale-b.aff", DicFile: "locale-b.dic"},
 	})
 
-	gotA, err := checker.Check(context.Background(), "aa-AA", []string{"hello"})
+	gotA, err := checker.Check(context.Background(), "aa-AA", spellcheck.NewWords("hello"))
 	if err != nil {
 		t.Fatalf("Check(aa-AA) error = %v, want nil", err)
 	}
@@ -203,7 +203,7 @@ func TestHunspellSpellCheckerChecksAreIsolatedPerLocale(t *testing.T) {
 		t.Errorf("Check(aa-AA, %q) = %+v, want no issues (word is in this locale's dictionary)", "hello", gotA)
 	}
 
-	_, err = checker.Check(context.Background(), "bb-BB", []string{"hello"})
+	_, err = checker.Check(context.Background(), "bb-BB", spellcheck.NewWords("hello"))
 	if !errors.Is(err, spellcheck.ErrUnsupportedLocale) {
 		t.Fatalf("Check(bb-BB) error = %v, want error wrapping spellcheck.ErrUnsupportedLocale (malformed header must skip the locale, not flag every word)", err)
 	}
@@ -221,7 +221,7 @@ func TestNewHunspellSpellCheckerSkipsMissingDictionaryFile(t *testing.T) {
 		}
 	})
 
-	_, err := checker.Check(context.Background(), "xx-YY", []string{"hello"})
+	_, err := checker.Check(context.Background(), "xx-YY", spellcheck.NewWords("hello"))
 	if !errors.Is(err, spellcheck.ErrUnsupportedLocale) {
 		t.Fatalf("Check() error = %v, want error wrapping spellcheck.ErrUnsupportedLocale for a locale whose files are missing", err)
 	}
@@ -232,7 +232,7 @@ func TestNewHunspellSpellCheckerLoadsISO88591Dictionary(t *testing.T) {
 		"de-DE": {AffFile: "test.aff", DicFile: "test.dic"},
 	})
 
-	got, err := checker.Check(context.Background(), "de-DE", []string{"hello"})
+	got, err := checker.Check(context.Background(), "de-DE", spellcheck.NewWords("hello"))
 	if err != nil {
 		t.Fatalf("Check() error = %v, want nil (ISO8859-1 dictionaries are transcoded to UTF-8)", err)
 	}
@@ -271,7 +271,7 @@ func TestNewHunspellSpellCheckerSkipsInvalidDictionary(t *testing.T) {
 				}
 			})
 
-			_, err := checker.Check(context.Background(), "xx-YY", []string{"hello"})
+			_, err := checker.Check(context.Background(), "xx-YY", spellcheck.NewWords("hello"))
 			if !errors.Is(err, spellcheck.ErrUnsupportedLocale) {
 				t.Fatalf("Check() error = %v, want error wrapping spellcheck.ErrUnsupportedLocale for a locale whose dictionary failed to load", err)
 			}
@@ -305,7 +305,7 @@ func TestNewHunspellSpellCheckerKeepsLoadedLocalesWhenOneFails(t *testing.T) {
 		}
 	})
 
-	got, err := checker.Check(context.Background(), "aa-AA", []string{"hello"})
+	got, err := checker.Check(context.Background(), "aa-AA", spellcheck.NewWords("hello"))
 	if err != nil {
 		t.Fatalf("Check(aa-AA) error = %v, want nil (a later locale failure must not drop locales that already loaded)", err)
 	}
@@ -313,7 +313,7 @@ func TestNewHunspellSpellCheckerKeepsLoadedLocalesWhenOneFails(t *testing.T) {
 		t.Errorf("Check(aa-AA, %q) = %+v, want no issues", "hello", got)
 	}
 
-	_, err = checker.Check(context.Background(), "cc-CC", []string{"hello"})
+	_, err = checker.Check(context.Background(), "cc-CC", spellcheck.NewWords("hello"))
 	if !errors.Is(err, spellcheck.ErrUnsupportedLocale) {
 		t.Fatalf("Check(cc-CC) error = %v, want error wrapping spellcheck.ErrUnsupportedLocale for the failed locale", err)
 	}
@@ -334,7 +334,7 @@ func TestHunspellSpellCheckerCloseIsIdempotentAndClosesEveryHandle(t *testing.T)
 		t.Fatalf("second Close() error = %v, want nil (idempotent)", err)
 	}
 
-	if _, err := checker.Check(context.Background(), "aa-AA", []string{"hello"}); err == nil {
+	if _, err := checker.Check(context.Background(), "aa-AA", spellcheck.NewWords("hello")); err == nil {
 		t.Error("Check() after Close() error = nil, want a non-nil error since the underlying handle is closed")
 	}
 }
@@ -356,7 +356,7 @@ func TestNewSpellCheckerStartsWhenDictionariesAreMissing(t *testing.T) {
 		}
 	})
 
-	_, err = checker.Check(context.Background(), "de-DE", []string{"Hallo"})
+	_, err = checker.Check(context.Background(), "de-DE", spellcheck.NewWords("Hallo"))
 	if !errors.Is(err, spellcheck.ErrUnsupportedLocale) {
 		t.Fatalf("Check() error = %v, want error wrapping spellcheck.ErrUnsupportedLocale when no dictionaries loaded", err)
 	}
@@ -379,10 +379,36 @@ func TestHunspellSpellCheckerCheckConcurrent(t *testing.T) {
 			defer wg.Done()
 			locale := locales[i%len(locales)]
 			word := words[i%len(words)]
-			if _, err := checker.Check(context.Background(), locale, []string{word}); err != nil {
+			if _, err := checker.Check(context.Background(), locale, spellcheck.NewWords(word)); err != nil {
 				t.Errorf("Check(%q, %q) error = %v, want nil", locale, word, err)
 			}
 		}(i)
 	}
 	wg.Wait()
+}
+
+func TestHunspellSpellCheckerAcceptsSourceWordsAcrossVariants(t *testing.T) {
+	checker := newIntegrationSpellChecker(t)
+	check := func(target, source string) []string {
+		words := spellcheck.WordsToCheck(target, source, spellcheck.AcceptedWords{})
+		issues, err := checker.Check(context.Background(), integrationLocaleEnGB, words)
+		if err != nil {
+			t.Fatalf("Check() error = %v, want nil", err)
+		}
+		var flagged []string
+		for _, issue := range issues {
+			flagged = append(flagged, issue.Word.Text)
+		}
+		return flagged
+	}
+
+	if got := check("please update Crowdin", "please update Crowdin"); got != nil {
+		t.Errorf("flagged %v, want nothing for a word from the source", got)
+	}
+	if got, want := check("please update Crowdin", "please update"), []string{"Crowdin"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("flagged %v, want %v for a word missing from the source", got, want)
+	}
+	if got, want := check("please update color", "please update color"), []string{"color"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("flagged %v, want %v for the en-US spelling in en-GB", got, want)
+	}
 }

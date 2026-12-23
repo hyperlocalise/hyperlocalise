@@ -14,7 +14,7 @@
  * The sync service, apps/harmonia. These tests use the web app's client for it directly, against the
  * running service. content-editor-live.e2e.ts covers the editor's pages.
  */
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
@@ -49,6 +49,7 @@ describe("Harmonia sync", () => {
 
   beforeEach(() => {
     vi.stubGlobal("indexedDB", new IDBFactory());
+    vi.stubGlobal("IDBKeyRange", IDBKeyRange);
   });
   afterEach(() => {
     for (const editor of editors) editor.close();

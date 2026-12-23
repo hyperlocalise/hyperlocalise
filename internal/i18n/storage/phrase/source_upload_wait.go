@@ -8,6 +8,8 @@ import (
 
 	"github.com/antihax/optional"
 	phraseapi "github.com/phrase/phrase-go/v4"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const defaultUploadPollInterval = time.Second
@@ -122,7 +124,7 @@ func (c *HTTPClient) WaitForUpload(ctx context.Context, in UploadWaitInput) (Sou
 	}
 
 	for {
-		if err := sleepWithContext(ctx, interval); err != nil {
+		if err := tmsapi.Sleep(ctx, interval); err != nil {
 			return result, uploadWaitTimeoutError(result, err)
 		}
 		next, err := c.GetUpload(ctx, getInput)
@@ -169,12 +171,12 @@ func (c *HTTPClient) uploadShow(ctx context.Context, projectID, uploadID string,
 		if upload, ok := successfulUploadFromError(resp, err); ok {
 			return upload, nil
 		}
-		if !shouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
+		if !tmsapi.ShouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
 			return phraseapi.Upload{}, phraseAPIError("GET", fmt.Sprintf("/projects/%s/uploads/%s", projectID, uploadID), resp, err)
 		}
-		delay := retryDelay(attempt, apiResponseHTTPResponse(resp))
+		delay := tmsapi.RetryDelay(attempt, apiResponseHTTPResponse(resp))
 		attempt++
-		if err := sleepWithContext(ctx, delay); err != nil {
+		if err := tmsapi.Sleep(ctx, delay); err != nil {
 			return phraseapi.Upload{}, err
 		}
 	}

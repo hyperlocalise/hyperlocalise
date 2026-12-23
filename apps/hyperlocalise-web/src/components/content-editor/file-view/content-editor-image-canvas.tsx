@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState, type ReactNode } from "react";
-import { Slider } from "@base-ui/react/slider";
+import { Slider, SliderControl, SliderThumb } from "@ui-sdk/react/slider";
 import { useIntl } from "react-intl";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
@@ -57,7 +57,7 @@ export function ImageCanvas({
     sourceRatio && comparisonRatio && Math.abs(sourceRatio - comparisonRatio) > 0.01,
   );
   return (
-    <div className="min-h-72 overflow-auto bg-muted/30 p-4 sm:p-6">
+    <div className="min-h-72 overflow-auto bg-muted-faint scrollbar-gutter-both p-4 sm:p-6">
       {failed ? (
         <p role="alert" className="p-6 text-sm text-destructive">
           {intl.formatMessage(messages.imageError)}
@@ -72,7 +72,7 @@ export function ImageCanvas({
         className={cn("relative mx-auto", (!loaded || sourceFailed) && "hidden")}
         style={{ width: `${zoom}%` }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- Authenticated project asset. */}
+        {/* Authenticated project asset. */}
         <img
           src={src}
           alt={label}
@@ -89,7 +89,7 @@ export function ImageCanvas({
               className="pointer-events-none absolute inset-0 bg-muted-opaque"
               style={{ clipPath: `inset(0 0 0 ${reveal}%)` }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- Authenticated project asset. */}
+              {/* Authenticated project asset. */}
               <img
                 src={compareSrc}
                 alt=""
@@ -102,20 +102,18 @@ export function ImageCanvas({
                 }
               />
             </div>
-            <Slider.Root
+            <Slider
               value={reveal}
               onValueChange={onRevealChange}
               min={0}
               max={100}
+              format={(value) => intl.formatMessage(messages.dividerValue, { value })}
               className="pointer-events-none absolute inset-0 z-10"
               aria-label={intl.formatMessage(messages.wipePosition)}
             >
-              <Slider.Control className="relative h-full w-full">
-                <Slider.Thumb
+              <SliderControl className="relative h-full w-full">
+                <SliderThumb
                   aria-label={intl.formatMessage(messages.wipePosition)}
-                  getAriaValueText={(_, value) =>
-                    intl.formatMessage(messages.dividerValue, { value })
-                  }
                   className="pointer-events-auto flex h-full w-10 cursor-ew-resize touch-none items-center justify-center outline-none focus-within:ring-2 focus-within:ring-ring"
                 >
                   <span
@@ -128,9 +126,9 @@ export function ImageCanvas({
                   >
                     ↔
                   </span>
-                </Slider.Thumb>
-              </Slider.Control>
-            </Slider.Root>
+                </SliderThumb>
+              </SliderControl>
+            </Slider>
           </>
         ) : null}
         {showRegions ? (

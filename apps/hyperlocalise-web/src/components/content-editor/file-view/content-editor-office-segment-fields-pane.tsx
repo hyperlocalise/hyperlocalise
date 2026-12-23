@@ -22,7 +22,10 @@ import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segme
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/primitives/cn";
 
@@ -119,24 +122,35 @@ export function ContentEditorOfficeSegmentFieldsPane({
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <div className="min-w-0">
-          <h2 className="text-sm font-medium">
+    <Box tagName="section" display="flex" height="full" minHeight="0" flexDirection="column">
+      <Box
+        tagName="header"
+        display="flex"
+        flexSize="fixed"
+        flexWrap="wrap"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1u"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1u"
+      >
+        <Box minWidth="0">
+          <Title tagName="h2" size="xxsmall" weight="medium">
             <FormattedMessage {...m.officeSegmentsHeading} />
-          </h2>
-          <p className="text-xs text-muted-foreground">
+          </Title>
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...m.officeSegmentsHint} />
-          </p>
-        </div>
+          </Text>
+        </Box>
         {canEdit ? (
           <Button
             type="button"
             size="xs"
-            disabled={dirtyIds.length === 0 || isSaving}
+            pending={isSaving}
+            disabled={dirtyIds.length === 0}
             onClick={saveDrafts}
           >
-            {isSaving ? <Spinner className="size-3 text-primary-foreground" /> : null}
             <FormattedMessage {...m.officeSaveDrafts} values={{ count: dirtyIds.length }} />
           </Button>
         ) : null}
@@ -145,21 +159,21 @@ export function ContentEditorOfficeSegmentFieldsPane({
             <FormattedMessage {...m.officeSaveDraftsFailed} values={{ count: failedCount }} />
           </p>
         ) : null}
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <ol className="flex flex-col gap-4">
+      </Box>
+      <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1.5u">
+        <List ordered spacing="2u">
           {groupOfficeSegments(segments).map((run, runIndex) => (
-            <li key={`${run.group.id}:${runIndex}`} className="flex flex-col gap-2">
+            <Rows tagName="li" key={`${run.group.id}:${runIndex}`} spacing="1u">
               <h3 className="text-xs font-medium text-muted-foreground">
                 {groupHeading(intl, run.group)}
               </h3>
-              <ol className="flex flex-col gap-3 border-l border-border pl-3">
+              <ol className="flex flex-col gap-3 border-s border-border ps-3">
                 {run.segments.map((segment) => {
                   const readOnly = !canEdit || isContentEditorSegmentReadOnly(segment) || isSaving;
                   const label = fieldLabel(intl, segment.key);
                   const sourceText = officeFieldText(segment.sourceText);
                   return (
-                    <li key={segment.id} className="flex flex-col gap-1">
+                    <Rows tagName="li" key={segment.id} spacing="0.5u">
                       <span className="flex items-center gap-1.5 text-2xs font-medium text-muted-foreground tabular-nums">
                         {label}
                         {/* Grouped, this field saves to every identical paragraph. */}
@@ -199,19 +213,19 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           }
                         />
                       </ContentEditorPresenceField>
-                    </li>
+                    </Rows>
                   );
                 })}
               </ol>
-            </li>
+            </Rows>
           ))}
-        </ol>
+        </List>
         {hasMore && onLoadMore ? (
           <Button type="button" variant="outline" size="xs" className="mt-4" onClick={onLoadMore}>
             <FormattedMessage {...m.officeLoadMoreSegments} />
           </Button>
         ) : null}
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }

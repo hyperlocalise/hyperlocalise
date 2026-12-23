@@ -502,7 +502,7 @@ describe("query workflow", () => {
         await expectListed(second.page, all, [match]);
         const searchBox = second.page
           .getByTestId("page-issues")
-          .getByRole("textbox", { name: uiText(filters.searchLabel), exact: true });
+          .getByRole("searchbox", { name: uiText(filters.searchLabel), exact: true });
         expect(await searchBox.inputValue()).toBe("Checkout");
       } finally {
         await second.close();
@@ -758,8 +758,9 @@ describe("query workflow", () => {
           0,
         );
       }
+      // A row is a button too, and its name ends with the assignee's.
       const listAssignees = list.getByRole("button", {
-        name: uiText(issueAssigneePickerMessages.triggerAria),
+        name: new RegExp(`^${uiText(issueAssigneePickerMessages.triggerAria)}`),
       });
       expect(await listAssignees.count()).toBe(2);
       for (const assignee of await listAssignees.all()) {

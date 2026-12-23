@@ -14,7 +14,8 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
-import { apiClient } from "@/lib/api-client-instance";
+import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import {
   extractCrowdinLocaleReadinessEntry,
@@ -24,67 +25,54 @@ import {
 export const providerJobLocaleReadinessQueryKey = (
   organizationSlug: string,
   providerKind: string,
-  externalProjectId: string,
+  projectId: string,
   languageId: string,
 ) =>
-  [
-    "provider-job-locale-readiness",
-    organizationSlug,
-    providerKind,
-    externalProjectId,
-    languageId,
-  ] as const;
+  ["provider-job-locale-readiness", organizationSlug, providerKind, projectId, languageId] as const;
 
 export async function fetchProviderJobLocaleReadiness(
+  tmsApi: GoSvcTmsApi,
   organizationSlug: string,
-  externalProjectId: string,
+  projectId: string,
   languageId: string,
 ) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-    ":externalProjectId"
-  ]["locale-readiness"].$get({
-    param: { organizationSlug, externalProjectId },
-    query: { languageId },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to load translation progress (${response.status})`);
-  }
-
-  const body = (await response.json()) as { localeReadiness: Record<string, unknown> | null };
+  const body = await tmsApi.getLocaleReadiness(organizationSlug, projectId, languageId);
   return extractCrowdinLocaleReadinessEntry(body.localeReadiness, languageId);
 }
 
 export function useProviderJobLocaleReadiness(input: {
   organizationSlug: string;
-  externalProjectId: string | null | undefined;
+  projectId: string | null | undefined;
   providerKind: string | null | undefined;
   providerPayload: Record<string, unknown> | null | undefined;
   enabled?: boolean;
 }) {
+  const { client: goSvcClient } = useGoSvcClient();
   const supportsLazyReadiness =
     input.providerKind === "crowdin" || input.providerKind === "lokalise";
   const languageId = resolveProviderTaskLanguageId(
     input.providerKind,
     input.providerPayload ?? null,
   );
-  const externalProjectId = input.externalProjectId?.trim() ?? "";
+  const projectId = input.projectId?.trim() ?? "";
   const enabled =
-    (input.enabled ?? true) &&
-    supportsLazyReadiness &&
-    externalProjectId.length > 0 &&
-    Boolean(languageId);
+    (input.enabled ?? true) && supportsLazyReadiness && projectId.length > 0 && Boolean(languageId);
 
   return useQuery({
     queryKey: providerJobLocaleReadinessQueryKey(
       input.organizationSlug,
       input.providerKind ?? "unknown",
-      externalProjectId,
+      projectId,
       languageId ?? "",
     ),
     enabled,
     queryFn: () =>
-      fetchProviderJobLocaleReadiness(input.organizationSlug, externalProjectId, languageId!),
+      fetchProviderJobLocaleReadiness(
+        goSvcClient.tms,
+        input.organizationSlug,
+        projectId,
+        languageId!,
+      ),
     staleTime: 60_000,
   });
 }

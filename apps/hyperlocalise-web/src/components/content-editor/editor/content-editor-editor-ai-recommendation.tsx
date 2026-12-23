@@ -23,12 +23,13 @@ import { FormattedMessage } from "react-intl";
 
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 export function ContentEditorEditorAiRecommendation({
   intelligence,
@@ -62,52 +63,58 @@ export function ContentEditorEditorAiRecommendation({
   return (
     <aside
       className={cn(
-        "overflow-hidden rounded-2xl bg-muted/50 px-3.5 py-3 ring-1 ring-inset ring-border/50",
+        "overflow-hidden rounded-2xl bg-muted-faint px-3.5 py-3 ring-1 ring-inset ring-border-faint",
         isLoading && "opacity-80",
         className,
       )}
       aria-busy={isLoading}
     >
-      <div className="flex items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" width="auto">
         <UnicornIcon className="size-3.5 shrink-0 text-success" aria-hidden />
-        <p className="text-xs font-medium text-muted-foreground">
+        <Text size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...contentEditorEditorPanelMessages.aiRecommendation} />
-        </p>
-      </div>
+        </Text>
+      </Row>
 
       <div className="mt-2.5">
         {error ? (
-          <p className="text-sm leading-relaxed text-destructive">{error}</p>
+          <Text size="small" lineHeight="relaxed" tone="critical">
+            {error}
+          </Text>
         ) : hasSuggestion ? (
           <div className="space-y-2">
-            <p className="text-sm leading-relaxed text-foreground">{intelligence.aiSuggestion}</p>
+            <Text size="small" lineHeight="relaxed" tone="content">
+              {intelligence.aiSuggestion}
+            </Text>
             <ContentEditorPluralSuggestionCoverage
               target={pluralTarget}
               suggestion={intelligence.aiSuggestion ?? ""}
             />
             {intelligence.aiReasoning ? (
-              <p className="text-xs leading-relaxed text-muted-foreground">
+              <Text size="xsmall" lineHeight="relaxed" tone="subtle">
                 <FormattedMessage
                   {...contentEditorEditorPanelMessages.aiReasoning}
                   values={{
                     reasoning: intelligence.aiReasoning,
                     b: (chunks) => (
-                      <span className="font-medium text-subtle-foreground">{chunks}</span>
+                      <Text tagName="span" weight="medium" tone="subtlest" size="inherit">
+                        {chunks}
+                      </Text>
                     ),
                   }}
                 />
-              </p>
+              </Text>
             ) : null}
           </div>
         ) : (
-          <p className="text-sm leading-relaxed text-muted-foreground">
+          <Text size="small" lineHeight="relaxed" tone="subtle">
             <FormattedMessage {...contentEditorEditorPanelMessages.aiSuggestionEmpty} />
-          </p>
+          </Text>
         )}
       </div>
 
       {showActions ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/50 pt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-faint pt-3">
           {!hasSuggestion ? null : useActions !== undefined ? (
             useActions
           ) : (
@@ -127,13 +134,9 @@ export function ContentEditorEditorAiRecommendation({
               variant={hasSuggestion ? "ghost" : "outline"}
               size="xs"
               onClick={onGenerateAiRecommendation}
-              disabled={isLoading}
+              pending={isLoading}
             >
-              {isLoading ? (
-                <Spinner className="size-3" />
-              ) : (
-                <ArrowClockwiseIcon className="size-3" aria-hidden />
-              )}
+              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
               {hasSuggestion ? (
                 <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
               ) : (

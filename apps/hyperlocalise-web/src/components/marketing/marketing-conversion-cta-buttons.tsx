@@ -33,14 +33,12 @@ export function MarketingConversionCtaButtons({
     <div className={className ?? "flex flex-col items-center justify-center gap-3 sm:flex-row"}>
       <Button
         className={primaryButtonClassName}
-        nativeButton={false}
         render={<a href="/auth/sign-in" rel="noopener noreferrer" />}
       >
         <FormattedMessage {...marketingConversionCtaMessages.startForFree} />
       </Button>
       <Button
         className={secondaryButtonClassName}
-        nativeButton={false}
         render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
         variant="outline"
       >

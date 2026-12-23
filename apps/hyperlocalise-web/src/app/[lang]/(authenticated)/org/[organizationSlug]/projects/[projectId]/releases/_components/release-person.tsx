@@ -16,6 +16,8 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { OtaHistoryPerson } from "@/lib/ota/release-history";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 
@@ -30,9 +32,9 @@ export function ReleasePerson({ person }: { person: OtaHistoryPerson | null }) {
   const intl = useIntl();
   if (!person) {
     return (
-      <span className="text-muted-foreground">
+      <Text tagName="span" tone="subtle" size="inherit">
         <FormattedMessage {...messages.unknownPerson} />
-      </span>
+      </Text>
     );
   }
   const name = personName(intl, person);
@@ -43,11 +45,13 @@ export function ReleasePerson({ person }: { person: OtaHistoryPerson | null }) {
     .map((part) => (Array.from(part)[0] ?? "").toLocaleUpperCase())
     .join("");
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
+    <Box tagName="span" display="inline-flex" minWidth="0" alignY="center" spacing="1u">
       <Avatar size="sm" aria-hidden>
         <AvatarFallback>{initials || "?"}</AvatarFallback>
       </Avatar>
-      <span className="min-w-0 break-words">{name}</span>
-    </span>
+      <Text tagName="span" minWidth="0" breakBehavior="word" size="inherit">
+        {name}
+      </Text>
+    </Box>
   );
 }

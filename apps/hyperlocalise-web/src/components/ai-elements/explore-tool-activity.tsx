@@ -19,6 +19,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Task, TaskContent, TaskTrigger } from "@/components/ai-elements/task";
+import { Text } from "@/components/ui/typography";
 import {
   getExploreRollupStats,
   getToolName,
@@ -143,8 +144,10 @@ export function ExploreToolActivity({
               : "flex w-full min-w-0 cursor-pointer items-center gap-1.5 py-0.5 text-start text-sm text-muted-foreground transition-colors hover:text-foreground"
           }
         >
-          <span className="min-w-0 truncate">{rollupLabel}</span>
-          <CaretDownIcon className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 group-data-panel-open:rotate-180 group-data-panel-open:opacity-100" />
+          <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+            {rollupLabel}
+          </Text>
+          <CaretDownIcon className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 group-aria-expanded:rotate-180 group-aria-expanded:opacity-100" />
         </div>
       </TaskTrigger>
       <TaskContent className="text-sm [&_>div]:mt-2 [&_>div]:space-y-0">

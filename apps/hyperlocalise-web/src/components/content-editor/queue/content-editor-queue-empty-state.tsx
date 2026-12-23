@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } fro
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -195,10 +196,10 @@ export function ContentEditorQueueEmptyState({
       )}
       data-testid="content-editor-queue-empty"
     >
-      <p className="flex items-center gap-2">
+      <Row tagName="p" spacing="1u" alignY="center" width="auto">
         {showSpinner ? <Spinner /> : null}
         <FormattedMessage {...copy.message} values={copy.values} />
-      </p>
+      </Row>
       {filters && filtered ? (
         namesTranslatedByAuthor(filters) ? (
           <TranslatedByActiveFilterList

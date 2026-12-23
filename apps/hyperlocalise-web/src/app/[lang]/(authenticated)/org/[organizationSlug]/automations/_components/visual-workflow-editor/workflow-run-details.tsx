@@ -11,21 +11,15 @@
  * Version 2.0 or later.
  */
 "use client";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import { ReactFlow, Background } from "@xyflow/react";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogCancel,
-} from "@/components/ui/alert-dialog";
 import type { VisualWorkflowRunRecord } from "@/lib/visual-workflows/visual-workflow-run-types";
 import { parseVisualWorkflowV3Definition } from "@/lib/visual-workflows/schema/definition-migration";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 
 function parseDefinitionSnapshot(value: unknown) {
@@ -109,7 +103,7 @@ export function WorkflowRunDetails({
           </ReactFlow>
         </div>
       ) : null}
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         {["running", "queued"].includes(run.status) ? (
           <Button variant="outline" disabled={pending} onClick={() => void act("cancel")}>
             {intl.formatMessage({
@@ -128,54 +122,44 @@ export function WorkflowRunDetails({
             })}
           </Button>
         ) : null}
-      </div>
+      </Row>
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
+        <Text role="alert" size="small" tone="critical">
           {intl.formatMessage({
             defaultMessage: "Could not update this run. Try again.",
             id: "78EzqzfFIN",
             description: "Workflow run action error",
           })}
-        </p>
+        </Text>
       ) : null}
-      <AlertDialog open={confirm} onOpenChange={setConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {intl.formatMessage({
-                defaultMessage: "Retry this run?",
-                id: "qJSt/PSXpn",
-                description: "Workflow retry confirmation title",
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage({
-                defaultMessage:
-                  "Completed actions will be preserved. An action with an unknown outcome may run again and create a duplicate request or notification. Check the provider before retrying.",
-                id: "SWpAwiQbIG",
-                description: "Workflow retry duplication warning",
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>
-              {intl.formatMessage({
-                defaultMessage: "Go back",
-                id: "lmNMhLYtR0",
-                description: "Cancel workflow retry",
-              })}
-            </AlertDialogCancel>
-            <Button disabled={pending} onClick={() => void act("retry")}>
-              <ArrowClockwiseIcon data-icon="inline-start" />
-              {intl.formatMessage({
-                defaultMessage: "Retry with possible duplicates",
-                id: "W8JU7siT0y",
-                description: "Confirm workflow retry despite duplicate risk",
-              })}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title={intl.formatMessage({
+          defaultMessage: "Retry this run?",
+          id: "qJSt/PSXpn",
+          description: "Workflow retry confirmation title",
+        })}
+        description={intl.formatMessage({
+          defaultMessage:
+            "Completed actions will be preserved. An action with an unknown outcome may run again and create a duplicate request or notification. Check the provider before retrying.",
+          id: "SWpAwiQbIG",
+          description: "Workflow retry duplication warning",
+        })}
+        cancelLabel={intl.formatMessage({
+          defaultMessage: "Go back",
+          id: "lmNMhLYtR0",
+          description: "Cancel workflow retry",
+        })}
+        confirmLabel={intl.formatMessage({
+          defaultMessage: "Retry with possible duplicates",
+          id: "W8JU7siT0y",
+          description: "Confirm workflow retry despite duplicate risk",
+        })}
+        icon={ArrowClockwiseIcon}
+        pending={pending}
+        onConfirm={() => void act("retry")}
+      />
     </>
   );
 }

@@ -20,6 +20,9 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -214,7 +217,7 @@ function GlobalNavigation({
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       {grouped.map((group, groupIndex) => {
         const content = (
           <NavigationGroupItems
@@ -235,7 +238,7 @@ function GlobalNavigation({
           </NavigationGroupSection>
         );
       })}
-    </div>
+    </Rows>
   );
 }
 
@@ -279,7 +282,7 @@ function ProjectNavigation({
   const allProjectsLabel = intl.formatMessage(appShellNavigationMessages.allProjects);
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <SidebarGroup className="p-0">
         <SidebarGroupContent>
           <SidebarMenu className="gap-1">
@@ -307,7 +310,9 @@ function ProjectNavigation({
           {!projectName && projectQuery.isLoading ? (
             <Skeleton height={5} width="4/5" />
           ) : (
-            <p className="truncate text-sm font-semibold text-foreground">{resolvedProjectName}</p>
+            <Text lineClamp={1} size="small" weight="semibold" tone="content">
+              {resolvedProjectName}
+            </Text>
           )}
         </div>
       </SidebarGroup>
@@ -333,7 +338,7 @@ function ProjectNavigation({
           </NavigationGroupSection>
         );
       })}
-    </div>
+    </Rows>
   );
 }
 
@@ -421,7 +426,7 @@ function ResourceScopedNavigation({
   const scopedItems = grouped.find((group) => group.label !== tryLabel)?.items ?? [];
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <SidebarGroup className="p-0">
         <SidebarGroupContent>
           <SidebarMenu className="gap-1">
@@ -447,7 +452,9 @@ function ResourceScopedNavigation({
           {isNameLoading ? (
             <Skeleton height={5} width="4/5" />
           ) : (
-            <p className="truncate text-sm font-semibold text-foreground">{resourceName}</p>
+            <Text lineClamp={1} size="small" weight="semibold" tone="content">
+              {resourceName}
+            </Text>
           )}
         </div>
         <NavigationGroupItems
@@ -472,7 +479,7 @@ function ResourceScopedNavigation({
           />
         </LabeledNavigationSection>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 
@@ -489,7 +496,7 @@ function HyperlabNavigation({
   const workspaceLabel = intl.formatMessage(appShellNavigationMessages.workspace);
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <SidebarGroup className="p-0">
         <SidebarGroupContent>
           <SidebarMenu className="gap-1">
@@ -519,7 +526,7 @@ function HyperlabNavigation({
           organizationSlug={organizationSlug}
         />
       </SidebarGroup>
-    </div>
+    </Rows>
   );
 }
 
@@ -545,7 +552,9 @@ function NavigationGroupSection({
     return (
       <SidebarGroup className={cn("p-0", offset && "mt-2")}>
         <SidebarGroupLabel className="h-7 text-xs tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
-          <span className="truncate">{label}</span>
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {label}
+          </Text>
         </SidebarGroupLabel>
         {children}
       </SidebarGroup>
@@ -570,9 +579,11 @@ function LabeledNavigationSection({
   return (
     <Collapsible defaultOpen className={cn(offset && "mt-2")}>
       <SidebarGroup className="p-0">
-        <CollapsibleTrigger className="group/collapsible-trigger flex h-7 w-full items-center gap-2 rounded-md px-3 text-left text-xs font-medium tracking-wider text-subtle-foreground uppercase outline-hidden transition-[margin,opacity,color] duration-200 hover:text-sidebar-foreground focus-visible:text-sidebar-foreground group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
-          <span className="min-w-0 flex-1 truncate">{label}</span>
-          <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-data-panel-open/collapsible-trigger:rotate-180" />
+        <CollapsibleTrigger className="group/collapsible-trigger flex h-7 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-medium tracking-wider text-subtle-foreground uppercase outline-hidden transition-[margin,opacity,color] duration-move motion-reduce:transition-[opacity,color] hover:text-sidebar-foreground focus-visible:text-sidebar-foreground group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+            {label}
+          </Text>
+          <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded/collapsible-trigger:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent hiddenUntilFound>{children}</CollapsibleContent>
       </SidebarGroup>
@@ -669,7 +680,9 @@ function NavigationGroupItems({
                   ),
                   weight: !item.disabled && isActive ? "fill" : "regular",
                 })}
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {item.label}
+                </Text>
                 {badge && !dynamicBadge ? (
                   <span className="ms-auto inline-flex shrink-0 items-center rounded-full border border-sidebar-border bg-sidebar px-1.5 py-0.5 text-2xs leading-none font-medium tracking-normal text-muted-foreground group-data-[collapsible=icon]:hidden">
                     {badge}
@@ -686,7 +699,7 @@ function NavigationGroupItems({
                   {qaErrorsLabel ? (
                     <>
                       <span aria-hidden>{dynamicBadge}</span>
-                      <span className="sr-only">{qaErrorsLabel}</span>
+                      <VisuallyHidden>{qaErrorsLabel}</VisuallyHidden>
                     </>
                   ) : (
                     dynamicBadge

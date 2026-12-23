@@ -632,7 +632,7 @@ export function ContentEditorSideBySideVirtualList({
               key={virtualRow.key}
               ref={virtualizer.measureElement}
               data-index={virtualRow.index}
-              className="absolute top-0 left-0 w-full"
+              className="absolute top-0 start-0 w-full"
               style={{ transform: `translateY(${virtualRow.start}px)` }}
               onMouseDown={
                 onRowSelectGesture
@@ -757,7 +757,7 @@ function SideBySideMoreRowsPlaceholder({ height }: { height: number }) {
     <div
       role="status"
       aria-label={intl.formatMessage(contentEditorQueuePanelMessages.loadingMoreStrings)}
-      className="flex w-full gap-4 border-t border-border/60 px-4 py-3"
+      className="flex w-full gap-4 border-t border-border-faint px-4 py-3"
       style={{ height }}
     >
       <Skeleton shape="control" height="full" grow />

@@ -14,7 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -55,6 +56,7 @@ export function IssuesProjectImportDialog({
   onImported: () => Promise<void>;
   format?: IssueSheetImportFormat;
 }) {
+  const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [importOpen, setImportOpen] = useState(false);
@@ -110,9 +112,9 @@ export function IssuesProjectImportDialog({
             </DialogDescription>
           </DialogHeader>
           {projects.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...issuesProjectImportDialogMessages.emptyProjects} />
-            </p>
+            </Text>
           ) : (
             <Select
               value={selectedProjectId || null}
@@ -120,7 +122,11 @@ export function IssuesProjectImportDialog({
               onValueChange={(value) => setSelectedProjectId(value ?? "")}
             >
               <SelectTrigger width="full">
-                <SelectValue placeholder="Project" />
+                <SelectValue
+                  placeholder={intl.formatMessage(
+                    issuesProjectImportDialogMessages.projectPlaceholder,
+                  )}
+                />
               </SelectTrigger>
               <SelectContent>
                 {projects.map((project) => (

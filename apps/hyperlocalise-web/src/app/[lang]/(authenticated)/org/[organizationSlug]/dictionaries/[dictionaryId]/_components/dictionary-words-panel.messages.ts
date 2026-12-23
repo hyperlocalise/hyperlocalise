@@ -75,6 +75,16 @@ export const dictionaryWordsPanelMessages = defineMessages({
     id: "pzRPcUyijF",
     description: "Accessible label of the checkbox that selects one word",
   },
+  deletingWords: {
+    defaultMessage: "{count, plural, one {Deleting # word} other {Deleting # words}}",
+    id: "eKpY8tHyNt",
+    description: "Label shown while the selected words are removed",
+  },
+  movingWords: {
+    defaultMessage: "{count, plural, one {Moving # word} other {Moving # words}}",
+    id: "FVgAARua4J",
+    description: "Label shown while the selected words move to another locale",
+  },
   moveToLocale: {
     defaultMessage: "Move to locale",
     id: "r/fxQnQNH3",

@@ -25,7 +25,13 @@ import { distributionSettingsDialogMessages as settingsMessages } from "@/app/[l
 import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
 import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 
-import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  openDialog,
+  useE2eBrowser,
+  waitForSettledPage,
+} from "../fixtures/browser";
 import { errorAlerts } from "../helpers/alerts";
 import { seedTranslations } from "../helpers/content-editor-fixture";
 import {
@@ -92,7 +98,7 @@ describe("Releases: publishing", () => {
       const manifestUrl = (await receipt.getByText(/\/manifest\.json$/).textContent())!.trim();
       await readPublicJson(manifestUrl);
       const exampleUrl = await receipt
-        .getByRole("button", { name: uiText(reviewMessages.openExample) })
+        .getByRole("link", { name: uiText(reviewMessages.openExample) })
         .getAttribute("href");
       // "save" is not approved, so apps must not get it.
       expect(await readPublicJson(exampleUrl!)).toEqual({
@@ -102,6 +108,8 @@ describe("Releases: publishing", () => {
       await first.getByRole("button", { name: uiText(reviewMessages.done) }).click();
       await first.waitFor({ state: "hidden" });
 
+      // Publishing loads the review once more. A change made before that answer would be missed.
+      await waitForSettledPage(page);
       await changeTranslation(project, "farewell", { status: "needs_review" });
       const second = await openReview(page, "Mobile app");
       await second.getByText(uiPattern(reviewMessages.comparedWithLive, { sequence: 1 })).waitFor();

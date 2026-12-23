@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
+import { Text } from "@/components/ui/typography";
 
 import { chatDockMessages } from "./chat-dock.messages";
 import type { ChatDockTab } from "./chat-dock-store";
@@ -53,10 +54,10 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
             <div
               key={tab.id}
               className={cn(
-                "group relative flex max-w-40 shrink-0 items-center gap-1 rounded-md border pe-1 text-xs transition-colors duration-150",
+                "group relative flex max-w-40 shrink-0 items-center gap-1 rounded-md border pe-1 text-xs transition-colors duration-feedback",
                 selected
                   ? "border-border bg-muted text-foreground"
-                  : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                  : "border-transparent text-muted-foreground hover:bg-accent-muted hover:text-foreground",
               )}
             >
               <button
@@ -72,9 +73,9 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
                     aria-label={intl.formatMessage(chatDockMessages.streaming)}
                   />
                 ) : null}
-                <span title={tab.title} className="truncate">
+                <Text tagName="span" title={tab.title} lineClamp={1} size="inherit">
                   {tab.title}
-                </span>
+                </Text>
               </button>
               <Button
                 type="button"

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // Smartling projects, files and their strings, as the web's
@@ -13,9 +15,9 @@ import (
 // resource under its file.
 
 const (
-	smartlingAccountsAPI    = "/accounts-api/v2"
-	smartlingFilesAPI       = "/files-api/v2"
-	smartlingStringsAPI     = "/strings-api/v2"
+	smartlingAccountsAPI    = string(tmsapi.SmartlingAccounts)
+	smartlingFilesAPI       = string(tmsapi.SmartlingFiles)
+	smartlingStringsAPI     = string(tmsapi.SmartlingStrings)
 	smartlingListPageLimit  = 500
 	smartlingDetailParallel = 15
 	// smartlingStringsParallel is how many files' strings are listed at once.
@@ -48,7 +50,7 @@ type smartlingSourceString struct {
 
 func (s *smartling) projectDetails(ctx context.Context, projectID string) (smartlingProjectDetails, error) {
 	var details smartlingProjectDetails
-	err := s.doData(ctx, http.MethodGet, smartlingProjectsAPI+"/projects/"+url.PathEscape(projectID), nil, &details)
+	err := refusedBy("Smartling", s.api.Project(ctx, projectID, &details))
 	return details, err
 }
 

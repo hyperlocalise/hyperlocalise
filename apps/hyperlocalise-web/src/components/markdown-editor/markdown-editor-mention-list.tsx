@@ -12,10 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
+import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,6 +26,8 @@ import { cn } from "@/lib/primitives/cn";
 import { IssueStatusIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-icon";
 
 import type { MarkdownMentionSuggestion } from "./markdown-editor-mention-types";
+import { markdownEditorFloatingHost } from "./markdown-editor-floating-host";
+import { useMarkdownSuggestionHighlight } from "./use-markdown-suggestion-highlight";
 
 const MENTION_SKELETON_ROW_COUNT = 5;
 
@@ -36,6 +41,7 @@ type MarkdownMentionListProps = {
   emptyLabel: string;
   usersSectionLabel: string;
   issuesSectionLabel: string;
+  agentLabel: string;
   command: (item: MarkdownMentionSuggestion) => void;
 };
 
@@ -50,30 +56,43 @@ function initials(name: string) {
 
 function MentionListSkeleton() {
   return (
-    <div className="grid gap-1 p-0.5" aria-busy="true" aria-live="polite">
+    <Box display="grid" spacing="0.5u" padding="0.25u" aria-busy="true" aria-live="polite">
       {Array.from({ length: MENTION_SKELETON_ROW_COUNT }, (_, index) => (
-        <div key={index} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
+        <Box
+          key={index}
+          display="flex"
+          alignY="center"
+          spacing="1.25u"
+          borderRadius="medium"
+          paddingX="1u"
+          paddingY="0.75u"
+        >
           <Skeleton shape="round" size={6} fixed />
           <Skeleton shape="tile" height={4} grow />
           {index > 2 ? <Skeleton shape="tile" height={4} width={14} fixed /> : null}
-        </div>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }
 
 export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, MarkdownMentionListProps>(
   function MarkdownMentionList(
-    { items, loading = false, emptyLabel, usersSectionLabel, issuesSectionLabel, command },
+    {
+      items,
+      loading = false,
+      emptyLabel,
+      usersSectionLabel,
+      issuesSectionLabel,
+      agentLabel,
+      command,
+    },
     ref,
   ) {
-    const [selectedIndex, setSelectedIndex] = useState(0);
+    const { listRef, selectedIndex, setSelectedIndex, moveSelection } =
+      useMarkdownSuggestionHighlight(items);
     const users = useMemo(() => items.filter((item) => item.kind === "user"), [items]);
     const issues = useMemo(() => items.filter((item) => item.kind === "issue"), [items]);
-
-    useEffect(() => {
-      setSelectedIndex(0);
-    }, [items]);
 
     useImperativeHandle(ref, () => ({
       onKeyDown: (event: globalThis.KeyboardEvent) => {
@@ -92,13 +111,13 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
 
         if (event.key === "ArrowUp") {
           event.preventDefault();
-          setSelectedIndex((index) => (index + items.length - 1) % items.length);
+          moveSelection(-1);
           return true;
         }
 
         if (event.key === "ArrowDown") {
           event.preventDefault();
-          setSelectedIndex((index) => (index + 1) % items.length);
+          moveSelection(1);
           return true;
         }
 
@@ -126,9 +145,10 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
             "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm transition-colors",
             index === selectedIndex
               ? "bg-muted text-foreground"
-              : "text-foreground hover:bg-muted/70",
+              : "text-foreground hover:bg-accent-muted",
           )}
-          onMouseEnter={() => setSelectedIndex(index)}
+          // Not onMouseEnter: it also fires when the arrow keys scroll a row under a still pointer.
+          onMouseMove={() => setSelectedIndex(index)}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => command(item)}
         >
@@ -138,15 +158,17 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
                 {item.avatarUrl ? <AvatarImage src={item.avatarUrl} alt="" /> : null}
                 <AvatarFallback className="text-2xs">{initials(item.displayName)}</AvatarFallback>
               </Avatar>
-              <span className="min-w-0 flex-1 truncate">
+              <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                 <span className="block truncate font-medium leading-5">{item.displayName}</span>
                 {item.displayName.trim() !== item.email ? (
-                  <span className="block truncate text-xs text-muted-foreground">{item.email}</span>
+                  <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
+                    {item.email}
+                  </Text>
                 ) : null}
-              </span>
+              </Text>
               {item.isAgent ? (
                 <Badge variant="secondary" size="sm">
-                  Agent
+                  {agentLabel}
                 </Badge>
               ) : null}
             </>
@@ -155,9 +177,9 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
               <span className="flex size-6 shrink-0 items-center justify-center">
                 <IssueStatusIcon status={item.status} className="size-3.5" />
               </span>
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              <Text tagName="span" flexSize="fixed" font="mono" size="xsmall" tone="subtle">
                 {item.displayKey}
-              </span>
+              </Text>
               <span className="min-w-0 flex-1 truncate leading-5">{item.title}</span>
             </>
           )}
@@ -168,44 +190,46 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
     let runningIndex = 0;
 
     return (
-      <div
-        className="max-h-80 w-80 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-floating"
-        role="listbox"
-        data-markdown-mention-menu=""
+      <ScrollArea
+        overscroll="contain"
+        tabStop={false}
+        className="max-h-80 w-80 rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
       >
-        {loading ? (
-          <MentionListSkeleton />
-        ) : items.length === 0 ? (
-          <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
-        ) : (
-          <>
-            {users.length > 0 ? (
-              <div className="mb-1">
-                <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {usersSectionLabel}
-                </p>
-                {users.map((item) => {
-                  const index = runningIndex;
-                  runningIndex += 1;
-                  return renderItem(item, index);
-                })}
-              </div>
-            ) : null}
-            {issues.length > 0 ? (
-              <div>
-                <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {issuesSectionLabel}
-                </p>
-                {issues.map((item) => {
-                  const index = runningIndex;
-                  runningIndex += 1;
-                  return renderItem(item, index);
-                })}
-              </div>
-            ) : null}
-          </>
-        )}
-      </div>
+        <Box ref={listRef} padding="0.75u" role="listbox" data-markdown-mention-menu="">
+          {loading ? (
+            <MentionListSkeleton />
+          ) : items.length === 0 ? (
+            <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
+          ) : (
+            <>
+              {users.length > 0 ? (
+                <div className="mb-1">
+                  <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
+                    {usersSectionLabel}
+                  </p>
+                  {users.map((item) => {
+                    const index = runningIndex;
+                    runningIndex += 1;
+                    return renderItem(item, index);
+                  })}
+                </div>
+              ) : null}
+              {issues.length > 0 ? (
+                <div>
+                  <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
+                    {issuesSectionLabel}
+                  </p>
+                  {issues.map((item) => {
+                    const index = runningIndex;
+                    runningIndex += 1;
+                    return renderItem(item, index);
+                  })}
+                </div>
+              ) : null}
+            </>
+          )}
+        </Box>
+      </ScrollArea>
     );
   },
 );
@@ -215,6 +239,7 @@ export function createMarkdownMentionSuggestionRender(
     emptyLabel: string;
     usersSectionLabel: string;
     issuesSectionLabel: string;
+    agentLabel: string;
   },
 ) {
   let root: Root | null = null;
@@ -241,6 +266,7 @@ export function createMarkdownMentionSuggestionRender(
         emptyLabel={labels.emptyLabel}
         usersSectionLabel={labels.usersSectionLabel}
         issuesSectionLabel={labels.issuesSectionLabel}
+        agentLabel={labels.agentLabel}
         command={props.command}
       />,
     );
@@ -250,7 +276,7 @@ export function createMarkdownMentionSuggestionRender(
     onStart: (props: SuggestionProps<MarkdownMentionSuggestion, MarkdownMentionSuggestion>) => {
       const element = document.createElement("div");
       element.dataset.markdownMentionMenu = "true";
-      element.style.zIndex = "100";
+      element.style.zIndex = "var(--layer-popover)";
       popupElement = element;
       root = createRoot(element);
       renderList({
@@ -258,6 +284,7 @@ export function createMarkdownMentionSuggestionRender(
         loading: props.loading,
         command: (item) => props.command(item),
       });
+      markdownEditorFloatingHost(props.editor).append(element);
       unmountFloating = props.mount(element);
     },
     onUpdate: (props: SuggestionProps<MarkdownMentionSuggestion, MarkdownMentionSuggestion>) => {

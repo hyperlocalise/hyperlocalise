@@ -20,7 +20,10 @@ import { toast } from "sonner";
 
 import { MarkdownEditor, MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
 import { Button } from "@/components/ui/button";
-import { apiClient } from "@/lib/api-client-instance";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { providerJobDescriptionFieldMessages } from "./provider-job-description-field.messages";
 
@@ -60,7 +63,11 @@ export function ProviderJobDescriptionFieldView({
 
   if (!editable) {
     if (!description.trim()) {
-      return <p className="text-sm text-muted-foreground">{noDescription}</p>;
+      return (
+        <Text size="small" tone="subtle">
+          {noDescription}
+        </Text>
+      );
     }
 
     return <MarkdownPreview value={description} chrome="minimal" />;
@@ -102,10 +109,12 @@ export function ProviderJobDescriptionFieldView({
         disabled={savePending}
         imageUpload={imageUpload}
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Button
           size="sm"
-          disabled={!isDirty || savePending || !onSaveDescription}
+          pending={savePending}
+          pendingLabel={<FormattedMessage {...providerJobDescriptionFieldMessages.saving} />}
+          disabled={!isDirty || !onSaveDescription}
           onClick={async () => {
             if (!onSaveDescription) {
               return;
@@ -123,11 +132,7 @@ export function ProviderJobDescriptionFieldView({
             }
           }}
         >
-          {savePending ? (
-            <FormattedMessage {...providerJobDescriptionFieldMessages.saving} />
-          ) : (
-            <FormattedMessage {...providerJobDescriptionFieldMessages.saveDescription} />
-          )}
+          <FormattedMessage {...providerJobDescriptionFieldMessages.saveDescription} />
         </Button>
         <Button
           size="sm"
@@ -151,7 +156,7 @@ export function ProviderJobDescriptionFieldView({
         >
           <FormattedMessage {...providerJobDescriptionFieldMessages.cancel} />
         </Button>
-      </div>
+      </Row>
     </div>
   );
 }
@@ -171,33 +176,25 @@ export function ProviderJobDescriptionField({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
 
   const saveMutation = useMutation({
     mutationFn: async (nextDraft: string) => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].$patch({
-        param: { organizationSlug, encodedJobId },
-        json: { description: nextDraft },
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-          message?: string;
-        } | null;
-        throw new Error(
-          body?.message ??
-            body?.error ??
-            intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedWithStatus, {
-              status: response.status,
-            }),
-        );
-      }
-
-      const body = (await response.json()) as {
-        job: { externalProviderPayload?: Record<string, unknown> };
-      };
+      const body = await goSvcClient.tms
+        .updateJob<{ externalProviderPayload?: Record<string, unknown> }>(
+          organizationSlug,
+          encodedJobId,
+          { description: nextDraft },
+        )
+        .catch((error: unknown) => {
+          throw new Error(
+            goSvcErrorMessage(
+              error,
+              intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
+            ),
+            { cause: error },
+          );
+        });
       const nextDescription =
         typeof body.job.externalProviderPayload?.description === "string"
           ? body.job.externalProviderPayload.description

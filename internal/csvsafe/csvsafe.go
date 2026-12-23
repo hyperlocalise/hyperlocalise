@@ -1,12 +1,16 @@
 package csvsafe
 
+import "strings"
+
 // EscapeFormula neutralizes spreadsheet formula injection in CSV cell values.
-// Remote TMS content may include values beginning with =, +, -, or @.
+// Remote TMS content may include values beginning with =, +, -, or @. A value that already has
+// apostrophes before such a character gets one more, so UnescapeFormula can always restore it.
 func EscapeFormula(value string) string {
-	if value == "" {
+	unquoted := strings.TrimLeft(value, "'")
+	if unquoted == "" {
 		return value
 	}
-	switch value[0] {
+	switch unquoted[0] {
 	case '=', '+', '-', '@', '\t', '\r', '\n':
 		return "'" + value
 	default:

@@ -756,7 +756,7 @@ describe("reporting daily summary", () => {
     expect((await summaryProject(project.id))?.rebuilding).toBe(false);
   });
 
-  it("finishes a rebuild in a refresh of its own, which counts no strings again when it runs too long", async () => {
+  it("finishes a rebuild in refreshes of their own, which count no strings again when one runs too long", async () => {
     const { organization, project, save } = await createWorkspace();
     await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
     await expectSummaryMatchesRecount(organization.id);
@@ -790,11 +790,14 @@ describe("reporting daily summary", () => {
     expect((await summaryProject(project.id))?.rebuilding).toBe(false);
   });
 
-  it("adds up a rebuild in steps to the same rows", async () => {
-    const { organization, project, save } = await createWorkspace();
-    for (const [index, on] of ["2026-06-01", "2026-06-02", "2026-06-02", "2026-06-05"].entries())
+  /** A project with a string for each day, whose rebuild has counted them all. */
+  async function rebuildWithCountedStrings(days: string[]) {
+    const workspace = await createWorkspace();
+    const { organization, project, save } = workspace;
+    for (const [index, on] of days.entries())
       await save({ segment: `s${index}`, text: `Hello ${index} world`, locale: "fr-FR", on });
     await expectSummaryMatchesRecount(organization.id);
+    // A number something else made wrong, which only a finished rebuild repairs.
     await db
       .update(schema.reportingDailyByTask)
       .set({ arrivedWords: 999 })
@@ -803,14 +806,87 @@ describe("reporting daily summary", () => {
       .update(schema.reportingSummaryProjects)
       .set({ rebuilding: true })
       .where(eq(schema.reportingSummaryProjects.projectId, project.id));
-    expect(
-      await refreshStrings({
+    const step = () =>
+      refreshStrings({
         organizationId: organization.id,
         projectId: project.id,
         analysesPerStep: 1,
-      }),
-    ).toEqual({ outcome: "refreshed", strings: 0, more: false });
+      });
+    const rebuiltRows = async () =>
+      (
+        await db
+          .select({ id: schema.reportingSummaryRebuiltRows.id })
+          .from(schema.reportingSummaryRebuiltRows)
+          .where(eq(schema.reportingSummaryRebuiltRows.projectId, project.id))
+      ).length;
+    return { ...workspace, step, rebuiltRows };
+  }
+
+  it("keeps each step of finishing a rebuild, so a run that is cut off continues there", async () => {
+    const { organization, project, step, rebuiltRows } = await rebuildWithCountedStrings([
+      "2026-06-01",
+      "2026-06-02",
+      "2026-06-02",
+      "2026-06-05",
+    ]);
+    const before = await summaryRows(organization.id);
+    const stop = new AbortController();
+    stop.abort();
+    const added = { outcome: "refreshed", strings: 0, more: true };
+    let rows = 0;
+    // The two strings of one moment go together, and the last step finds nothing after them.
+    for (let steps = 0; steps < 4; steps += 1) {
+      expect(await step()).toEqual(added);
+      // A run without time left changes nothing.
+      await refreshPendingSummary({ organizationIds: [organization.id], signal: stop.signal });
+      expect(await rebuiltRows()).toBeGreaterThanOrEqual(rows);
+      rows = await rebuiltRows();
+      // Reports keeps its last numbers meanwhile.
+      expect(await summaryRows(organization.id)).toEqual(before);
+    }
+    expect(rows).toBeGreaterThan(0);
+    expect(await step()).toEqual({ outcome: "refreshed", strings: 0, more: false });
+    expect(await rebuiltRows()).toBe(0);
+    expect(await summaryProject(project.id)).toMatchObject({
+      rebuilding: false,
+      rebuiltUntil: null,
+    });
     await expectSummaryMatchesRecount(organization.id);
+  });
+
+  it("counts strings that change between the steps of a rebuild", async () => {
+    const { organization, project, save, finish, step } = await rebuildWithCountedStrings([
+      "2026-06-01",
+      "2026-06-03",
+      "2026-06-05",
+    ]);
+    await step();
+    await step();
+    // One behind the rebuild, one ahead of it, and new ones on both sides.
+    await finish({ segment: "s0", text: "Hello 0 world", locale: "fr-FR", on: "2026-06-06" });
+    await finish({ segment: "s2", text: "Hello 2 world", locale: "fr-FR", on: "2026-06-06" });
+    await save({ segment: "s1", text: "Changed text here", locale: "fr-FR", on: "2026-06-04" });
+    await save({ segment: "early", text: "Good morning", locale: "fr-FR", on: "2026-06-02" });
+    await save({ segment: "late", text: "Good evening", locale: "fr-FR", on: "2026-06-07" });
+    expect(await step()).toMatchObject({ strings: 5, more: true });
+    await expectSummaryMatchesRecount(organization.id);
+    expect((await summaryProject(project.id))?.rebuilding).toBe(false);
+  });
+
+  it("adds up from the start when a rebuild is started again", async () => {
+    const { organization, project, step, rebuiltRows } = await rebuildWithCountedStrings([
+      "2026-06-01",
+      "2026-06-03",
+    ]);
+    await step();
+    expect(await rebuiltRows()).toBeGreaterThan(0);
+    await db.execute(sql`
+      update reporting_workspaces set summary_version = null
+      where organization_id = ${organization.id}`);
+    await ensureSummaryBuilt({ organizationIds: [organization.id] });
+    expect((await summaryProject(project.id))?.rebuiltUntil).toBeNull();
+    await expectSummaryMatchesRecount(organization.id);
+    expect(await rebuiltRows()).toBe(0);
   });
 
   it("keeps a rebuild that another run starts while a refresh is under way", async () => {

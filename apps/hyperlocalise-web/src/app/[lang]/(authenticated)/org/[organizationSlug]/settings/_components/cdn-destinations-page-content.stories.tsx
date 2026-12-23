@@ -104,7 +104,7 @@ export const Detail: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Test connection" }));
     const body = within(document.body);
-    await expect(await body.findByText("Temporary object deleted")).toBeVisible();
+    await waitFor(() => expect(body.getByText("Temporary object deleted")).toBeVisible());
   },
 };
 
@@ -118,9 +118,10 @@ export const RemoveRefused: Story = {
     const remove = dialog.getByRole("button", { name: "Remove" });
     await waitFor(() => expect(remove).toBeEnabled());
     await userEvent.click(remove);
-    await expect(
-      await dialog.findByText("Move or revoke distributions that use this destination first."),
-    ).toBeVisible();
+    const refusal = await dialog.findByText(
+      "Move or revoke distributions that use this destination first.",
+    );
+    await waitFor(() => expect(refusal).toBeVisible());
   },
 };
 

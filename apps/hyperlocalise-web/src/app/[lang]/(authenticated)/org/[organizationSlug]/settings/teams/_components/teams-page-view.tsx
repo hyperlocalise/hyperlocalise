@@ -36,15 +36,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Row } from "@/components/ui/layout/row";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import { TeamDialog } from "./team-dialog";
 import type { TeamSummaryRow } from "./teams-api";
@@ -57,8 +66,6 @@ export type TeamsLinkRenderer = (props: {
   children: ReactNode;
   className?: string;
 }) => ReactNode;
-
-const teamsTableColumns = "md:grid-cols-[minmax(0,260px)_200px_130px_minmax(0,1fr)_28px]";
 
 function defaultRenderTeamLink({ href, children, className }: Parameters<TeamsLinkRenderer>[0]) {
   return (
@@ -82,35 +89,27 @@ function TeamAvatar({ team }: { team: TeamSummaryRow }) {
   );
 }
 
-function TeamsTableHeader({ showActions }: { showActions: boolean }) {
+function TeamsTableHeader() {
   return (
-    <div
-      role="row"
-      className={cn(
-        "hidden gap-3 px-2 py-2.5 text-xs text-muted-foreground md:grid",
-        teamsTableColumns,
-      )}
-    >
-      <div role="columnheader">
-        <FormattedMessage {...teamsPageViewMessages.columnTeam} />
-      </div>
-      <div role="columnheader">
-        <FormattedMessage {...teamsPageViewMessages.columnSlug} />
-      </div>
-      <div role="columnheader">
-        <FormattedMessage {...teamsPageViewMessages.columnYourRole} />
-      </div>
-      <div role="columnheader">
-        <FormattedMessage {...teamsPageViewMessages.columnMembers} />
-      </div>
-      {showActions ? (
-        <div role="columnheader" className="text-end">
-          <VisuallyHidden>
-            <FormattedMessage {...teamsPageViewMessages.columnActions} />
-          </VisuallyHidden>
-        </div>
-      ) : null}
-    </div>
+    <TableHeader>
+      <TableRow>
+        <TableHead width="third">
+          <FormattedMessage {...teamsPageViewMessages.columnTeam} />
+        </TableHead>
+        <TableHead>
+          <FormattedMessage {...teamsPageViewMessages.columnSlug} />
+        </TableHead>
+        <TableHead width="compact">
+          <FormattedMessage {...teamsPageViewMessages.columnYourRole} />
+        </TableHead>
+        <TableHead width="narrow" numeric>
+          <FormattedMessage {...teamsPageViewMessages.columnMembers} />
+        </TableHead>
+        <TableHead width="icon" align="end" hideLabel>
+          <FormattedMessage {...teamsPageViewMessages.columnActions} />
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }
 
@@ -140,7 +139,7 @@ function TeamRowActions({
             type="button"
             variant="quiet"
             size="icon-sm"
-            className="hover:bg-accent"
+            className="hover:bg-accent-muted"
             aria-label={intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
               teamName: team.name,
             })}
@@ -256,22 +255,22 @@ export function TeamsPageView({
             <FormattedMessage {...teamsPageViewMessages.loading} />
           </Text>
         ) : error ? (
-          <Box paddingY="4u">
+          <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamsPageViewMessages.loadFailed} />
             </Text>
-            <Text className="mt-1" size="xsmall" tone="subtle">
+            <Text size="xsmall" tone="subtle">
               {error instanceof Error
                 ? error.message
                 : intl.formatMessage(teamsPageViewMessages.loadFailedFallback)}
             </Text>
           </Box>
         ) : pageState.teams.length === 0 ? (
-          <div className="py-10">
+          <div className="flex flex-col gap-2 py-10">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamsPageViewMessages.emptyTitle} />
             </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage
                 {...teamsPageViewMessages.emptyDescription}
                 values={{
@@ -288,58 +287,48 @@ export function TeamsPageView({
             </Text>
           </div>
         ) : (
-          <Box role="table" minWidth="0" border="top">
-            <TeamsTableHeader showActions />
-            {pageState.teams.map((team) => (
-              <div
-                key={team.id}
-                role="row"
-                className={cn(
-                  "group/row grid gap-3 border-t border-border px-2 py-4 transition-colors hover:bg-muted/40 md:items-center",
-                  teamsTableColumns,
-                )}
-              >
-                <Box role="cell" minWidth="0">
-                  <Row spacing="1.5u" alignY="center">
-                    <TeamAvatar team={team} />
-                    <Column alignY="center">
-                      {renderTeamLink({
-                        href: `/org/${organizationSlug}/settings/teams/${team.id}`,
-                        className:
-                          "block min-w-0 rounded-md transition-colors hover:text-foreground",
-                        children: (
-                          <>
-                            <Row spacing="1u" alignY="center" width="auto" minWidth="0">
-                              <Text lineClamp={1} size="small" weight="medium" tone="content">
-                                {team.name}
-                              </Text>
-                              {team.isVendor ? (
-                                <Badge variant="outline">
-                                  <FormattedMessage {...teamsPageViewMessages.vendorTeam} />
-                                </Badge>
-                              ) : null}
-                            </Row>
-                            <p className="mt-0.5 truncate text-sm text-muted-foreground md:hidden">
-                              {team.slug}
-                            </p>
-                          </>
-                        ),
-                      })}
-                    </Column>
-                  </Row>
-                </Box>
+          <Table layout="fixed" rowHover stackBelow="medium">
+            <TeamsTableHeader />
+            <TableBody>
+              {pageState.teams.map((team) => (
+                <TableRow key={team.id}>
+                  <TableRowHeader>
+                    <Row spacing="1.5u" alignY="center">
+                      <TeamAvatar team={team} />
+                      <Column alignY="center">
+                        {renderTeamLink({
+                          href: `/org/${organizationSlug}/settings/teams/${team.id}`,
+                          className:
+                            "block min-w-0 rounded-md transition-colors hover:text-foreground",
+                          children: (
+                            <>
+                              <Row spacing="1u" alignY="center" width="auto" minWidth="0">
+                                <Text lineClamp={1} size="small" weight="medium" tone="content">
+                                  {team.name}
+                                </Text>
+                                {team.isVendor ? (
+                                  <Badge variant="outline">
+                                    <FormattedMessage {...teamsPageViewMessages.vendorTeam} />
+                                  </Badge>
+                                ) : null}
+                              </Row>
+                              <p className="mt-0.5 truncate text-sm text-muted-foreground md:hidden">
+                                {team.slug}
+                              </p>
+                            </>
+                          ),
+                        })}
+                      </Column>
+                    </Row>
+                  </TableRowHeader>
 
-                <div role="cell" className="hidden min-w-0 md:block">
-                  <Text lineClamp={1} size="small" tone="subtle">
-                    {team.slug}
-                  </Text>
-                </div>
+                  <TableCell hideBelow="medium">
+                    <Text lineClamp={1} size="small" tone="subtle">
+                      {team.slug}
+                    </Text>
+                  </TableCell>
 
-                <Box role="cell" minWidth="0">
-                  <div className="flex items-center justify-between gap-3 md:block">
-                    <span className="text-xs text-muted-foreground md:hidden">
-                      <FormattedMessage {...teamsPageViewMessages.columnYourRole} />
-                    </span>
+                  <TableCell label={<FormattedMessage {...teamsPageViewMessages.columnYourRole} />}>
                     <Text tagName="span" size="small" tone="content">
                       {team.currentUserRole ? (
                         getTeamRoleLabel(team.currentUserRole, intl)
@@ -347,34 +336,29 @@ export function TeamsPageView({
                         <FormattedMessage {...teamsPageViewMessages.noRole} />
                       )}
                     </Text>
-                  </div>
-                </Box>
+                  </TableCell>
 
-                <div
-                  role="cell"
-                  className="flex items-center justify-between gap-3 md:justify-start"
-                >
-                  <span className="text-xs text-muted-foreground md:hidden">
-                    <FormattedMessage {...teamsPageViewMessages.columnMembers} />
-                  </span>
-                  <span className="text-sm leading-[18px] text-foreground tabular-nums">
+                  <TableCell
+                    label={<FormattedMessage {...teamsPageViewMessages.columnMembers} />}
+                    numeric
+                  >
                     {team.memberCount}
-                  </span>
-                </div>
+                  </TableCell>
 
-                <Row role="cell" spacing="0" alignX="end" alignY="center" width="auto">
-                  <TeamRowActions
-                    team={team}
-                    organizationSlug={organizationSlug}
-                    canManageTeams={pageState.canManageTeams}
-                    isDeletingTeam={isDeletingTeam}
-                    onEditTeam={onEditingTeamChange}
-                    onDeleteTeam={onDeletingTeamChange}
-                  />
-                </Row>
-              </div>
-            ))}
-          </Box>
+                  <TableCell align="end">
+                    <TeamRowActions
+                      team={team}
+                      organizationSlug={organizationSlug}
+                      canManageTeams={pageState.canManageTeams}
+                      isDeletingTeam={isDeletingTeam}
+                      onEditTeam={onEditingTeamChange}
+                      onDeleteTeam={onDeletingTeamChange}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </Box>
 

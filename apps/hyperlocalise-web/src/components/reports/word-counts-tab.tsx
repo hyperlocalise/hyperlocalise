@@ -27,6 +27,10 @@ import {
   type WordTaskStep,
 } from "@/lib/reporting/report-units";
 import { MATCH_BUCKETS } from "@/lib/reporting/word-analysis";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { MatchBandTable, visibleBands } from "./match-band-table";
 import {
@@ -312,16 +316,16 @@ function BandSummary({ data }: { data: WordCountsData }) {
           const name = bandLabel(intl, bucket);
           return (
             <li key={bucket} className="col-span-3 grid grid-cols-subgrid items-center text-sm">
-              <span className="sr-only">
+              <VisuallyHidden>
                 {intl.formatMessage(messages.bandShare, {
                   band: name,
                   count: formatCount(intl, count),
                   share: formatShare(intl, share),
                 })}
-              </span>
-              <span className="truncate text-muted-foreground" aria-hidden>
+              </VisuallyHidden>
+              <Text tagName="span" lineClamp={1} tone="subtle" size="inherit" aria-hidden>
                 {name}
-              </span>
+              </Text>
               {/* No track behind the bar: the lightest tiers and New would fade into it. */}
               <span aria-hidden>
                 <span
@@ -332,9 +336,9 @@ function BandSummary({ data }: { data: WordCountsData }) {
                   }}
                 />
               </span>
-              <span className="text-right tabular-nums" aria-hidden>
+              <Text tagName="span" alignment="end" numeric="tabular" size="inherit" aria-hidden>
                 {formatCount(intl, count)} · {formatShare(intl, share)}
-              </span>
+              </Text>
             </li>
           );
         })}
@@ -377,8 +381,8 @@ export function WordCountsTab({
       ? intl.formatMessage(messages.noTask)
       : (row.jobTitle ?? intl.formatMessage(messages.deletedTask));
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
+    <Rows spacing="2u">
+      <Row spacing="1u" wrap="wrap" constrainChildren={false}>
         <SegmentedSwitch
           label={intl.formatMessage(messages.whichWords)}
           value={state.mode}
@@ -389,10 +393,16 @@ export function WordCountsTab({
           onChange={(mode) => onChange({ mode })}
         />
         <UnitSwitch value={state.unit} onChange={(unit) => onChange({ unit })} />
-      </div>
+      </Row>
       <VolumeChart input={input} onChange={onChange} />
       {counts.data ? <BandSummary data={counts.data} /> : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         <SegmentedSwitch
           label={intl.formatMessage(messages.groupBy)}
           value={state.groupBy}
@@ -406,7 +416,7 @@ export function WordCountsTab({
           onChange={(groupBy) => onChange({ groupBy })}
         />
         <DownloadCsvButton download={() => csv.section("words", wordCountsQuery(input))} />
-      </div>
+      </Row>
       <ReportSectionState
         query={counts}
         isEmpty={(data) => data.rows.length === 0}
@@ -430,7 +440,7 @@ export function WordCountsTab({
             });
           return (
             <>
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 {joinSentences([
                   intl.formatMessage(
                     data.mode === "arrived" ? messages.arrivedNote : messages.finishedNote,
@@ -443,7 +453,7 @@ export function WordCountsTab({
                     ? intl.formatMessage(messages.charactersNote)
                     : null,
                 ])}
-              </p>
+              </Text>
               <MatchBandTable
                 label={intl.formatMessage(messages.tableLabel)}
                 rows={data.rows}
@@ -506,9 +516,9 @@ export function WordCountsTab({
                 totals={{ bands: data.bandTotals, trailing: [formatCount(intl, data.total)] }}
               />
               {data.uncounted > 0 && data.unit !== "strings" ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   {intl.formatMessage(pageMessages.notCounted, { count: data.uncounted })}
-                </p>
+                </Text>
               ) : null}
               {byTask ? (
                 <ReportPager
@@ -522,6 +532,6 @@ export function WordCountsTab({
           );
         }}
       </ReportSectionState>
-    </div>
+    </Rows>
   );
 }

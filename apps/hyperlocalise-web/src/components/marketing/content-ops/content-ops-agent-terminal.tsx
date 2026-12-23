@@ -21,6 +21,10 @@ import { FormattedMessage } from "react-intl";
 import { automationEditorIllustrationMessages } from "@/components/marketing/automation-editor-illustration.messages";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { CONTENT_OPS_MOCK_INNER_CLASSNAME } from "./content-ops-mock-stage.constants";
 import { contentOpsMockStageMessages } from "./content-ops-mock-stage.messages";
@@ -63,21 +67,23 @@ function StepIcon({ status }: { status: ContentOpsStepStatus }) {
   if (status === "done") {
     return <span className="text-[11px] leading-none text-success">✓</span>;
   }
-  return <span className="size-3.5 rounded-full border border-border/40" />;
+  return <span className="size-3.5 rounded-full border border-border-faint" />;
 }
 
 function SetupSection({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-1.5">
+    <Rows tagName="section" spacing="0.75u">
       <h3 className="px-1 text-[0.68rem] font-medium text-muted-foreground">{title}</h3>
       {children}
-    </section>
+    </Rows>
   );
 }
 
 function SetupPanel({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-muted/50">{children}</div>
+    <Box overflow="hidden" borderRadius="medium" border="standard" background="faint">
+      {children}
+    </Box>
   );
 }
 
@@ -93,16 +99,16 @@ function SetupRow({
   trailing?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-10 items-start gap-2.5 border-b border-border/80 px-2.5 py-2 last:border-b-0">
+    <div className="flex min-h-10 items-start gap-2.5 border-b border-border-faint px-2.5 py-2 last:border-b-0">
       <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-muted-foreground">
         {icon}
       </span>
-      <div className="min-w-0 flex-1">
+      <Column alignY="start">
         <div className="text-[0.75rem] font-medium leading-snug text-foreground">{title}</div>
         {description ? (
           <div className="mt-0.5 text-[0.68rem] leading-4 text-muted-foreground">{description}</div>
         ) : null}
-      </div>
+      </Column>
       {trailing ? <div className="shrink-0 self-center">{trailing}</div> : null}
     </div>
   );
@@ -110,20 +116,38 @@ function SetupRow({
 
 function AgentSetupPanel({ scene }: { scene: ContentOpsTerminalScene }) {
   return (
-    <div className="flex min-h-0 flex-col border-b border-border/50 lg:border-b-0 lg:border-r">
-      <header className="flex items-center justify-between gap-2 border-b border-border/50 px-4 py-3">
-        <div className="min-w-0">
+    <div className="flex min-h-0 flex-col border-b border-border-faint lg:border-b-0 lg:border-e">
+      <Box
+        tagName="header"
+        display="flex"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
+        <Rows spacing="0.25u" minWidth="0">
           <p className="truncate text-sm font-semibold tracking-[-0.02em] text-foreground">
             {scene.automationName}
           </p>
-          <p className="mt-0.5 text-[0.65rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+          <p className="text-[0.65rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
             <FormattedMessage {...automationEditorIllustrationMessages.settingsTab} />
           </p>
-        </div>
+        </Rows>
         <span className="inline-flex size-2 shrink-0 rounded-full bg-primary-solid" aria-hidden />
-      </header>
+      </Box>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="1.5u"
+        overflow="scrollY"
+        padding="1.5u"
+      >
         <SetupSection
           title={<FormattedMessage {...automationEditorIllustrationMessages.triggersSection} />}
         >
@@ -160,7 +184,7 @@ function AgentSetupPanel({ scene }: { scene: ContentOpsTerminalScene }) {
             </div>
           </SetupPanel>
         </SetupSection>
-      </div>
+      </Box>
     </div>
   );
 }
@@ -176,7 +200,15 @@ function AgentRunPanel({
 }) {
   return (
     <div className="flex min-h-0 min-h-[14rem] flex-col lg:min-h-0">
-      <div className="flex items-center gap-2 border-b border-border/50 px-4 py-3">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Image
           src={brandLogomarkSrc}
           alt="Hyperlocalise"
@@ -184,13 +216,13 @@ function AgentRunPanel({
           height={14}
           className="size-3.5"
         />
-        <span className="text-xs font-semibold text-foreground">
+        <Text tagName="span" size="xsmall" weight="semibold" tone="content">
           <FormattedMessage {...contentOpsMockStageMessages.botLabel} />
-        </span>
+        </Text>
         <span className="ms-auto rounded-full bg-primary-muted px-2 py-0.5 text-[10px] font-medium text-primary">
           <FormattedMessage {...contentOpsMockStageMessages.agentRunLabel} />
         </span>
-      </div>
+      </Box>
 
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4 font-mono">
         <AnimatePresence mode="popLayout">
@@ -219,7 +251,7 @@ function AgentRunPanel({
         </AnimatePresence>
       </div>
 
-      <div className="border-t border-border/30 px-4 py-3">
+      <Box border="top" borderTone="faint" paddingX="2u" paddingY="1.5u">
         <div className="h-0.5 w-full overflow-hidden rounded-full bg-border/40">
           <motion.div
             className="h-full rounded-full bg-primary-solid/60"
@@ -228,7 +260,7 @@ function AgentRunPanel({
             transition={{ duration: 0.5, ease: "easeOut" }}
           />
         </div>
-      </div>
+      </Box>
     </div>
   );
 }

@@ -19,6 +19,8 @@ import { TrashIcon, ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 
@@ -68,7 +70,7 @@ function RelationshipRow({
   const intl = useIntl();
   const detailScope = useIssueDetailLinkScope();
   return (
-    <div className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted/40">
+    <div className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-accent-muted">
       <IssueStatusIcon status={relationship.otherIssue.status} />
       <Link
         href={buildIssueDetailHref({
@@ -100,10 +102,10 @@ function RelationshipRow({
 
 function RelationshipSkeleton() {
   return (
-    <div className="grid gap-3" aria-hidden>
+    <Box display="grid" spacing="1.5u" aria-hidden>
       <Skeleton height={3} width={16} />
       <Skeleton height={6} width="full" />
-    </div>
+    </Box>
   );
 }
 
@@ -137,7 +139,7 @@ export function IssueRelationshipSection({
 
   return (
     <section className="mt-2 grid gap-3 border-t border-border pt-4">
-      <div className="flex items-center justify-between gap-2">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
         <TypographyP
           className="inline-flex items-center gap-1.5"
           size="small"
@@ -163,7 +165,7 @@ export function IssueRelationshipSection({
             }}
           />
         ) : null}
-      </div>
+      </Row>
       {isLoading ? (
         <RelationshipSkeleton />
       ) : isError ? (
@@ -175,14 +177,21 @@ export function IssueRelationshipSection({
           <FormattedMessage {...messages.empty} />
         </TypographyP>
       ) : (
-        <div className="grid gap-3">
+        <Box display="grid" spacing="1.5u">
           {GROUP_ORDER.filter((kind) => groups.has(kind)).map((kind) => (
-            <div key={kind} className="grid gap-1" data-testid="issue-relationship-group">
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Box key={kind} display="grid" spacing="0.5u" data-testid="issue-relationship-group">
+              <Box
+                tagName="span"
+                display="inline-flex"
+                alignY="center"
+                spacing="0.75u"
+                textSize="xsmall"
+                textTone="subtle"
+              >
                 <IssueRelationshipKindIcon kind={kind} />
                 {relationshipKindLabel(intl, kind)}
-              </span>
-              <div className="grid">
+              </Box>
+              <Box display="grid">
                 {groups.get(kind)!.map((relationship) => (
                   <RelationshipRow
                     key={relationship.id}
@@ -203,10 +212,10 @@ export function IssueRelationshipSection({
                     }}
                   />
                 ))}
-              </div>
-            </div>
+              </Box>
+            </Box>
           ))}
-        </div>
+        </Box>
       )}
     </section>
   );

@@ -144,30 +144,3 @@ export const statusStyles: Record<Conversation["status"], string> = {
   active: "border-success-border bg-success-muted text-success",
   archived: "border-border bg-muted text-muted-foreground",
 };
-
-export function formatRelativeTime(value: string | Date | null, intl: IntlShape) {
-  if (!value) return intl.formatMessage(inboxTypesMessages.relativeUnavailable);
-
-  const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) {
-    return intl.formatMessage(inboxTypesMessages.relativeUnavailable);
-  }
-
-  const now = new Date();
-  const diffMs = Math.max(0, now.getTime() - date.getTime());
-  const diffMin = Math.floor(diffMs / 60000);
-  const diffHour = Math.floor(diffMin / 60);
-  const diffDay = Math.floor(diffHour / 24);
-
-  if (diffMin < 1) return intl.formatMessage(inboxTypesMessages.relativeNow);
-  if (diffMin < 60) {
-    return intl.formatNumber(diffMin, { style: "unit", unit: "minute", unitDisplay: "narrow" });
-  }
-  if (diffHour < 24) {
-    return intl.formatNumber(diffHour, { style: "unit", unit: "hour", unitDisplay: "narrow" });
-  }
-  if (diffDay < 7) {
-    return intl.formatNumber(diffDay, { style: "unit", unit: "day", unitDisplay: "narrow" });
-  }
-  return intl.formatDate(date);
-}

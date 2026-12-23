@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CheckIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -21,16 +22,6 @@ import { isCommentInputFocused } from "@/components/content-editor/editor/conten
 import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 import { TM_MATCH_SHORTCUTS } from "./content-editor-tm-match-list";
 import { requiresLowMatchConfirmation } from "./tm-match-quality";
@@ -100,39 +91,29 @@ export function useContentEditorTmMatchUse({
   }
 
   const confirmDialog = (
-    <AlertDialog
+    <ConfirmDialog
       open={pendingLowMatch !== null}
       onOpenChange={(open) => {
         if (!open) {
           setPendingLowMatch(null);
         }
       }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.lowMatchConfirmTitle} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {pendingLowMatch ? (
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.lowMatchConfirmDescription}
-                values={{ matchPercent: pendingLowMatch.matchPercent }}
-              />
-            ) : null}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.cancel} />
-          </AlertDialogCancel>
-          <AlertDialogAction onClick={confirmLowMatchApply}>
-            <CheckIcon data-icon="inline-start" />
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.lowMatchConfirmAction} />
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      title={<FormattedMessage {...contentEditorIntelligencePanelMessages.lowMatchConfirmTitle} />}
+      description={
+        pendingLowMatch ? (
+          <FormattedMessage
+            {...contentEditorIntelligencePanelMessages.lowMatchConfirmDescription}
+            values={{ matchPercent: pendingLowMatch.matchPercent }}
+          />
+        ) : null
+      }
+      cancelLabel={<FormattedMessage {...contentEditorIntelligencePanelMessages.cancel} />}
+      confirmLabel={
+        <FormattedMessage {...contentEditorIntelligencePanelMessages.lowMatchConfirmAction} />
+      }
+      icon={CheckIcon}
+      onConfirm={confirmLowMatchApply}
+    />
   );
 
   return { applyMatch, confirmDialog };

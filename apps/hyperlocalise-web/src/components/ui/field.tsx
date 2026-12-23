@@ -12,19 +12,34 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import * as SDK from "@ui-sdk/react/field";
+import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
-function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+/** The ui-sdk part's props, with a plain string for `className`. */
+type PartProps<Part extends (props: never) => unknown> = Omit<
+  Parameters<Part>[0],
+  "className" | "debug"
+> & { className?: string };
+
+function FieldSet({ className, ...props }: PartProps<typeof SDK.FieldSet>) {
   return (
-    <fieldset
-      data-slot="field-set"
+    <SDK.FieldSet
       className={cn(
-        "flex flex-col gap-6 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
+        "flex min-w-0 flex-col gap-6 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
         className,
       )}
       {...props}
@@ -36,10 +51,9 @@ function FieldLegend({
   className,
   variant = "legend",
   ...props
-}: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }) {
+}: PartProps<typeof SDK.FieldLegend> & { variant?: "legend" | "label" }) {
   return (
-    <legend
-      data-slot="field-legend"
+    <SDK.FieldLegend
       data-variant={variant}
       className={cn(
         "mb-3 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base",
@@ -50,10 +64,9 @@ function FieldLegend({
   );
 }
 
-function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
+function FieldGroup({ className, ...props }: PartProps<typeof SDK.FieldGroup>) {
   return (
-    <div
-      data-slot="field-group"
+    <SDK.FieldGroup
       className={cn(
         "group/field-group @container/field-group flex w-full flex-col gap-7 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
         className,
@@ -63,7 +76,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-const fieldVariants = cva("group/field flex w-full gap-3 data-[invalid=true]:text-destructive", {
+const fieldVariants = cva("group/field flex w-full gap-3", {
   variants: {
     orientation: {
       vertical: "flex-col *:w-full [&>.sr-only]:w-auto",
@@ -78,23 +91,48 @@ const fieldVariants = cva("group/field flex w-full gap-3 data-[invalid=true]:tex
   },
 });
 
+/** Lets a `FieldError` tell its `Field` that it is showing. Null outside a field. */
+const ShownErrorContext = createContext<(() => () => void) | null>(null);
+
+/**
+ * One control with its label, help text and error. The label names the control, and the help text
+ * and error describe it, so none of them needs an id. A `FieldError` with something to say also
+ * marks the control as invalid.
+ */
 function Field({
   className,
   orientation = "vertical",
+  invalid,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
+}: PartProps<typeof SDK.Field> & VariantProps<typeof fieldVariants>) {
+  const [shownErrors, setShownErrors] = useState(0);
+  const showError = useCallback(() => {
+    setShownErrors((count) => count + 1);
+    return () => setShownErrors((count) => count - 1);
+  }, []);
+
   return (
-    <div
-      role="group"
-      data-slot="field"
-      data-orientation={orientation}
-      className={cn(fieldVariants({ orientation }), className)}
-      {...props}
-    />
+    <ShownErrorContext.Provider value={showError}>
+      <SDK.Field
+        // Left undefined, the browser's own validation decides.
+        invalid={shownErrors > 0 ? true : invalid}
+        data-orientation={orientation}
+        className={cn(fieldVariants({ orientation }), className)}
+        {...props}
+      />
+    </ShownErrorContext.Provider>
   );
 }
 
-function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
+/**
+ * Joins a control that doesn't join its field by itself, such as a button that opens a picker:
+ * `<FieldControl render={<Button />} />`. Our inputs, selects and switches don't need it.
+ */
+function FieldControl(props: ComponentProps<typeof SDK.FieldControl>) {
+  return <SDK.FieldControl {...props} />;
+}
+
+function FieldContent({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="field-content"
@@ -104,12 +142,11 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
+function FieldLabel({ className, ...props }: PartProps<typeof SDK.FieldLabel>) {
   return (
-    <Label
-      data-slot="field-label"
+    <SDK.FieldLabel
       className={cn(
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-xl has-[>[data-slot=field]]:border *:data-[slot=field]:p-4 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
+        "group/field-label peer/field-label flex w-fit items-center gap-2 text-sm leading-snug font-medium select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50 group-data-disabled/field:opacity-50 group-data-invalid/field:text-destructive has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-xl has-[>[data-slot=field]]:border *:data-[slot=field]:p-4 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         className,
       )}
@@ -118,12 +155,12 @@ function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>)
   );
 }
 
-function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
+function FieldTitle({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="field-label"
       className={cn(
-        "flex w-fit items-center gap-2 text-sm leading-snug font-medium group-data-[disabled=true]/field:opacity-50",
+        "flex w-fit items-center gap-2 text-sm leading-snug font-medium group-data-disabled/field:opacity-50 group-data-invalid/field:text-destructive",
         className,
       )}
       {...props}
@@ -131,10 +168,9 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
+function FieldDescription({ className, ...props }: PartProps<typeof SDK.FieldDescription>) {
   return (
-    <p
-      data-slot="field-description"
+    <SDK.FieldDescription
       className={cn(
         "text-start text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
@@ -150,8 +186,8 @@ function FieldSeparator({
   children,
   className,
   ...props
-}: React.ComponentProps<"div"> & {
-  children?: React.ReactNode;
+}: ComponentProps<"div"> & {
+  children?: ReactNode;
 }) {
   return (
     <div
@@ -176,12 +212,14 @@ function FieldSeparator({
   );
 }
 
+/** Shows an error from our own checks or the server. Renders nothing while there is none. */
 function FieldError({
   className,
   children,
   errors,
   ...props
-}: React.ComponentProps<"div"> & {
+}: Omit<PartProps<typeof SDK.FieldDescription>, "children" | "render"> & {
+  children?: ReactNode;
   errors?: Array<{ message?: string } | undefined>;
 }) {
   const content = useMemo(() => {
@@ -211,14 +249,24 @@ function FieldError({
   }
 
   return (
-    <div
-      role="alert"
-      data-slot="field-error"
-      className={cn("text-sm font-normal text-destructive", className)}
-      {...props}
-    >
+    <ShownFieldError className={cn("text-sm font-normal text-destructive", className)} {...props}>
       {content}
-    </div>
+    </ShownFieldError>
+  );
+}
+
+function ShownFieldError(props: PartProps<typeof SDK.FieldDescription>) {
+  const showError = useContext(ShownErrorContext);
+  useLayoutEffect(() => showError?.(), [showError]);
+
+  // ui-sdk's own error part shares one announcer, so of several errors shown at once only the last
+  // is read out. A description links to the control the same way, and the alert role reads each one.
+  return (
+    <SDK.FieldDescription
+      role="alert"
+      render={(errorProps) => renderElement("div", { ...errorProps, "data-slot": "field-error" })}
+      {...props}
+    />
   );
 }
 
@@ -232,5 +280,6 @@ export {
   FieldSeparator,
   FieldSet,
   FieldContent,
+  FieldControl,
   FieldTitle,
 };

@@ -370,11 +370,12 @@ describe("glossary bulk actions", () => {
         await selectConcepts(page, selected);
         await changeStatus(page, selected.length, "fr-FR", uiText(messages.statusDeprecated));
         await page
-          .getByText(uiText(messages.changeStatusFailed))
-          .first()
-          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await page
-          .getByText(uiPattern(messages.statusChanged, { count: selected.length - 1 }))
+          .getByText(
+            uiPattern(messages.statusPartlyChanged, {
+              succeeded: selected.length - 1,
+              total: selected.length,
+            }),
+          )
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       } finally {

@@ -16,6 +16,7 @@ import type { ComponentProps, ReactNode } from "react";
 import type { IntlShape } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Text, Title } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 
 /** A bordered billing section with 20px padding. */
@@ -31,7 +32,9 @@ export function BillingCard({ className, ...props }: ComponentProps<"section">) 
 export function BillingCardHeader({ title, action }: { title: ReactNode; action?: ReactNode }) {
   return (
     <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-      <h2 className="text-base leading-snug font-semibold text-foreground">{title}</h2>
+      <Title tagName="h2" typographyRole="card-title" lineHeight="snug" tone="content">
+        {title}
+      </Title>
       {action}
     </Row>
   );
@@ -41,8 +44,19 @@ export function BillingCardHeader({ title, action }: { title: ReactNode; action?
 export function BillingCardRow({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="flex h-8.5 items-center justify-between gap-3 border-t border-border text-sm">
-      <span className="min-w-0 truncate text-muted-foreground">{label}</span>
-      <span className="shrink-0 font-semibold text-foreground tabular-nums">{value}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} tone="subtle" size="inherit">
+        {label}
+      </Text>
+      <Text
+        tagName="span"
+        flexSize="fixed"
+        weight="semibold"
+        tone="content"
+        numeric="tabular"
+        size="inherit"
+      >
+        {value}
+      </Text>
     </div>
   );
 }

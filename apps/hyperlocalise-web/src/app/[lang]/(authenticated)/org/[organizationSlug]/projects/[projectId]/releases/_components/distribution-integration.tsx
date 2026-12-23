@@ -14,15 +14,19 @@
  */
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowSquareOutIcon, BookOpenIcon, CopyIcon, FileTextIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, BookOpenIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { buildHyperlabKeysPath, buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton, CopyField } from "@/components/ui/copy-button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -31,15 +35,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { DEFAULT_OTA_PUBLIC_BASE_URL } from "@/lib/ota/default-base-url";
 import type { OtaAccessCheck, OtaAccessStatus, OtaIntegration } from "@/lib/ota/integration";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../../../_components/overview/overview-developer-resource-urls";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
-import { copyToClipboard, CopyableValue } from "./copyable-value";
 import { distributionIntegrationMessages as messages } from "./distribution-integration.messages";
 import { distributionsApi, requireOk, type DistributionsScope } from "./distributions-api";
 import {
@@ -124,21 +128,10 @@ export function DistributionIntegration({
   }
   if (integrationQuery.isError) {
     return (
-      <Alert announce="urgent" intent="destructive">
-        <AlertTitle>
-          <FormattedMessage {...messages.loadFailed} />
-        </AlertTitle>
-        <AlertDescription>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void integrationQuery.refetch()}
-          >
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadError
+        title={<FormattedMessage {...messages.loadFailed} />}
+        onRetry={() => void integrationQuery.refetch()}
+      />
     );
   }
   if (!integrationQuery.data) {
@@ -174,6 +167,7 @@ function IntegrationSetup({
   distribution: OtaDistributionView;
   integration: OtaIntegration;
 }) {
+  const intl = useIntl();
   const [chosenLocale, setLocale] = useState<string | null>(null);
   const locales = integration.locales.map((item) => item.locale);
   // The live release may have dropped the chosen locale since.
@@ -181,17 +175,23 @@ function IntegrationSetup({
     chosenLocale !== null && locales.includes(chosenLocale) ? chosenLocale : (locales[0] ?? "");
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-medium">
+    <Rows spacing="3u">
+      <Box tagName="section" display="grid" spacing="1.5u">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
+          <Title tagName="h3" typographyRole="card-title" weight="medium">
             <FormattedMessage {...messages.title} />
-          </h3>
-          <div className="flex flex-wrap gap-2">
+          </Title>
+          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
             <Button
               size="sm"
               variant="outline"
-              nativeButton={false}
               render={<a href={integration.manifestUrl} target="_blank" rel="noreferrer" />}
             >
               <FormattedMessage {...messages.openManifest} />
@@ -202,19 +202,22 @@ function IntegrationSetup({
             ) : (
               <DocsLink href={CDN_DOCS_URL} label={messages.cdnDocumentation} />
             )}
-          </div>
-        </div>
-        <CopyableValue label={messages.publicManifest} value={integration.manifestUrl} />
-        <CopyableValue label={messages.hash} value={integration.publicHash} />
+          </Row>
+        </Row>
+        <CopyField
+          label={intl.formatMessage(messages.publicManifest)}
+          value={integration.manifestUrl}
+        />
+        <CopyField label={intl.formatMessage(messages.hash)} value={integration.publicHash} />
         {integration.hosted ? null : (
           <>
-            <CopyableValue label={messages.baseUrl} value={integration.baseUrl} />
+            <CopyField label={intl.formatMessage(messages.baseUrl)} value={integration.baseUrl} />
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.customBase} />
             </TypographyP>
           </>
         )}
-      </section>
+      </Box>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <SetupPanels
@@ -231,18 +234,13 @@ function IntegrationSetup({
           onLocaleChange={setLocale}
         />
       </div>
-    </div>
+    </Rows>
   );
 }
 
 function DocsLink({ href, label }: { href: string; label: MessageDescriptor }) {
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      nativeButton={false}
-      render={<a href={href} target="_blank" rel="noreferrer" />}
-    >
+    <Button size="sm" variant="ghost" render={<a href={href} target="_blank" rel="noreferrer" />}>
       <BookOpenIcon data-icon="inline-start" />
       <FormattedMessage {...label} />
     </Button>
@@ -333,11 +331,10 @@ function SetupPanels({
             />
           </TypographyP>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Button
             size="sm"
             variant="outline"
-            nativeButton={false}
             render={<Link href={buildHyperlabKeysPath(organizationSlug)} />}
           >
             <FormattedMessage {...messages.manageKeys} />
@@ -345,12 +342,11 @@ function SetupPanels({
           <Button
             size="sm"
             variant="outline"
-            nativeButton={false}
             render={<Link href={buildHyperlabPath(organizationSlug, "flags")} />}
           >
             <FormattedMessage {...messages.openFlags} />
           </Button>
-        </div>
+        </Row>
       </TabsContent>
     </Tabs>
   );
@@ -366,36 +362,33 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-2">
-      <h4 className="text-sm font-medium">
+    <Box tagName="section" display="grid" spacing="1u">
+      <Title tagName="h4" size="xxsmall" weight="medium">
         <FormattedMessage {...title} />
-      </h4>
+      </Title>
       {hint ? (
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...hint} />
         </TypographyP>
       ) : null}
       {children}
-    </section>
+    </Box>
   );
 }
 
 function CodeBlock({ snippet }: { snippet: Snippet }) {
   const intl = useIntl();
   return (
-    <figure className="min-w-0 overflow-hidden rounded-lg border bg-muted/40" dir="ltr">
+    <figure className="min-w-0 overflow-hidden rounded-lg border bg-muted-faint" dir="ltr">
       <figcaption className="flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-xs text-muted-foreground">
         {snippet.fileName}
-        <Button
-          type="button"
-          size="sm"
+        <CopyButton
+          value={snippet.code}
+          label={intl.formatMessage(messages.copyLabel, { name: snippet.fileName })}
           variant="ghost"
-          aria-label={intl.formatMessage(messages.copyLabel, { name: snippet.fileName })}
-          onClick={() => void copyToClipboard(intl, snippet.code)}
         >
-          <CopyIcon data-icon="inline-start" />
           <FormattedMessage {...messages.copy} />
-        </Button>
+        </CopyButton>
       </figcaption>
       <pre className="overflow-x-auto p-3 font-mono text-xs leading-5" tabIndex={0}>
         <code>{snippet.code}</code>
@@ -425,7 +418,7 @@ function LiveRelease({
   const files = integration.locales.find((item) => item.locale === locale)?.files ?? [];
 
   return (
-    <aside className="flex min-w-0 flex-col gap-4">
+    <Rows tagName="aside" spacing="2u" minWidth="0">
       <h3 className="flex items-center gap-2 text-base font-medium">
         <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
         <Badge intent="success">
@@ -456,34 +449,48 @@ function LiveRelease({
           <FormattedMessage {...messages.noFiles} />
         </TypographyP>
       ) : (
-        <ul
+        <List
+          variant="divided"
+          density="compact"
+          size="small"
+          maxHeight="medium"
           aria-label={intl.formatMessage(messages.files)}
-          className="max-h-72 divide-y overflow-y-auto text-sm"
         >
           {files.map((file) => {
             const name = file.path.split("/").at(-1) ?? file.path;
             return (
-              <li key={file.path} className="flex items-center gap-2 py-2">
-                <FileTextIcon aria-hidden className="shrink-0" />
-                <span className="min-w-0 flex-1 font-mono text-xs break-all">{name}</span>
-                <a
-                  href={`${file.url}?t=${integration.timestamp}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={intl.formatMessage(messages.openFileLabel, { name })}
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  <FormattedMessage {...messages.openFile} />
-                </a>
-              </li>
+              <ListItem key={file.path}>
+                <Row spacing="1u" alignY="center">
+                  <FileTextIcon aria-hidden className="shrink-0" />
+                  <Text
+                    tagName="span"
+                    minWidth="0"
+                    flexSize="grow"
+                    font="mono"
+                    size="xsmall"
+                    breakBehavior="all"
+                  >
+                    {name}
+                  </Text>
+                  <a
+                    href={`${file.url}?t=${integration.timestamp}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={intl.formatMessage(messages.openFileLabel, { name })}
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    <FormattedMessage {...messages.openFile} />
+                  </a>
+                </Row>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       )}
-      <section className="grid gap-2">
-        <h3 className="text-sm font-medium">
+      <Box tagName="section" display="grid" spacing="1u">
+        <Title tagName="h3" size="xxsmall" weight="medium">
           <FormattedMessage {...messages.behaviour} />
-        </h3>
+        </Title>
         <TypographyP size="small">
           <FormattedMessage
             {...(OTA_SDK_PUBLISHED ? messages.behaviourSdk : messages.behaviourHttp)}
@@ -494,7 +501,7 @@ function LiveRelease({
         <TypographyP size="small">
           <FormattedMessage {...messages.behaviourFallback} />
         </TypographyP>
-      </section>
+      </Box>
       <AccessTest
         key={`${locale}:${integration.timestamp}`}
         scope={scope}
@@ -503,12 +510,12 @@ function LiveRelease({
         locale={locale}
       />
       {OTA_SDK_PUBLISHED && integration.format === "json" ? (
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           <DocsLink href={`${SDK_DOCS_URL}#offline-and-revoked-hashes`} label={messages.offline} />
           <DocsLink href={`${SDK_DOCS_URL}#react-intl`} label={messages.libraries} />
-        </div>
+        </Row>
       ) : null}
-    </aside>
+    </Rows>
   );
 }
 
@@ -536,18 +543,18 @@ function AccessTest({
     },
   });
   return (
-    <div className="flex flex-col items-start gap-3">
+    <Rows spacing="1.5u" alignX="start">
       <Button
         type="button"
         size="sm"
         variant="outline"
-        disabled={test.isPending}
+        pending={test.isPending}
+        pendingLabel={<FormattedMessage {...messages.testing} />}
         onClick={() => test.mutate()}
       >
-        {test.isPending ? <Spinner data-icon="inline-start" /> : null}
-        <FormattedMessage {...(test.isPending ? messages.testing : messages.testAccess)} />
+        <FormattedMessage {...messages.testAccess} />
       </Button>
-      <div role="status" className="w-full">
+      <Box role="status" width="full">
         {test.isError ? (
           <Alert announce="static" intent="destructive">
             <AlertDescription>
@@ -564,8 +571,8 @@ function AccessTest({
             locale={locale}
           />
         ) : null}
-      </div>
-    </div>
+      </Box>
+    </Rows>
   );
 }
 
@@ -605,14 +612,16 @@ function AccessResult({
         <FormattedMessage {...messages.accessBad} />
       </AlertTitle>
       <AlertDescription className="flex min-w-0 flex-col items-start gap-3">
-        <ul className="flex flex-col gap-1">
+        <List spacing="0.5u">
           {problems.map(({ url, status }) => (
-            <li key={url}>
+            <ListItem key={url}>
               <FormattedMessage {...STATUS_MESSAGES[status]} />
-              <span className="block font-mono text-xs break-all">{url}</span>
-            </li>
+              <Text tagName="span" display="block" font="mono" size="xsmall" breakBehavior="all">
+                {url}
+              </Text>
+            </ListItem>
           ))}
-        </ul>
+        </List>
         <span>
           <FormattedMessage
             {...(hosted
@@ -623,12 +632,7 @@ function AccessResult({
           />
         </span>
         {hosted ? null : (
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={storageHref} />}
-          >
+          <Button size="sm" variant="outline" render={<Link href={storageHref} />}>
             <FormattedMessage {...messages.openStorage} />
           </Button>
         )}

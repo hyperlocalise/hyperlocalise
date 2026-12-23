@@ -19,8 +19,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Popover,
   PopoverContent,
@@ -29,6 +31,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
+import { SearchField } from "@/components/ui/search-field";
 
 import {
   WorkspaceFilterField,
@@ -90,15 +93,16 @@ export function JobsListToolbar({
   const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={searchDraft}
-          onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
-          placeholder={intl.formatMessage(jobsPageViewMessages.filterSearchPlaceholder)}
-          className="min-w-[12rem] flex-1 md:max-w-md"
-          aria-label={intl.formatMessage(messages.searchLabel)}
-        />
+    <Rows spacing="1.5u">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <div className="min-w-[12rem] flex-1 md:max-w-md">
+          <SearchField
+            value={searchDraft}
+            onValueChange={onSearchDraftChange}
+            placeholder={intl.formatMessage(jobsPageViewMessages.filterSearchPlaceholder)}
+            label={intl.formatMessage(messages.searchLabel)}
+          />
+        </div>
 
         {showStatusFilter ? (
           <Popover>
@@ -149,7 +153,7 @@ export function JobsListToolbar({
                 )}
               />
               {onAvailableOnlyChange ? (
-                <div className="flex items-center gap-2 px-1">
+                <Box display="flex" alignY="center" spacing="1u" paddingX="0.5u">
                   <Checkbox
                     id="jobs-filter-available"
                     checked={availableOnly === true}
@@ -158,17 +162,17 @@ export function JobsListToolbar({
                   <Label htmlFor="jobs-filter-available" className="text-sm font-normal">
                     <FormattedMessage {...messages.availableToMe} />
                   </Label>
-                </div>
+                </Box>
               ) : null}
             </PopoverContent>
           </Popover>
         ) : null}
 
         {trailing}
-      </div>
+      </Row>
 
       {hasActiveFilters ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => {
             const label = formatJobsFilterChipLabel(intl, chip);
             return (
@@ -201,8 +205,8 @@ export function JobsListToolbar({
           <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
             <FormattedMessage {...messages.clearFilters} />
           </Button>
-        </div>
+        </Row>
       ) : null}
-    </div>
+    </Rows>
   );
 }

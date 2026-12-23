@@ -17,10 +17,14 @@ import { useIntl } from "react-intl";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import type { InboxIssueNotification } from "./inbox-notifications-api";
 import { inboxNotificationsMessages as messages } from "./inbox-notifications.messages";
-import { formatRelativeTime } from "./inbox-types";
 
 export function InboxQaNotificationPanel({
   notification,
@@ -34,12 +38,20 @@ export function InboxQaNotificationPanel({
   const errorCount = notification.payload.errorCount ?? 0;
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-label={intl.formatMessage(messages.qaPanelLabel)}
-      className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5"
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2.5u"
     >
-      <div className="flex max-w-xl flex-col gap-4">
-        <div className="flex items-start gap-3">
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <Row spacing="1.5u" alignY="start">
           <span
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-lg",
@@ -48,19 +60,25 @@ export function InboxQaNotificationPanel({
           >
             <WarningIcon className="size-4" />
           </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="text-base font-medium text-pretty text-foreground">
+          <Rows spacing="0.25u" minWidth="0">
+            <Title
+              tagName="h2"
+              typographyRole="card-title"
+              weight="medium"
+              wrapStyle="pretty"
+              tone="content"
+            >
               {notification.payload.issueTitle}
-            </h2>
-            <p className="text-xs text-muted-foreground">
+            </Title>
+            <Text size="xsmall" tone="subtle">
               {intl.formatMessage(
                 failed ? messages.qaScanFailedType : messages.qaErrorsIncreasedType,
               )}
               {" · "}
-              {formatRelativeTime(notification.createdAt, intl)}
-            </p>
-          </div>
-        </div>
+              <RelativeTime value={notification.createdAt} format="compact" />
+            </Text>
+          </Rows>
+        </Row>
         <div className="flex flex-col gap-1 text-sm leading-6 text-pretty text-foreground">
           {failed ? (
             <p>{intl.formatMessage(messages.qaPanelScanFailed)}</p>
@@ -72,15 +90,14 @@ export function InboxQaNotificationPanel({
                 })}
               </p>
               {errorCount > 0 ? (
-                <p className="text-muted-foreground">
+                <Text tone="subtle" size="inherit">
                   {intl.formatMessage(messages.qaPanelErrorTotal, { count: errorCount })}
-                </p>
+                </Text>
               ) : null}
             </>
           )}
         </div>
         <Button
-          nativeButton={false}
           render={<Link href={buildProjectPath(organizationSlug, notification.projectId, "qa")} />}
           size="sm"
           variant="outline"
@@ -88,7 +105,7 @@ export function InboxQaNotificationPanel({
         >
           {intl.formatMessage(messages.reviewQa)}
         </Button>
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }

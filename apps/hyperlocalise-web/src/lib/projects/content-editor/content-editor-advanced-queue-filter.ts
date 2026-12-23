@@ -82,30 +82,6 @@ export const crowdinQaIssueQualifiers = [
 export const crowdinMachineTranslationQualifiers = ["tm", "mt", "ai"] as const;
 export const nativeMachineTranslationQualifiers = ["translation_job", "agent", "import"] as const;
 
-export const crowdinQaCroqlByQualifier: Record<(typeof crowdinQaIssueQualifiers)[number], string> =
-  {
-    empty_translation: "has empty translation qa issues",
-    translation_length: "has translation length qa issues",
-    tags_mismatch: "has tags mismatch qa issues",
-    spaces_mismatch: "has spaces mismatch qa issues",
-    variables_mismatch: "has variables mismatch qa issues",
-    punctuation_mismatch: "has punctuation mismatch qa issues",
-    character_case_mismatch: "has character case mismatch qa issues",
-    special_characters_mismatch: "has special characters mismatch qa issues",
-    incorrect_translation: "has incorrect translation qa issues",
-    spelling: "has spelling qa issues",
-    icu_syntax: "has icu syntax qa issues",
-    terms: "has terms qa issues",
-    duplicate_translation: "has duplicate translation qa issues",
-    ftl_syntax: "has ftl syntax qa issues",
-    android_syntax: "has android syntax qa issues",
-    numbers_mismatch: "has numbers mismatch qa issues",
-    ai: "has ai qa issues",
-    outdated_translation: "has outdated translation qa issues",
-    mdx_syntax: "has mdx syntax qa issues",
-    custom: "has custom qa issues",
-  };
-
 function isIsoCalendarDate(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) {
@@ -391,70 +367,6 @@ export function unresolvedIssueQualifiersForProvider(providerKind: string | null
   return nativeUnresolvedIssueQualifiers;
 }
 
-export function croqlDatetimeStart(date: string) {
-  return `${date} 00:00:00`;
-}
-
-export function croqlDatetimeEnd(date: string) {
-  return `${date} 23:59:59`;
-}
-
-export function croqlDateRangePredicate(field: "added" | "updated", from?: string, to?: string) {
-  if (from && to) {
-    return `${field} between '${croqlDatetimeStart(from)}' and '${croqlDatetimeEnd(to)}'`;
-  }
-  if (from) {
-    return `${field} >= '${croqlDatetimeStart(from)}'`;
-  }
-  if (to) {
-    return `${field} <= '${croqlDatetimeEnd(to)}'`;
-  }
-  return undefined;
-}
-
-export function croqlLabelPredicates(input: {
-  includeLabelMode?: ContentEditorLabelIncludeMode;
-  includeLabelIds?: readonly string[];
-  excludeLabelMode?: ContentEditorLabelExcludeMode;
-  excludeLabelIds?: readonly string[];
-  withoutLabels?: boolean;
-}) {
-  const parts: string[] = [];
-  if (input.withoutLabels) {
-    parts.push("count of labels = 0");
-  }
-  const includeIds = (input.includeLabelIds ?? [])
-    .map((id) => Number(id))
-    .filter((id) => Number.isInteger(id) && id > 0);
-  const excludeIds = (input.excludeLabelIds ?? [])
-    .map((id) => Number(id))
-    .filter((id) => Number.isInteger(id) && id > 0);
-
-  if (includeIds.length > 0) {
-    if ((input.includeLabelMode ?? "include_all") === "include_any") {
-      parts.push(
-        `count of labels where (${includeIds.map((id) => `id = ${id}`).join(" or ")}) > 0`,
-      );
-    } else {
-      parts.push(...includeIds.map((id) => `count of labels where (id = ${id}) > 0`));
-    }
-  }
-
-  if (excludeIds.length > 0) {
-    if ((input.excludeLabelMode ?? "exclude_all") === "exclude_any") {
-      parts.push(
-        `count of labels where (${excludeIds.map((id) => `id = ${id}`).join(" or ")}) = 0`,
-      );
-    } else {
-      parts.push(
-        `not (${excludeIds.map((id) => `count of labels where (id = ${id}) > 0`).join(" and ")})`,
-      );
-    }
-  }
-
-  return parts;
-}
-
 /** The person's time zone, which go-svc counts the filter's days in. */
 export function browserTimeZone() {
   try {
@@ -470,20 +382,6 @@ export function advancedQueueTimeZoneParam(queueAdvanced: string | null | undefi
 } {
   const timeZone = queueAdvanced ? browserTimeZone() : undefined;
   return timeZone ? { timeZone } : {};
-}
-
-export function catQueueHasServerSideFilter(input: {
-  search?: string | null;
-  queueFilter?: string | null;
-  queueFilterQualifier?: string | null;
-  advancedFilter?: ContentEditorAdvancedQueueFilter | null;
-}) {
-  return Boolean(
-    input.search?.trim() ||
-    (input.queueFilter && input.queueFilter !== "all") ||
-    input.queueFilterQualifier ||
-    (input.advancedFilter && !isCatQueueFilterEmpty(input.advancedFilter)),
-  );
 }
 
 export type ContentEditorCatLabel = {

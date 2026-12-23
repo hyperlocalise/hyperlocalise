@@ -150,7 +150,7 @@ export function IntegrationRow({
             <FormattedMessage {...integrationRowMessages.comingSoon} />
           </Button>
         ) : action === "open" && href ? (
-          <Button nativeButton={false} variant="outline" size="sm" render={<Link href={href} />}>
+          <Button variant="outline" size="sm" render={<Link href={href} />}>
             <FormattedMessage {...integrationRowMessages.open} />
             <ArrowUpRightIcon className="size-3.5" />
           </Button>
@@ -164,13 +164,10 @@ export function IntegrationRow({
             variant="default"
             size="sm"
             onClick={onConnect}
-            disabled={isConnecting}
+            pending={isConnecting}
+            pendingLabel={<FormattedMessage {...integrationRowMessages.connecting} />}
           >
-            {isConnecting ? (
-              <FormattedMessage {...integrationRowMessages.connecting} />
-            ) : (
-              <FormattedMessage {...integrationRowMessages.connect} />
-            )}
+            <FormattedMessage {...integrationRowMessages.connect} />
             <ArrowUpRightIcon className="size-3.5" />
           </Button>
         ) : showPanel ? (

@@ -53,7 +53,7 @@ func newTestRecognizer(t *testing.T, baseURL string) *OpenAIRecognizer {
 func TestOpenAIRecognizerSendsImagePart(t *testing.T) {
 	var captured capturedRequest
 	server := visionServer(t, "Heading\n\nBody", &captured)
-	text, err := newTestRecognizer(t, server.URL).Recognize(context.Background(), Media{Filename: "a.png", MediaType: "image/png", Data: pngHeader})
+	text, _, err := newTestRecognizer(t, server.URL).Recognize(context.Background(), Media{Filename: "a.png", MediaType: "image/png", Data: pngHeader})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestOpenAIRecognizerSendsImagePart(t *testing.T) {
 func TestOpenAIRecognizerSendsPDFFilePart(t *testing.T) {
 	var captured capturedRequest
 	server := visionServer(t, "text", &captured)
-	if _, err := newTestRecognizer(t, server.URL).Recognize(context.Background(), Media{Filename: ".", MediaType: "application/pdf", Data: []byte("%PDF-1.4")}); err != nil {
+	if _, _, err := newTestRecognizer(t, server.URL).Recognize(context.Background(), Media{Filename: ".", MediaType: "application/pdf", Data: []byte("%PDF-1.4")}); err != nil {
 		t.Fatal(err)
 	}
 	user := string(captured.Messages[1].Content)
@@ -89,9 +89,55 @@ func TestOpenAIRecognizerValidation(t *testing.T) {
 		"unsupported": {MediaType: "text/plain", Data: []byte("x")},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := recognizer.Recognize(context.Background(), media); err == nil {
+			if _, _, err := recognizer.Recognize(context.Background(), media); err == nil {
 				t.Fatal("expected error")
 			}
 		})
 	}
+}
+
+// visionReply answers every request with one raw chat completion choice.
+func visionReply(t *testing.T, choice string) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"c1","object":"chat.completion","created":1,"model":"m","choices":[`+choice+`]}`)
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+// A model that stops partway still answers 200, with the text it had so far.
+func TestScanWithACutOffTranscriptionIsNotTakenAsComplete(t *testing.T) {
+	extract := func(t *testing.T, choice string) (Result, error) {
+		t.Helper()
+		return New(Options{Vision: newTestRecognizer(t, visionReply(t, choice).URL)}).
+			Extract(t.Context(), Input{Filename: "rules.png", Body: strings.NewReader(string(pngHeader))})
+	}
+	t.Run("out of tokens keeps the beginning and says so", func(t *testing.T) {
+		result, err := extract(t, `{"index":0,"finish_reason":"length","message":{"role":"assistant","content":"First rule"}}`)
+		if err != nil || result.Text != "First rule" || !result.Truncated {
+			t.Fatalf("result %+v, err %v", result, err)
+		}
+	})
+	t.Run("out of tokens before any text", func(t *testing.T) {
+		if _, err := extract(t, `{"index":0,"finish_reason":"length","message":{"role":"assistant","content":""}}`); !errors.Is(err, ErrTooLarge) {
+			t.Fatalf("err = %v, want ErrTooLarge", err)
+		}
+	})
+	for _, reason := range []string{"error", "content_filter"} {
+		t.Run(reason, func(t *testing.T) {
+			_, err := extract(t, `{"index":0,"finish_reason":"`+reason+`","message":{"role":"assistant","content":"First rule"}}`)
+			// Not ErrNoText, which would tell the person that the scan has no text.
+			if err == nil || errors.Is(err, ErrNoText) {
+				t.Fatalf("err = %v, want an error to try again", err)
+			}
+		})
+	}
+	t.Run("whole", func(t *testing.T) {
+		result, err := extract(t, `{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"First rule"}}`)
+		if err != nil || result.Text != "First rule" || result.Truncated {
+			t.Fatalf("result %+v, err %v", result, err)
+		}
+	})
 }

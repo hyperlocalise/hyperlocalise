@@ -731,3 +731,86 @@ type (
 		Data *DownloadLink `json:"data"`
 	}
 )
+
+// TranslationImportRequest defines the structure of a request to import translations.
+type TranslationImportRequest struct {
+	// Storage Identifier.
+	StorageID int `json:"storageId"`
+	// Language Identifiers.
+	LanguageIDs []string `json:"languageIds,omitempty"`
+	// File Identifier for import.
+	// Note: Required for content in all formats except XLIFF (file-based projects).
+	FileID int `json:"fileId,omitempty"`
+	// Branch Identifier for import.
+	// Note: Available only for string-based projects.
+	BranchID int `json:"branchId,omitempty"`
+	// Defines whether to add translation if it's the same as the source string.
+	// Default: false.
+	ImportEqSuggestions *bool `json:"importEqSuggestions,omitempty"`
+	// Mark uploaded translations as approved. Default: false.
+	AutoApproveImported *bool `json:"autoApproveImported,omitempty"`
+	// Allow translations upload to hidden source strings. Default: false.
+	TranslateHidden *bool `json:"translateHidden,omitempty"`
+	// Defines whether to add translation to TM. Default: true.
+	AddToTM *bool `json:"addToTm,omitempty"`
+	// Spreadsheet file import options.
+	// Note: Available only for string-based projects.
+	ImportOptions *TranslationImportOptions `json:"importOptions,omitempty"`
+}
+
+// TranslationImportOptions defines the spreadsheet file import options
+// for string-based projects.
+type TranslationImportOptions struct {
+	// Defines data columns mapping. The column numbering starts at 0.
+	// Keys: "none", "identifier", "sourceOrTranslation", "translation", or a
+	// language identifier (e.g. "en", "de").
+	Scheme map[string]int `json:"scheme,omitempty"`
+}
+
+// Validate checks if the import translations request is valid.
+// It implements the crowdin.RequestValidator interface.
+func (r *TranslationImportRequest) Validate() error {
+	if r == nil {
+		return ErrNilRequest
+	}
+	if r.StorageID == 0 {
+		return errors.New("storageId is required")
+	}
+	if r.FileID > 0 && r.BranchID > 0 {
+		return errors.New("fileId and branchId can not be used at the same request")
+	}
+
+	return nil
+}
+
+type (
+	// TranslationImport represents a translation import job.
+	TranslationImport struct {
+		Identifier string                       `json:"identifier"`
+		Status     string                       `json:"status"`
+		Progress   int                          `json:"progress"`
+		Attributes *TranslationImportAttributes `json:"attributes"`
+		CreatedAt  string                       `json:"createdAt"`
+		UpdatedAt  string                       `json:"updatedAt"`
+		StartedAt  *string                      `json:"startedAt"`
+		FinishedAt *string                      `json:"finishedAt"`
+	}
+
+	// TranslationImportAttributes represents the attributes of a translation import job.
+	TranslationImportAttributes struct {
+		StorageID           int      `json:"storageId"`
+		FileID              int      `json:"fileId,omitempty"`
+		BranchID            int      `json:"branchId,omitempty"`
+		LanguageIDs         []string `json:"languageIds"`
+		ImportEqSuggestions bool     `json:"importEqSuggestions"`
+		AutoApproveImported bool     `json:"autoApproveImported"`
+		TranslateHidden     bool     `json:"translateHidden"`
+		AddToTM             bool     `json:"addToTm"`
+	}
+
+	// TranslationImportResponse defines the structure of a response when
+	// importing translations or getting an import status.
+	TranslationImportResponse struct {
+		Data *TranslationImport `json:"data"`
+	}
+)

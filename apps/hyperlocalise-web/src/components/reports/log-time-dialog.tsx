@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 import { isApiResponseErrorCode } from "@/lib/api-error";
 import { REPORT_STEPS, type ReportStep } from "@/lib/reporting/report-units";
@@ -119,7 +121,7 @@ export function LogTimeDialog({
           <DialogTitle>{intl.formatMessage(messages.dialogTitle)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.dialogDescription)}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
+        <Box display="grid" spacing="2u">
           {fixedJobId ? null : (
             <TaskPicker
               className="w-full"
@@ -154,12 +156,13 @@ export function LogTimeDialog({
           <div className="grid gap-4 sm:grid-cols-3">
             <Field>
               <FieldLabel htmlFor={ids.date}>{intl.formatMessage(messages.date)}</FieldLabel>
-              <Input
+              <DateInput
                 id={ids.date}
-                type="date"
                 value={workDate}
                 max={settings.today}
-                onChange={(event) => event.target.value && setWorkDate(event.target.value)}
+                today={settings.today}
+                clearable={false}
+                onValueChange={setWorkDate}
               />
             </Field>
             <Field>
@@ -197,14 +200,18 @@ export function LogTimeDialog({
             />
           </Field>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </div>
+        </Box>
         <DialogFooter>
           <Button variant="outline" disabled={logTime.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>
-          <Button disabled={logTime.isPending} onClick={() => void save()}>
+          <Button
+            pending={logTime.isPending}
+            pendingLabel={intl.formatMessage(messages.saving)}
+            onClick={() => void save()}
+          >
             <FloppyDiskIcon data-icon="inline-start" />
-            {intl.formatMessage(logTime.isPending ? messages.saving : messages.save)}
+            {intl.formatMessage(messages.save)}
           </Button>
         </DialogFooter>
       </DialogContent>

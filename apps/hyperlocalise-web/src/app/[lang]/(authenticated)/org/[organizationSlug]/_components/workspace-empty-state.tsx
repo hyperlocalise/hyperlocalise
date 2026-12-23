@@ -18,6 +18,9 @@ import type { Icon } from "@phosphor-icons/react";
 
 import { AgentPulse } from "@/components/ai-elements/agent-pulse";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { workspaceEmptyStateMessages as messages } from "./workspace-empty-state.messages";
 
@@ -59,15 +62,15 @@ export function WorkspaceEmptyState({
     <section
       aria-labelledby={titleId}
       className={cn(
-        "flex w-full flex-col gap-10 py-4 animate-in duration-300 ease-out-quint fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none",
+        "flex w-full flex-col gap-10 py-4 animate-in duration-enter ease-out-quint fade-in-0 motion-safe:slide-in-from-bottom-2",
         className,
       )}
     >
       <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
-        <div className="flex flex-col items-start">
-          <p className="text-xs font-medium text-muted-foreground">
+        <Rows spacing="0" alignX="start">
+          <Text size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...messages.eyebrow} />
-          </p>
+          </Text>
           <h2
             id={titleId}
             className="mt-2 text-2xl leading-tight font-semibold tracking-tight text-balance text-foreground"
@@ -81,7 +84,7 @@ export function WorkspaceEmptyState({
             {action}
             {secondaryAction}
           </div>
-        </div>
+        </Rows>
         <div
           aria-hidden="true"
           className="relative flex aspect-[5/3] items-center justify-center overflow-hidden rounded-2xl bg-linear-to-br from-primary/20 via-accent/60 to-transparent"
@@ -92,17 +95,19 @@ export function WorkspaceEmptyState({
       <ul className="grid gap-6 border-t border-border pt-8 sm:grid-cols-3">
         {features.map(
           ({ icon: FeatureIcon, title: featureTitle, description: featureDescription }, index) => (
-            <li key={index} className="flex flex-col gap-3">
+            <Rows tagName="li" key={index} spacing="1.5u">
               <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
                 <FeatureIcon className="size-4" />
               </span>
-              <div>
-                <p className="text-sm font-medium text-foreground">{featureTitle}</p>
-                <p className="mt-1 text-sm leading-6 text-pretty text-muted-foreground">
+              <Rows spacing="0.5u">
+                <Text size="small" weight="medium" tone="content">
+                  {featureTitle}
+                </Text>
+                <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                   {featureDescription}
-                </p>
-              </div>
-            </li>
+                </Text>
+              </Rows>
+            </Rows>
           ),
         )}
       </ul>
@@ -143,7 +148,7 @@ export function WorkspaceEmptyStateRows<Row>({
   renderRow: (row: Row, delay: { animationDelay: string }) => ReactNode;
 }) {
   return (
-    <div className="relative flex flex-col gap-1.5">
+    <Box position="relative" display="flex" flexDirection="column" spacing="0.75u">
       <span className="empty-state-unicorn absolute inset-x-0 top-0 flex h-6 items-center justify-end rounded-md bg-primary-muted">
         <AgentPulse className="m-0 -me-10 size-8 rtl:-scale-x-100" />
       </span>
@@ -152,6 +157,6 @@ export function WorkspaceEmptyStateRows<Row>({
           {renderRow(row, { animationDelay: `${index * ROW_STAGGER_SECONDS}s` })}
         </div>
       ))}
-    </div>
+    </Box>
   );
 }

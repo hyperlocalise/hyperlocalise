@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
 import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -34,11 +35,9 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
 
-import { memoryImportFormatFromFilename } from "@/lib/memory/decode-import-file";
 import {
   MEMORY_IMPORT_ACCEPT,
   MEMORY_IMPORT_MAX_MEGABYTES,
@@ -210,7 +209,6 @@ export function TranslationMemoriesPageView({
     <WorkspacePageShell className="gap-6" data-testid="page-translation-memories">
       <WorkspaceListHeader
         title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
-        showTitle
         searchAlwaysOpen
         actions={
           allowCreateMemories ? (
@@ -393,7 +391,7 @@ export function TranslationMemoriesPageView({
               <FormattedMessage {...translationMemoriesPageViewMessages.emptyDescriptionCreate} />
             </TypographyP>
             <ol className="grid gap-3 pt-2 text-sm sm:grid-cols-3">
-              <li className="rounded-lg bg-muted/40 p-3">
+              <li className="rounded-lg bg-muted-faint p-3">
                 <strong>
                   1. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreate} />
                 </strong>
@@ -401,7 +399,7 @@ export function TranslationMemoriesPageView({
                   <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreateHint} />
                 </p>
               </li>
-              <li className="rounded-lg bg-muted/40 p-3">
+              <li className="rounded-lg bg-muted-faint p-3">
                 <strong>
                   2. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssign} />
                 </strong>
@@ -409,7 +407,7 @@ export function TranslationMemoriesPageView({
                   <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssignHint} />
                 </p>
               </li>
-              <li className="rounded-lg bg-muted/40 p-3">
+              <li className="rounded-lg bg-muted-faint p-3">
                 <strong>
                   3. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepMaintain} />
                 </strong>
@@ -583,61 +581,33 @@ export function TranslationMemoriesPageView({
               />
             </Field>
             <Field className="gap-1.5">
-              <FieldLabel>
+              <FieldLabel htmlFor="create-translation-memory-file">
                 <FormattedMessage {...translationMemoriesPageViewMessages.importFileLabel} />
               </FieldLabel>
-              <input
-                id="create-translation-memory-file-import"
-                type="file"
-                accept={MEMORY_IMPORT_ACCEPT}
-                className="sr-only"
-                disabled={isCreating}
-                aria-label={intl.formatMessage(translationMemoriesPageViewMessages.importFileLabel)}
-                onChange={(event) => {
-                  const file = event.target.files?.[0] ?? null;
-                  onCreateFormChange(withMemoryImportFile(createForm, file));
-                  event.currentTarget.value = "";
-                }}
-              />
               {createForm.importFile ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
-                  <TypographyP size="small">
-                    <FormattedMessage
-                      {...translationMemoriesPageViewMessages.selectedImportFile}
-                      values={{
-                        filename: createForm.importFile.name,
-                        format: (
-                          memoryImportFormatFromFilename(createForm.importFile.name) ?? "file"
-                        ).toUpperCase(),
-                      }}
-                    />
-                  </TypographyP>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={isCreating}
-                    onClick={() => onCreateFormChange(withMemoryImportFile(createForm, null))}
-                  >
-                    <FormattedMessage {...translationMemoriesPageViewMessages.clearImportFile} />
-                  </Button>
-                </div>
+                <FileRow
+                  file={createForm.importFile}
+                  disabled={isCreating}
+                  onRemove={() => onCreateFormChange(withMemoryImportFile(createForm, null))}
+                />
               ) : (
-                <label
-                  htmlFor="create-translation-memory-file-import"
-                  className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-6 py-6 text-center transition-colors hover:bg-muted/40"
-                >
-                  <UploadSimpleIcon className="size-5" />
-                  <span className="text-sm font-medium text-foreground">
-                    <FormattedMessage {...translationMemoriesPageViewMessages.selectImportFile} />
-                  </span>
-                  <span className="text-xs text-muted-foreground">
+                <FileDropArea
+                  id="create-translation-memory-file"
+                  accept={MEMORY_IMPORT_ACCEPT}
+                  // Otherwise Create would make an empty memory, without the file that was refused.
+                  includeRefused
+                  size="compact"
+                  disabled={isCreating}
+                  hint={
                     <FormattedMessage
                       {...translationMemoriesPageViewMessages.importFileHint}
                       values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
                     />
-                  </span>
-                </label>
+                  }
+                  onFiles={([file]) =>
+                    onCreateFormChange(withMemoryImportFile(createForm, file ?? null))
+                  }
+                />
               )}
               <FieldError
                 errors={
@@ -654,12 +624,8 @@ export function TranslationMemoriesPageView({
             >
               <FormattedMessage {...translationMemoriesPageViewMessages.cancel} />
             </Button>
-            <Button onClick={onSubmitCreateMemory} disabled={isCreating}>
-              {isCreating ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button onClick={onSubmitCreateMemory} pending={isCreating}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
             </Button>
           </DialogFooter>

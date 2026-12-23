@@ -12,7 +12,8 @@
  */
 "use client";
 
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { FileDropArea } from "@/components/ui/file-drop-area";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileTextIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -26,6 +27,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
+import { OperationProgress } from "@/components/ui/operation-progress";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -33,7 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import {
   inspectTranslationFile,
   isTranslationFileCompatible,
@@ -57,6 +62,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
 import { cn } from "@/lib/primitives/cn";
 import { getSupportedFileTranslationAccept } from "@/lib/translation/file-formats";
+import { List, ListItem } from "@/components/ui/list";
 
 import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 import { translationAsSourceSendsQueryKey } from "./translation-as-source-sent-mark";
@@ -135,10 +141,6 @@ function rowKey(file: File) {
   return `${file.name}:${file.size}:${file.lastModified}`;
 }
 
-function isDraggingFiles(event: DragEvent) {
-  return Array.from(event.dataTransfer.types).includes("Files");
-}
-
 export function ImportTranslationsDialog({
   open,
   onOpenChange,
@@ -155,15 +157,14 @@ export function ImportTranslationsDialog({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ImportFileRow[]>([]);
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
   const [protections, setProtections] = useState<TranslationImportProtections>(
     defaultTranslationImportProtections,
   );
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
-  const [isStarting, setIsStarting] = useState(false);
-  const [isDragOver, setIsDragOver] = useState(false);
+  const startRun = useBulkRun<"start">();
+  const isStarting = startRun.isRunning;
   const [formError, setFormError] = useState<string | null>(null);
   const finishedRef = useRef(false);
 
@@ -173,8 +174,6 @@ export function ImportTranslationsDialog({
     setStatus(defaultTranslationImportStatus);
     setProtections(defaultTranslationImportProtections);
     setImports(initialImports ?? []);
-    setIsStarting(false);
-    setIsDragOver(false);
     setFormError(null);
     finishedRef.current = false;
   }, [open, initialImports]);
@@ -318,51 +317,63 @@ export function ImportTranslationsDialog({
       return;
     }
 
-    setIsStarting(true);
-    const started: StartedTranslationImport[] = [];
-    for (const row of rows) {
-      const sourcePath = row.sourcePath as string;
-      const locale = row.locale as string;
-      try {
-        const { id } = await startTranslationImport(goSvcClient, {
-          organizationSlug,
-          projectId,
-          file: row.file,
-          sourcePath,
-          locale,
-          status: canApprove ? status : defaultTranslationImportStatus,
-          protections: allowedTranslationImportProtections(protections, canApprove),
-          branch,
-          fallbackMessage: intl.formatMessage(messages.importFailed),
-        });
-        started.push({ key: row.key, sourcePath, locale, importId: id, startError: null });
-      } catch (error) {
-        started.push({
+    const started = new Map<string, StartedTranslationImport>();
+    const result = await startRun.run("start", {
+      items: rows,
+      run: async ([row]) => {
+        const target = {
           key: row.key,
-          sourcePath,
-          locale,
-          importId: null,
-          startError:
-            error instanceof Error && error.message
-              ? error.message
-              : intl.formatMessage(messages.importFailed),
-        });
-      }
+          sourcePath: row.sourcePath as string,
+          locale: row.locale as string,
+        };
+        try {
+          const { id } = await startTranslationImport(goSvcClient, {
+            organizationSlug,
+            projectId,
+            file: row.file,
+            sourcePath: target.sourcePath,
+            locale: target.locale,
+            status: canApprove ? status : defaultTranslationImportStatus,
+            protections: allowedTranslationImportProtections(protections, canApprove),
+            branch,
+            fallbackMessage: intl.formatMessage(messages.importFailed),
+          });
+          started.set(row.key, { ...target, importId: id, startError: null });
+        } catch (error) {
+          started.set(row.key, {
+            ...target,
+            importId: null,
+            startError:
+              error instanceof Error && error.message
+                ? error.message
+                : intl.formatMessage(messages.importFailed),
+          });
+          throw error;
+        }
+      },
+    });
+    for (const row of result.skipped) {
+      started.set(row.key, {
+        key: row.key,
+        sourcePath: row.sourcePath as string,
+        locale: row.locale as string,
+        importId: null,
+        startError: intl.formatMessage(messages.importStopped),
+      });
     }
-    setIsStarting(false);
-    setImports(started);
-  };
-
-  const onDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setIsDragOver(false);
-    void addFiles(Array.from(event.dataTransfer.files));
+    setImports([...started.values()]);
   };
 
   const blocked = targetLocales.length === 0 || sourcePaths.length === 0;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : closeDialog())}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) onOpenChange(true);
+        else if (!isStarting) closeDialog();
+      }}
+    >
       <DialogContent size="lg">
         {showResults ? (
           <>
@@ -385,9 +396,9 @@ export function ImportTranslationsDialog({
               onNavigate={() => onOpenChange(false)}
             />
             {phase === "working" ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.closeWhileWorking} />
-              </p>
+              </Text>
             ) : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={closeDialog}>
@@ -407,64 +418,26 @@ export function ImportTranslationsDialog({
             </DialogHeader>
 
             {targetLocales.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.noTargetLocales} />
-              </p>
+              </Text>
             ) : sourcePaths.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.noSourceFiles} />
-              </p>
+              </Text>
             ) : (
               <div className="min-w-0 space-y-3">
-                <input
-                  ref={inputRef}
-                  type="file"
-                  multiple
+                <FileDropArea
                   accept={FILE_ACCEPT}
-                  className="sr-only"
-                  tabIndex={-1}
-                  onChange={(event) => {
-                    void addFiles(Array.from(event.target.files ?? []));
-                    event.currentTarget.value = "";
-                  }}
+                  multiple
+                  maxFiles={MAX_IMPORT_FILES - rows.length}
+                  size="compact"
+                  disabled={isStarting || rows.length >= MAX_IMPORT_FILES}
+                  onFiles={(files) => void addFiles(files)}
                 />
-                <div
-                  onDragOver={(event) => {
-                    if (!isDraggingFiles(event)) return;
-                    event.preventDefault();
-                    setIsDragOver(true);
-                  }}
-                  onDragLeave={() => setIsDragOver(false)}
-                  onDrop={onDrop}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-md border border-dashed border-border px-4 py-4 text-sm text-muted-foreground transition-colors",
-                    isDragOver && "border-primary bg-primary-muted text-foreground",
-                  )}
-                >
-                  <UploadSimpleIcon className="size-4" aria-hidden="true" />
-                  {isDragOver ? (
-                    <FormattedMessage {...messages.dropzoneActive} />
-                  ) : (
-                    <FormattedMessage
-                      {...messages.dropzone}
-                      values={{
-                        choose: (chunks) => (
-                          <Button
-                            type="button"
-                            variant="link"
-                            className="underline-offset-2"
-                            onClick={() => inputRef.current?.click()}
-                          >
-                            {chunks}
-                          </Button>
-                        ),
-                      }}
-                    />
-                  )}
-                </div>
 
                 {rows.length > 0 ? (
-                  <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
+                  <List variant="divided" density="compact" frame="outline" maxHeight="medium">
                     {rows.map((row) => (
                       <ImportFileRowItem
                         key={row.key}
@@ -478,7 +451,7 @@ export function ImportTranslationsDialog({
                         }
                       />
                     ))}
-                  </ul>
+                  </List>
                 ) : null}
 
                 <TranslationImportStatusToggle
@@ -494,25 +467,30 @@ export function ImportTranslationsDialog({
                   canApprove={canApprove}
                 />
 
+                {startRun.progress && startRun.progress.total > 1 ? (
+                  <OperationProgress
+                    label={<FormattedMessage {...messages.startingImports} />}
+                    {...startRun.progress}
+                    onStop={startRun.stop}
+                    isStopping={startRun.isStopping}
+                  />
+                ) : null}
+
                 {formError ? (
-                  <p role="alert" className="text-sm text-destructive">
+                  <Text role="alert" size="small" tone="critical">
                     {formError}
-                  </p>
+                  </Text>
                 ) : null}
               </div>
             )}
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeDialog}>
+              <Button type="button" variant="outline" disabled={isStarting} onClick={closeDialog}>
                 <FormattedMessage {...messages.cancel} />
               </Button>
               {blocked ? null : (
-                <Button type="button" disabled={isStarting} onClick={() => void startImports()}>
-                  {isStarting ? (
-                    <Spinner className="size-4" data-icon="inline-start" />
-                  ) : (
-                    <UploadSimpleIcon data-icon="inline-start" />
-                  )}
+                <Button type="button" pending={isStarting} onClick={() => void startImports()}>
+                  <UploadSimpleIcon data-icon="inline-start" />
                   <FormattedMessage
                     {...messages.importFiles}
                     values={{ count: new Set(rows.map((row) => row.fileKey)).size }}
@@ -546,122 +524,133 @@ function ImportFileRowItem({
   const localeMissingFromProject = Boolean(row.fileLocale) && !row.localeFromFile;
 
   return (
-    <li className="space-y-2 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2">
-          <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="truncate font-mono text-xs text-foreground">{row.file.name}</span>
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={disabled}
-          aria-label={intl.formatMessage(messages.removeFile, { filename: row.file.name })}
-          onClick={onRemove}
-        >
-          <XIcon />
-        </Button>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
-        <Select
-          value={row.sourcePath ?? ""}
-          onValueChange={(value) => onChange({ sourcePath: (value as string) || null })}
-          disabled={disabled}
-        >
-          <SelectTrigger
-            size="sm"
-            width="full"
-            aria-label={intl.formatMessage(messages.sourceFileLabel)}
+    <ListItem>
+      <Rows spacing="1u">
+        <Row spacing="1u" alignX="spaceBetween" alignY="center">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
+            <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="content">
+              {row.file.name}
+            </Text>
+          </Row>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={disabled}
+            aria-label={intl.formatMessage(messages.removeFile, { filename: row.file.name })}
+            onClick={onRemove}
           >
-            <SelectValue>
-              {row.sourcePath ? (
-                <span className="truncate font-mono text-xs">{row.sourcePath}</span>
-              ) : (
-                <span className="text-muted-foreground">
-                  <FormattedMessage {...messages.chooseSourceFile} />
-                </span>
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {sourcePaths.map((sourcePath) => (
-              <SelectItem key={sourcePath} value={sourcePath} label={sourcePath}>
-                <span className="font-mono text-xs">
-                  <span className="text-muted-foreground">{dirname(sourcePath)}</span>
-                  {basename(sourcePath)}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <XIcon />
+          </Button>
+        </Row>
 
-        <Select
-          value={row.locale ?? ""}
-          onValueChange={(value) =>
-            onChange({ locale: (value as string) || null, localeFromFile: false })
-          }
-          disabled={disabled}
-        >
-          <SelectTrigger
-            size="sm"
-            className={cn(
-              "w-full min-w-0",
-              row.localeFromFile && "border-primary-border bg-primary-muted text-primary",
-            )}
-            aria-label={intl.formatMessage(messages.targetLocaleLabel)}
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
+          <Select
+            value={row.sourcePath ?? ""}
+            onValueChange={(value) => onChange({ sourcePath: (value as string) || null })}
+            disabled={disabled}
           >
-            <SelectValue>
-              {row.locale ? (
-                row.localeFromFile ? (
-                  <FormattedMessage {...messages.localeFromFile} values={{ locale: row.locale }} />
+            <SelectTrigger
+              size="sm"
+              width="full"
+              aria-label={intl.formatMessage(messages.sourceFileLabel)}
+            >
+              <SelectValue>
+                {row.sourcePath ? (
+                  <Text tagName="span" lineClamp={1} font="mono" size="xsmall">
+                    {row.sourcePath}
+                  </Text>
                 ) : (
-                  row.locale
-                )
-              ) : (
-                <span className="text-muted-foreground">
-                  <FormattedMessage {...messages.chooseLocale} />
-                </span>
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {targetLocales.map((locale) => (
-              <SelectItem key={locale} value={locale} label={locale}>
-                {locale}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+                  <Text tagName="span" tone="subtle" size="inherit">
+                    <FormattedMessage {...messages.chooseSourceFile} />
+                  </Text>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {sourcePaths.map((sourcePath) => (
+                <SelectItem key={sourcePath} value={sourcePath} label={sourcePath}>
+                  <Text tagName="span" font="mono" size="xsmall">
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      {dirname(sourcePath)}
+                    </Text>
+                    {basename(sourcePath)}
+                  </Text>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-      {rowFormatMismatch(row) ? (
-        <p className="flex items-center gap-1.5 text-xs text-destructive">
-          <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <FormattedMessage
-            {...messages.formatMismatch}
-            values={{ format: extensionLabel(row.sourcePath ?? "") }}
-          />
-        </p>
-      ) : localeMissingFromProject && !row.locale ? (
-        <p className="flex items-center gap-1.5 text-xs text-warning">
-          <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <FormattedMessage
-            {...messages.localeNotInProject}
-            values={{ locale: row.fileLocale, count: row.fileLocaleCount }}
-          />
-        </p>
-      ) : row.totalUnits && row.translatedUnits !== null ? (
-        <p className="text-xs text-muted-foreground">
-          <FormattedMessage
-            {...(row.format === "xcstrings"
-              ? messages.stringsTranslated
-              : messages.unitsTranslated)}
-            values={{ translated: row.translatedUnits, total: row.totalUnits }}
-          />
-        </p>
-      ) : null}
-    </li>
+          <Select
+            value={row.locale ?? ""}
+            onValueChange={(value) =>
+              onChange({ locale: (value as string) || null, localeFromFile: false })
+            }
+            disabled={disabled}
+          >
+            <SelectTrigger
+              size="sm"
+              className={cn(
+                "w-full min-w-0",
+                row.localeFromFile && "border-primary-border bg-primary-muted text-primary",
+              )}
+              aria-label={intl.formatMessage(messages.targetLocaleLabel)}
+            >
+              <SelectValue>
+                {row.locale ? (
+                  row.localeFromFile ? (
+                    <FormattedMessage
+                      {...messages.localeFromFile}
+                      values={{ locale: row.locale }}
+                    />
+                  ) : (
+                    row.locale
+                  )
+                ) : (
+                  <Text tagName="span" tone="subtle" size="inherit">
+                    <FormattedMessage {...messages.chooseLocale} />
+                  </Text>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {targetLocales.map((locale) => (
+                <SelectItem key={locale} value={locale} label={locale}>
+                  {locale}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {rowFormatMismatch(row) ? (
+          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="critical">
+            <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <FormattedMessage
+              {...messages.formatMismatch}
+              values={{ format: extensionLabel(row.sourcePath ?? "") }}
+            />
+          </Row>
+        ) : localeMissingFromProject && !row.locale ? (
+          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="warn">
+            <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <FormattedMessage
+              {...messages.localeNotInProject}
+              values={{ locale: row.fileLocale, count: row.fileLocaleCount }}
+            />
+          </Row>
+        ) : row.totalUnits && row.translatedUnits !== null ? (
+          <Text size="xsmall" tone="subtle">
+            <FormattedMessage
+              {...(row.format === "xcstrings"
+                ? messages.stringsTranslated
+                : messages.unitsTranslated)}
+              values={{ translated: row.translatedUnits, total: row.totalUnits }}
+            />
+          </Text>
+        ) : null}
+      </Rows>
+    </ListItem>
   );
 }

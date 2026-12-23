@@ -41,7 +41,8 @@ import {
 } from "@/lib/members/role-permission-matrix";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 
 import { getRoleLabel } from "./members-settings-view-model";
 import { rolePermissionsPageViewMessages as messages } from "./role-permissions-page-view.messages";
@@ -105,9 +106,9 @@ function MatrixPermissionRow({ row }: { row: RolePermissionRow }) {
       <TableRowHeader>
         <Rows spacing="0.5u">
           <FormattedMessage {...rowMessages[row.id]} />
-          <span className="font-mono text-2xs leading-4 font-normal text-muted-foreground">
+          <Text tagName="span" font="mono" size="xxsmall" weight="regular" tone="subtle">
             {row.capability}
-          </span>
+          </Text>
         </Rows>
       </TableRowHeader>
       {ROLE_PERMISSION_MATRIX_ROLES.map((role) => (
@@ -129,7 +130,6 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
 
       <Rows spacing="2u">
         <Button
-          nativeButton={false}
           render={<Link href={`/org/${organizationSlug}/settings/members`} />}
           variant="quiet"
           size="sm"

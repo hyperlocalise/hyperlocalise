@@ -19,6 +19,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
+import { Box } from "@/components/ui/layout/box";
 
 import { productPageMessages, type ProductMessageKey } from "./product-page-content.messages";
 import { knowledgeMockMessages } from "./knowledge-mock-ui.messages";
@@ -90,10 +91,10 @@ function HeroSignal({
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-primary-border bg-primary-muted text-primary">
         {createElement(icon, { className: "size-3.5" })}
       </span>
-      <div className="min-w-0 text-left">
+      <Box minWidth="0" textAlign="start">
         <p className="text-[11px] font-medium text-foreground">{title}</p>
         <p className="text-[10px] text-muted-foreground">{description}</p>
-      </div>
+      </Box>
     </motion.div>
   );
 }
@@ -126,7 +127,6 @@ export function KnowledgeHero({
           <Reveal className="mt-8">
             <Button
               size="lg"
-              nativeButton={false}
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             >
               <FormattedMessage {...knowledgeMockMessages.requestDemo} />

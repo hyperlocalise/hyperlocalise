@@ -21,6 +21,8 @@ import {
   pluralFormStatus,
   type PluralForm,
 } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
 import {
@@ -77,29 +79,31 @@ function StackedForm({
         disabled && "opacity-60",
       )}
     >
-      <div className="flex items-baseline justify-between gap-3">
+      <Row spacing="1.5u" alignX="spaceBetween" alignY="baseline" width="auto">
         <label htmlFor={fieldId} className="inline-flex items-baseline gap-1.5">
-          <span className="font-mono text-xs font-medium text-foreground">{form.key}</span>
+          <Text tagName="span" font="mono" size="xsmall" weight="medium" tone="content">
+            {form.key}
+          </Text>
           {form.isExact || !form.example ? null : (
-            <span className="text-2xs text-muted-foreground tabular-nums">
+            <Text tagName="span" size="xxsmall" tone="subtle" numeric="tabular">
               {formatPluralFormExample(intl, form)}
-            </span>
+            </Text>
           )}
         </label>
         {form.isExact ? (
-          <span className="text-2xs text-muted-foreground">
+          <Text tagName="span" size="xxsmall" tone="subtle">
             {intl.formatMessage(messages.exactMatch, { number: form.example })}
-          </span>
+          </Text>
         ) : null}
-      </div>
-      <p className="text-sm text-pretty text-muted-foreground [overflow-wrap:anywhere]">
+      </Row>
+      <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
         {form.sourceText}
         {form.sourceFromOther ? (
           <span className="ms-1.5 text-2xs text-subtle-foreground">
             ({intl.formatMessage(messages.sourceFromOther, { form: form.key })})
           </span>
         ) : null}
-      </p>
+      </Text>
       <textarea
         id={fieldId}
         ref={fieldRef}
@@ -113,11 +117,18 @@ function StackedForm({
         aria-describedby={findings.length > 0 ? findingsId : undefined}
         onChange={(event) => state.setFormValue(form.key, event.target.value)}
         className={cn(
-          "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted/50 px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+          "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted-faint px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
           status === "error" && value.trim().length === 0 && "bg-destructive-muted/40",
         )}
       />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <Row
+        spacing="1u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <ContentEditorPluralFormFindings id={findingsId} findings={findings} />
         <div className="ms-auto min-w-0">
           <ContentEditorPluralFormTokens
@@ -131,7 +142,7 @@ function StackedForm({
             }
           />
         </div>
-      </div>
+      </Row>
     </li>
   );
 }

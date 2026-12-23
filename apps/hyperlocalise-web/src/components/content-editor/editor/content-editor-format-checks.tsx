@@ -14,6 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GuidelinePassage } from "@/components/qa/guideline-passage";
@@ -28,6 +29,9 @@ import { contentEditorGuidelineCheckMessages } from "@/components/content-editor
 import { guidelineCheckNeedsExplain } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { ContentEditorAddToDictionary } from "./content-editor-add-to-dictionary";
 import { ContentEditorFormatCheckStatusIcon } from "./content-editor-format-check-status-icon";
@@ -62,14 +66,18 @@ export function ContentEditorFormatChecks({
 
   if (checks.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-subtle-foreground">
-        <FormattedMessage {...contentEditorFormatChecksMessages.emptyChecks} />
-      </div>
+      <Empty size="compact" frame="dashed">
+        <EmptyHeader>
+          <EmptyDescription>
+            <FormattedMessage {...contentEditorFormatChecksMessages.emptyChecks} />
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
+    <Box overflow="hidden" borderRadius="medium" border="standard">
       <ul className="divide-y divide-border">
         {checks.map((check) => (
           <li
@@ -80,13 +88,15 @@ export function ContentEditorFormatChecks({
             )}
           >
             <ContentEditorFormatCheckStatusIcon status={check.status} />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-sm font-medium text-foreground">{check.label}</p>
+            <Box minWidth="0" flexSize="grow">
+              <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
+                <Text size="small" weight="medium" tone="content">
+                  {check.label}
+                </Text>
                 <Badge variant={formatCheckStatusBadgeVariant(check.status)}>
                   {formatCheckStatusLabel(check.status, intl)}
                 </Badge>
-              </div>
+              </Row>
               <p className="mt-1 text-sm leading-relaxed text-subtle-foreground">{check.message}</p>
               {check.passageText ? (
                 <GuidelinePassage className="mt-2" text={check.passageText} />
@@ -113,10 +123,10 @@ export function ContentEditorFormatChecks({
                   )}
                 </Button>
               ) : null}
-            </div>
+            </Box>
           </li>
         ))}
       </ul>
-    </div>
+    </Box>
   );
 }

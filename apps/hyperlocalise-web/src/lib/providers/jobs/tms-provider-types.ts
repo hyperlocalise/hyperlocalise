@@ -18,7 +18,6 @@ import type {
   ExternalTmsCredential,
   ExternalTmsProviderKind,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/types";
 
 type ExternalTmsProject = typeof schema.projects.$inferSelect;
 
@@ -154,28 +153,6 @@ export type ExternalTmsJobTaskCreateRequest = {
   dateTo?: Date | string | null;
 };
 
-export type ExternalTmsJobTaskCreator = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-  task: ExternalTmsJobTaskCreateRequest;
-}) => Promise<ExternalTmsJobTaskMetadata>;
-
-export type ExternalTmsJobTaskDeleter = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-  externalJobId: string;
-}) => Promise<boolean>;
-
 export type ExternalTmsProjectMemberMetadata = {
   externalUserId: string;
   username: string;
@@ -183,30 +160,6 @@ export type ExternalTmsProjectMemberMetadata = {
   avatarUrl?: string | null;
   role?: string | null;
 };
-
-export type ExternalTmsProjectMemberFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsProjectMemberMetadata[]>;
-
-export type ExternalTmsJobTaskFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-  enrichResources?: boolean;
-  includeLocaleProgress?: boolean;
-  fetchAllTasks?: boolean;
-  orderByRecentActivity?: boolean;
-}) => Promise<ExternalTmsJobTaskMetadata[]>;
 
 export type ExternalTmsGlossaryTermMetadata = {
   externalKey: string;
@@ -237,16 +190,6 @@ export type ExternalTmsGlossaryMetadata = {
   terms?: ExternalTmsGlossaryTermMetadata[];
 };
 
-export type ExternalTmsGlossaryFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsGlossaryMetadata[]>;
-
 export type ExternalTmsTranslationMemoryEntryMetadata = {
   externalKey: string;
   sourceLocale: string;
@@ -270,16 +213,6 @@ export type ExternalTmsTranslationMemoryMetadata = {
   entries?: ExternalTmsTranslationMemoryEntryMetadata[];
 };
 
-export type ExternalTmsTranslationMemoryFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsTranslationMemoryMetadata[]>;
-
 export type ExternalTmsTranslationUnit = {
   externalStringId: string;
   key: string;
@@ -297,67 +230,11 @@ export type ExternalTmsTranslationUnit = {
 
 export type ExternalTmsTaskContent = {
   externalJobId: string;
-  externalTaskId?: string | null;
   sourceLocale?: string | null;
   targetLocales: string[];
   units: ExternalTmsTranslationUnit[];
-  exportArtifact?: {
-    url: string;
-    format?: string | null;
-    byteLength?: number | null;
-  } | null;
   providerPayload?: Record<string, unknown>;
 };
-
-export type ExternalTmsApprovedTranslationUpload = {
-  externalStringId?: string | null;
-  key?: string | null;
-  locale: string;
-  text: string;
-  fileId?: string | null;
-  fileName?: string | null;
-  format?: string | null;
-};
-
-export type ExternalTmsContentPuller = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  externalJobId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsTaskContent>;
-
-export type ExternalTmsTranslationPusher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  externalJobId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-  translations: ExternalTmsApprovedTranslationUpload[];
-}) => Promise<{
-  uploaded: number;
-  failed: number;
-  asyncOperations: Array<Record<string, unknown>>;
-  failures: Array<{ locale: string; message: string; fileId?: string | null }>;
-}>;
-
-export type ExternalTmsReviewPuller = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  externalJobId: string;
-  credential: ExternalTmsCredential;
-  secretMaterial: string;
-  project: ExternalTmsProject;
-  content: ExternalTmsTaskContent;
-}) => Promise<ProviderReviewReport>;
 
 export type ExternalTmsContentSyncFailure = {
   externalStringId: string | null;

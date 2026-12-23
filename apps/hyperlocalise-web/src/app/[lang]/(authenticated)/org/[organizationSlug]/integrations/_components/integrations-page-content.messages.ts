@@ -189,11 +189,6 @@ export const integrationsPageContentMessages = defineMessages({
     id: "rO3KPnsZEO",
     description: "Toast after disconnecting an external TMS provider",
   },
-  disconnecting: {
-    defaultMessage: "Disconnecting…",
-    id: "ntvyMHkHZg",
-    description: "Button label while disconnecting a provider",
-  },
   disconnect: {
     defaultMessage: "Disconnect",
     id: "PJoDNnwjRj",

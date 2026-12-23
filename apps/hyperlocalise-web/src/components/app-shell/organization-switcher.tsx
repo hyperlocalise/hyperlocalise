@@ -34,6 +34,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Text } from "@/components/ui/typography";
 import { SidebarMenu, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { buildOrganizationSwitchHref } from "@/components/team-switcher";
@@ -84,7 +85,7 @@ export function OrganizationSwitcher({
               render={
                 <DropdownMenuTrigger
                   className={cn(
-                    "flex items-center rounded-lg text-start text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent focus-visible:ring-2 data-open:bg-sidebar-accent",
+                    "flex items-center rounded-lg text-start text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[width,height,padding] motion-reduce:transition-none hover:bg-sidebar-accent focus-visible:ring-2 data-open:bg-sidebar-accent",
                     isHeader
                       ? "size-9 justify-center"
                       : "h-10 w-full gap-2 px-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
@@ -144,7 +145,9 @@ export function OrganizationSwitcher({
                     }
                   >
                     <OrganizationAvatar name={organization.name} size="sm" />
-                    <span className="min-w-0 flex-1 truncate">{organization.name}</span>
+                    <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                      {organization.name}
+                    </Text>
                     {isActive ? (
                       <CheckIcon
                         className="size-4 text-foreground"

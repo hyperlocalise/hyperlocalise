@@ -18,6 +18,10 @@ import Link from "next/link";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Table,
   TableBody,
@@ -54,7 +58,7 @@ import {
   ReportSection,
   ReportSectionState,
 } from "./report-section";
-import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import { ReportSelect } from "./reports-filter-bar";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import { aiUsageQuery, useReportCsv, useAiUsage, type SectionInput } from "./reports-queries";
@@ -167,7 +171,7 @@ export function AiUsageTab({
         onChange={onChange}
       />
       {usage.isPending && !usage.data ? (
-        <ReportStatCardsSkeleton count={5} />
+        <StatGroupSkeleton count={5} />
       ) : (
         <ReportSectionState query={usage}>
           {(data) => <AiUsageCards data={data} organizationSlug={input.organizationSlug} />}
@@ -216,9 +220,18 @@ function AiFilterChips({
         const label = dimensionLabel(intl, dimension);
         const { [dimension]: _dropped, ...rest } = state.aiFilters;
         return (
-          <li
+          <Box
+            tagName="li"
             key={dimension}
-            className="inline-flex items-center gap-1 rounded-md border bg-muted px-2 py-1 text-sm"
+            display="inline-flex"
+            alignY="center"
+            spacing="0.5u"
+            borderRadius="standard"
+            border="standard"
+            background="muted"
+            paddingX="1u"
+            paddingY="0.5u"
+            textSize="small"
           >
             {intl.formatMessage(messages.narrowedTo, {
               dimension: label,
@@ -239,7 +252,7 @@ function AiFilterChips({
             >
               <XIcon aria-hidden className="size-3.5" />
             </Button>
-          </li>
+          </Box>
         );
       })}
     </ul>
@@ -261,9 +274,9 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
       formatValue,
     );
   return (
-    <div className="flex flex-col gap-2">
-      <ReportStatCards>
-        <ReportStatCard
+    <Rows spacing="1u">
+      <StatGroup>
+        <Stat
           featured
           label={intl.formatMessage(messages.charge)}
           value={chargeLabel(intl, totals).text}
@@ -272,13 +285,13 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
           )}
           hint={intl.formatMessage(messages.chargeDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.calls)}
           value={formatCount(intl, totals.calls)}
           {...change(totals.calls, previous.calls)}
           hint={intl.formatMessage(messages.callsDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.tokens)}
           value={formatCompact(intl, tokenTotal(totals))}
           {...change(tokenTotal(totals), tokenTotal(previous), (value) =>
@@ -290,18 +303,18 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
             other: formatCompact(intl, totals.cacheAndReasoningTokens),
           })}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.images)}
           value={formatCount(intl, totals.images)}
           {...change(totals.images, previous.images)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.videos)}
           value={formatCount(intl, totals.videos)}
           {...change(totals.videos, previous.videos)}
         />
-      </ReportStatCards>
-      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+      </StatGroup>
+      <Rows spacing="0.5u" textSize="small" textTone="subtle">
         {totals.unrecordedCharges > 0 ? (
           <p>{intl.formatMessage(messages.unrecordedNote, { count: totals.unrecordedCharges })}</p>
         ) : null}
@@ -316,8 +329,8 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
             {intl.formatMessage(messages.planCreditLink)}
           </Link>
         </p>
-      </div>
-    </div>
+      </Rows>
+    </Rows>
   );
 }
 
@@ -406,16 +419,21 @@ function AiUsageChart({
 function ChargeCell({ totals }: { totals: Totals }) {
   const intl = useIntl();
   const { text, muted } = chargeLabel(intl, totals);
-  if (muted) return <span className="text-muted-foreground">{text}</span>;
+  if (muted)
+    return (
+      <Text tagName="span" tone="subtle" size="inherit">
+        {text}
+      </Text>
+    );
   return (
-    <span className="inline-flex flex-col items-end">
+    <Box tagName="span" display="inline-flex" flexDirection="column" alignY="end">
       {text}
       {totals.unrecordedCharges > 0 ? (
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           {intl.formatMessage(messages.someNotRecorded, { count: totals.unrecordedCharges })}
-        </span>
+        </Text>
       ) : null}
-    </span>
+    </Box>
   );
 }
 
@@ -501,9 +519,9 @@ function AiUsageTable({
               return (
                 <>
                   {group ? (
-                    <span className="sr-only">
+                    <VisuallyHidden>
                       {intl.formatMessage(messages.underGroup, { group })}
-                    </span>
+                    </VisuallyHidden>
                   ) : null}
                   <span className={muted ? "text-muted-foreground" : undefined}>{text}</span>
                 </>

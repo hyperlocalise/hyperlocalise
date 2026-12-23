@@ -14,26 +14,22 @@ func TestHTTPClientWriteTranslationMemoryCSV(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/accounts/acc1/translation-memories/tm1/entries":
 			if r.URL.Query().Get("sourceLocaleId") != "en-US" {
 				t.Errorf("unexpected sourceLocaleId: %s", r.URL.Query().Get("sourceLocaleId"))
 			}
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"items":[
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"items":[
 				{"entryUid":"e1","sourceText":"Hello","sourceLocaleId":"en-US","translations":[{"targetLocaleId":"fr-FR","translationText":"Bonjour"}]},
 				{"entryUid":"e2","sourceText":"Goodbye","sourceLocaleId":"en-US","translations":[{"targetLocaleId":"fr-FR","translationText":"Au revoir"}]}
-			]}}`)
+			]}}}`)
 		default:
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL: srv.URL,
-		tmBaseURL:   srv.URL,
-		http:        srv.Client(),
-	}
+	client := discoveryTestClient(srv)
 
 	out := &bytes.Buffer{}
 	result, err := client.WriteTranslationMemoryCSV(context.Background(), TranslationMemoryDownloadRequest{
@@ -59,22 +55,18 @@ func TestHTTPClientWriteTranslationMemoryTMX(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/accounts/acc1/translation-memories/tm1/entries":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"items":[
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"items":[
 				{"entryUid":"e1","sourceText":"Hello","sourceLocaleId":"en-US","translations":[{"targetLocaleId":"fr-FR","translationText":"Bonjour"}]}
-			]}}`)
+			]}}}`)
 		default:
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL: srv.URL,
-		tmBaseURL:   srv.URL,
-		http:        srv.Client(),
-	}
+	client := discoveryTestClient(srv)
 
 	out := &bytes.Buffer{}
 	result, err := client.WriteTranslationMemoryTMX(context.Background(), TranslationMemoryDownloadRequest{

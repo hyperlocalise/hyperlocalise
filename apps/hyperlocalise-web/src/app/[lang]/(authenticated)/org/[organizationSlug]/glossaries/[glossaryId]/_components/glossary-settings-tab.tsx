@@ -119,7 +119,7 @@ export function GlossarySettingsTab({
           {settings.requiredLocales.map((locale) => (
             <span
               key={locale}
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-muted/30 ps-2.5 pe-1 text-xs font-medium"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-muted-faint ps-2.5 pe-1 text-xs font-medium"
             >
               <span className={canManage ? undefined : "pe-1.5"}>{languageName(locale)}</span>
               {canManage ? (
@@ -164,13 +164,20 @@ export function GlossarySettingsTab({
           ) : null}
         </Row>
         {missingRequiredLocaleCount > 0 ? (
-          <p className="flex items-center gap-2 text-sm text-warning">
+          <Row
+            tagName="p"
+            spacing="1u"
+            alignY="center"
+            textSize="small"
+            textTone="warn"
+            width="auto"
+          >
             <WarningIcon aria-hidden weight="duotone" className="size-4 shrink-0" />
             <FormattedMessage
               {...messages.missing}
               values={{ count: missingRequiredLocaleCount }}
             />
-          </p>
+          </Row>
         ) : null}
       </SettingsSection>
       <SettingsSection title={messages.proposalsTitle}>
@@ -188,10 +195,12 @@ export function GlossarySettingsTab({
             {projects.map((project) => (
               <ListItem key={project.projectId}>
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                  <span className="min-w-0 truncate">{project.projectName}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                    {project.projectName}
+                  </Text>
+                  <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                     {projectPriorityLabel(project.glossaries ?? [], glossary.id, intl)}
-                  </span>
+                  </Text>
                 </Row>
               </ListItem>
             ))}

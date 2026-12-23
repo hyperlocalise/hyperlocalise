@@ -163,6 +163,22 @@ export function describeWorkspaceAutomationReload(
 }
 
 /**
+ * Puts one person's unsaved edits on top of what someone else saved meanwhile: the fields they
+ * changed since `base` keep their values, and the rest is as saved.
+ */
+export function rebaseWorkspaceAutomationForm(
+  base: WorkspaceAutomationFormState,
+  edited: WorkspaceAutomationFormState,
+  saved: WorkspaceAutomationFormState,
+): WorkspaceAutomationFormState {
+  const edits = diffWorkspaceAutomationFormFields(base, edited).map((field) => [
+    field,
+    edited[field],
+  ]);
+  return { ...saved, ...Object.fromEntries(edits) };
+}
+
+/**
  * Stack options for the automation form. The form is null on the saved automation's page until
  * its record has loaded, so both sides handle null.
  */

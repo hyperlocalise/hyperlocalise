@@ -16,6 +16,8 @@ import { PlugsConnectedIcon, BookOpenIcon, RobotIcon, type Icon } from "@phospho
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
 
 import { developerResourcesDocUrls } from "./overview-developer-resource-urls";
 import { overviewDeveloperResourcesMessages as messages } from "./overview-developer-resources.messages";
@@ -70,7 +72,7 @@ export function OverviewDeveloperResources({ className }: { className?: string }
         <FormattedMessage {...messages.title} />
       </h2>
 
-      <div aria-hidden className="border-b border-border" />
+      <Box aria-hidden border="bottom" />
 
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {DEVELOPER_RESOURCE_ITEMS.map((item) => (
@@ -81,15 +83,15 @@ export function OverviewDeveloperResources({ className }: { className?: string }
               rel="noopener noreferrer"
               target="_blank"
             >
-              <span className="inline-flex items-center gap-2">
+              <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
                 {createElement(item.icon, { className: "size-4 shrink-0 text-muted-foreground" })}
                 <span className="text-sm font-medium text-foreground underline-offset-4 group-hover:underline">
                   {intl.formatMessage(item.title)}
                 </span>
-              </span>
-              <span className="text-sm leading-5 text-muted-foreground">
+              </Box>
+              <Text tagName="span" size="small" tone="subtle">
                 {intl.formatMessage(item.description)}
-              </span>
+              </Text>
             </a>
           </li>
         ))}

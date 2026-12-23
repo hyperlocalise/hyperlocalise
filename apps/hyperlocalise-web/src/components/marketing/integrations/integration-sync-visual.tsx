@@ -14,7 +14,12 @@
  */
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, SparkleIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  BookOpenIcon,
+} from "@phosphor-icons/react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -22,6 +27,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { AppWindow, StatusChip } from "@/components/marketing/use-case/use-case-mock-kit";
 import type { MockStatus } from "@/components/marketing/use-case/use-case-story-types";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { integrationSyncVisualMessages as messages } from "./integration-sync-visual.messages";
 
@@ -197,28 +206,35 @@ export function IntegrationSyncVisual({
   const pushing = !reduceMotion && pushed;
 
   return (
-    <div ref={containerRef} className="flex w-full flex-col gap-4" aria-hidden>
-      <div className="flex items-center">
+    <Box
+      ref={containerRef}
+      display="flex"
+      width="full"
+      flexDirection="column"
+      spacing="2u"
+      aria-hidden
+    >
+      <Row spacing="0" alignY="center">
         <Endpoint label={integrationName}>{logo}</Endpoint>
         <Connector importing={importing} pushing={pushing} />
         <Endpoint label="Hyperlocalise">
           <HyperlocaliseMark />
         </Endpoint>
-      </div>
+      </Row>
 
       <AppWindow>
         <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-0.5">
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
+            <Rows spacing="0.25u" minWidth="0">
               <p className="truncate text-sm font-semibold tracking-[-0.01em]">{jobTitle}</p>
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 {integrationName} ·{" "}
                 <FormattedMessage
                   {...messages.localeCount}
                   values={{ count: SAMPLE_LOCALES.length }}
                 />
-              </p>
-            </div>
+              </Text>
+            </Rows>
             <AnimatePresence mode="wait">
               {pushed ? (
                 <motion.span
@@ -234,15 +250,22 @@ export function IntegrationSyncVisual({
                 </motion.span>
               ) : null}
             </AnimatePresence>
-          </div>
+          </Row>
 
-          <ul className="flex flex-col divide-y divide-border/70">
+          <ul className="flex flex-col divide-y divide-border-faint">
             {SAMPLE_LOCALES.map((code, index) => {
               const progress = progressFor(index, tick);
               const status = statusFor(progress);
 
               return (
-                <li key={code} className="flex items-center gap-3 py-2">
+                <Box
+                  tagName="li"
+                  key={code}
+                  display="flex"
+                  alignY="center"
+                  spacing="1.5u"
+                  paddingY="1u"
+                >
                   <span className="w-10 shrink-0 font-mono text-[0.68rem] text-muted-foreground">
                     {code}
                   </span>
@@ -270,17 +293,17 @@ export function IntegrationSyncVisual({
                   <span className="flex sm:hidden">
                     <StatusChip status={status} compact />
                   </span>
-                </li>
+                </Box>
               );
             })}
           </ul>
 
           <p className="inline-flex items-center gap-1.5 text-[0.68rem] text-muted-foreground">
-            <SparkleIcon aria-hidden weight="fill" className="size-3 text-purple-700" />
+            <BookOpenIcon aria-hidden weight="fill" className="size-3 text-purple-700" />
             <FormattedMessage {...messages.glossaryApplied} />
           </p>
         </div>
       </AppWindow>
-    </div>
+    </Box>
   );
 }

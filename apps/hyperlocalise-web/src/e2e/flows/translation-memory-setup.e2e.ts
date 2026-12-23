@@ -26,6 +26,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -248,9 +249,7 @@ function nameBox(dialog: Locator) {
 }
 
 function chooseFile(dialog: Locator, file: ReturnType<typeof csvFile>) {
-  return dialog
-    .getByLabel(uiText(listMessages.importFileLabel), { exact: true })
-    .setInputFiles(file);
+  return dialog.locator('input[type="file"]').setInputFiles(file);
 }
 
 function submitCreate(dialog: Locator) {
@@ -492,7 +491,10 @@ describe("setting up a translation memory", () => {
 
       // The right file goes through, and the memory keeps the name that was typed.
       await dialog
-        .getByRole("button", { name: uiText(listMessages.clearImportFile), exact: true })
+        .getByRole("button", {
+          name: uiText(fileDropAreaMessages.removeFile, { name: "ferry-notes.pdf" }),
+          exact: true,
+        })
         .click();
       await chooseFile(dialog, setupCsv(world, "ferry-strings.csv"));
       await submitCreate(dialog);

@@ -16,8 +16,16 @@ package main
 //
 // filesSQL selects the listed files as (file_id, project_id, target_locales). The counts are
 // grouped once for all of them, so a page costs one pass over its files' keys and translations
-// rather than one per file and locale. The last expression, file_locale_readiness, has one row
-// per file with target locales: (file_id, locale_readiness). Join it on file_id.
+// rather than one per file and locale.
+//
+// readiness_key_counts reads each key's translations in every locale with one index lookup, and
+// only then are the locales matched. Joined the plain way, the planner expects far fewer keys than
+// there are and looks up every key once per locale. "offset 0" keeps it from flattening the lateral
+// query back into that join. "materialized" makes it run once: with the same low estimate, the
+// planner otherwise repeats the count for every listed file.
+//
+// The last expression, file_locale_readiness, has one row per file with target locales:
+// (file_id, locale_readiness). Join it on file_id.
 func nativeFileLocaleReadinessCTEs(filesSQL, organizationIDExpr string) string {
 	return `readiness_files as (
 			select distinct f.file_id, f.project_id, f.target_locales
@@ -30,7 +38,7 @@ func nativeFileLocaleReadinessCTEs(filesSQL, organizationIDExpr string) string {
 			cross join lateral jsonb_array_elements_text(f.target_locales) locale(value)
 		),
 		readiness_keys as (
-			select k.id, k.repository_source_file_id as file_id, k.plural_target_only, k.plural_category
+			select k.id, k.project_id, k.repository_source_file_id as file_id, k.plural_target_only, k.plural_category
 			from readiness_files f
 			join project_translation_keys k on k.organization_id = ` + organizationIDExpr + `
 				and k.project_id = f.project_id
@@ -50,17 +58,28 @@ func nativeFileLocaleReadinessCTEs(filesSQL, organizationIDExpr string) string {
 			where ` + pluralFormAppliesSQL("g", "l.target_locale") + `
 			group by l.file_id, l.target_locale
 		),
-		readiness_counts as (
-			select l.file_id, l.target_locale,
+		readiness_key_counts as materialized (
+			select k.file_id, t.target_locale, k.plural_target_only, k.plural_category,
 				count(*) filter (where ` + nativeTranslatedSQL + `)::int as translated,
 				count(*) filter (where ` + nativeApprovedSQL + `)::int as approved
 			from readiness_keys k
-			join readiness_locales l on l.file_id = k.file_id
-			join project_translations t on t.translation_key_id = k.id
-				and t.organization_id = ` + organizationIDExpr + `
-				and t.project_id = l.project_id
-				and t.target_locale = l.target_locale
-			where ` + pluralFormAppliesSQL("k", "l.target_locale") + `
+			cross join lateral (
+				select t.target_locale, t.status, t.text
+				from project_translations t
+				where t.translation_key_id = k.id
+					and t.organization_id = ` + organizationIDExpr + `
+					and t.project_id = k.project_id
+				offset 0
+			) t
+			group by k.file_id, t.target_locale, k.plural_target_only, k.plural_category
+		),
+		readiness_counts as (
+			select l.file_id, l.target_locale,
+				sum(c.translated)::int as translated,
+				sum(c.approved)::int as approved
+			from readiness_locales l
+			join readiness_key_counts c on c.file_id = l.file_id and c.target_locale = l.target_locale
+			where ` + pluralFormAppliesSQL("c", "l.target_locale") + `
 			group by l.file_id, l.target_locale
 		),
 		file_locale_readiness as (

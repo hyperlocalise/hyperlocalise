@@ -25,6 +25,7 @@ import {
 } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -66,8 +67,9 @@ function ActionButton({
     <Button
       size="sm"
       variant="ghost"
-      className={cn("justify-start", className)}
+      className={cn("min-w-0 justify-start", className)}
       disabled={disabled}
+      focusableWhenDisabled={Boolean(hint)}
       aria-label={ariaLabel}
       onClick={onClick}
     >
@@ -78,7 +80,7 @@ function ActionButton({
   if (!hint) return button;
   return (
     <Tooltip>
-      <TooltipTrigger render={<span className="flex min-w-0" />}>{button}</TooltipTrigger>
+      <TooltipTrigger render={button} />
       <TooltipContent>{hint}</TooltipContent>
     </Tooltip>
   );
@@ -145,7 +147,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
       role="group"
       aria-label={intl.formatMessage(messages.actions, { language })}
       className={cn(
-        "gap-0.5 rounded-xl border border-border/60 p-1",
+        "gap-0.5 rounded-xl border border-border-faint p-1",
         layout === "grid" ? "grid grid-cols-2" : "flex flex-wrap items-center",
       )}
     >
@@ -277,21 +279,17 @@ const DrawingBar = observer(function DrawingBar({
               layout === "grid" ? "w-full" : "min-w-48 flex-1",
             )}
           />
-          <div
-            role="radiogroup"
+          <SegmentedControl
             aria-label={intl.formatMessage(messages.brushSize)}
-            className="flex items-center gap-0.5"
+            size="compact"
+            value={store.brush}
+            onValueChange={(size) => store.setBrush(size)}
           >
             {(Object.keys(IMAGE_EDIT_BRUSH_SIZES) as ImageEditBrushSize[]).map((size) => (
-              <Button
+              <SegmentedControlItem
                 key={size}
-                variant="ghost"
-                size="icon-compact"
-                role="radio"
-                aria-checked={store.brush === size}
+                value={size}
                 aria-label={intl.formatMessage(BRUSH_LABELS[size])}
-                onClick={() => store.setBrush(size)}
-                className={cn(store.brush === size && "bg-muted")}
               >
                 <span
                   className="rounded-full bg-foreground"
@@ -300,12 +298,12 @@ const DrawingBar = observer(function DrawingBar({
                     height: IMAGE_EDIT_BRUSH_SIZES[size] * 160,
                   }}
                 />
-              </Button>
+              </SegmentedControlItem>
             ))}
-          </div>
+          </SegmentedControl>
         </>
       )}
-      <div className={cn("flex items-center justify-end gap-1", layout === "toolbar" && "ml-auto")}>
+      <div className={cn("flex items-center justify-end gap-1", layout === "toolbar" && "ms-auto")}>
         <Button
           size="icon-sm"
           variant="ghost"

@@ -21,6 +21,7 @@ go_test(
     srcs = [
         "decide_test.go",
         "google_test.go",
+        "retry_test.go",
         "state_test.go",
     ],
     data = glob(["testdata/**"]),

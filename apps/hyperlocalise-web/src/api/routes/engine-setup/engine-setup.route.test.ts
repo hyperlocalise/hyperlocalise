@@ -53,9 +53,14 @@ vi.mock("@/lib/flags/workspace-flags", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/engine-setup/setup-guideline-document", () => ({
-  upsertSetupGuidelineDocument: upsertSetupDocumentMock,
-}));
+vi.mock("@/lib/engine-setup/setup-guideline-document", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/engine-setup/setup-guideline-document")>();
+  return {
+    ...actual,
+    upsertSetupGuidelineDocument: upsertSetupDocumentMock,
+  };
+});
 
 vi.mock("@/lib/security/public-http-fetch", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/security/public-http-fetch")>();

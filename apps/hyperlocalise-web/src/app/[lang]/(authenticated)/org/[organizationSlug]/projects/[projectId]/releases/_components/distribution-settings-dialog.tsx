@@ -12,22 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
-import { ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -37,8 +30,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -46,7 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import { distributionSettingsDialogMessages as messages } from "./distribution-settings-dialog.messages";
 import {
@@ -102,7 +97,6 @@ export function DistributionSettingsDialog({
   canManage,
   onOpenChange,
   onSave,
-  onCopy,
 }: {
   open: boolean;
   distribution: OtaDistributionView;
@@ -113,7 +107,6 @@ export function DistributionSettingsDialog({
   onOpenChange: (open: boolean) => void;
   /** Throws an Error whose message is shown in the dialog when the save fails. */
   onSave: (patch: DistributionSettingsPatch) => Promise<void>;
-  onCopy: (value: string) => void;
 }) {
   const intl = useIntl();
   // Fixed for this editing session: a list refresh must not turn another member's
@@ -200,7 +193,7 @@ export function DistributionSettingsDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-4">
+          <Box display="grid" spacing="2u">
             {isRevoked ? (
               <Alert announce="static" intent="neutral">
                 <AlertTitle>
@@ -233,26 +226,39 @@ export function DistributionSettingsDialog({
               </Alert>
             ) : null}
 
-            <section
-              className="grid gap-2 rounded-lg border bg-muted/40 px-4 py-3"
+            <Box
+              tagName="section"
+              display="grid"
+              spacing="1u"
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              paddingX="2u"
+              paddingY="1.5u"
               aria-labelledby="distribution-published-heading"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="distribution-published-heading" className="text-sm font-medium">
+              <Row
+                spacing="1u"
+                alignX="spaceBetween"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                width="auto"
+              >
+                <Title
+                  tagName="h3"
+                  id="distribution-published-heading"
+                  size="xxsmall"
+                  weight="medium"
+                >
                   <FormattedMessage {...messages.publishedTitle} />
-                </h3>
+                </Title>
                 {distribution.manifestUrl ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onCopy(distribution.manifestUrl!)}
-                  >
-                    <ArrowSquareOutIcon data-icon="inline-start" />
+                  <CopyButton value={distribution.manifestUrl}>
                     <FormattedMessage {...messages.copyManifestUrl} />
-                  </Button>
+                  </CopyButton>
                 ) : null}
-              </div>
+              </Row>
               {published && distribution.latestRelease ? (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                   <dt className="col-span-2 text-muted-foreground">
@@ -286,7 +292,7 @@ export function DistributionSettingsDialog({
                   <FormattedMessage {...messages.notPublished} />
                 </TypographyP>
               )}
-            </section>
+            </Box>
 
             <Field className="gap-1.5">
               <FieldLabel htmlFor="cdn-distribution-settings-name">
@@ -354,11 +360,11 @@ export function DistributionSettingsDialog({
               ) : null}
             </Field>
 
-            <Field className="gap-1.5">
-              <FieldLabel>
+            <FieldSet className="gap-1.5">
+              <FieldLegend variant="label" className="mb-1.5">
                 <FormattedMessage {...tabMessages.filesLabel} />
-              </FieldLabel>
-              <div className="grid gap-2">
+              </FieldLegend>
+              <Box display="grid" spacing="1u">
                 {branchFiles.length === 0 && missingFileIds.length === 0 ? (
                   <TypographyP size="small" tone="subtle">
                     <FormattedMessage {...tabMessages.noFilesOnBranch} />
@@ -373,7 +379,9 @@ export function DistributionSettingsDialog({
                         update({ fileIds: toggleValue(draft.fileIds, file.id) })
                       }
                     />
-                    <span className="font-mono text-xs">{file.sourcePath}</span>
+                    <Text tagName="span" font="mono" size="xsmall">
+                      {file.sourcePath}
+                    </Text>
                   </label>
                 ))}
                 {missingFileIds.map((fileId) => (
@@ -390,7 +398,7 @@ export function DistributionSettingsDialog({
                     </Badge>
                   </label>
                 ))}
-              </div>
+              </Box>
               {removedFiles.length > 0 ? (
                 <FieldDescription className="text-warning">
                   <FormattedMessage
@@ -399,13 +407,13 @@ export function DistributionSettingsDialog({
                   />
                 </FieldDescription>
               ) : null}
-            </Field>
+            </FieldSet>
 
-            <Field className="gap-1.5">
-              <FieldLabel>
+            <FieldSet className="gap-1.5">
+              <FieldLegend variant="label" className="mb-1.5">
                 <FormattedMessage {...tabMessages.localesLabel} />
-              </FieldLabel>
-              <div className="flex flex-wrap gap-2">
+              </FieldLegend>
+              <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                 {localeOptions.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -418,7 +426,7 @@ export function DistributionSettingsDialog({
                     {locale}
                   </label>
                 ))}
-              </div>
+              </Row>
               {removedLocales.length > 0 ? (
                 <FieldDescription className="text-warning">
                   <FormattedMessage
@@ -427,7 +435,7 @@ export function DistributionSettingsDialog({
                   />
                 </FieldDescription>
               ) : null}
-            </Field>
+            </FieldSet>
 
             <Field className="gap-1.5">
               <FieldLabel>
@@ -477,7 +485,7 @@ export function DistributionSettingsDialog({
                 <AlertDescription>{saveError}</AlertDescription>
               </Alert>
             ) : null}
-          </div>
+          </Box>
 
           <DialogFooter>
             {isEditable ? (
@@ -502,33 +510,19 @@ export function DistributionSettingsDialog({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={isDiscardOpen} onOpenChange={setIsDiscardOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.discardTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.discardDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.keepEditing} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                setIsDiscardOpen(false);
-                onOpenChange(false);
-              }}
-            >
-              <FormattedMessage {...messages.discard} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={isDiscardOpen}
+        onOpenChange={setIsDiscardOpen}
+        title={<FormattedMessage {...messages.discardTitle} />}
+        description={<FormattedMessage {...messages.discardDescription} />}
+        cancelLabel={<FormattedMessage {...messages.keepEditing} />}
+        confirmLabel={<FormattedMessage {...messages.discard} />}
+        destructive
+        onConfirm={() => {
+          setIsDiscardOpen(false);
+          onOpenChange(false);
+        }}
+      />
     </>
   );
 }

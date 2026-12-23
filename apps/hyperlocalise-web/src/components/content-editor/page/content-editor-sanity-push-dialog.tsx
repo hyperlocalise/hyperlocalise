@@ -17,6 +17,12 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -27,7 +33,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -37,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 
 import { allSelectedPushRowsHaveEligibleLocales } from "./content-editor-integration-toolbar-visibility";
 import {
@@ -96,7 +102,7 @@ export function ContentEditorSanityPushDialog({
     enabled: open && automationId.length > 0,
   });
 
-  const documents = documentsQuery.data ?? [];
+  const documents = useMemo(() => documentsQuery.data ?? [], [documentsQuery.data]);
   const visibleDocuments = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) {
@@ -152,21 +158,21 @@ export function ContentEditorSanityPushDialog({
           <DialogDescription>
             <FormattedMessage {...messages.selectDocumentsDescription} />
           </DialogDescription>
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">
+          <Text size="small" tone="subtle">
+            <Text tagName="span" weight="medium" tone="content" size="inherit">
               <FormattedMessage {...messages.pushPolicyLabel} />
-            </span>
+            </Text>
             {": "}
             <FormattedMessage
               {...(selectedAutomation?.overwriteSanityDrafts
                 ? messages.pushPolicyOverwrite
                 : messages.pushPolicyKeepRemote)}
             />
-          </p>
+          </Text>
           <ContentEditorPushApproveHint />
         </DialogHeader>
         {candidates.length > 1 ? (
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             <Label htmlFor="sanity-push-automation">
               <FormattedMessage {...messages.automationLabel} />
             </Label>
@@ -189,16 +195,16 @@ export function ContentEditorSanityPushDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Rows>
         ) : null}
-        <div className="flex flex-col gap-1.5">
-          <Input
+        <Rows spacing="0.75u">
+          <SearchField
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onValueChange={setSearch}
             placeholder={intl.formatMessage(messages.searchDocumentsPlaceholder)}
-            aria-label={intl.formatMessage(messages.searchDocumentsLabel)}
+            label={intl.formatMessage(messages.searchDocumentsLabel)}
           />
-          <div className="flex items-center gap-1.5">
+          <Row spacing="0.75u" alignY="center">
             <Button
               type="button"
               variant="link"
@@ -228,18 +234,27 @@ export function ContentEditorSanityPushDialog({
                 void documentsQuery.refetch();
               }}
             />
-          </div>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border">
+          </Row>
+        </Rows>
+        <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
           {documentsQuery.isLoading ? (
-            <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+            <Box
+              display="flex"
+              alignY="center"
+              alignX="center"
+              spacing="1u"
+              padding="4u"
+              textTone="subtle"
+            >
               <Spinner />
               <FormattedMessage {...messages.loadingDocuments} />
-            </div>
+            </Box>
           ) : documentsQuery.isError ? (
-            <p className="p-6 text-center text-sm text-destructive">
-              <FormattedMessage {...messages.loadDocumentsError} />
-            </p>
+            <LoadError
+              title={<FormattedMessage {...messages.loadDocumentsError} />}
+              onRetry={() => void documentsQuery.refetch()}
+              frame="none"
+            />
           ) : visibleDocuments.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               <FormattedMessage
@@ -259,7 +274,7 @@ export function ContentEditorSanityPushDialog({
               ))}
             </div>
           )}
-        </div>
+        </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             <FormattedMessage {...messages.cancelDocumentSelection} />
@@ -278,13 +293,10 @@ export function ContentEditorSanityPushDialog({
                 sourcePaths: selectedSourcePaths,
               });
             }}
-            disabled={!canConfirmPush || pending || documentsQuery.isLoading}
+            pending={pending}
+            disabled={!canConfirmPush || documentsQuery.isLoading}
           >
-            {pending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <FormattedMessage
               {...messages.pushSelectedDocuments}
               values={{ count: selectedSourcePaths.length }}
@@ -309,15 +321,17 @@ function SanityPushDocumentRow({
 }) {
   const title = sanityDocumentTitleFromSourcePath(document.sourcePath);
   return (
-    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-muted/50">
+    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-accent-muted">
       <Checkbox
         className="mt-0.5"
         checked={checked}
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
       />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{title}</span>
+      <Box tagName="span" minWidth="0" flexSize="grow">
+        <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
+          {title}
+        </Text>
         <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
           {document.sourcePath}
         </span>
@@ -328,7 +342,7 @@ function SanityPushDocumentRow({
             {document.lastError ? ` · ${document.lastError}` : null}
           </span>
         ) : null}
-      </span>
+      </Box>
     </label>
   );
 }

@@ -70,11 +70,13 @@ beforeEach(() => {
 describe("upsertSetupGuidelineDocument", () => {
   it("creates the setup document when absent", async () => {
     guidelinesMock.listDocuments.mockResolvedValue([]);
-    guidelinesMock.uploadDocument.mockImplementation(async (_slug: string, upload: any) => ({
-      id: "doc_1",
-      revisionId: "rev_1",
-      title: upload.title,
-    }));
+    guidelinesMock.uploadDocument.mockImplementation(
+      async (_slug: string, upload: { title: string }) => ({
+        id: "doc_1",
+        revisionId: "rev_1",
+        title: upload.title,
+      }),
+    );
 
     const result = await upsertSetupGuidelineDocument({
       organizationSlug: "acme",

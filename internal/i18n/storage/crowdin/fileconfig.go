@@ -180,6 +180,30 @@ func LoadClientConfig(path, identityPath string) (Config, string, error) {
 	}, resolvedPath, nil
 }
 
+// LoadAccountConfig loads Crowdin credentials without a project ID, for calls that are not
+// scoped to a project. The default config file is optional; an explicit path must exist.
+func LoadAccountConfig(path, identityPath string) (Config, error) {
+	var projectCfg fileConfigYAML
+	if resolvedPath, err := ResolveFileConfigPath(path); err == nil {
+		if projectCfg, err = decodeYAMLFile[fileConfigYAML](resolvedPath); err != nil {
+			return Config{}, err
+		}
+	}
+	identityCfg, err := loadIdentityConfig(identityPath)
+	if err != nil {
+		return Config{}, err
+	}
+	apiToken, err := resolveAPIToken(projectCfg, identityCfg)
+	if err != nil {
+		return Config{}, err
+	}
+	baseURL, err := resolveBaseURL(projectCfg, identityCfg)
+	if err != nil {
+		return Config{}, err
+	}
+	return Config{APIToken: apiToken, APIBaseURL: baseURL}, nil
+}
+
 func loadIdentityConfig(path string) (identityConfigYAML, error) {
 	if strings.TrimSpace(path) != "" {
 		return decodeYAMLFile[identityConfigYAML](path)

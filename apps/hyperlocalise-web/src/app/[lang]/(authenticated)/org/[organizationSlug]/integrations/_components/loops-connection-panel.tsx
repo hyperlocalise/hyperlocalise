@@ -25,6 +25,9 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { IntegrationLogo } from "./integration-logo";
 import { CollapsibleIntegrationRow } from "./integration-row";
@@ -131,31 +134,31 @@ export function LoopsConnectionPanel({
       isLoading={statusQuery.isLoading}
       isLast={isLast}
     >
-      <div className="grid gap-3">
+      <Box display="grid" spacing="1.5u">
         {needsReauthorization ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}
             />
-          </p>
+          </Text>
         ) : null}
         {isConnected && apiKeyLast4 ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             {intl.formatMessage(loopsConnectionPanelMessages.tokenSuffix, {
               suffix: apiKeyLast4,
             })}
-          </p>
+          </Text>
         ) : (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...loopsConnectionPanelMessages.connectIntro} />
-          </p>
+          </Text>
         )}
         <Field>
           <FieldLabel htmlFor={apiKeyFieldId}>
             <FormattedMessage {...loopsConnectionPanelMessages.apiKeyLabel} />
           </FieldLabel>
-          <div className="relative">
+          <Box position="relative">
             <Input
               id={apiKeyFieldId}
               type={showApiKey ? "text" : "password"}
@@ -171,7 +174,7 @@ export function LoopsConnectionPanel({
               size="icon-xs"
               onClick={() => setShowApiKey((current) => !current)}
               disabled={!userCanManage || saveConnection.isPending}
-              className="absolute inset-y-0 right-2 my-auto"
+              className="absolute inset-y-0 end-2 my-auto"
               aria-label={intl.formatMessage(
                 showApiKey
                   ? loopsConnectionPanelMessages.hideApiKeyAriaLabel
@@ -180,33 +183,33 @@ export function LoopsConnectionPanel({
             >
               {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </Box>
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected
                 ? loopsConnectionPanelMessages.apiKeyRotateHint
                 : loopsConnectionPanelMessages.apiKeyHint)}
             />
-          </p>
+          </Text>
         </Field>
         {userCanManage ? (
-          <div className="flex flex-wrap justify-end gap-2">
+          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
             {isConnected ? (
               <Button
                 type="button"
                 variant="ghost"
-                disabled={disconnect.isPending || saveConnection.isPending}
+                pending={disconnect.isPending}
+                pendingLabel={<FormattedMessage {...loopsConnectionPanelMessages.disconnecting} />}
+                disabled={saveConnection.isPending}
                 onClick={() => disconnect.mutate()}
               >
-                {disconnect.isPending ? (
-                  <FormattedMessage {...loopsConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...loopsConnectionPanelMessages.disconnect} />
-                )}
+                <FormattedMessage {...loopsConnectionPanelMessages.disconnect} />
               </Button>
             ) : null}
             <Button
               type="button"
+              pending={saveConnection.isPending}
+              pendingLabel={<FormattedMessage {...loopsConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {
                 if (!trimmedApiKey) {
@@ -215,16 +218,12 @@ export function LoopsConnectionPanel({
                 saveConnection.mutate({ secret: trimmedApiKey });
               }}
             >
-              <FloppyDiskIcon />
-              {saveConnection.isPending ? (
-                <FormattedMessage {...loopsConnectionPanelMessages.saving} />
-              ) : (
-                <FormattedMessage {...loopsConnectionPanelMessages.save} />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...loopsConnectionPanelMessages.save} />
             </Button>
-          </div>
+          </Row>
         ) : null}
-      </div>
+      </Box>
     </CollapsibleIntegrationRow>
   );
 }

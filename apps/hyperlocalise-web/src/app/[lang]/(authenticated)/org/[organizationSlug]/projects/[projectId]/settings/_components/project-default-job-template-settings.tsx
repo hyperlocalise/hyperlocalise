@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-template-options";
+import { Box } from "@/components/ui/layout/box";
 
 import { DefaultJobTemplateSelect } from "../../../_components/default-job-template-select";
 import { defaultJobTemplateSelectMessages } from "../../../_components/default-job-template-select.messages";
@@ -68,7 +69,15 @@ export function ProjectDefaultJobTemplateSettings({
   const value = save.isPending ? (save.variables ?? null) : defaultJobTemplateId;
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={StackIcon}
         tone="spruce"
@@ -86,6 +95,6 @@ export function ProjectDefaultJobTemplateSettings({
           }
         }}
       />
-    </section>
+    </Box>
   );
 }

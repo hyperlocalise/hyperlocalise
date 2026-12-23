@@ -26,6 +26,7 @@ import {
   paddingYClassNames,
   alignItemsClassNames,
   justifyContentClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -88,14 +89,22 @@ const backgroundClassNames = {
   canvas: "bg-background",
   surface: "bg-card",
   muted: "bg-muted",
+  faint: "bg-muted-faint",
   transparent: "bg-transparent",
 } as const;
 
 const borderClassNames = {
   none: "border-0",
-  standard: "border border-border",
-  top: "border-t border-border",
-  bottom: "border-b border-border",
+  standard: "border",
+  top: "border-t",
+  bottom: "border-b",
+  start: "border-s",
+  end: "border-e",
+} as const;
+
+const borderToneClassNames = {
+  standard: "border-border",
+  faint: "border-border-faint",
 } as const;
 
 const borderRadiusClassNames = {
@@ -115,6 +124,7 @@ export type BoxJustifyContent = keyof typeof justifyContentClassNames;
 export type BoxSize = keyof typeof widthClassNames;
 export type BoxBackground = keyof typeof backgroundClassNames;
 export type BoxBorder = keyof typeof borderClassNames;
+export type BoxBorderTone = keyof typeof borderToneClassNames;
 export type BoxBorderRadius = keyof typeof borderRadiusClassNames;
 
 export type BoxProps = LayoutProps & {
@@ -144,15 +154,22 @@ export type BoxProps = LayoutProps & {
    */
   flexSize?: keyof typeof flexSizeClassNames;
   overflow?: keyof typeof overflowClassNames;
+  /** Keeps room for the scrollbar on both sides, so centred content does not shift when it appears. */
+  scrollbarGutter?: "both";
   centered?: boolean;
   /** `0` lets a flex or grid child shrink, so its own content can scroll or truncate. */
   minHeight?: keyof typeof minHeightClassNames;
   minWidth?: "0";
+  /** @deprecated Use textTone="content". */
   textColor?: "foreground";
+  /** `relative` anchors an absolutely placed overlay or badge to this box. */
+  position?: "relative";
   width?: BoxSize;
   height?: BoxSize;
   background?: BoxBackground;
   border?: BoxBorder;
+  /** `faint` is for dividers and cards inside another bordered area. */
+  borderTone?: BoxBorderTone;
   borderRadius?: BoxBorderRadius;
   shadow?: "resting";
 };
@@ -177,14 +194,17 @@ function Box({
   maxWidth,
   flexSize,
   overflow,
+  scrollbarGutter,
   centered,
   minHeight,
   minWidth,
   textColor,
+  position,
   width,
   height,
   background,
   border,
+  borderTone = "standard",
   borderRadius,
   shadow,
   tagName = "div",
@@ -198,10 +218,12 @@ function Box({
     ...withoutLayoutOverrides(props),
     "data-slot": "box",
     className: cn(
+      position === "relative" && "relative",
       display ? displayClassNames[display] : undefined,
       maxWidth && maxWidthClassNames[maxWidth],
       flexSize && flexSizeClassNames[flexSize],
       overflow && overflowClassNames[overflow],
+      scrollbarGutter === "both" && "scrollbar-gutter-both",
       centered ? "mx-auto" : undefined,
       minHeight && minHeightClassNames[minHeight],
       textColor === "foreground" ? "text-foreground" : undefined,
@@ -222,8 +244,10 @@ function Box({
       height ? heightClassNames[height] : undefined,
       background ? backgroundClassNames[background] : undefined,
       border ? borderClassNames[border] : undefined,
+      border && border !== "none" ? borderToneClassNames[borderTone] : undefined,
       borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
       shadow === "resting" && "shadow-resting",
+      layoutTextClassNames(props),
     ),
   });
 }

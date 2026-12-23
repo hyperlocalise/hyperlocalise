@@ -13,6 +13,8 @@
  * Version 2.0 or later.
  */
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { SheetClose } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
@@ -47,19 +49,16 @@ export function NavbarDesktopAuthActions({
 }) {
   if (auth.loading) {
     return (
-      <div className="flex items-center gap-2" aria-hidden="true">
+      <Row spacing="1u" alignY="center" width="auto" aria-hidden="true">
         <Skeleton shape="tile" height={9} width={20} />
         <Skeleton shape="tile" height={9} width={28} />
-      </div>
+      </Row>
     );
   }
 
   if (auth.isAuthenticated) {
     return (
-      <Button
-        nativeButton={false}
-        render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
-      >
+      <Button render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}>
         <FormattedMessage {...navbarMessages.dashboard} />
       </Button>
     );
@@ -69,7 +68,6 @@ export function NavbarDesktopAuthActions({
     <>
       <Button
         variant="ghost"
-        nativeButton={false}
         render={<Link href={signInHref} prefetch={false} />}
         onClick={() => trackMarketingCtaClick("sign_in", "navbar")}
       >
@@ -95,7 +93,6 @@ export function NavbarMobileAuthCta({
     return (
       <Button
         className="px-3.5"
-        nativeButton={false}
         render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
       >
         <FormattedMessage {...navbarMessages.dashboard} />
@@ -118,10 +115,10 @@ export function NavbarMobileAuthFooter({
 
   if (auth.loading) {
     return (
-      <div className="flex w-full flex-col gap-2" aria-hidden="true">
+      <Box display="flex" width="full" flexDirection="column" spacing="1u" aria-hidden="true">
         <Skeleton shape="tile" height={11} width="full" />
         <Skeleton shape="tile" height={11} width="full" />
-      </div>
+      </Box>
     );
   }
 
@@ -131,7 +128,7 @@ export function NavbarMobileAuthFooter({
         render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
         className="w-full"
       >
-        <Button size="lg" width="full" nativeButton={false} render={<span />}>
+        <Button size="lg" width="full" render={<span />}>
           <FormattedMessage {...navbarMessages.dashboard} />
         </Button>
       </SheetClose>
@@ -145,12 +142,12 @@ export function NavbarMobileAuthFooter({
         className="w-full"
         onClick={() => trackMarketingCtaClick("sign_in", "navbar")}
       >
-        <Button variant="ghost" size="lg" width="full" nativeButton={false} render={<span />}>
+        <Button variant="ghost" size="lg" width="full" render={<span />}>
           <FormattedMessage {...navbarMessages.signIn} />
         </Button>
       </SheetClose>
       <SheetClose render={downloadIrisLink} className="w-full" onClick={handleDownloadIrisClick}>
-        <Button size="lg" width="full" className="gap-2" nativeButton={false} render={<span />}>
+        <Button size="lg" width="full" className="gap-2" render={<span />}>
           <DownloadIrisLabel />
         </Button>
       </SheetClose>

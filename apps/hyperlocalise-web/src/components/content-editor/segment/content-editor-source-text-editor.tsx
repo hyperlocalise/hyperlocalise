@@ -16,7 +16,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Spinner } from "@/components/ui/spinner";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 
 import { contentEditorSourceTextEditorMessages as messages } from "./content-editor-source-text-editor.messages";
@@ -138,7 +141,7 @@ export function ContentEditorSourceTextEditor({
 
   if (!isEditing) {
     return (
-      <div className="flex items-start gap-3">
+      <Row spacing="1.5u" alignY="start" width="auto">
         <p className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap text-foreground">
           {sourceText}
         </p>
@@ -155,12 +158,12 @@ export function ContentEditorSourceTextEditor({
             <PencilSimpleIcon className="size-3.5 text-warning" />
           </Button>
         ) : null}
-      </div>
+      </Row>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <Textarea
         ref={textareaRef}
         value={draft}
@@ -190,7 +193,7 @@ export function ContentEditorSourceTextEditor({
         }}
       />
       {editing.offerSmallFix ? (
-        <div className="flex items-start gap-2">
+        <Row spacing="1u" alignY="start">
           <Checkbox
             id={smallFixId}
             aria-describedby={`${smallFixId}-help`}
@@ -199,30 +202,29 @@ export function ContentEditorSourceTextEditor({
             disabled={editing.isSaving}
             onCheckedChange={(checked) => setKeepApproved(checked === true)}
           />
-          <div className="min-w-0">
+          <Box minWidth="0">
             <label htmlFor={smallFixId} className="text-sm font-medium">
               <FormattedMessage {...messages.smallFix} />
             </label>
-            <p id={`${smallFixId}-help`} className="text-xs text-muted-foreground">
+            <Text id={`${smallFixId}-help`} size="xsmall" tone="subtle">
               <FormattedMessage {...messages.smallFixHelp} />
-            </p>
-          </div>
-        </div>
+            </Text>
+          </Box>
+        </Row>
       ) : null}
       {error ? (
-        <p id={errorId} className="text-sm text-destructive" role="alert">
+        <Text id={errorId} size="small" tone="critical" role="alert">
           {error}
-        </p>
+        </Text>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" disabled={editing.isSaving} onClick={() => void save()}>
-          {editing.isSaving ? <Spinner /> : null}
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Button type="button" size="sm" pending={editing.isSaving} onClick={() => void save()}>
           <FormattedMessage {...messages.save} />
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={editing.isSaving} onClick={close}>
           <FormattedMessage {...messages.cancel} />
         </Button>
-      </div>
-    </div>
+      </Row>
+    </Rows>
   );
 }

@@ -17,7 +17,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { JobsPageView, type JobsStatusFilter } from "./jobs-page-view";
+import { type JobsStatusFilter } from "./job-row";
+import { JobsPageView } from "./jobs-page-view";
 import { writeJobsViewMode } from "./jobs-view-helpers";
 
 function renderProjectJobs(

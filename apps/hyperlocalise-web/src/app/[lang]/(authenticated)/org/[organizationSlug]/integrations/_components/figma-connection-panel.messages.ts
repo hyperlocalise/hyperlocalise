@@ -117,11 +117,6 @@ export const figmaConnectionPanelMessages = defineMessages({
     id: "UNu4p11x2h",
     description: "Copy Figma connection token button",
   },
-  copied: {
-    defaultMessage: "Copied",
-    id: "31JruwfzqD",
-    description: "Copied confirmation for Figma connection token",
-  },
   done: {
     defaultMessage: "Done",
     id: "Dtr9SPmsqm",

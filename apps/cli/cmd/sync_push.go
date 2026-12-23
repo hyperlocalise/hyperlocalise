@@ -42,7 +42,7 @@ func newSyncPushCmd() *cobra.Command {
 					return fmt.Errorf("initialize sync runtime: %w", err)
 				}
 
-				report, err := runHyperlocalisePush(backgroundContext(), rt, o)
+				report, err := runHyperlocalisePush(cmd.Context(), rt, o)
 				if writeErr := writeHyperlocalisePushReport(cmd.OutOrStdout(), report, o.output); writeErr != nil {
 					return fmt.Errorf("write sync push report: %w", writeErr)
 				}
@@ -63,7 +63,7 @@ func newSyncPushCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				report, err := runTMSPush(backgroundContext(), adapter, local, syncsvc.LocalReadRequest{Locales: locales}, syncsvc.PushOptions{
+				report, err := runTMSPush(cmd.Context(), adapter, local, syncsvc.LocalReadRequest{Locales: locales}, syncsvc.PushOptions{
 					DryRun:         o.dryRun,
 					FailOnConflict: failOnConflict,
 					ForceConflicts: forceConflicts,

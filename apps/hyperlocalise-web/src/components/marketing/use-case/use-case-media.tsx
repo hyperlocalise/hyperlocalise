@@ -16,6 +16,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { TypographyP } from "@/components/ui/typography";
 
 import { StatusChip } from "./use-case-mock-kit";
@@ -59,7 +60,7 @@ export function UseCaseMedia({ visual, scene }: { visual: MediaVisual; scene: st
           className="-z-20 object-cover"
         />
         <div className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 via-black/30 to-transparent" />
-        <div className="w-full">
+        <Box width="full">
           {isFilm ? (
             <TypographyP lang={current.locale} dir="auto" alignment="center">
               <span className="box-decoration-clone bg-black/75 px-2 py-1">{current.caption}</span>
@@ -80,7 +81,7 @@ export function UseCaseMedia({ visual, scene }: { visual: MediaVisual; scene: st
               </TypographyP>
             </>
           )}
-        </div>
+        </Box>
       </div>
       <div className="p-4 sm:px-6">
         {isFilm && (
@@ -143,7 +144,7 @@ export function CreativeVariants({
             className="aspect-[132/70] w-20 shrink-0 rounded-md object-cover sm:w-[132px]"
             src={`/images/scenes/${VARIANT_ART[variant.locale] ?? "woodblock-japan"}.webp`}
           />
-          <div className="min-w-0 flex-1 space-y-1">
+          <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
             <TypographyP tone="subtlest" size="small">
               {variant.note ? <FormattedMessage {...variant.note} /> : variant.locale}
             </TypographyP>
@@ -153,7 +154,7 @@ export function CreativeVariants({
             <TypographyP size="small" tone="subtle" lang={variant.locale} dir="auto">
               {variant.body}
             </TypographyP>
-          </div>
+          </Box>
           <StatusChip status={variant.status} compact />
         </div>
       ))}

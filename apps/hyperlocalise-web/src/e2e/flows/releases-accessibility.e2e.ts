@@ -27,6 +27,7 @@ import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(au
 import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
 import type { AppLocale } from "@/lib/app-i18n/locales";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { errorAlerts } from "../helpers/alerts";
@@ -243,7 +244,7 @@ describe("Releases: keyboard and announcements", () => {
     const failed = alert(uiText(reviewMessages.loadFailed));
     await failed.waitFor({ timeout: RELEASE_TIMEOUT_MS });
     await page.unroute(reviewing);
-    await failed.getByRole("button", { name: uiText(reviewMessages.retry) }).click();
+    await failed.getByRole("button", { name: uiText(loadErrorMessages.retry) }).click();
     await page
       .getByRole("list", { name: uiText(reviewMessages.summaryLabel) })
       .waitFor({ timeout: RELEASE_TIMEOUT_MS });
@@ -291,7 +292,7 @@ describe("Releases: layout", () => {
       content.getByRole("searchbox"),
       // The tab's only select. Without its name: a new label has no German until the next sync.
       content.getByRole("combobox"),
-      content.getByRole("button", {
+      content.getByRole("link", {
         name: uiText(overviewMessages.openInHyperlab, undefined, locale),
       }),
     ]) {

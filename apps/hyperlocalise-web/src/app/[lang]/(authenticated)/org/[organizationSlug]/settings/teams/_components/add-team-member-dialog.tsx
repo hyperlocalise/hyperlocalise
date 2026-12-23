@@ -35,7 +35,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 
 import { addTeamMemberDialogMessages } from "./add-team-member-dialog.messages";
 import type { OrganizationMemberDirectoryEntry } from "./teams-api";
@@ -191,13 +190,14 @@ export function AddTeamMemberDialog({
             >
               <FormattedMessage {...addTeamMemberDialogMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || assignableMembers.length === 0}>
-              {isSaving ? <Spinner /> : <PlusIcon />}
-              {isSaving ? (
-                <FormattedMessage {...addTeamMemberDialogMessages.adding} />
-              ) : (
-                <FormattedMessage {...addTeamMemberDialogMessages.addMember} />
-              )}
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...addTeamMemberDialogMessages.adding} />}
+              disabled={assignableMembers.length === 0}
+            >
+              <PlusIcon data-icon="inline-start" />
+              <FormattedMessage {...addTeamMemberDialogMessages.addMember} />
             </Button>
           </DialogFooter>
         </form>

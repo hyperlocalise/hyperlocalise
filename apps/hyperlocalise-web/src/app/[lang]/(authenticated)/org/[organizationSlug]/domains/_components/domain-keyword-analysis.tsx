@@ -19,6 +19,9 @@ import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Badge } from "@/components/ui/badge";
 import type { KeywordIdea, SerpResult } from "@/lib/domains/research-prototype";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import { keywordScreenMessages as messages } from "./domain-keyword-screen.messages";
 import { domainKeywordsViewMessages as shared } from "./domain-keywords-view.messages";
 
@@ -36,9 +39,11 @@ export function DomainKeywordAnalysis({
   // Recharts freezes the data it is given, and MobX throws when an observable array is frozen.
   const history = useMemo(() => toJS(keyword?.monthlySearches ?? []), [keyword]);
   return (
-    <aside className="flex min-w-0 flex-col gap-4" aria-label={t(messages.serp)}>
-      <section className="rounded-lg border border-border p-4">
-        <h3 className="text-sm font-semibold">{t(messages.trends)}</h3>
+    <Rows tagName="aside" spacing="2u" minWidth="0" aria-label={t(messages.serp)}>
+      <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
+        <Title tagName="h3" size="xxsmall">
+          {t(messages.trends)}
+        </Title>
         <p className="mt-1 text-xs text-muted-foreground">
           {keyword?.keyword ?? t(messages.chooseKeyword)}
         </p>
@@ -94,27 +99,31 @@ export function DomainKeywordAnalysis({
             {t(messages.noTrend)}
           </p>
         )}
-      </section>
-      <section className="rounded-lg border border-border">
-        <div className="border-b border-border p-4">
-          <h3 className="text-sm font-semibold">{t(messages.serp)}</h3>
-          <p className="mt-1 break-words text-sm text-muted-foreground">
-            {keyword?.keyword ?? t(messages.chooseKeyword)}
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">
+      </Box>
+      <Box tagName="section" borderRadius="medium" border="standard">
+        <Box display="flex" flexDirection="column" spacing="1u" border="bottom" padding="2u">
+          <Rows spacing="0.5u">
+            <Title tagName="h3" size="xxsmall">
+              {t(messages.serp)}
+            </Title>
+            <Text breakBehavior="word" size="small" tone="subtle">
+              {keyword?.keyword ?? t(messages.chooseKeyword)}
+            </Text>
+          </Rows>
+          <Text size="xsmall" tone="subtle">
             {t(messages.organicResults, { count: results.length })}
-          </p>
-        </div>
+          </Text>
+        </Box>
         {loading ? (
           <p className="p-4 text-sm text-muted-foreground">{t(shared.serpLoading)}</p>
         ) : results.length ? (
           <ol className="divide-y divide-border px-4">
             {results.map((result) => (
-              <li key={result.url} className="flex gap-3 py-4">
+              <Box tagName="li" key={result.url} display="flex" spacing="1.5u" paddingY="2u">
                 <span className="pt-0.5 text-xs tabular-nums text-muted-foreground">
                   {result.position}
                 </span>
-                <div className="min-w-0">
+                <Box minWidth="0">
                   <a
                     href={result.url}
                     target="_blank"
@@ -134,14 +143,14 @@ export function DomainKeywordAnalysis({
                   <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                     {result.snippet}
                   </p>
-                </div>
-              </li>
+                </Box>
+              </Box>
             ))}
           </ol>
         ) : (
           <p className="p-4 text-sm text-muted-foreground">{t(shared.serpEmpty)}</p>
         )}
-      </section>
-    </aside>
+      </Box>
+    </Rows>
   );
 }

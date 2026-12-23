@@ -17,6 +17,9 @@ import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Table,
   TableBody,
@@ -25,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/primitives/cn";
+import { Meter, type MeterTone } from "@/components/ui/meter";
 
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
 import { formatUsd } from "./report-format";
@@ -44,12 +47,12 @@ const STATUS_MESSAGES = {
 
 const STATUS_STYLES: Record<
   BudgetStatus,
-  { bar: string; badge: "secondary" | "warning" | "destructive" }
+  { bar: MeterTone; badge: "secondary" | "warning" | "destructive" }
 > = {
-  on_track: { bar: "bg-[var(--chart-1)]", badge: "secondary" },
-  over_80: { bar: "bg-warning-solid", badge: "warning" },
-  forecast_over: { bar: "bg-destructive-solid", badge: "destructive" },
-  over_budget: { bar: "bg-destructive-solid", badge: "destructive" },
+  on_track: { bar: "primary", badge: "secondary" },
+  over_80: { bar: "warning", badge: "warning" },
+  forecast_over: { bar: "critical", badge: "destructive" },
+  over_budget: { bar: "critical", badge: "destructive" },
 };
 
 export function BudgetsTab({
@@ -66,8 +69,14 @@ export function BudgetsTab({
   const budgets = useBudgets(organizationSlug, projectId);
   const [editing, setEditing] = useState(false);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Rows spacing="3u">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         {settings.canManage ? (
           <Button variant="outline" onClick={() => setEditing(true)}>
             {intl.formatMessage(messages.setBudget)}
@@ -76,7 +85,7 @@ export function BudgetsTab({
           <span />
         )}
         <DownloadCsvButton download={() => csv.section("budgets", budgetsQuery(projectId))} />
-      </div>
+      </Row>
       <ReportSectionState query={budgets}>
         {(data) => {
           const rows = data;
@@ -127,20 +136,14 @@ export function BudgetsTab({
                         <TableCell numeric>{formatUsd(intl, row.forecastUsd)}</TableCell>
                         <TableCell numeric>{formatUsd(intl, row.remainingUsd)}</TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-3">
-                            <span
-                              aria-hidden
-                              className="h-2 w-28 overflow-hidden rounded-full bg-muted"
-                            >
-                              <span
-                                className={cn("block h-full rounded-full", style.bar)}
-                                style={{ width: `${Math.round(share * 100)}%` }}
-                              />
+                          <Row spacing="1.5u" alignY="center" width="auto">
+                            <span className="w-28">
+                              <Meter size="large" value={share} max={1} tone={style.bar} />
                             </span>
                             <Badge variant={style.badge}>
                               {intl.formatMessage(STATUS_MESSAGES[row.status])}
                             </Badge>
-                          </div>
+                          </Row>
                         </TableCell>
                       </TableRow>
                     );
@@ -148,11 +151,13 @@ export function BudgetsTab({
                 </TableBody>
               </Table>
               {rows.some((row) => row.incomplete) ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   * {intl.formatMessage(messages.incomplete)}
-                </p>
+                </Text>
               ) : null}
-              <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.note)}</p>
+              <Text size="small" tone="subtle">
+                {intl.formatMessage(messages.note)}
+              </Text>
             </>
           );
         }}
@@ -165,6 +170,6 @@ export function BudgetsTab({
           onClose={() => setEditing(false)}
         />
       ) : null}
-    </div>
+    </Rows>
   );
 }

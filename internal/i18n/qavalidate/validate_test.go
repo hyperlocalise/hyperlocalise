@@ -211,7 +211,7 @@ func TestCollectSpellingPreservesWordCaseForHunspell(t *testing.T) {
 	if err := os.Mkdir(binDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	script := "#!/bin/sh\nprintf 'Hunspell 1.7\\n'\nwhile IFS= read -r word; do\n" +
+	script := "#!/bin/sh\n[ \"$1\" = -l ] && exec tee -a \"" + logPath + "\"\nprintf 'Hunspell 1.7\\n'\nwhile IFS= read -r word; do\n" +
 		"  [ -z \"$word\" ] && continue\n  printf '%s\\n' \"$word\" >> \"" + logPath + "\"\n  printf '*\\n\\n'\ndone\n"
 	if err := os.WriteFile(filepath.Join(binDir, "hunspell"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)

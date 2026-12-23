@@ -23,7 +23,7 @@ import {
   CaretDownIcon,
   CheckIcon,
   ShieldCheckIcon,
-  SparkleIcon,
+  LightningIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react/ssr";
 
@@ -44,7 +44,11 @@ import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
+  Text,
   TypographyH1,
   TypographyH2,
   TypographyH3,
@@ -93,7 +97,7 @@ const MESH_BY_CATEGORY: Record<IntegrationCategory, { hero: string; accent: stri
 const CAPABILITY_ICONS: { icon: Icon; tone: string }[] = [
   { icon: SquaresFourIcon, tone: "bg-info-muted text-info" },
   { icon: ArrowsClockwiseIcon, tone: "bg-purple-700/10 text-purple-900" },
-  { icon: SparkleIcon, tone: "bg-warning-muted text-warning" },
+  { icon: LightningIcon, tone: "bg-warning-muted text-warning" },
   { icon: ShieldCheckIcon, tone: "bg-success-muted text-success" },
 ];
 
@@ -116,7 +120,7 @@ function Band({
     <section
       className={cn(
         "relative isolate overflow-hidden border-t border-border py-20 lg:py-24",
-        tinted && "bg-muted/30",
+        tinted && "bg-muted-faint",
         className,
       )}
     >
@@ -190,18 +194,20 @@ function WorkflowCard({
                       : "border-purple-700/20 bg-purple-700/[0.05]",
                 )}
               >
-                <div className="flex items-center justify-between gap-2">
+                <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   {isFirst || isLast ? logo : <HyperlocaliseMark />}
                   {isLast ? (
                     <CheckIcon aria-hidden weight="bold" className="size-4 text-success" />
                   ) : null}
-                </div>
-                <div className="flex flex-col gap-1">
-                  <p className="text-sm font-medium leading-snug">{step.label}</p>
+                </Row>
+                <Rows spacing="0.5u">
+                  <Text size="small" weight="medium" lineHeight="snug">
+                    {step.label}
+                  </Text>
                   {step.description ? (
                     <TypographyMuted size="small">{step.description}</TypographyMuted>
                   ) : null}
-                </div>
+                </Rows>
                 <span className="mt-auto text-[0.7rem] tabular-nums text-muted-foreground">
                   {formatStepLabel(index)}
                 </span>
@@ -250,7 +256,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <div>
         <section className="relative isolate overflow-hidden pb-16 pt-8 lg:pb-24 lg:pt-10">
           <DotGrid fade="top" />
@@ -264,25 +270,24 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
             </Link>
 
             <div className="mt-8 grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
-              <div className="flex flex-col gap-6">
-                <div className="flex flex-wrap items-center gap-3">
+              <Rows spacing="3u">
+                <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
                   {logo}
                   <TypographyMuted>{integration.name}</TypographyMuted>
                   {isComingSoon ? <Badge variant="outline">{copy.comingSoonLabel}</Badge> : null}
-                </div>
+                </Row>
 
-                <div className="flex flex-col gap-4">
+                <Rows spacing="2u">
                   <TypographyH1 wrapStyle="balance" className="max-w-2xl" size="large">
                     {integration.headline}
                   </TypographyH1>
                   <TypographyP className="max-w-xl" size="large" tone="subtle">
                     {integration.tagline}
                   </TypographyP>
-                </div>
+                </Rows>
 
                 <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
                   <Button
-                    nativeButton={false}
                     render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
                   >
                     {copy.requestDemoCta}
@@ -328,7 +333,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                     <ArrowUpRightIcon className="size-3.5" />
                   </a>
                 ) : null}
-              </div>
+              </Rows>
 
               <div className="relative overflow-hidden rounded-3xl border border-border">
                 <Image
@@ -355,7 +360,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
         {integration.workflows.length > 0 ? (
           <Band dots tinted>
             <div className="flex flex-col gap-10">
-              <div className="flex max-w-3xl flex-col gap-3">
+              <Box display="flex" maxWidth="article" flexDirection="column" spacing="1.5u">
                 <TypographyH2 className="pb-0" size="medium">
                   {copy.workflowsHeading}
                 </TypographyH2>
@@ -364,7 +369,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                     {paragraph}
                   </TypographyP>
                 ))}
-              </div>
+              </Box>
               <div className="grid gap-5 xl:grid-cols-2">
                 {integration.workflows.map((workflow) => (
                   <WorkflowCard
@@ -399,10 +404,10 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                       >
                         <CapabilityIcon aria-hidden className="size-5" weight="duotone" />
                       </span>
-                      <div className="flex flex-col gap-2">
+                      <Rows spacing="1u">
                         <TypographyP weight="medium">{capability.title}</TypographyP>
                         <TypographyMuted size="small">{capability.description}</TypographyMuted>
-                      </div>
+                      </Rows>
                     </div>
                   );
                 })}
@@ -424,21 +429,28 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                 )}
               >
                 {integration.setupSteps.map((step, index) => (
-                  <li key={step.title} className="relative flex flex-col gap-4">
+                  <Box
+                    tagName="li"
+                    key={step.title}
+                    position="relative"
+                    display="flex"
+                    flexDirection="column"
+                    spacing="2u"
+                  >
                     {index < integration.setupSteps.length - 1 ? (
                       <span
                         aria-hidden
-                        className="absolute left-12 right-0 top-[1.1875rem] hidden h-px bg-border md:block"
+                        className="absolute start-12 end-0 top-[1.1875rem] hidden h-px bg-border md:block"
                       />
                     ) : null}
                     <span className="relative flex size-[2.375rem] items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background tabular-nums">
                       {index + 1}
                     </span>
-                    <div className="flex flex-col gap-2 pr-4">
+                    <Box display="flex" flexDirection="column" spacing="1u" paddingEnd="2u">
                       <TypographyP weight="medium">{step.title}</TypographyP>
                       <TypographyMuted size="small">{step.description}</TypographyMuted>
-                    </div>
-                  </li>
+                    </Box>
+                  </Box>
                 ))}
               </ol>
             </div>
@@ -449,7 +461,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
           <Band>
             <div className={cn("grid gap-14", hasFaqs && hasRelated && "lg:grid-cols-2 lg:gap-16")}>
               {hasFaqs ? (
-                <div className="flex flex-col gap-6">
+                <Rows spacing="3u">
                   <TypographyH2 className="pb-0" size="medium">
                     {copy.faqHeading}
                   </TypographyH2>
@@ -469,15 +481,15 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                       </details>
                     ))}
                   </div>
-                </div>
+                </Rows>
               ) : null}
 
               {hasRelated ? (
-                <div className="flex flex-col gap-6">
+                <Rows spacing="3u">
                   <TypographyH2 className="pb-0" size="medium">
                     {copy.relatedHeading}
                   </TypographyH2>
-                  <div className="grid gap-3">
+                  <Box display="grid" spacing="1.5u">
                     {relatedIntegrations.map((related) => {
                       const href = getIntegrationPath(locale, related.slug);
                       if (!href) {
@@ -497,15 +509,21 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                             size="md"
                             slug={related.slug}
                           />
-                          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <div className="flex flex-wrap items-center gap-2">
+                          <Box
+                            display="flex"
+                            minWidth="0"
+                            flexSize="grow"
+                            flexDirection="column"
+                            spacing="0.25u"
+                          >
+                            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                               <TypographyP weight="medium">{related.name}</TypographyP>
                               {related.status === "coming-soon" ? (
                                 <Badge variant="outline">{copy.comingSoonLabel}</Badge>
                               ) : null}
-                            </div>
+                            </Row>
                             <TypographyMuted size="small">{related.tagline}</TypographyMuted>
-                          </div>
+                          </Box>
                           <ArrowUpRightIcon
                             aria-hidden
                             className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -513,8 +531,8 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                         </Link>
                       );
                     })}
-                  </div>
-                </div>
+                  </Box>
+                </Rows>
               ) : null}
             </div>
           </Band>
@@ -542,12 +560,12 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
           </div>
         </section>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className={cn(SECTION_INNER_CLASS, "pt-16")}>
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
+        </Box>
       </div>
-    </div>
+    </Box>
   );
 }

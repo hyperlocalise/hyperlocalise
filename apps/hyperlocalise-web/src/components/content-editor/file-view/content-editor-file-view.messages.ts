@@ -360,6 +360,16 @@ export const contentEditorFileViewMessages = defineMessages({
     id: "dwmJPhGlWT",
     description: "Error when the translated PDF uses an unsupported script",
   },
+  emptySpreadsheet: {
+    defaultMessage: "Empty spreadsheet",
+    id: "+R0m4qdU29",
+    description: "Shown in place of a spreadsheet preview that has no rows",
+  },
+  slideNumber: {
+    defaultMessage: "Slide {number}",
+    id: "oTqVO2xp7K",
+    description: "Heading above the text of one slide in a presentation preview",
+  },
 });
 
 export function contentEditorFileGeneratePromptPlaceholderMessage(

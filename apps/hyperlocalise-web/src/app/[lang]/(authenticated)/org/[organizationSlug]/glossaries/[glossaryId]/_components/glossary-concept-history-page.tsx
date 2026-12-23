@@ -12,20 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Row } from "@/components/ui/layout/row";
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
-import { ArrowCounterClockwiseIcon, ArrowLeftIcon, ColumnsIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -56,7 +59,6 @@ import {
   GlossaryChangeList,
   GlossaryPersonAvatar,
 } from "./glossary-history-visuals";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
 import { useGlossary } from "./use-glossary";
 
@@ -176,37 +178,31 @@ export function GlossaryConceptHistoryPage({
       data-testid="page-glossary-concept-history"
     >
       <Rows tagName="section" spacing="1.5u">
-        <OrgNavLink
-          href={conceptHref}
-          className="inline-flex w-fit items-center gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
-          <FormattedMessage {...messages.back} />
-        </OrgNavLink>
-        <Row
-          spacing="1.5u"
-          alignX="spaceBetween"
-          alignY="start"
-          wrap="wrap"
-          constrainChildren={false}
-        >
-          <TypographyH1 size="small" breakBehavior="anywhere" className="min-w-0">
-            {conceptName ? (
+        <PageHeader
+          titleVisibility="visible"
+          back={{
+            label: <FormattedMessage {...messages.back} />,
+            link: <OrgNavLink href={conceptHref} />,
+          }}
+          title={
+            conceptName ? (
               <FormattedMessage {...messages.title} values={{ term: conceptName }} />
             ) : (
               <FormattedMessage {...messages.titleFallback} />
-            )}
-          </TypographyH1>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={events.length < 2}
-            onClick={() => setCompareOpen(true)}
-          >
-            <ColumnsIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.compare} />
-          </Button>
-        </Row>
+            )
+          }
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              disabled={events.length < 2}
+              onClick={() => setCompareOpen(true)}
+            >
+              <ColumnsIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.compare} />
+            </Button>
+          }
+        />
         <div>
           <ViewToolbar className="bg-transparent px-0">
             <ViewToolbarViews
@@ -265,21 +261,20 @@ export function GlossaryConceptHistoryPage({
           ))}
         </Box>
       ) : historyQuery.isError ? (
-        <GlossaryLoadError
-          title={glossaryHistoryPageMessages.errorTitle}
-          error={historyQuery.error}
+        <LoadError
+          title={<FormattedMessage {...glossaryHistoryPageMessages.errorTitle} />}
+          description={historyQuery.error?.message}
           onRetry={() => void historyQuery.refetch()}
-          isRetrying={historyQuery.isFetching}
+          retrying={historyQuery.isFetching}
         />
       ) : events.length === 0 ? (
-        <Text
-          size="small"
-          tone="subtle"
-          alignment="center"
-          className="rounded-lg border border-dashed border-border px-5 py-10"
-        >
-          <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
-        </Text>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <Box display="grid" spacing="3u">
           {runs.map((run) => (
@@ -363,7 +358,7 @@ function HistoryEntry({
   const intl = useIntl();
   const summary = describeGlossaryEvent(event, intl);
   return (
-    <article className="flex gap-3 text-sm">
+    <Row tagName="article" spacing="1.5u" textSize="small" width="auto">
       <GlossaryPersonAvatar
         name={event.actorDisplayName}
         userId={event.actorUserId}
@@ -411,6 +406,6 @@ function HistoryEntry({
         ) : null}
         <GlossaryChangeList changes={event.changes} />
       </Box>
-    </article>
+    </Row>
   );
 }

@@ -20,6 +20,7 @@ import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { getIntegrationCatalogEntry } from "@/lib/integrations/integration-catalog";
 import { getIntegrationPath } from "@/lib/integrations/integration-path";
 import { resolveIntegrationBySlug } from "@/lib/integrations/resolve-integration-catalog";
+import { Text } from "@/components/ui/typography";
 
 import { productPageMessages } from "./product-page-content.messages";
 
@@ -72,9 +73,9 @@ export function AutomationHowItWorksIntegrations() {
                 {mark}
               </Link>
             ) : (
-              <span className="block" title={name}>
+              <Text tagName="span" display="block" size="inherit" title={name}>
                 {mark}
-              </span>
+              </Text>
             )}
           </li>
         );

@@ -30,6 +30,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -189,7 +192,7 @@ export function TaskAudienceDialog({
             if (canSave) save.mutate();
           }}
         >
-          <div className="grid gap-1.5">
+          <Box display="grid" spacing="0.75u">
             <Label htmlFor="task-audience-mode">
               <FormattedMessage {...messages.modeLabel} />
             </Label>
@@ -214,14 +217,14 @@ export function TaskAudienceDialog({
               </SelectContent>
             </Select>
             {mode === "direct" ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.modeDirectHint} />
-              </p>
+              </Text>
             ) : null}
-          </div>
+          </Box>
 
           {mode === "auto" ? (
-            <div className="grid gap-1.5">
+            <Box display="grid" spacing="0.75u">
               <Label htmlFor="task-audience-strategy">
                 <FormattedMessage {...messages.strategyLabel} />
               </Label>
@@ -247,11 +250,11 @@ export function TaskAudienceDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
           ) : null}
 
           {mode !== "direct" ? (
-            <div className="grid gap-2">
+            <Box display="grid" spacing="1u">
               <Label>
                 <FormattedMessage {...messages.assigneesLabel} />
               </Label>
@@ -259,8 +262,15 @@ export function TaskAudienceDialog({
                 const options = row.kind === "user" ? people : teams;
                 const known = options.some((option) => option.id === row.id);
                 return (
-                  <div key={row.key} className="grid gap-2 rounded-md border p-2">
-                    <div className="flex items-center gap-2">
+                  <Box
+                    key={row.key}
+                    display="grid"
+                    spacing="1u"
+                    borderRadius="standard"
+                    border="standard"
+                    padding="1u"
+                  >
+                    <Row spacing="1u" alignY="center" width="auto">
                       <Select
                         value={row.kind}
                         items={[
@@ -326,7 +336,7 @@ export function TaskAudienceDialog({
                       >
                         <TrashIcon className="size-4" />
                       </Button>
-                    </div>
+                    </Row>
                     <fieldset className="flex flex-wrap gap-x-3 gap-y-1">
                       <legend className="sr-only">
                         <FormattedMessage {...messages.rolesLabel} />
@@ -334,7 +344,7 @@ export function TaskAudienceDialog({
                       {ROLES.map((role) => {
                         const id = `task-audience-role-${row.key}-${role.value}`;
                         return (
-                          <div key={role.value} className="flex items-center gap-1.5">
+                          <Row key={role.value} spacing="0.75u" alignY="center" width="auto">
                             <Checkbox
                               id={id}
                               checked={row.roles.includes(role.value)}
@@ -350,16 +360,16 @@ export function TaskAudienceDialog({
                             <Label htmlFor={id} className="text-xs font-normal">
                               {intl.formatMessage(role.label)}
                             </Label>
-                          </div>
+                          </Row>
                         );
                       })}
                     </fieldset>
-                  </div>
+                  </Box>
                 );
               })}
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.rolesHint} />
-              </p>
+              </Text>
               <Button
                 type="button"
                 variant="outline"
@@ -375,7 +385,7 @@ export function TaskAudienceDialog({
                 <PlusIcon className="size-4" />
                 <FormattedMessage {...messages.addRow} />
               </Button>
-              <div className="grid gap-1.5">
+              <Box display="grid" spacing="0.75u">
                 <Label htmlFor="task-audience-claim-within">
                   <FormattedMessage {...messages.claimWithinLabel} />
                 </Label>
@@ -387,8 +397,8 @@ export function TaskAudienceDialog({
                   value={claimWithin}
                   onChange={(event) => setClaimWithin(event.target.value)}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
           ) : null}
 
           <DialogFooter>

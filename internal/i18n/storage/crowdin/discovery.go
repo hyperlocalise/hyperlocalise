@@ -23,6 +23,15 @@ type ProjectLanguage struct {
 	Locale string `json:"locale,omitempty"`
 }
 
+// ProjectSummary is a Crowdin project the token can read.
+type ProjectSummary struct {
+	ID                int      `json:"id"`
+	Name              string   `json:"name"`
+	Identifier        string   `json:"identifier,omitempty"`
+	SourceLanguageID  string   `json:"source_language_id,omitempty"`
+	TargetLanguageIDs []string `json:"target_language_ids,omitempty"`
+}
+
 // GlossarySummary is a Crowdin glossary identifier and name.
 type GlossarySummary struct {
 	ID   int    `json:"id"`
@@ -271,6 +280,34 @@ func (c *HTTPClient) ListAllLanguages(ctx context.Context) ([]ProjectLanguage, e
 	return out, nil
 }
 
+// ListProjects returns every project the token can read.
+func (c *HTTPClient) ListProjects(ctx context.Context) ([]ProjectSummary, error) {
+	if c == nil || c.client == nil {
+		return nil, fmt.Errorf("crowdin project list: client is nil")
+	}
+	out := make([]ProjectSummary, 0)
+	for offset := 0; ; offset += pageLimit {
+		projects, _, err := c.client.Projects.List(ctx, &model.ProjectsListOptions{
+			ListOptions: model.ListOptions{Limit: pageLimit, Offset: offset},
+		})
+		if err != nil {
+			return nil, fmt.Errorf("list crowdin projects: %w", err)
+		}
+		for _, project := range projects {
+			if project == nil {
+				continue
+			}
+			out = append(out, ProjectSummary{
+				ID: project.ID, Name: project.Name, Identifier: project.Identifier,
+				SourceLanguageID: project.SourceLanguageID, TargetLanguageIDs: project.TargetLanguageIDs,
+			})
+		}
+		if len(projects) < pageLimit {
+			return out, nil
+		}
+	}
+}
+
 // ListGlossaries returns glossaries assigned to the Crowdin project.
 func (c *HTTPClient) ListGlossaries(ctx context.Context, projectID string) ([]GlossarySummary, error) {
 	if c == nil || c.client == nil {
@@ -356,4 +393,51 @@ func assignedToCrowdinProject(projectID int, defaultProjectIDs, projectIDs []int
 		}
 	}
 	return false
+}
+
+// CreateGlossary creates an empty glossary. Crowdin does not assign it to a project.
+func (c *HTTPClient) CreateGlossary(ctx context.Context, name, languageID string) (GlossarySummary, error) {
+	const action = "crowdin glossary create"
+	name, languageID, err := c.validateResourceCreate(action, name, languageID)
+	if err != nil {
+		return GlossarySummary{}, err
+	}
+	glossary, _, err := c.client.Glossaries.AddGlossary(ctx, &model.GlossaryAddRequest{Name: name, LanguageID: languageID})
+	if err != nil {
+		return GlossarySummary{}, fmt.Errorf("%s: %w", action, err)
+	}
+	if glossary == nil {
+		return GlossarySummary{}, fmt.Errorf("%s: empty response", action)
+	}
+	return GlossarySummary{ID: glossary.ID, Name: glossary.Name}, nil
+}
+
+// CreateTranslationMemory creates an empty translation memory. Crowdin does not assign it to a project.
+func (c *HTTPClient) CreateTranslationMemory(ctx context.Context, name, languageID string) (TranslationMemorySummary, error) {
+	const action = "crowdin tm create"
+	name, languageID, err := c.validateResourceCreate(action, name, languageID)
+	if err != nil {
+		return TranslationMemorySummary{}, err
+	}
+	memory, _, err := c.client.TranslationMemory.AddTM(ctx, &model.TranslationMemoryAddRequest{Name: name, LanguageID: languageID})
+	if err != nil {
+		return TranslationMemorySummary{}, fmt.Errorf("%s: %w", action, err)
+	}
+	if memory == nil {
+		return TranslationMemorySummary{}, fmt.Errorf("%s: empty response", action)
+	}
+	return TranslationMemorySummary{ID: memory.ID, Name: memory.Name}, nil
+}
+
+func (c *HTTPClient) validateResourceCreate(action, name, languageID string) (string, string, error) {
+	name, languageID = strings.TrimSpace(name), strings.TrimSpace(languageID)
+	switch {
+	case c == nil || c.client == nil:
+		return "", "", fmt.Errorf("%s: client is nil", action)
+	case name == "":
+		return "", "", fmt.Errorf("%s: name is required", action)
+	case languageID == "":
+		return "", "", fmt.Errorf("%s: language is required", action)
+	}
+	return name, languageID, nil
 }

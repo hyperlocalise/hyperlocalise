@@ -26,6 +26,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { resolveChatProjectLabel, type ChatProjectOption } from "./project-selector-model";
@@ -98,8 +99,8 @@ export function ProjectSelector({
       : "rounded-full px-2.5 text-muted-foreground";
   const interactiveTriggerClassName =
     triggerStyle === "prompt-input"
-      ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
-      : "rounded-full px-2.5 text-muted-foreground hover:bg-accent/20 hover:text-foreground";
+      ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent-muted hover:text-foreground"
+      : "rounded-full px-2.5 text-muted-foreground hover:bg-accent-muted hover:text-foreground";
   const singleProjectTriggerClassName =
     triggerStyle === "prompt-input"
       ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground"
@@ -159,7 +160,9 @@ export function ProjectSelector({
         disabled
       >
         <FoldersIcon className="size-4 shrink-0" />
-        <span className="truncate">{selectedLabel}</span>
+        <Text tagName="span" lineClamp={1} size="inherit">
+          {selectedLabel}
+        </Text>
       </ProjectSelectorTrigger>
     );
   }
@@ -190,7 +193,9 @@ export function ProjectSelector({
             {tmsProjects.map((project) => (
               <DropdownMenuItem key={project.id} onClick={() => onSelectProject(project.id)}>
                 <FoldersIcon className="size-4" />
-                <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {project.name}
+                </Text>
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
@@ -203,7 +208,9 @@ export function ProjectSelector({
             {nativeProjects.map((project) => (
               <DropdownMenuItem key={project.id} onClick={() => onSelectProject(project.id)}>
                 <FoldersIcon className="size-4" />
-                <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {project.name}
+                </Text>
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>

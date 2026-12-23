@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
@@ -21,16 +22,6 @@ import { useIntl } from "react-intl";
 
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -40,6 +31,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -78,7 +73,7 @@ function sourceImageSrc(segment: ContentEditorSegment) {
 function ImageFrame({ aspectRatio, children }: { aspectRatio: number; children: ReactNode }) {
   return (
     <div
-      className="relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted/30"
+      className="relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-border-faint bg-muted-faint"
       style={{ aspectRatio }}
     >
       {children}
@@ -102,7 +97,7 @@ function PreviewFrame({
       triggerClassName="rounded-lg"
       trigger={
         <ImageFrame aspectRatio={aspectRatio}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- CAT asset URLs are session-authenticated API paths */}
+          {/* CAT asset URLs are session-authenticated API paths */}
           <img src={src} alt={alt} loading="lazy" className="size-full object-contain" />
         </ImageFrame>
       }
@@ -123,19 +118,37 @@ function GalleryCard({
 }) {
   const intl = useIntl();
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 shadow-resting">
+    <Box
+      tagName="article"
+      display="flex"
+      minWidth="0"
+      flexDirection="column"
+      spacing="1.5u"
+      borderRadius="panel"
+      border="standard"
+      borderTone="faint"
+      background="surface"
+      padding="1.5u"
+      shadow="resting"
+    >
       <header className="flex min-h-8 items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="truncate text-sm font-medium text-foreground">
+        <Box minWidth="0">
+          <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
             {formatLocaleDisplayName(intl, locale)}
-          </h3>
-          <p className="font-mono text-xs text-muted-foreground">{locale}</p>
-        </div>
+          </Title>
+          <Text font="mono" size="xsmall" tone="subtle">
+            {locale}
+          </Text>
+        </Box>
         {badge}
       </header>
       {children}
-      {footer ? <footer className="flex flex-wrap items-center gap-2">{footer}</footer> : null}
-    </article>
+      {footer ? (
+        <Row tagName="footer" spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+          {footer}
+        </Row>
+      ) : null}
+    </Box>
   );
 }
 
@@ -229,19 +242,28 @@ const LocaleImageCard = observer(function LocaleImageCard({
   } else if (query.isError && target === undefined) {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>
-        <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <span>{intl.formatMessage(multilingualMessages.failed)}</span>
           <Button size="xs" variant="outline" onClick={() => void query.refetch()}>
             {intl.formatMessage(multilingualMessages.retry)}
           </Button>
-        </div>
+        </Box>
       </ImageFrame>
     );
   } else if (targetSrc) {
     const alt = intl.formatMessage(messages.imageAlt, { language });
     body = drawingTool ? (
       <ImageFrame aspectRatio={aspectRatio}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- CAT asset URLs are session-authenticated API paths */}
+        {/* CAT asset URLs are session-authenticated API paths */}
         <img src={targetSrc} alt={alt} className="size-full object-contain" draggable={false} />
         <ContentEditorImageEditOverlay store={editStore} tool={drawingTool} />
       </ImageFrame>
@@ -251,10 +273,19 @@ const LocaleImageCard = observer(function LocaleImageCard({
   } else {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>
-        <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <ImageIcon className="size-6 opacity-60" aria-hidden />
           <span>{intl.formatMessage(messages.missing)}</span>
-        </div>
+        </Box>
       </ImageFrame>
     );
   }
@@ -273,7 +304,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
             ) : null
           }
           footer={
-            <div className="w-full">
+            <Box width="full">
               <ContentEditorImageEditActions
                 store={editStore}
                 segmentId={segment.id}
@@ -300,12 +331,12 @@ const LocaleImageCard = observer(function LocaleImageCard({
                   if (taken) requestEdit(taken.drawing);
                 }}
               />
-            </div>
+            </Box>
           }
         >
           {body}
           {generation?.status === "failed" ? (
-            <p role="alert" className="text-xs text-destructive">
+            <Text role="alert" size="xsmall" tone="critical">
               {intl.formatMessage(
                 generation.aiCreditExhausted
                   ? aiCreditExhaustedMessages.exhausted
@@ -313,57 +344,43 @@ const LocaleImageCard = observer(function LocaleImageCard({
                     ? imageEditMessages.editError
                     : messages.generationError,
               )}
-            </p>
+            </Text>
           ) : null}
         </GalleryCard>
       </ContentEditorPresenceField>
-      <AlertDialog
+      <ConfirmDialog
         open={pendingApproved !== null}
         onOpenChange={(open) => {
           if (!open) setPendingApproved(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {intl.formatMessage(
-                pendingApproved?.kind === "edit"
-                  ? imageEditMessages.editApprovedTitle
-                  : messages.regenerateApprovedTitle,
-                { language },
-              )}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(
-                pendingApproved?.kind === "edit"
-                  ? imageEditMessages.editApprovedDescription
-                  : messages.regenerateApprovedDescription,
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{intl.formatMessage(messages.cancel)}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const pending = pendingApproved;
-                setPendingApproved(null);
-                if (pending?.kind === "edit") {
-                  runEdit(pending.imageSrc, pending.drawing, { force: true });
-                } else {
-                  runGenerate({ force: true });
-                }
-              }}
-            >
-              <UnicornIcon data-icon="inline-start" />
-              {intl.formatMessage(
-                pendingApproved?.kind === "edit"
-                  ? imageEditMessages.editApprovedConfirm
-                  : messages.regenerateApprovedConfirm,
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={intl.formatMessage(
+          pendingApproved?.kind === "edit"
+            ? imageEditMessages.editApprovedTitle
+            : messages.regenerateApprovedTitle,
+          { language },
+        )}
+        description={intl.formatMessage(
+          pendingApproved?.kind === "edit"
+            ? imageEditMessages.editApprovedDescription
+            : messages.regenerateApprovedDescription,
+        )}
+        cancelLabel={intl.formatMessage(messages.cancel)}
+        confirmLabel={intl.formatMessage(
+          pendingApproved?.kind === "edit"
+            ? imageEditMessages.editApprovedConfirm
+            : messages.regenerateApprovedConfirm,
+        )}
+        icon={UnicornIcon}
+        onConfirm={() => {
+          const pending = pendingApproved;
+          setPendingApproved(null);
+          if (pending?.kind === "edit") {
+            runEdit(pending.imageSrc, pending.drawing, { force: true });
+          } else {
+            runGenerate({ force: true });
+          }
+        }}
+      />
     </>
   );
 });
@@ -407,12 +424,12 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
   const canEditImage = Boolean(onEdit) && config.canEdit !== false && !segment.isLocked;
 
   return (
-    <section className="space-y-3">
+    <Rows tagName="section" spacing="1.5u">
       {showKey ? (
         <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
       ) : null}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
-        <li className="min-w-0">
+        <Box tagName="li" minWidth="0">
           <GalleryCard
             locale={config.sourceLocale}
             badge={
@@ -435,9 +452,9 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
               </ImageFrame>
             )}
           </GalleryCard>
-        </li>
+        </Box>
         {locales.map((locale) => (
-          <li key={locale} className="min-w-0">
+          <Box tagName="li" key={locale} minWidth="0">
             <LocaleImageCard
               config={config}
               segment={segment}
@@ -461,10 +478,10 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
                 onOpenTranslation ? () => onOpenTranslation(segment, locale) : undefined
               }
             />
-          </li>
+          </Box>
         ))}
       </ul>
-    </section>
+    </Rows>
   );
 });
 
@@ -548,16 +565,35 @@ export const ContentEditorMultilingualImageGallery = observer(
     const runningCount = generations.runningCount;
 
     return (
-      <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b px-3 py-2">
-          <p className="truncate text-xs text-muted-foreground">
+      <Box
+        tagName="section"
+        flexSize="fill"
+        display="flex"
+        height="full"
+        flexDirection="column"
+        overflow="hidden"
+        background="canvas"
+      >
+        <Box
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1.5u"
+          border="bottom"
+          paddingX="1.5u"
+          paddingY="1u"
+        >
+          <Text lineClamp={1} size="xsmall" tone="subtle">
             {intl.formatMessage(messages.hint)}
-          </p>
-          <div className="flex shrink-0 items-center gap-2">
+          </Text>
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
                 {intl.formatMessage(multilingualMessages.languages)}{" "}
-                <span className="tabular-nums">{visibleLocales.length}</span>
+                <Text tagName="span" numeric="tabular" size="inherit">
+                  {visibleLocales.length}
+                </Text>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
@@ -575,16 +611,18 @@ export const ContentEditorMultilingualImageGallery = observer(
                       }}
                     >
                       {formatLocaleDisplayName(intl, locale)}{" "}
-                      <span className="text-muted-foreground">{locale}</span>
+                      <Text tagName="span" tone="subtle" size="inherit">
+                        {locale}
+                      </Text>
                     </DropdownMenuCheckboxItem>
                   ))}
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        </div>
+          </Box>
+        </Box>
         <div
-          className="min-h-0 flex-1 overflow-y-auto bg-muted/30"
+          className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both"
           role="region"
           aria-label={intl.formatMessage(messages.title)}
           aria-busy={isLoading}
@@ -635,17 +673,17 @@ export const ContentEditorMultilingualImageGallery = observer(
               <Button
                 size="sm"
                 variant="ghost"
-                disabled={isLoadingMore || isLoading}
+                pending={isLoadingMore}
+                pendingLabel={intl.formatMessage(multilingualMessages.loading)}
+                disabled={isLoading}
                 onClick={onLoadMore}
               >
-                {intl.formatMessage(
-                  isLoadingMore ? multilingualMessages.loading : multilingualMessages.more,
-                )}
+                {intl.formatMessage(multilingualMessages.more)}
               </Button>
             ) : null}
           </div>
         ) : null}
-      </section>
+      </Box>
     );
   },
 );

@@ -24,6 +24,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,12 +39,15 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import {
   chatRepositorySelectionKey,
@@ -262,9 +268,15 @@ export function ProjectRepositoriesPanel({
                                   provider={repository.provider}
                                   className="size-4"
                                 />
-                                <span className="min-w-0 flex-1 truncate">
+                                <Text
+                                  tagName="span"
+                                  minWidth="0"
+                                  flexSize="grow"
+                                  lineClamp={1}
+                                  size="inherit"
+                                >
                                   {repository.fullName}
-                                </span>
+                                </Text>
                               </CommandItem>
                             )}
                           </CommandItems>
@@ -287,124 +299,142 @@ export function ProjectRepositoriesPanel({
       />
 
       {projectRepositoriesQuery.isLoading ? (
-        <div className="space-y-2">
+        <Rows spacing="1u">
           <Skeleton shape="control" height={16} width="full" />
           <Skeleton shape="control" height={16} width="full" />
-        </div>
+        </Rows>
       ) : projectRepositoriesQuery.isError ? (
-        <TypographyP size="small" tone="critical">
-          <FormattedMessage {...messages.loadFailed} />
-        </TypographyP>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={() => void projectRepositoriesQuery.refetch()}
+        />
       ) : rows.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border p-5 text-sm">
-          <p className="font-medium text-foreground">
-            <FormattedMessage {...messages.emptyTitle} />
-          </p>
-          <p className="mt-1 text-muted-foreground">
-            {workspaceFallback.length > 0 ? (
-              <FormattedMessage
-                {...messages.emptyWorkspaceFallback}
-                values={{
-                  count: workspaceFallback.length,
-                  repositories: workspaceFallback
-                    .slice(0, 3)
-                    .map((repository) => repository.fullName)
-                    .join(", "),
-                }}
-              />
-            ) : (
-              <FormattedMessage {...messages.emptyNoFallback} />
-            )}
-          </p>
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyTitle>
+              <FormattedMessage {...messages.emptyTitle} />
+            </EmptyTitle>
+            <EmptyDescription>
+              {workspaceFallback.length > 0 ? (
+                <FormattedMessage
+                  {...messages.emptyWorkspaceFallback}
+                  values={{
+                    count: workspaceFallback.length,
+                    repositories: workspaceFallback
+                      .slice(0, 3)
+                      .map((repository) => repository.fullName)
+                      .join(", "),
+                  }}
+                />
+              ) : (
+                <FormattedMessage {...messages.emptyNoFallback} />
+              )}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
-        <ol className="space-y-2">
+        <List ordered spacing="1u">
           {rows.map((repository, index) => (
-            <li
-              key={draftKey(repository)}
-              className="rounded-lg border border-border bg-background p-3"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
-                  {index + 1}
-                </span>
-                <RepositoryProviderIcon
-                  provider={repository.provider}
-                  className="size-4 shrink-0"
-                />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {repository.fullName}
-                </span>
-                {index === 0 ? (
-                  <Badge variant="outline" className="font-normal">
-                    <FormattedMessage {...messages.searchedFirst} />
-                  </Badge>
-                ) : null}
-                {editable ? (
-                  <div className="flex shrink-0 items-center">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={index === 0}
-                      aria-label={intl.formatMessage(messages.moveUp, {
-                        repository: repository.fullName,
-                      })}
-                      onClick={() => move(index, -1)}
-                    >
-                      <ArrowUpIcon className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={index === rows.length - 1}
-                      aria-label={intl.formatMessage(messages.moveDown, {
-                        repository: repository.fullName,
-                      })}
-                      onClick={() => move(index, 1)}
-                    >
-                      <ArrowDownIcon className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={intl.formatMessage(messages.remove, {
-                        repository: repository.fullName,
-                      })}
-                      onClick={() => update(rows.filter((_, rowIndex) => rowIndex !== index))}
-                    >
-                      <TrashIcon className="size-4" />
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
-              <div className="mt-2 grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
-                <Input
-                  value={repository.label}
-                  maxLength={40}
-                  disabled={!editable}
-                  placeholder={intl.formatMessage(messages.labelPlaceholder)}
-                  aria-label={intl.formatMessage(messages.labelAria, {
-                    repository: repository.fullName,
-                  })}
-                  onChange={(event) => patch(index, { label: event.currentTarget.value })}
-                />
-                <Input
-                  value={repository.pathHint}
-                  maxLength={255}
-                  disabled={!editable}
-                  placeholder={intl.formatMessage(messages.pathHintPlaceholder)}
-                  aria-label={intl.formatMessage(messages.pathHintAria, {
-                    repository: repository.fullName,
-                  })}
-                  onChange={(event) => patch(index, { pathHint: event.currentTarget.value })}
-                />
-              </div>
-            </li>
+            <ListItem key={draftKey(repository)}>
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="1u"
+                borderRadius="medium"
+                border="standard"
+                background="canvas"
+                padding="1.5u"
+              >
+                <Row spacing="1u" alignY="center">
+                  <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <RepositoryProviderIcon
+                    provider={repository.provider}
+                    className="size-4 shrink-0"
+                  />
+                  <Text
+                    tagName="span"
+                    minWidth="0"
+                    flexSize="grow"
+                    lineClamp={1}
+                    size="small"
+                    weight="medium"
+                  >
+                    {repository.fullName}
+                  </Text>
+                  {index === 0 ? (
+                    <Badge variant="outline" className="font-normal">
+                      <FormattedMessage {...messages.searchedFirst} />
+                    </Badge>
+                  ) : null}
+                  {editable ? (
+                    <Box display="flex" flexSize="fixed" alignY="center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={index === 0}
+                        aria-label={intl.formatMessage(messages.moveUp, {
+                          repository: repository.fullName,
+                        })}
+                        onClick={() => move(index, -1)}
+                      >
+                        <ArrowUpIcon className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={index === rows.length - 1}
+                        aria-label={intl.formatMessage(messages.moveDown, {
+                          repository: repository.fullName,
+                        })}
+                        onClick={() => move(index, 1)}
+                      >
+                        <ArrowDownIcon className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={intl.formatMessage(messages.remove, {
+                          repository: repository.fullName,
+                        })}
+                        onClick={() => update(rows.filter((_, rowIndex) => rowIndex !== index))}
+                      >
+                        <TrashIcon className="size-4" />
+                      </Button>
+                    </Box>
+                  ) : null}
+                </Row>
+                <div className="grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                  <Input
+                    value={repository.label}
+                    maxLength={40}
+                    disabled={!editable}
+                    placeholder={intl.formatMessage(messages.labelPlaceholder)}
+                    aria-label={intl.formatMessage(messages.labelAria, {
+                      repository: repository.fullName,
+                    })}
+                    onChange={(event) => patch(index, { label: event.currentTarget.value })}
+                  />
+                  <Input
+                    value={repository.pathHint}
+                    maxLength={255}
+                    disabled={!editable}
+                    placeholder={intl.formatMessage(messages.pathHintPlaceholder)}
+                    aria-label={intl.formatMessage(messages.pathHintAria, {
+                      repository: repository.fullName,
+                    })}
+                    onChange={(event) => patch(index, { pathHint: event.currentTarget.value })}
+                  />
+                </div>
+              </Box>
+            </ListItem>
           ))}
-        </ol>
+        </List>
       )}
 
       {rows.length > 0 ? (
@@ -414,7 +444,7 @@ export function ProjectRepositoriesPanel({
       ) : null}
 
       {editable && dirty ? (
-        <div className="flex justify-end gap-2">
+        <Row spacing="1u" alignX="end">
           <Button
             type="button"
             variant="outline"
@@ -432,7 +462,7 @@ export function ProjectRepositoriesPanel({
           >
             <FormattedMessage {...messages.save} />
           </Button>
-        </div>
+        </Row>
       ) : null}
     </section>
   );

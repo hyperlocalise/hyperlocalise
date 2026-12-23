@@ -25,7 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
@@ -103,14 +103,14 @@ export function ContentEditorFileGenerateDialog({
           </DialogDescription>
         </DialogHeader>
         {imageContext ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...(imageContext.layerCount
                 ? imageViewerMessages.layerContext
                 : imageViewerMessages.noLayerContext)}
               values={{ count: imageContext.layerCount }}
             />
-          </p>
+          </Text>
         ) : null}
         <div className="space-y-2">
           <label
@@ -138,9 +138,9 @@ export function ContentEditorFileGenerateDialog({
           />
         </div>
         {failed ? (
-          <p role="alert" className="text-sm text-destructive">
+          <Text role="alert" size="small" tone="critical">
             <FormattedMessage {...imageViewerMessages.generationError} />
-          </p>
+          </Text>
         ) : null}
         <DialogFooter>
           <Button
@@ -153,7 +153,10 @@ export function ContentEditorFileGenerateDialog({
           </Button>
           <Button
             type="button"
-            disabled={isSubmitting}
+            pending={isSubmitting}
+            pendingLabel={
+              imageContext ? <FormattedMessage {...imageViewerMessages.localising} /> : undefined
+            }
             onClick={async () => {
               setFailed(false);
               try {
@@ -163,22 +166,16 @@ export function ContentEditorFileGenerateDialog({
               }
             }}
           >
-            {isSubmitting ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <UnicornIcon data-icon="inline-start" />
-            )}
+            <UnicornIcon data-icon="inline-start" />
             <FormattedMessage
               {...(imageContext
-                ? isSubmitting
-                  ? imageViewerMessages.localising
-                  : imageContext.hasUnsavedLayers
-                    ? mode === "generate"
-                      ? imageViewerMessages.saveLocalise
-                      : imageViewerMessages.saveRegenerate
-                    : mode === "generate"
-                      ? imageViewerMessages.localise
-                      : imageViewerMessages.regenerate
+                ? imageContext.hasUnsavedLayers
+                  ? mode === "generate"
+                    ? imageViewerMessages.saveLocalise
+                    : imageViewerMessages.saveRegenerate
+                  : mode === "generate"
+                    ? imageViewerMessages.localise
+                    : imageViewerMessages.regenerate
                 : submitMessage)}
             />
           </Button>

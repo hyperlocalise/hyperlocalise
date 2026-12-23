@@ -10,8 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
+import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
@@ -77,23 +76,19 @@ function Badge({
   font,
   render,
   ...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return useRender({
-    defaultTagName: "span",
-    props: mergeProps<"span">(
-      {
-        className: cn(badgeVariants({ variant, intent, appearance, size, font }), className),
-      },
-      props,
-    ),
-    render,
-    state: {
-      slot: "badge",
-      variant,
-      intent: intent ?? (appearance !== undefined ? "primary" : undefined),
-      appearance: appearance ?? (intent !== undefined ? "solid" : undefined),
+}: React.ComponentProps<"span"> & { render?: RenderProp } & VariantProps<typeof badgeVariants>) {
+  return renderElement(
+    "span",
+    {
+      "data-slot": "badge",
+      "data-variant": variant,
+      "data-intent": intent ?? (appearance !== undefined ? "primary" : undefined),
+      "data-appearance": appearance ?? (intent !== undefined ? "solid" : undefined),
+      className: cn(badgeVariants({ variant, intent, appearance, size, font }), className),
+      ...props,
     },
-  });
+    render,
+  );
 }
 
 export { Badge, badgeVariants };

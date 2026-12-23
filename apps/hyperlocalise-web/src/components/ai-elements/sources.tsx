@@ -17,7 +17,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { cn } from "@/lib/primitives/cn";
 import type { ComponentProps } from "react";
 import { FormattedMessage } from "react-intl";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 import { sourcesMessages } from "./sources.messages";
 
@@ -47,14 +47,7 @@ export const SourcesTrigger = ({ className, count, children, ...props }: Sources
 export type SourcesContentProps = ComponentProps<typeof CollapsibleContent>;
 
 export const SourcesContent = ({ className, ...props }: SourcesContentProps) => (
-  <CollapsibleContent
-    className={cn(
-      "mt-3 flex w-fit flex-col gap-2",
-      "collapsible-panel-motion outline-none",
-      className,
-    )}
-    {...props}
-  />
+  <CollapsibleContent className={cn("mt-3 flex w-fit flex-col gap-2", className)} {...props} />
 );
 
 export type SourceProps = ComponentProps<"a">;
@@ -70,7 +63,9 @@ export const Source = ({ href, title, children, ...props }: SourceProps) => (
     {children ?? (
       <>
         <BookOpenIcon className="h-4 w-4" />
-        <span className="block font-medium">{title}</span>
+        <Text tagName="span" display="block" weight="medium" size="inherit">
+          {title}
+        </Text>
       </>
     )}
   </a>

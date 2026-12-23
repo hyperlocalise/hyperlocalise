@@ -70,8 +70,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
   },
   enableDescription: {
     defaultMessage:
-      "This will merge an estimated {occurrences, number} occurrences into {groups, number} strings. Existing translations will not be changed.",
-    id: "2HoetXShu0",
+      "This will merge an estimated {occurrences, plural, one {# occurrence} other {# occurrences}} into {groups, number} strings. Existing translations will not be changed.",
+    id: "x3dYkhFiKt",
     description: "Enable merging confirmation description",
   },
   disableTitle: {

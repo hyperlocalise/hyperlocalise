@@ -112,8 +112,8 @@ export const chatDockMessages = defineMessages({
     description: "Accessible label for a streaming chat tab indicator",
   },
   maxStreams: {
-    id: "/Q3+a6FMED",
-    defaultMessage: "You can run up to {count} chats at once.",
+    id: "1qSJUG0ezo",
+    defaultMessage: "You can run up to {count, plural, one {# chat} other {# chats}} at once.",
     description: "Toast when the concurrent stream limit is reached",
   },
   createFailed: {

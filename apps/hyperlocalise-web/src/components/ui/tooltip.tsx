@@ -70,19 +70,26 @@ type TooltipContentProps = Omit<
 > & {
   className?: string;
   children?: React.ReactNode;
+  /**
+   * Stays in the page while closed, so screen readers find it without moving focus to the trigger.
+   * For text that says something its trigger doesn't.
+   */
+  keepMounted?: boolean;
 };
 
 /**
  * ui-sdk keeps closed content in the page. Dense screens hold hundreds of tooltips, most of them
  * repeating their trigger's own label, so this one is in the page only while it shows.
  */
-function TooltipContent(props: TooltipContentProps) {
+function TooltipContent({ keepMounted = false, ...props }: TooltipContentProps) {
   const mounted = React.useContext(TooltipMountedContext);
   // A tooltip that starts open has no body to render into on the server.
-  return mounted && typeof document !== "undefined" ? <TooltipPopup {...props} /> : null;
+  return (keepMounted || mounted) && typeof document !== "undefined" ? (
+    <TooltipPopup {...props} />
+  ) : null;
 }
 
-function TooltipPopup({ className, children, ...props }: TooltipContentProps) {
+function TooltipPopup({ className, children, ...props }: Omit<TooltipContentProps, "keepMounted">) {
   const popoutDocument = React.useContext(PopoutDocumentContext);
   return (
     <SDK.TooltipContent

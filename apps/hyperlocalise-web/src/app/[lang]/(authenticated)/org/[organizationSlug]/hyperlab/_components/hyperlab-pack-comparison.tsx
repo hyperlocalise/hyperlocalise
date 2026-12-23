@@ -17,6 +17,8 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldLabel } from "@/components/ui/field";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
@@ -26,7 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 
 import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
@@ -140,7 +142,7 @@ export function HyperlabPackComparison({
       </Rows>
       {other ? (
         <>
-          <div className="flex flex-wrap gap-3">
+          <Row spacing="1.5u" wrap="wrap" constrainChildren={false}>
             {others.length > 1 ? (
               <PickField
                 id="hyperlab-compare-with"
@@ -159,10 +161,11 @@ export function HyperlabPackComparison({
                 onChange={setLocale}
               />
             ) : null}
-          </div>
+          </Row>
           {comparisonQuery.isPending ? <HyperlabLoadingRows rows={2} /> : null}
           {comparisonQuery.isError ? (
             <HyperlabLoadError
+              size="compact"
               error={comparisonQuery.error}
               onRetry={() => void comparisonQuery.refetch()}
             />
@@ -191,9 +194,15 @@ export function HyperlabPackComparison({
                       <HyperlabTableRow key={`${row.file}\0${row.key}`}>
                         <HyperlabTableCell>
                           <code className="block text-xs break-all">{row.key}</code>
-                          <span className="block text-xs break-all text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            size="xsmall"
+                            breakBehavior="all"
+                            tone="subtle"
+                          >
                             {row.file}
-                          </span>
+                          </Text>
                         </HyperlabTableCell>
                         <HyperlabTableCell>
                           <ComparedText text={row.base} locale={row.locale} />
@@ -228,7 +237,7 @@ export function HyperlabPackComparison({
               <FormattedMessage {...messages.coverageAll} />
             </TypographyP>
           ) : (
-            <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <List size="small" tone="subtle" spacing="0.5u">
               {coverage.map((entry) => (
                 <li key={entry.locale}>
                   <FormattedMessage
@@ -240,7 +249,7 @@ export function HyperlabPackComparison({
                   />
                 </li>
               ))}
-            </ul>
+            </List>
           )}
         </Rows>
       ) : null}

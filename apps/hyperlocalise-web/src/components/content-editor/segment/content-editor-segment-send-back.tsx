@@ -36,7 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
+import { Rows } from "@/components/ui/layout/rows";
 import { Textarea } from "@/components/ui/textarea";
 import type { CatSendBackResponse } from "@/lib/go-svc/go-svc-cat-send-back.types";
 
@@ -200,7 +200,7 @@ export function ContentEditorSegmentSendBackDialog({
               <FormattedMessage {...messages.dialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             <Label htmlFor={reasonId}>
               <FormattedMessage {...messages.reasonLabel} />
             </Label>
@@ -220,13 +220,12 @@ export function ContentEditorSegmentSendBackDialog({
                 }
               }}
             />
-          </div>
+          </Rows>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={!canSubmit}>
-              {isPending ? <Spinner className="size-3.5" /> : null}
+            <Button type="submit" pending={isPending} disabled={!canSubmit}>
               <FormattedMessage {...messages.confirm} />
             </Button>
           </DialogFooter>

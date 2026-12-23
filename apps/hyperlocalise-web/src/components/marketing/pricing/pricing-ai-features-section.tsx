@@ -22,7 +22,8 @@ import {
   TranslateIcon,
 } from "@phosphor-icons/react/ssr";
 
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import type { PricingAiFeature } from "./pricing-page-content";
@@ -51,14 +52,14 @@ export function PricingAiFeaturesSection({
 }: PricingAiFeaturesSectionProps) {
   return (
     <section aria-labelledby="pricing-ai-features-heading" className="space-y-10">
-      <div className="max-w-2xl">
+      <div className="flex flex-col gap-3 max-w-2xl">
         <TypographyH2
           id="pricing-ai-features-heading"
           className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-4xl"
         >
           {heading}
         </TypographyH2>
-        <TypographyP className="mt-3 sm:text-lg" tone="subtle">
+        <TypographyP className="sm:text-lg" tone="subtle">
           {subcopy}
         </TypographyP>
       </div>
@@ -78,12 +79,14 @@ export function PricingAiFeaturesSection({
               >
                 <FeatureIcon className="size-5" weight="duotone" />
               </span>
-              <div className="space-y-1.5">
+              <Rows spacing="0.75u">
                 <p className="text-sm font-semibold text-foreground sm:text-base">
                   {feature.title}
                 </p>
-                <p className="text-sm text-muted-foreground">{feature.description}</p>
-              </div>
+                <Text size="small" tone="subtle">
+                  {feature.description}
+                </Text>
+              </Rows>
             </li>
           );
         })}

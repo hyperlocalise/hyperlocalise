@@ -723,11 +723,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "3DTP0kcy7g",
     description: "Fallback error description for activity logs",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "a5o9fiNTUJ",
-    description: "Retry button for activity logs",
-  },
   clearFilters: {
     defaultMessage: "Clear filters",
     id: "nOnn7HtqN6",
@@ -1746,5 +1741,10 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "Guidelines",
     id: "B0U6S8KXaY",
     description: "Activity log event type group for guideline document changes",
+  },
+  moreEventTypes: {
+    defaultMessage: "+{count, number} more",
+    id: "Ll3E11vN43",
+    description: "Badge after the first three chosen event types that counts the others",
   },
 });

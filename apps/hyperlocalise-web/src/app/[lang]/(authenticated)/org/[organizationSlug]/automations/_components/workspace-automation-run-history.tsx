@@ -13,17 +13,22 @@
  * Version 2.0 or later.
  */
 import { useState, type ReactNode } from "react";
-import { CaretRightIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import type {
   WorkspaceAutomationRunRecord,
   WorkspaceAutomationRunStatus,
 } from "@/lib/agents/workspace-automation-types";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { toneClass } from "../../_components/workspace-resource-shared";
 
@@ -94,7 +99,11 @@ function RunSummaryScalar({ value }: { value: unknown }) {
   const intl = useIntl();
 
   if (value === null || value === undefined || value === "") {
-    return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
+    return (
+      <Text tagName="span" tone="subtle" size="inherit">
+        {EMPTY_CELL}
+      </Text>
+    );
   }
   if (typeof value === "boolean") {
     return (
@@ -127,17 +136,21 @@ function RunSummaryValue({
 }): ReactNode {
   if (Array.isArray(value)) {
     if (value.length === 0) {
-      return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
+      return (
+        <Text tagName="span" tone="subtle" size="inherit">
+          {EMPTY_CELL}
+        </Text>
+      );
     }
     if (value.every((entry) => !isRunSummaryRecord(entry) && !Array.isArray(entry))) {
       return (
-        <span className="flex flex-wrap gap-1.5">
+        <Row tagName="span" spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
           {value.map((entry, index) => (
             <Badge key={index} variant="outline" className="font-normal">
               <RunSummaryScalar value={entry} />
             </Badge>
           ))}
-        </span>
+        </Row>
       );
     }
     return (
@@ -154,7 +167,11 @@ function RunSummaryValue({
   if (isRunSummaryRecord(value)) {
     const entries = Object.entries(value);
     if (entries.length === 0) {
-      return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
+      return (
+        <Text tagName="span" tone="subtle" size="inherit">
+          {EMPTY_CELL}
+        </Text>
+      );
     }
     return (
       <dl className="flex flex-col gap-2">
@@ -165,7 +182,7 @@ function RunSummaryValue({
 
           if (!plainText && isMarkdownField(key, entry)) {
             return (
-              <div key={key} className="flex min-w-0 flex-col gap-1.5">
+              <Rows key={key} spacing="0.75u" minWidth="0">
                 <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
                 <dd className="min-w-0 text-sm break-words whitespace-normal text-foreground">
                   <MarkdownContent
@@ -174,7 +191,7 @@ function RunSummaryValue({
                     ariaLabel={label}
                   />
                 </dd>
-              </div>
+              </Rows>
             );
           }
 
@@ -190,7 +207,7 @@ function RunSummaryValue({
               <dd
                 className={cn(
                   "min-w-0 text-sm leading-5 break-words whitespace-pre-wrap text-foreground",
-                  nested && "border-l border-border ps-3",
+                  nested && "border-s border-border ps-3",
                 )}
               >
                 <RunSummaryValue value={entry} plainText={plainText} />
@@ -207,30 +224,22 @@ function RunSummaryValue({
 
 function RawJsonBlock({ value }: { value: unknown }) {
   const intl = useIntl();
-  const [copied, setCopied] = useState(false);
   const json = JSON.stringify(value, null, 2);
 
   return (
-    <div className="relative">
+    <Box position="relative">
       <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">
         {json}
       </pre>
-      <Button
-        type="button"
-        variant="quiet"
-        size="icon-xs"
-        className="absolute end-2 top-2"
-        aria-label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryCopyJson)}
-        onClick={() => {
-          void navigator.clipboard.writeText(json).then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1500);
-          });
-        }}
-      >
-        {copied ? <CheckIcon /> : <CopyIcon />}
-      </Button>
-    </div>
+      <div className="absolute end-2 top-2">
+        <CopyButton
+          value={json}
+          label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryCopyJson)}
+          variant="quiet"
+          size="icon-xs"
+        />
+      </div>
+    </Box>
   );
 }
 
@@ -311,17 +320,17 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
         {formatRunStatus(intl, run.status)}
       </Badge>
       <span>{formatTriggerSource(intl, run.triggerSource)}</span>
-      <span className="truncate text-muted-foreground" title={headline ?? undefined}>
+      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit" title={headline ?? undefined}>
         {headline ??
           (expandable
             ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
             : EMPTY_CELL)}
-      </span>
-      <span className="text-muted-foreground">
+      </Text>
+      <Text tagName="span" tone="subtle" size="inherit">
         {run.completedAt
           ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
           : EMPTY_CELL}
-      </span>
+      </Text>
     </>
   );
 
@@ -333,7 +342,7 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
           aria-expanded={open}
           className={cn(
             ROW_GRID,
-            "w-full px-4 py-4 text-start text-sm outline-none hover:bg-gray-alpha-100 focus-visible:bg-gray-alpha-100",
+            "w-full px-4 py-4 text-start text-sm outline-none hover:bg-accent-muted focus-visible:bg-accent-muted",
           )}
           onClick={() => setOpen((current) => !current)}
         >
@@ -351,16 +360,16 @@ export function RunHistoryTable({ runs }: { runs: WorkspaceAutomationRunRecord[]
   if (runs.length === 0) {
     return (
       <div className="overflow-hidden rounded-xl border border-border bg-muted px-4 py-10">
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.noRunsYet} />
-        </p>
+        </Text>
       </div>
     );
   }
 
   return (
     // Narrow screens scroll sideways: the columns need room to stay apart.
-    <div className="overflow-x-auto rounded-xl border border-border bg-muted">
+    <Box overflow="scrollX" borderRadius="panel" border="standard" background="muted">
       <div className="min-w-140">
         <div
           className={cn(
@@ -386,6 +395,6 @@ export function RunHistoryTable({ runs }: { runs: WorkspaceAutomationRunRecord[]
           <RunRow key={run.id} run={run} />
         ))}
       </div>
-    </div>
+    </Box>
   );
 }

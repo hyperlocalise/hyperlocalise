@@ -20,6 +20,7 @@ import {
   alignItemsClassNames,
   COLUMNS_GAP_CUSTOM_PROPERTY,
   justifyContentClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -75,6 +76,7 @@ function Columns({
       alignItemsClassNames[alignY],
       heightClassNames[height],
       collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
+      layoutTextClassNames(props),
     ),
     style: {
       [COLUMNS_GAP_CUSTOM_PROPERTY]: `calc(var(--spacing) * ${Number.parseFloat(spacing) * 2})`,

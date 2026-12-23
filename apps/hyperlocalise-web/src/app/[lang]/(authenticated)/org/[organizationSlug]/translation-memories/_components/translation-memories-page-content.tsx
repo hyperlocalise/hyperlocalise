@@ -241,26 +241,25 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     ],
     enabled: useLiveProviderMemories && Boolean(selectedExternalProjectId),
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"][
-        "translation-memories"
-      ].$get({
-        param: { organizationSlug },
-        query: {
-          externalProjectId: selectedExternalProjectId,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          intl.formatMessage(translationMemoriesPageContentMessages.loadProviderMemoriesFailed, {
-            status: response.status,
-          }),
-        );
-      }
-
-      const body = (await response.json()) as {
-        translationMemories: TmsProviderLiveTranslationMemory[];
-      };
+      const body = await goSvcClient.tms
+        .listTranslationMemories<TmsProviderLiveTranslationMemory>(
+          organizationSlug,
+          selectedExternalProjectId,
+        )
+        .catch((error: unknown) => {
+          throw new Error(
+            goSvcErrorMessage(
+              error,
+              intl.formatMessage(
+                translationMemoriesPageContentMessages.loadProviderMemoriesFailed,
+                {
+                  status: error instanceof GoSvcClientError ? error.status : 0,
+                },
+              ),
+            ),
+            { cause: error },
+          );
+        });
       return body.translationMemories.map((memory) =>
         mapLiveTmsProviderMemoryToListRow(memory, activeTmsProvider!.providerKind, intl),
       );
@@ -456,6 +455,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
 
   const listFilters = useMemo(
     () => pageStore.listFilters(useLiveProviderMemories),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listFilters reads these from the store
     [pageStore, providerFilter, searchQuery, sourceFilter, syncFilter, useLiveProviderMemories],
   );
 

@@ -10,9 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { CheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import {
   LOCALISATION_AUDIT_CRITERION_PASS_SCORE,
   LOCALISATION_AUDIT_CRITERION_WATCH_SCORE,
@@ -62,7 +67,7 @@ export function LocalisationAuditThresholdLegend({
     },
     {
       key: "ai",
-      icon: <SparkleIcon className="size-3.5" />,
+      icon: <UnicornIcon className="size-3.5" />,
       tone: "neutral",
       label: copy.thresholdAiLabel,
       range: copy.thresholdNotScored,
@@ -73,7 +78,15 @@ export function LocalisationAuditThresholdLegend({
   return (
     <ul className={cn("grid gap-3 sm:grid-cols-2 lg:grid-cols-4", className)}>
       {items.map((item) => (
-        <li key={item.key} className="flex gap-3 rounded-xl border border-border p-4">
+        <Box
+          tagName="li"
+          key={item.key}
+          display="flex"
+          spacing="1.5u"
+          borderRadius="panel"
+          border="standard"
+          padding="2u"
+        >
           <span
             className={cn(
               "flex size-6 shrink-0 items-center justify-center rounded-full border",
@@ -83,14 +96,20 @@ export function LocalisationAuditThresholdLegend({
           >
             {item.icon}
           </span>
-          <div className="min-w-0">
+          <Rows spacing="0.5u" minWidth="0">
             <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-              <span className="font-medium">{item.label}</span>
-              <span className="text-muted-foreground tabular-nums">{item.range}</span>
+              <Text tagName="span" weight="medium" size="inherit">
+                {item.label}
+              </Text>
+              <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
+                {item.range}
+              </Text>
             </p>
-            <p className="mt-1 text-pretty text-sm text-muted-foreground">{item.body}</p>
-          </div>
-        </li>
+            <Text wrapStyle="pretty" size="small" tone="subtle">
+              {item.body}
+            </Text>
+          </Rows>
+        </Box>
       ))}
     </ul>
   );
@@ -123,24 +142,31 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
           const notice = copy.notices[index]!;
           const percent = Math.round(dimension.weightShare * PERCENT);
           return (
-            <li
+            <Box
+              tagName="li"
               key={dimension.dimension}
-              className="flex flex-col rounded-2xl border border-border p-5"
+              display="flex"
+              flexDirection="column"
+              borderRadius="large"
+              border="standard"
+              padding="2.5u"
             >
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="font-medium">{notice.title}</p>
-                <p className="text-xs text-muted-foreground">
+              <Row spacing="1.5u" alignX="spaceBetween" alignY="baseline">
+                <Text weight="medium" size="inherit">
+                  {notice.title}
+                </Text>
+                <Text size="xsmall" tone="subtle">
                   {copy.scoringDimensionChecks({ checks: dimension.checks })}
-                </p>
-              </div>
+                </Text>
+              </Row>
               <p className="mt-2 flex-1 text-pretty text-sm text-muted-foreground">{notice.body}</p>
               <div className="mt-5">
                 <p className="font-sans text-3xl font-semibold tracking-tight tabular-nums">
                   {percent}%
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   {copy.scoringDimensionShare({ percent })}
-                </p>
+                </Text>
                 <span
                   className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted"
                   aria-hidden
@@ -151,32 +177,38 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
                   />
                 </span>
               </div>
-            </li>
+            </Box>
           );
         })}
       </ul>
 
       <ol className="mt-12 grid gap-8 lg:grid-cols-3">
         {steps.map((step, index) => (
-          <li key={step.title} className="flex gap-4">
+          <Row tagName="li" key={step.title} spacing="2u" width="auto">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background tabular-nums">
               {index + 1}
             </span>
-            <div className="min-w-0">
-              <p className="font-medium">{step.title}</p>
-              <p className="mt-1 text-pretty text-sm text-muted-foreground">{step.body}</p>
+            <Rows spacing="2u" minWidth="0">
+              <Rows spacing="0.5u">
+                <Text weight="medium" size="inherit">
+                  {step.title}
+                </Text>
+                <Text wrapStyle="pretty" size="small" tone="subtle">
+                  {step.body}
+                </Text>
+              </Rows>
               {index === steps.length - 1 ? (
-                <ul className="mt-4 space-y-1.5">
+                <List spacing="0.75u">
                   {LOCALISATION_AUDIT_COVERAGE_STEPS.map((coverage, stepIndex) => (
                     <li
                       key={coverage.localeCount}
                       className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.75rem] items-center gap-3 text-xs"
                     >
-                      <span className="text-muted-foreground">
+                      <Text tagName="span" tone="subtle" size="inherit">
                         {stepIndex === lastStep
                           ? copy.scoringCoverageLocalesPlus({ count: coverage.localeCount })
                           : copy.scoringCoverageLocales({ count: coverage.localeCount })}
-                      </span>
+                      </Text>
                       <span
                         className="block h-1.5 overflow-hidden rounded-full bg-muted"
                         aria-hidden
@@ -186,15 +218,21 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
                           style={{ width: `${coverage.factor * PERCENT}%` }}
                         />
                       </span>
-                      <span className="text-end font-medium tabular-nums">
+                      <Text
+                        tagName="span"
+                        alignment="end"
+                        weight="medium"
+                        numeric="tabular"
+                        size="inherit"
+                      >
                         ×{coverage.factor.toFixed(2)}
-                      </span>
+                      </Text>
                     </li>
                   ))}
-                </ul>
+                </List>
               ) : null}
-            </div>
-          </li>
+            </Rows>
+          </Row>
         ))}
       </ol>
 

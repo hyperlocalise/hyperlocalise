@@ -12,11 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CircleNotchIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 const PDF_OVERFLOW_HEADER = "x-hyperlocalise-overflow-keys";
@@ -172,10 +174,7 @@ function PdfLazyPage({
   return (
     <div ref={slotRef} className="mb-4 flex min-h-24 justify-center" style={{ aspectRatio }}>
       {!isNearViewport ? (
-        <CircleNotchIcon
-          className="size-5 animate-spin self-center text-muted-foreground"
-          aria-hidden
-        />
+        <Spinner className="size-5 self-center text-muted-foreground" aria-hidden />
       ) : null}
     </div>
   );
@@ -256,10 +255,10 @@ function PdfCanvasPages({ bytes, className }: { bytes: Uint8Array; className?: s
     <div className={cn("min-h-56 w-full", className)}>
       {ready === null ? (
         <div className="flex min-h-56 items-center justify-center">
-          <CircleNotchIcon className="size-5 animate-spin text-muted-foreground" aria-hidden />
+          <Spinner className="size-5 text-muted-foreground" />
         </div>
       ) : null}
-      <div ref={containerRef} className="w-full py-2">
+      <Box ref={containerRef} width="full" paddingY="1u">
         {ready?.dims.map((page, index) => (
           <PdfLazyPage
             key={index}
@@ -269,7 +268,7 @@ function PdfCanvasPages({ bytes, className }: { bytes: Uint8Array; className?: s
             aspectRatio={page.aspectRatio}
           />
         ))}
-      </div>
+      </Box>
     </div>
   );
 }
@@ -367,7 +366,7 @@ export function ContentEditorPdfFileViewerPane({
   if (isLoading || loadState.status === "loading") {
     return (
       <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
-        <CircleNotchIcon className="size-5 animate-spin text-muted-foreground" aria-hidden />
+        <Spinner className="size-5 text-muted-foreground" />
       </div>
     );
   }
@@ -405,21 +404,21 @@ export function ContentEditorPdfFileViewerPane({
   }
 
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <Box display="flex" minHeight="0" flexDirection="column" spacing="1u">
       {loadState.showingSourceFallback ? (
-        <p className="text-center text-xs text-muted-foreground">
+        <Text alignment="center" size="xsmall" tone="subtle">
           <FormattedMessage {...contentEditorFileViewMessages.pdfTargetNotReady} />
-        </p>
+        </Text>
       ) : null}
       {loadState.overflowKeyCount > 0 ? (
-        <p className="text-center text-xs text-warning">
+        <Text alignment="center" size="xsmall" tone="warn">
           <FormattedMessage
             {...contentEditorFileViewMessages.pdfOverflowWarning}
             values={{ count: loadState.overflowKeyCount }}
           />
-        </p>
+        </Text>
       ) : null}
       <PdfCanvasPages bytes={loadState.bytes} />
-    </div>
+    </Box>
   );
 }

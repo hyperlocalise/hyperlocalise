@@ -41,7 +41,10 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
-import { TypographyH3, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Text, TypographyH3, TypographyP } from "@/components/ui/typography";
 import { trackMarketingCtaClick } from "@/lib/analytics/marketing-cta";
 import { cn } from "@/lib/primitives/cn";
 
@@ -97,7 +100,6 @@ function PlanCta({ plan }: { plan: PricingPlan }) {
         width="full"
         size="lg"
         variant="outline"
-        nativeButton={false}
         render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
         onClick={() => trackMarketingCtaClick("request_demo", "pricing")}
       >
@@ -111,7 +113,6 @@ function PlanCta({ plan }: { plan: PricingPlan }) {
       width="full"
       size="lg"
       variant={plan.popular ? "default" : "outline"}
-      nativeButton={false}
       render={<Link href={signUpHref} prefetch={false} />}
       onClick={() => trackMarketingCtaClick("sign_up", "pricing")}
     >
@@ -139,7 +140,7 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
             ) : null}
 
             <div className="flex min-h-7 items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+              <Row spacing="1.25u" alignY="center" width="auto">
                 <PlanIcon
                   aria-hidden
                   className={cn("size-5", plan.popular ? "text-primary" : "text-muted-foreground")}
@@ -147,9 +148,9 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
                 />
                 <TypographyH3 size="xsmall" tone="content" weight="medium" className="pb-0 text-lg">
                   <span aria-hidden>{plan.name}</span>
-                  <span className="sr-only">{plan.cardHeading}</span>
+                  <VisuallyHidden>{plan.cardHeading}</VisuallyHidden>
                 </TypographyH3>
-              </div>
+              </Row>
               {plan.popular ? (
                 <span className="rounded-md border border-primary-border bg-background/70 px-2 py-0.5 text-xs font-medium text-primary">
                   {popularBadge}
@@ -166,7 +167,9 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
                 {plan.price}
               </span>
               {plan.priceSuffix ? (
-                <span className="text-sm text-muted-foreground">{plan.priceSuffix}</span>
+                <Text tagName="span" size="small" tone="subtle">
+                  {plan.priceSuffix}
+                </Text>
               ) : null}
             </div>
 
@@ -186,9 +189,16 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
                 const FeatureIcon = iconKey ? featureIcons[iconKey] : UnicornIcon;
 
                 return (
-                  <li
+                  <Box
+                    tagName="li"
                     key={feature}
-                    className="flex items-center gap-3 border-t border-border py-3 text-sm text-foreground"
+                    display="flex"
+                    alignY="center"
+                    spacing="1.5u"
+                    border="top"
+                    paddingY="1.5u"
+                    textSize="small"
+                    textTone="content"
                   >
                     <FeatureIcon
                       aria-hidden
@@ -196,7 +206,7 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
                       weight="duotone"
                     />
                     <span>{feature}</span>
-                  </li>
+                  </Box>
                 );
               })}
             </ul>

@@ -29,8 +29,11 @@ func TestDedupeEntriesGivesAnExternalKeyToOneUnit(t *testing.T) {
 		{TargetLocale: "fr", SourceText: "Close", TargetText: "Fermer", ExternalKey: "k1:fr"},
 	})
 	require.Len(t, entries, 2)
-	require.Equal(t, "", entries[0].ExternalKey)
-	require.Equal(t, "k1:fr", entries[1].ExternalKey)
+	keys := map[string]string{}
+	for _, entry := range entries {
+		keys[entry.SourceText] = entry.ExternalKey
+	}
+	require.Equal(t, map[string]string{"Open": "", "Close": "k1:fr"}, keys)
 }
 
 func TestEntryMetadataCarriesContext(t *testing.T) {

@@ -138,6 +138,7 @@ import {
 } from "./content-editor-side-by-side-grid";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
+import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import {
   ContentEditorSideBySideInlineQa,
   ContentEditorSideBySideQaChecking,
@@ -162,7 +163,7 @@ export const CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE = "data-row-preview";
 const ROW_PREVIEW_PROPS = { [CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE]: "" };
 
 const CELL_FOOTER_CLASS_NAME =
-  "flex min-h-7 items-center gap-2 border-t border-border/70 px-2.5 py-0.5";
+  "flex min-h-7 items-center gap-2 border-t border-border-faint px-2.5 py-0.5";
 /**
  * Marks source and target text. With One line per segment on, the workspace root's
  * `data-one-line` clips it to one line on every row but the focused one (`globals.css`);
@@ -333,6 +334,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     primaryActionLabel ?? intl.formatMessage(contentEditorEditorPanelMessages.approve);
   const isActive = isFocused || (isHovered ?? isPointerHovered);
   const isCompact = density === "compact";
+  const hasLiveSync = useContentEditorLiveSync() !== null;
   const cellBoxClassName = isCompact ? undefined : CELL_BOX_CLASS_NAME;
   const actionButtonSize = isCompact ? "xs" : "sm";
   const isImageSegment = isImageEditorSegment(segment);
@@ -455,7 +457,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const segmentTags = segment.tags ?? [];
   const hasTranslationVariants = useHasGroupTranslationVariants(segment, segment.targetLocale);
   const statusBadges = (
-    <Box display="flex" flexWrap="wrap" alignItems="center" gap="0.5u">
+    <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       {isTargetLoading || !shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? null : (
         <SegmentStatusBadge status={segment.status} />
       )}
@@ -464,7 +466,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
       {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
       {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
-    </Box>
+    </Row>
   );
   const statusCell = isCompact ? (
     <Tooltip>
@@ -640,9 +642,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           variant="default"
           size={actionButtonSize}
           onClick={onApprove}
+          pending={isApproving}
           disabled={!canTriggerApprove}
         >
-          {isApproving ? <Spinner className="size-3.5 text-primary-foreground" /> : null}
           {resolvedPrimaryActionLabel}
           <ContentEditorEditorShortcutKbd
             shortcut="approve"
@@ -657,9 +659,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           variant="outline"
           size={actionButtonSize}
           onClick={onSaveDraft}
+          pending={isSavingDraft}
           disabled={!canTriggerReview}
         >
-          {isSavingDraft ? <Spinner className="size-3" /> : <FloppyDiskIcon className="size-3.5" />}
+          <FloppyDiskIcon className="size-3.5" data-icon="inline-start" />
           <FormattedMessage {...contentEditorEditorPanelMessages.draftAction} />
         </Button>
       ) : null}
@@ -882,7 +885,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     ) : null;
   const lockedTextTarget = (
     <Rows spacing="1.5u">
-      <div className={cn(cellBoxClassName, !isCompact && "bg-muted/40")}>
+      <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
         {segment.targetText.trim() ? (
           <Text size="small" wrapStyle="pretty" className={CELL_TEXT_CLASS_NAME}>
             <ContentEditorMessagePreview
@@ -897,7 +900,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           </Text>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
         <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text size="xsmall" tone="subtle">
           <FormattedMessage
@@ -917,7 +920,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : null}
           {secondaryActions}
         </div>
-      </div>
+      </Row>
     </Rows>
   );
 
@@ -1013,7 +1016,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : isVideoSegment ? (
             <button
               type="button"
-              className="w-full text-left"
+              className="w-full text-start"
               onClick={onFocus}
               {...ROW_PREVIEW_PROPS}
             >
@@ -1031,7 +1034,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : isImageSegment ? (
             <button
               type="button"
-              className="w-full text-left"
+              className="w-full text-start"
               onClick={onFocus}
               {...ROW_PREVIEW_PROPS}
             >
@@ -1049,9 +1052,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </button>
           ) : isCompact ? (
             <>
-              <div className="flex items-start gap-1.5" title={segment.key}>
+              <Row spacing="0.75u" alignY="start" title={segment.key}>
                 <Text
                   size="small"
+                  dir={pluralSourceForms ? undefined : "auto"}
                   wrapStyle="pretty"
                   className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
                   data-slot={SEGMENT_TEXT_SLOT}
@@ -1068,7 +1072,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )}
                 </Text>
                 {occurrenceBadge}
-              </div>
+              </Row>
               {/* Always shown, so a row is as tall before and after it is opened. */}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}
@@ -1078,10 +1082,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               />
             </>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-border bg-background">
-              <div className="px-2.5 py-1.5">
+            <Box overflow="hidden" borderRadius="medium" border="standard" background="canvas">
+              <Box paddingX="1.25u" paddingY="0.75u">
                 <Text
                   size="small"
+                  dir={pluralSourceForms ? undefined : "auto"}
                   wrapStyle="pretty"
                   className={CELL_TEXT_CLASS_NAME}
                   data-slot={SEGMENT_TEXT_SLOT}
@@ -1097,14 +1102,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     />
                   )}
                 </Text>
-              </div>
+              </Box>
               <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer")}>
                 {sourceMeta}
                 {sourceTags}
                 {occurrenceBadge}
                 {copyClearActions}
               </div>
-            </div>
+            </Box>
           )}
           {isAssetSegment ? (
             <>
@@ -1118,10 +1123,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </>
           ) : null}
           {treatAsImageButton || treatAsVideoButton ? (
-            <Box display="flex" flexWrap="wrap" alignItems="center" gap="0.5u">
+            <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
               {treatAsImageButton}
               {treatAsVideoButton}
-            </Box>
+            </Row>
           ) : null}
         </Rows>
       </div>
@@ -1130,14 +1135,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         className={cn(
           SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
           "relative",
-          isCompact && "border-s border-border/70 ps-(--editor-cell-px)",
+          isCompact && "border-s border-border-faint ps-(--editor-cell-px)",
+          // Room for the name flag under a wrapped translation. Kept while nobody is here, so that
+          // rows do not move as people come and go.
+          isCompact && hasLiveSync && "mb-2",
         )}
       >
         {isFocused && canEdit && (!isAssetSegment || isImageSegment || isVideoSegment) ? null : (
           <ContentEditorPresenceMarker
             segmentIds={pluralForms?.map((form) => form.id) ?? [segment.id]}
             targetLocale={segment.targetLocale}
-            tag="corner"
           />
         )}
         {/* In a narrow cell the editor keeps a readable width and its controls drop below it. */}
@@ -1190,8 +1197,19 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )}
                 </Rows>
               ) : (
-                // Clicking the forms opens the row, like an ordinary row's preview.
-                <div className={cn("cursor-text", cellBoxClassName)} onClick={onFocus}>
+                // Opens the row, like an ordinary row's preview. A list can't go inside a <button>.
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className={cn("cursor-text", cellBoxClassName)}
+                  onClick={onFocus}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    onFocus();
+                  }}
+                  {...ROW_PREVIEW_PROPS}
+                >
                   <ContentEditorKeyPluralTargetForms
                     forms={pluralForms}
                     locale={segment.targetLocale}
@@ -1300,7 +1318,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     </ContentEditorPresenceField>
                   ) : (
                     <Rows spacing="1.5u">
-                      <div className="relative">
+                      <Box position="relative">
                         <ContentEditorPresenceField
                           segmentIds={[segment.id]}
                           targetLocale={segment.targetLocale}
@@ -1332,9 +1350,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           />
                         </ContentEditorPresenceField>
                         {showFloatingQaChecking ? (
-                          <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
+                          <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded-sm bg-background/90 px-1" />
                         ) : null}
-                      </div>
+                      </Box>
                       {showInlineQa ? (
                         <ContentEditorSideBySideInlineQa
                           formatChecks={formatChecks}
@@ -1380,7 +1398,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             ) : (
               <button
                 type="button"
-                className="w-full bg-transparent text-left"
+                className="w-full bg-transparent text-start"
                 onClick={onFocus}
                 {...ROW_PREVIEW_PROPS}
               >
@@ -1450,6 +1468,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   <div className={cellBoxClassName}>
                     <Text
                       size="small"
+                      dir="auto"
                       wrapStyle="pretty"
                       className={CELL_TEXT_CLASS_NAME}
                       data-slot={SEGMENT_TEXT_SLOT}
@@ -1487,7 +1506,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         {rowToolbar}
         {isDirty ? (
           <span
-            className="absolute right-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"
+            className="absolute end-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"
             aria-hidden
           />
         ) : null}

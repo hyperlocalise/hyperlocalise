@@ -3,15 +3,13 @@ package tmscatalog
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"encoding/xml"
-	"fmt"
-	"io"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // Phrase is two products, and the connection's auth mode says which one the
@@ -19,87 +17,31 @@ import (
 // term bases), API tokens reach Phrase Strings (glossaries, no memories).
 
 const (
+	// phraseTMSAPI follows the …/web origin a Phrase TMS connection has.
+	phraseTMSAPI            = "/api2"
 	phraseOAuthMode         = "oauth"
-	phraseTMSPageSize       = 50
-	phraseStringsPageSize   = 100
 	phraseExportPoll        = time.Second
-	phraseMaxErrorBytes     = 64 << 10
 	phraseStringsIDSplitter = ":"
 )
 
 func newPhrase(credentials Credentials, httpClient HTTPDoer) Provider {
-	credentials.BaseURL = strings.TrimRight(strings.TrimSpace(credentials.BaseURL), "/")
-	client := phraseClient{credentials: credentials, http: httpClient}
 	if strings.EqualFold(strings.TrimSpace(credentials.AuthMode), phraseOAuthMode) {
-		return &phraseTMS{client: client, pollEvery: phraseExportPoll}
+		baseURL := strings.TrimRight(strings.TrimSpace(credentials.BaseURL), "/") + phraseTMSAPI
+		return &phraseTMS{client: phraseClient{tmsapi.NewPhrase(apiConfig(credentials, baseURL, httpClient))}, pollEvery: phraseExportPoll}
 	}
-	return &phraseStrings{client: client}
+	return newPhraseStrings(credentials, httpClient)
+}
+
+func newPhraseStrings(credentials Credentials, httpClient HTTPDoer) *phraseStrings {
+	return &phraseStrings{client: phraseClient{tmsapi.NewPhrase(apiConfig(credentials, credentials.BaseURL, httpClient))}}
 }
 
 type phraseClient struct {
-	credentials Credentials
-	http        HTTPDoer
-}
-
-func (c phraseClient) do(ctx context.Context, method, path string, body any) (*http.Response, error) {
-	return c.request(ctx, method, path, body, "application/json")
-}
-
-// doDownload fetches a TBX/TMX file. Do not send Accept: application/json —
-// Phrase then answers 406 or wraps the file in JSON.
-func (c phraseClient) doDownload(ctx context.Context, path string) (*http.Response, error) {
-	return c.request(ctx, http.MethodGet, path, nil, "")
-}
-
-func (c phraseClient) request(ctx context.Context, method, path string, body any, accept string) (*http.Response, error) {
-	var reader io.Reader
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return nil, err
-		}
-		reader = bytes.NewReader(raw)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, c.credentials.BaseURL+path, reader)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set(c.credentials.HeaderName, c.credentials.HeaderValue)
-	if accept != "" {
-		req.Header.Set("Accept", accept)
-	}
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	return c.http.Do(req)
+	api *tmsapi.Phrase
 }
 
 func (c phraseClient) doJSON(ctx context.Context, method, path string, body any, out any) error {
-	res, err := c.do(ctx, method, path, body)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode < 200 || res.StatusCode > 299 {
-		return phraseError(res)
-	}
-	return json.NewDecoder(res.Body).Decode(out)
-}
-
-// phraseError keeps Phrase's message. TMS answers {"errorDescription":"…"},
-// Strings {"message":"…"}.
-func phraseError(res *http.Response) error {
-	raw, _ := io.ReadAll(io.LimitReader(res.Body, phraseMaxErrorBytes))
-	var body struct {
-		ErrorDescription string `json:"errorDescription"`
-		Message          string `json:"message"`
-	}
-	_ = json.Unmarshal(raw, &body)
-	message := firstNonBlank(body.ErrorDescription, body.Message)
-	if message != "" {
-		message = "Phrase: " + message
-	}
-	return &ProviderError{Status: res.StatusCode, Message: message}
+	return refusedBy("Phrase", c.api.Send(ctx, method, path, body, out))
 }
 
 // phraseTMS reads Phrase TMS (api2), whose BaseURL is the …/web origin.
@@ -117,25 +59,12 @@ type phraseTMSResource struct {
 }
 
 func phraseTMSList(ctx context.Context, c phraseClient, path string) ([]phraseTMSResource, error) {
-	items := []phraseTMSResource{}
-	for page := 0; ; page++ {
-		var body struct {
-			Content    []phraseTMSResource `json:"content"`
-			TotalPages int                 `json:"totalPages"`
-		}
-		query := "?pageNumber=" + strconv.Itoa(page) + "&pageSize=" + strconv.Itoa(phraseTMSPageSize)
-		if err := c.doJSON(ctx, http.MethodGet, path+query, nil, &body); err != nil {
-			return nil, err
-		}
-		items = append(items, body.Content...)
-		if len(body.Content) < phraseTMSPageSize || page+1 >= body.TotalPages {
-			return items, nil
-		}
-	}
+	items, err := tmsapi.PhraseTMSList[phraseTMSResource](ctx, c.api, path, tmsapi.List{})
+	return items, refusedBy("Phrase", err)
 }
 
 func (p *phraseTMS) ListGlossaries(ctx context.Context) ([]Resource, error) {
-	termBases, err := phraseTMSList(ctx, p.client, "/api2/v1/termBases")
+	termBases, err := phraseTMSList(ctx, p.client, "/v1/termBases")
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +99,7 @@ func phraseTermBaseSource(langs []string) string {
 }
 
 func (p *phraseTMS) ListMemories(ctx context.Context) ([]Resource, error) {
-	memories, err := phraseTMSList(ctx, p.client, "/api2/v1/transMemories")
+	memories, err := phraseTMSList(ctx, p.client, "/v1/transMemories")
 	if err != nil {
 		return nil, err
 	}
@@ -187,14 +116,14 @@ func (p *phraseTMS) ListMemories(ctx context.Context) ([]Resource, error) {
 }
 
 func (p *phraseTMS) ExportGlossary(ctx context.Context, externalID string, maxBytes int64) (Export, error) {
-	res, err := p.client.doDownload(ctx, "/api2/v1/termBases/"+url.PathEscape(externalID)+"/export?format=Tbx")
+	// Asking for JSON makes Phrase answer 406 or wrap the file.
+	res, err := p.client.api.Do(ctx, tmsapi.Request{
+		Method: http.MethodGet, Path: "/v1/termBases/" + url.PathEscape(externalID) + "/export", Query: url.Values{"format": {"Tbx"}},
+	})
 	if err != nil {
-		return Export{}, err
+		return Export{}, refusedBy("Phrase", err)
 	}
 	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
-		return Export{}, phraseError(res)
-	}
 	content, err := readExportFile(res, "Phrase", maxBytes)
 	return Export{Format: "tbx", Content: content}, err
 }
@@ -203,47 +132,28 @@ func (p *phraseTMS) ExportGlossary(ctx context.Context, externalID string, maxBy
 // and downloads it once ready.
 func (p *phraseTMS) ExportMemory(ctx context.Context, externalID string, maxBytes int64) (Export, error) {
 	var memory phraseTMSResource
-	if err := p.client.doJSON(ctx, http.MethodGet, "/api2/v1/transMemories/"+url.PathEscape(externalID), nil, &memory); err != nil {
+	if err := p.client.doJSON(ctx, http.MethodGet, "/v1/transMemories/"+url.PathEscape(externalID), nil, &memory); err != nil {
 		return Export{}, err
 	}
 	if len(memory.TargetLangs) == 0 {
 		return Export{}, &ProviderError{Status: http.StatusUnprocessableEntity, Message: "This Phrase translation memory has no target languages"}
 	}
-	var started struct {
-		AsyncRequest struct {
-			ID string `json:"id"`
-		} `json:"asyncRequest"`
+	exportID, err := p.client.api.StartMemoryExport(ctx, externalID, memory.TargetLangs)
+	if err != nil {
+		return Export{}, refusedBy("Phrase", err)
 	}
-	if err := p.client.doJSON(ctx, http.MethodPost, "/api2/v2/transMemories/"+url.PathEscape(externalID)+"/export", map[string]any{"exportTargetLangs": memory.TargetLangs}, &started); err != nil {
-		return Export{}, err
-	}
-	if strings.TrimSpace(started.AsyncRequest.ID) == "" {
-		return Export{}, fmt.Errorf("phrase: export started without an async request id")
-	}
-	downloadPath := "/api2/v1/transMemories/downloadExport/" + url.PathEscape(started.AsyncRequest.ID) + "?format=TMX"
 	for {
-		res, err := p.client.doDownload(ctx, downloadPath)
+		res, err := p.client.api.MemoryExport(ctx, exportID)
 		if err != nil {
-			return Export{}, err
+			return Export{}, refusedBy("Phrase", err)
 		}
-		switch res.StatusCode {
-		case http.StatusOK:
+		if res != nil {
+			defer func() { _ = res.Body.Close() }()
 			content, err := readExportFile(res, "Phrase", maxBytes)
-			_ = res.Body.Close()
 			return Export{Format: "tmx", Content: content}, err
-		case http.StatusAccepted, http.StatusRequestTimeout, http.StatusTooManyRequests:
-			// Not ready yet.
-			_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, phraseMaxErrorBytes))
-			_ = res.Body.Close()
-		default:
-			err := phraseError(res)
-			_ = res.Body.Close()
-			return Export{}, err
 		}
-		select {
-		case <-ctx.Done():
-			return Export{}, ctx.Err()
-		case <-time.After(p.pollEvery):
+		if err := tmsapi.Sleep(ctx, p.pollEvery); err != nil {
+			return Export{}, err
 		}
 	}
 }
@@ -260,6 +170,11 @@ type phraseStringsGlossary struct {
 	Projects []struct {
 		ID string `json:"id"`
 	} `json:"projects"`
+	Spaces []struct {
+		ID string `json:"id"`
+	} `json:"spaces"`
+	TermsCount *int   `json:"terms_count"`
+	CreatedAt  string `json:"created_at"`
 }
 
 type phraseStringsTerm struct {
@@ -273,22 +188,12 @@ type phraseStringsTerm struct {
 }
 
 func phraseStringsList[T any](ctx context.Context, c phraseClient, path string) ([]T, error) {
-	items := []T{}
-	for page := 1; ; page++ {
-		separator := "?"
-		if strings.Contains(path, "?") {
-			separator = "&"
-		}
-		var batch []T
-		query := separator + "page=" + strconv.Itoa(page) + "&per_page=" + strconv.Itoa(phraseStringsPageSize)
-		if err := c.doJSON(ctx, http.MethodGet, path+query, nil, &batch); err != nil {
-			return nil, err
-		}
-		items = append(items, batch...)
-		if len(batch) < phraseStringsPageSize {
-			return items, nil
-		}
-	}
+	return phraseStringsQuery[T](ctx, c, path, nil)
+}
+
+func phraseStringsQuery[T any](ctx context.Context, c phraseClient, path string, query url.Values) ([]T, error) {
+	items, err := tmsapi.PhraseList[T](ctx, c.api, path, tmsapi.List{Query: query})
+	return items, refusedBy("Phrase", err)
 }
 
 func (p *phraseStrings) ListGlossaries(ctx context.Context) ([]Resource, error) {

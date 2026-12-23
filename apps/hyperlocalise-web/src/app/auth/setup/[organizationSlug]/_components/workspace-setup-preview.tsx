@@ -30,6 +30,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
@@ -74,10 +76,10 @@ function Detail({ label, value }: { label: ReactNode; value: ReactNode }) {
 function PreviewLocale({ locale }: { locale: string }) {
   const intl = useIntl();
   return (
-    <span className="flex items-center gap-1.5">
+    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
       <LocaleFlag flag={getLocaleFlagEmoji(locale)} />
       {formatLocaleDisplayName(intl, locale)}
-    </span>
+    </Row>
   );
 }
 
@@ -87,14 +89,14 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
     case "project":
       return (
         <>
-          <div className="flex flex-col gap-0.5">
+          <Rows spacing="0.25u">
             <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.previewProjectSection} />
             </Text>
             <Title tagName="p" typographyRole="page-title" lineClamp={1}>
               {view.name || <FormattedMessage {...messages.previewUntitledProject} />}
             </Title>
-          </div>
+          </Rows>
           <div className="flex w-56 flex-col gap-2.5 rounded-xl border border-border px-3.5 py-3">
             <Detail
               label={<FormattedMessage {...messages.previewSourceLocale} />}
@@ -104,11 +106,11 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
               label={<FormattedMessage {...messages.previewTargetLocales} />}
               value={
                 view.targetLocales.length > 0 ? (
-                  <span className="flex flex-col gap-1">
+                  <Rows tagName="span" spacing="0.5u">
                     {view.targetLocales.map((locale) => (
                       <PreviewLocale key={locale} locale={locale} />
                     ))}
-                  </span>
+                  </Rows>
                 ) : (
                   <FormattedMessage {...messages.previewNone} />
                 )
@@ -195,17 +197,18 @@ function PreviewMember({ name, role, note }: { name: string; role: string; note:
       >
         {identityInitials(name)}
       </Text>
-      <Text tagName="span" size="small" lineClamp={1} className="min-w-0 grow">
+      <Text tagName="span" size="small" lineClamp={1} minWidth="0" className="grow">
         {name}
       </Text>
-      <Text tagName="span" size="small" tone="subtle" className="w-32 shrink-0">
+      <Text tagName="span" size="small" tone="subtle" flexSize="fixed" className="w-32">
         {role}
       </Text>
       <Text
         tagName="span"
         size="xsmall"
         weight="medium"
-        className="shrink-0 rounded-full bg-secondary px-2 py-0.5"
+        flexSize="fixed"
+        className="rounded-full bg-secondary px-2 py-0.5"
       >
         {note}
       </Text>
@@ -236,7 +239,7 @@ export function WorkspaceSetupPreview({
     <div className="absolute top-[60%] left-[12%] flex h-[70%] w-[88%] flex-col overflow-hidden rounded-xl bg-sidebar text-foreground shadow-[0_24px_64px_rgb(10_20_60/0.28),0_0_0_1px_rgb(255_255_255/0.4)]">
       <div className="flex h-11 shrink-0 items-center gap-3 px-3.5">
         <span className="size-5 shrink-0 rounded-md bg-primary-solid" />
-        <span className="flex min-w-0 items-center gap-1.5">
+        <Row tagName="span" spacing="0.75u" alignY="center" width="auto" minWidth="0">
           <Text tagName="span" size="small" tone="subtle" lineClamp={1}>
             {workspaceName}
           </Text>
@@ -244,7 +247,7 @@ export function WorkspaceSetupPreview({
           <Text tagName="span" size="small" weight="medium" lineClamp={1}>
             {section}
           </Text>
-        </span>
+        </Row>
         <span className="grow" />
         <Text
           tagName="span"
@@ -255,7 +258,7 @@ export function WorkspaceSetupPreview({
           {initials}
         </Text>
       </div>
-      <div className="flex grow pr-2 pb-2">
+      <div className="flex grow pe-2 pb-2">
         <div className="flex w-11 shrink-0 flex-col items-center gap-1.5 pt-1">
           {RAIL_ICONS.map((Icon, index) => (
             <span

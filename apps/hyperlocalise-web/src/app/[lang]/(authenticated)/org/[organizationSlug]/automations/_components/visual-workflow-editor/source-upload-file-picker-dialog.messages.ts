@@ -83,11 +83,6 @@ export const sourceUploadFilePickerDialogMessages = defineMessages({
     id: "rz9IQT3ABj",
     description: "Shown when the Source upload file picker cannot load a project's files",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "AoReSZAbEx",
-    description: "Button that reloads a project's files in the Source upload file picker",
-  },
   noFiles: {
     defaultMessage: "This project has no files yet.",
     id: "eLMTQabN3g",

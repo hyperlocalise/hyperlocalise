@@ -31,6 +31,8 @@ import {
 } from "@/components/ui/combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -82,15 +84,15 @@ export function LocaleFlag({ flag, className }: { flag: string | null; className
 
 function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2.5">
+    <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1.25u">
       <LocaleFlag flag={option.flag} />
-      <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
+      <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {option.label}
       </Text>
       <Text tagName="span" size="xsmall" tone="subtlest" font="mono">
         {option.code}
       </Text>
-    </span>
+    </Box>
   );
 }
 
@@ -256,7 +258,7 @@ export function SetupTargetLocalesField({
             {(option: SetupLocaleOption) => (
               <ComboboxItem key={option.code} value={option}>
                 {option.custom ? (
-                  <span className="flex items-center gap-2.5">
+                  <Row tagName="span" spacing="1.25u" alignY="center" width="auto">
                     <PlusIcon aria-hidden className="size-4" />
                     <Text tagName="span" size="small">
                       <FormattedMessage
@@ -264,7 +266,7 @@ export function SetupTargetLocalesField({
                         values={{ code: option.code }}
                       />
                     </Text>
-                  </span>
+                  </Row>
                 ) : (
                   <LocaleOptionRow option={option} />
                 )}
@@ -275,7 +277,7 @@ export function SetupTargetLocalesField({
       </Combobox>
       <FieldError>{error}</FieldError>
       {suggestions.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Text tagName="span" size="xsmall" tone="subtle" weight="medium" className="me-1">
             <FormattedMessage {...messages.popularNext} />
           </Text>
@@ -297,7 +299,7 @@ export function SetupTargetLocalesField({
               </Button>
             );
           })}
-        </div>
+        </Row>
       ) : null}
     </Field>
   );

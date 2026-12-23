@@ -111,14 +111,15 @@ async function chooseTms(importPage: Locator) {
     .check(UI_WAIT);
 }
 
-/** The Crowdin glossary's choice on the open import page. Its name also holds its term count. */
+/** The Crowdin glossary's choice on the open import page. Its term count describes it. */
 function crowdinChoice(importPage: Locator, glossary: CrowdinMockGlossary) {
   const count = uiText(messages.tmsTermCount, { count: glossary.terms.length });
   return importPage
-    .getByRole("group", { name: uiText(messages.tmsLegend, { provider: CROWDIN }), exact: true })
-    .getByRole("radio", {
-      name: new RegExp(`^${escapeRegExp(glossary.name)}\\s*${escapeRegExp(count)}$`),
-    });
+    .getByRole("radiogroup", {
+      name: uiText(messages.tmsLegend, { provider: CROWDIN }),
+      exact: true,
+    })
+    .getByRole("radio", { name: glossary.name, description: count, exact: true });
 }
 
 /** Chooses the connected Crowdin and its glossary on the open import page. */

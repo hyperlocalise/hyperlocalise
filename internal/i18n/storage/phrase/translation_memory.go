@@ -4,18 +4,17 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
-	"encoding/json"
 	"encoding/xml"
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/locales"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const (
@@ -161,134 +160,37 @@ func (c *HTTPClient) WriteTranslationMemoryTMX(ctx context.Context, in Translati
 }
 
 func (c *HTTPClient) downloadTranslationMemoryTMX(ctx context.Context, tmID, token string, targetLanguages []string) ([]byte, error) {
-	var start struct {
-		AsyncRequest struct {
-			ID string `json:"id"`
-		} `json:"asyncRequest"`
-	}
-	payload := map[string]any{"exportTargetLangs": targetLanguages}
-	path := fmt.Sprintf("/v2/transMemories/%s/export", url.PathEscape(tmID))
-	if err := c.doTMSJSON(ctx, http.MethodPost, path, token, payload, &start); err != nil {
+	asyncID, err := c.tms(token).StartMemoryExport(ctx, tmID, targetLanguages)
+	if err != nil {
 		return nil, fmt.Errorf("start phrase translation memory export: %w", err)
-	}
-	asyncID := strings.TrimSpace(start.AsyncRequest.ID)
-	if asyncID == "" {
-		return nil, fmt.Errorf("start phrase translation memory export: response missing async request id")
 	}
 	return c.waitForTranslationMemoryExport(ctx, token, asyncID)
 }
 
 func (c *HTTPClient) waitForTranslationMemoryExport(ctx context.Context, token, asyncID string) ([]byte, error) {
-	path := fmt.Sprintf("/v1/transMemories/downloadExport/%s?format=TMX", url.PathEscape(asyncID))
-	for attempt := 0; attempt < phraseTMSMaxPollAttempts; attempt++ {
-		content, retry, err := c.doTMSDownload(ctx, path, token)
-		if err == nil {
-			return content, nil
-		}
-		if !retry {
+	for range phraseTMSMaxPollAttempts {
+		content, err := c.downloadTranslationMemoryExport(ctx, token, asyncID)
+		if err != nil && !tmsapi.ShouldRetry(nil, err) {
 			return nil, fmt.Errorf("download phrase translation memory export: %w", err)
 		}
-		if err := sleepWithContext(ctx, phraseTMSPollDelay); err != nil {
+		if err == nil && content != nil {
+			return content, nil
+		}
+		if err := tmsapi.Sleep(ctx, phraseTMSPollDelay); err != nil {
 			return nil, err
 		}
 	}
 	return nil, fmt.Errorf("download phrase translation memory export: timed out waiting for async request %q", asyncID)
 }
 
-func (c *HTTPClient) doTMSJSON(ctx context.Context, method, path, token string, payload any, out any) error {
-	var bodyBytes []byte
-	contentType := ""
-	if payload != nil {
-		encoded, err := json.Marshal(payload)
-		if err != nil {
-			return err
-		}
-		bodyBytes = encoded
-		contentType = "application/json"
+// downloadTranslationMemoryExport returns nil while the export is not ready.
+func (c *HTTPClient) downloadTranslationMemoryExport(ctx context.Context, token, asyncID string) ([]byte, error) {
+	resp, err := c.tms(token).MemoryExport(ctx, asyncID)
+	if err != nil || resp == nil {
+		return nil, err
 	}
-	return c.doTMSRequest(ctx, method, path, token, contentType, bodyBytes, out)
-}
-
-func (c *HTTPClient) doTMSRequest(ctx context.Context, method, path, token, contentType string, bodyBytes []byte, out any) error {
-	attempt := 0
-	for {
-		var body io.Reader
-		if len(bodyBytes) > 0 {
-			body = bytes.NewReader(bodyBytes)
-		}
-		req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, body)
-		if err != nil {
-			return err
-		}
-		req.Header.Set("Authorization", phraseTMSAuthorizationHeader(token))
-		req.Header.Set("Accept", "application/json")
-		if contentType != "" {
-			req.Header.Set("Content-Type", contentType)
-		}
-		resp, err := c.httpClient.Do(req)
-		if err != nil {
-			if !shouldRetry(nil, err) || attempt >= maxRetries {
-				return err
-			}
-			delay := retryDelay(attempt, nil)
-			attempt++
-			if err := sleepWithContext(ctx, delay); err != nil {
-				return err
-			}
-			continue
-		}
-		rawBody, readErr := io.ReadAll(resp.Body)
-		closeErr := resp.Body.Close()
-		if readErr != nil {
-			return readErr
-		}
-		if closeErr != nil {
-			return closeErr
-		}
-		if shouldRetry(resp, nil) && attempt < maxRetries {
-			delay := retryDelay(attempt, resp)
-			attempt++
-			if err := sleepWithContext(ctx, delay); err != nil {
-				return err
-			}
-			continue
-		}
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			return fmt.Errorf("response status=%d body=%s", resp.StatusCode, strings.TrimSpace(string(rawBody)))
-		}
-		if out == nil || len(rawBody) == 0 {
-			return nil
-		}
-		if err := json.Unmarshal(rawBody, out); err != nil {
-			return err
-		}
-		return nil
-	}
-}
-
-func (c *HTTPClient) doTMSDownload(ctx context.Context, path, token string) ([]byte, bool, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)
-	if err != nil {
-		return nil, false, err
-	}
-	req.Header.Set("Authorization", phraseTMSAuthorizationHeader(token))
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, shouldRetry(nil, err), err
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-	if resp.StatusCode == http.StatusAccepted || resp.StatusCode == http.StatusRequestTimeout || resp.StatusCode == http.StatusTooManyRequests {
-		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
-		return nil, true, fmt.Errorf("export is not ready (status=%d)", resp.StatusCode)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, false, fmt.Errorf("response status=%d body=%s", resp.StatusCode, strings.TrimSpace(string(body)))
-	}
-	content, err := io.ReadAll(resp.Body)
-	return content, false, err
+	defer func() { _ = resp.Body.Close() }()
+	return io.ReadAll(resp.Body)
 }
 
 func phraseTMSAuthorizationHeader(token string) string {

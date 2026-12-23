@@ -22,7 +22,7 @@ import {
 } from "@/lib/projects/jobs/fetch-project-jobs";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../../jobs/_components/job-row";
 
 /** Recent activity shows the newest of these. */
 export const PROJECT_OVERVIEW_JOBS_FETCH_LIMIT = 50;
@@ -50,11 +50,9 @@ export function useProjectOverviewJobsQuery(
     enabled: options?.enabled ?? true,
     queryFn: async () => {
       if (parsedProviderProject) {
-        const jobs = await fetchTmsProjectJobs(
-          organizationSlug,
-          parsedProviderProject.externalProjectId,
-          { recent: true },
-        );
+        const jobs = await fetchTmsProjectJobs(goSvcClient.tms, organizationSlug, projectId, {
+          recent: true,
+        });
         return selectRecentProjectJobs(jobs, PROJECT_OVERVIEW_JOBS_FETCH_LIMIT) as ApiJob[];
       }
 

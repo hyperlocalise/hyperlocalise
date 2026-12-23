@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
@@ -19,19 +21,12 @@ import { FormattedMessage, type IntlShape, type MessageDescriptor, useIntl } fro
 import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -41,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import {
   isSafeContentSyncFolder,
   normalizeContentSyncFolder,
@@ -52,6 +47,7 @@ import {
 } from "@/lib/agents/content-sync/content-sync-types";
 import { apiClient } from "@/lib/api-client-instance";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
+import { List, ListItem } from "@/components/ui/list";
 
 import { projectContentSyncPanelMessages as messages } from "./project-content-sync-panel.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
@@ -572,19 +568,25 @@ export function ProjectContentSyncPanel({
 
   if (syncQuery.isLoading) {
     return (
-      <section className="rounded-lg border border-border bg-muted p-4">
+      <Box
+        tagName="section"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+        padding="2u"
+      >
         <Spinner />
-      </section>
+      </Box>
     );
   }
 
   if (syncQuery.isError && !syncQuery.data) {
     return (
-      <section className="rounded-lg border border-border bg-muted p-4">
-        <TypographyP tone="critical" size="small">
-          {syncQuery.error.message}
-        </TypographyP>
-      </section>
+      <LoadError
+        size="compact"
+        title={syncQuery.error.message}
+        onRetry={() => void syncQuery.refetch()}
+      />
     );
   }
 
@@ -670,8 +672,16 @@ export function ProjectContentSyncPanel({
               : messages.noGitLabRepositories;
 
   return (
-    <div className="grid gap-5">
-      <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box display="grid" spacing="2.5u">
+      <Box
+        tagName="section"
+        display="grid"
+        spacing="2u"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+        padding="2u"
+      >
         <form onSubmit={handleSubmit} className="grid gap-4">
           <ProjectSettingsSectionHeading
             icon={ArrowsClockwiseIcon}
@@ -683,22 +693,12 @@ export function ProjectContentSyncPanel({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={
-                    running ||
-                    dirty ||
-                    repositoryNotEnabled ||
-                    connectionRemoved ||
-                    syncNowMutation.isPending ||
-                    busy
-                  }
+                  pending={running || syncNowMutation.isPending}
+                  disabled={dirty || repositoryNotEnabled || connectionRemoved || busy}
                   aria-describedby={syncNowDescribedBy}
                   onClick={() => syncNowMutation.mutate()}
                 >
-                  {running || syncNowMutation.isPending ? (
-                    <Spinner />
-                  ) : (
-                    <ArrowsClockwiseIcon className="size-4" />
-                  )}
+                  <ArrowsClockwiseIcon className="size-4" data-icon="inline-start" />
                   <FormattedMessage {...messages.syncNow} />
                 </Button>
               ) : null
@@ -717,7 +717,17 @@ export function ProjectContentSyncPanel({
           ) : null}
 
           {!canManage && !saved ? null : showNoRepositories ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              borderRadius="standard"
+              border="standard"
+              background="canvas"
+              padding="1.5u"
+            >
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.noRepositories} />
               </TypographyP>
@@ -725,12 +735,11 @@ export function ProjectContentSyncPanel({
                 type="button"
                 variant="outline"
                 size="sm"
-                nativeButton={false}
                 render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
               >
                 <FormattedMessage {...messages.openIntegrations} />
               </Button>
-            </div>
+            </Box>
           ) : (
             <>
               <Field className="gap-1.5">
@@ -762,11 +771,11 @@ export function ProjectContentSyncPanel({
                         {unavailableProviders.includes(provider.value) ? (
                           <>
                             {" "}
-                            <span className="text-muted-foreground">
+                            <Text tagName="span" tone="subtle" size="inherit">
                               <FormattedMessage
                                 {...UNAVAILABLE_PROVIDER_TEXT[provider.value].label}
                               />
-                            </span>
+                            </Text>
                           </>
                         ) : null}
                       </SelectItem>
@@ -818,9 +827,6 @@ export function ProjectContentSyncPanel({
                       width="full"
                       className="md:w-[360px]"
                       aria-invalid={gitlabConnectionRemoved || undefined}
-                      aria-describedby={
-                        gitlabConnectionRemoved ? "project-sync-gitlab-connection-error" : undefined
-                      }
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -833,7 +839,7 @@ export function ProjectContentSyncPanel({
                     </SelectContent>
                   </Select>
                   {gitlabConnectionRemoved ? (
-                    <FieldError id="project-sync-gitlab-connection-error">
+                    <FieldError>
                       <FormattedMessage
                         {...(gitlabConnections.length === 0
                           ? messages.errorGitLabConnectionRemovedNone
@@ -866,11 +872,6 @@ export function ProjectContentSyncPanel({
                     width="full"
                     className="md:w-[360px]"
                     aria-invalid={repositoryNotEnabled || undefined}
-                    aria-describedby={
-                      repositoryNotEnabled || connectionsQuery.isError
-                        ? "project-sync-repository-error"
-                        : undefined
-                    }
                   >
                     <SelectValue placeholder={intl.formatMessage(messages.repositoryPlaceholder)} />
                   </SelectTrigger>
@@ -883,7 +884,7 @@ export function ProjectContentSyncPanel({
                   </SelectContent>
                 </Select>
                 {repositoryNotEnabled ? (
-                  <FieldError id="project-sync-repository-error">
+                  <FieldError>
                     <FormattedMessage
                       {...(isGitLab
                         ? messages.errorGitLabProjectNotFound
@@ -914,7 +915,7 @@ export function ProjectContentSyncPanel({
                   </FieldDescription>
                 ) : null}
                 {connectionsQuery.isError && !repositoryNotEnabled ? (
-                  <FieldError id="project-sync-repository-error">
+                  <FieldError>
                     <FormattedMessage {...messages.loadConnectionsError} />
                   </FieldError>
                 ) : null}
@@ -930,13 +931,10 @@ export function ProjectContentSyncPanel({
                   disabled={fieldsDisabled}
                   font="mono"
                   aria-invalid={providerFolderUnsafe || undefined}
-                  aria-describedby={
-                    providerFolderUnsafe ? "project-sync-provider-folder-error" : undefined
-                  }
                   onChange={(event) => update({ providerFolder: event.target.value })}
                 />
                 {providerFolderUnsafe ? (
-                  <FieldError id="project-sync-provider-folder-error">
+                  <FieldError>
                     <FormattedMessage {...messages.errorFolderUnsafe} />
                   </FieldError>
                 ) : null}
@@ -956,10 +954,9 @@ export function ProjectContentSyncPanel({
                   }
                   disabled={fieldsDisabled}
                   font="mono"
-                  aria-describedby="project-sync-branch-help"
                   onChange={(event) => update({ branch: event.target.value })}
                 />
-                <FieldDescription id="project-sync-branch-help">
+                <FieldDescription>
                   <FormattedMessage {...messages.branchHelp} />
                 </FieldDescription>
               </Field>
@@ -974,13 +971,10 @@ export function ProjectContentSyncPanel({
                   disabled={fieldsDisabled}
                   font="mono"
                   aria-invalid={pathTemplateInvalid || undefined}
-                  aria-describedby={
-                    pathTemplateInvalid ? "project-sync-path-template-error" : undefined
-                  }
                   onChange={(event) => update({ pathTemplate: event.target.value })}
                 />
                 {pathTemplateInvalid ? (
-                  <FieldError id="project-sync-path-template-error">
+                  <FieldError>
                     <FormattedMessage
                       {...messages.errorPathTemplateInvalid}
                       values={MESSAGE_VALUES}
@@ -1001,13 +995,10 @@ export function ProjectContentSyncPanel({
                   disabled={fieldsDisabled}
                   font="mono"
                   aria-invalid={projectFolderUnsafe || undefined}
-                  aria-describedby={
-                    projectFolderUnsafe ? "project-sync-project-folder-error" : undefined
-                  }
                   onChange={(event) => update({ projectFolder: event.target.value })}
                 />
                 {projectFolderUnsafe ? (
-                  <FieldError id="project-sync-project-folder-error">
+                  <FieldError>
                     <FormattedMessage {...messages.errorFolderUnsafe} />
                   </FieldError>
                 ) : null}
@@ -1016,14 +1007,14 @@ export function ProjectContentSyncPanel({
                 </FieldDescription>
               </Field>
               <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                <div className="min-w-0">
+                <Box minWidth="0">
                   <label htmlFor="project-sync-import-existing" className="text-sm font-medium">
                     <FormattedMessage {...messages.importExistingLabel} />
                   </label>
                   <TypographyP size="small" tone="subtle">
                     <FormattedMessage {...messages.importExistingHelp} />
                   </TypographyP>
-                </div>
+                </Box>
                 <Switch
                   id="project-sync-import-existing"
                   checked={values.importExistingTranslations}
@@ -1033,14 +1024,14 @@ export function ProjectContentSyncPanel({
               </div>
               {values.importExistingTranslations ? (
                 <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                  <div className="min-w-0">
+                  <Box minWidth="0">
                     <label htmlFor="project-sync-approve-existing" className="text-sm font-medium">
                       <FormattedMessage {...messages.approveExistingLabel} />
                     </label>
                     <TypographyP size="small" tone="subtle">
                       <FormattedMessage {...messages.approveExistingHelp} />
                     </TypographyP>
-                  </div>
+                  </Box>
                   <Switch
                     id="project-sync-approve-existing"
                     checked={values.approveExistingTranslations}
@@ -1051,14 +1042,14 @@ export function ProjectContentSyncPanel({
               ) : null}
               {isBitbucket ? (
                 <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                  <div className="min-w-0">
+                  <Box minWidth="0">
                     <label htmlFor="project-sync-on-push" className="text-sm font-medium">
                       <FormattedMessage {...messages.syncOnPushLabel} />
                     </label>
                     <TypographyP size="small" tone="subtle">
                       <FormattedMessage {...messages.syncOnPushHelp} />
                     </TypographyP>
-                  </div>
+                  </Box>
                   <Switch
                     id="project-sync-on-push"
                     checked={values.syncOnPush}
@@ -1115,7 +1106,15 @@ export function ProjectContentSyncPanel({
                 ) : null}
               </Field>
               {canManage ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <Box
+                  display="flex"
+                  flexWrap="wrap"
+                  alignY="center"
+                  alignX="spaceBetween"
+                  spacing="1.5u"
+                  border="top"
+                  paddingTop="2u"
+                >
                   {saved ? (
                     <Button
                       type="button"
@@ -1129,56 +1128,40 @@ export function ProjectContentSyncPanel({
                   ) : (
                     <span />
                   )}
-                  <Button type="submit" size="sm" disabled={!dirty || !complete || busy}>
-                    {saveMutation.isPending ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
-                    <FormattedMessage
-                      {...(saveMutation.isPending ? messages.saving : messages.save)}
-                    />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    pending={saveMutation.isPending}
+                    pendingLabel={<FormattedMessage {...messages.saving} />}
+                    disabled={!dirty || !complete || busy}
+                  >
+                    <FloppyDiskIcon className="size-4" data-icon="inline-start" />
+                    <FormattedMessage {...messages.save} />
                   </Button>
-                </div>
+                </Box>
               ) : null}
             </>
           )}
         </form>
-      </section>
+      </Box>
 
       {saved && savedDraft ? <ProjectContentSyncRuns runs={runs} /> : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={confirmRemove}
         onOpenChange={(open) => {
-          if (!open && !removeMutation.isPending) setConfirmRemove(false);
+          if (!open) setConfirmRemove(false);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.removeTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.removeDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removeMutation.isPending}>
-              <FormattedMessage {...messages.removeCancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={removeMutation.isPending}
-              onClick={() => removeMutation.mutate()}
-            >
-              {removeMutation.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <TrashIcon data-icon="inline-start" />
-              )}
-              <FormattedMessage {...messages.removeConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+        title={<FormattedMessage {...messages.removeTitle} />}
+        description={<FormattedMessage {...messages.removeDescription} />}
+        cancelLabel={<FormattedMessage {...messages.removeCancel} />}
+        confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
+        icon={TrashIcon}
+        destructive
+        pending={removeMutation.isPending}
+        onConfirm={() => removeMutation.mutate()}
+      />
+    </Box>
   );
 }
 
@@ -1227,7 +1210,15 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
   const intl = useIntl();
 
   return (
-    <section className="grid gap-3 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="1.5u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <TypographyP size="small" weight="medium">
         <FormattedMessage {...messages.runsTitle} />
       </TypographyP>
@@ -1236,125 +1227,140 @@ function ProjectContentSyncRuns({ runs }: { runs: SyncRun[] }) {
           <FormattedMessage {...messages.noRuns} />
         </TypographyP>
       ) : (
-        <ul className="grid gap-2">
+        <List spacing="1u">
           {runs.map((run) => {
             const pullRequestUrl = sanitizeExternalUrl(run.pullRequestUrl);
             return (
-              <li
-                key={run.id}
-                className="grid gap-1 rounded-md border border-border bg-background p-3"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={runStatusBadges[run.status]}>
-                    <FormattedMessage {...runStatusMessages[run.status]} />
-                  </Badge>
-                  <TypographyP size="small">
-                    {intl.formatDate(run.startedAt, { dateStyle: "medium", timeStyle: "short" })}
-                  </TypographyP>
-                  <TypographyP size="xsmall" tone="subtle">
-                    <FormattedMessage
-                      {...(run.trigger === "scheduled"
-                        ? messages.runScheduled
-                        : run.trigger === "push"
-                          ? messages.runOnPush
-                          : messages.runManual)}
-                    />
-                  </TypographyP>
-                </div>
-                {run.status === "succeeded" && run.pulled ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runPulled}
-                      values={{ uploaded: run.pulled.uploaded, skipped: run.pulled.skipped }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.pulled && run.pulled.unmatched > 0 ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runUnmatched}
-                      values={{ unmatched: run.pulled.unmatched }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.hiddenKeys.length > 0 ? (
-                  <RunKeyList files={run.hiddenKeys} summary={messages.runHiddenKeys} />
-                ) : null}
-                {run.status === "succeeded" && run.clashes.length > 0 ? (
-                  <RunKeyList files={run.clashes} summary={messages.runClashes} />
-                ) : null}
-                {run.status === "succeeded" && run.sourceWritten && !run.pushError ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runSourceWritten}
-                      values={{ count: run.sourceWritten }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.written !== null && !run.pushError ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.runWritten} values={{ written: run.written }} />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.heldBack ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.runHeldBack} values={{ held: run.heldBack }} />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.listsHeldBack ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runListsHeldBack}
-                      values={{ count: run.listsHeldBack }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.conflicts ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage
-                      {...messages.runConflicts}
-                      values={{ count: run.conflicts }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.notSent ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.runNotSent} values={{ count: run.notSent }} />
-                  </TypographyP>
-                ) : null}
-                {run.status === "succeeded" && run.pushError ? (
-                  <TypographyP tone="critical" size="small">
-                    <FormattedMessage
-                      {...messages.runPushError}
-                      values={{ reason: run.pushError.message }}
-                    />
-                  </TypographyP>
-                ) : null}
-                {run.status === "failed" ? (
-                  <TypographyP tone="critical" size="small">
-                    <RunError run={run} provider={run.provider} />
-                  </TypographyP>
-                ) : null}
-                {pullRequestUrl ? (
-                  <a
-                    href={pullRequestUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-primary underline-offset-4 hover:underline"
+              <ListItem key={run.id}>
+                <Box
+                  display="grid"
+                  spacing="0.5u"
+                  borderRadius="standard"
+                  border="standard"
+                  background="canvas"
+                  padding="1.5u"
+                >
+                  <Row
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
                   >
-                    <FormattedMessage
-                      {...(run.provider === "github" || run.provider === "bitbucket"
-                        ? messages.openPullRequest
-                        : messages.openMergeRequest)}
-                    />
-                  </a>
-                ) : null}
-              </li>
+                    <Badge variant={runStatusBadges[run.status]}>
+                      <FormattedMessage {...runStatusMessages[run.status]} />
+                    </Badge>
+                    <TypographyP size="small">
+                      {intl.formatDate(run.startedAt, { dateStyle: "medium", timeStyle: "short" })}
+                    </TypographyP>
+                    <TypographyP size="xsmall" tone="subtle">
+                      <FormattedMessage
+                        {...(run.trigger === "scheduled"
+                          ? messages.runScheduled
+                          : run.trigger === "push"
+                            ? messages.runOnPush
+                            : messages.runManual)}
+                      />
+                    </TypographyP>
+                  </Row>
+                  {run.status === "succeeded" && run.pulled ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runPulled}
+                        values={{ uploaded: run.pulled.uploaded, skipped: run.pulled.skipped }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.pulled && run.pulled.unmatched > 0 ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runUnmatched}
+                        values={{ unmatched: run.pulled.unmatched }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.hiddenKeys.length > 0 ? (
+                    <RunKeyList files={run.hiddenKeys} summary={messages.runHiddenKeys} />
+                  ) : null}
+                  {run.status === "succeeded" && run.clashes.length > 0 ? (
+                    <RunKeyList files={run.clashes} summary={messages.runClashes} />
+                  ) : null}
+                  {run.status === "succeeded" && run.sourceWritten && !run.pushError ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runSourceWritten}
+                        values={{ count: run.sourceWritten }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.written !== null && !run.pushError ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runWritten}
+                        values={{ written: run.written }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.heldBack ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage {...messages.runHeldBack} values={{ held: run.heldBack }} />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.listsHeldBack ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runListsHeldBack}
+                        values={{ count: run.listsHeldBack }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.conflicts ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage
+                        {...messages.runConflicts}
+                        values={{ count: run.conflicts }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.notSent ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage {...messages.runNotSent} values={{ count: run.notSent }} />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "succeeded" && run.pushError ? (
+                    <TypographyP tone="critical" size="small">
+                      <FormattedMessage
+                        {...messages.runPushError}
+                        values={{ reason: run.pushError.message }}
+                      />
+                    </TypographyP>
+                  ) : null}
+                  {run.status === "failed" ? (
+                    <TypographyP tone="critical" size="small">
+                      <RunError run={run} provider={run.provider} />
+                    </TypographyP>
+                  ) : null}
+                  {pullRequestUrl ? (
+                    <a
+                      href={pullRequestUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-primary underline-offset-4 hover:underline"
+                    >
+                      <FormattedMessage
+                        {...(run.provider === "github" || run.provider === "bitbucket"
+                          ? messages.openPullRequest
+                          : messages.openMergeRequest)}
+                      />
+                    </a>
+                  ) : null}
+                </Box>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -1372,23 +1378,30 @@ function RunKeyList({
       <summary className="cursor-pointer">
         <FormattedMessage {...summary} values={{ count }} />
       </summary>
-      <ul className="mt-1 grid gap-1">
-        {files.map((file) => (
-          <li key={file.path}>
-            <span className="font-mono">{file.path}</span>:{" "}
-            <span className="font-mono">{file.keys.join(", ")}</span>
-            {file.keyCount > file.keys.length ? (
-              <>
-                {" "}
-                <FormattedMessage
-                  {...messages.runHiddenKeysMore}
-                  values={{ more: file.keyCount - file.keys.length }}
-                />
-              </>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <div className="mt-1">
+        <List spacing="0.5u">
+          {files.map((file) => (
+            <ListItem key={file.path}>
+              <Text tagName="span" font="mono" size="inherit">
+                {file.path}
+              </Text>
+              :{" "}
+              <Text tagName="span" font="mono" size="inherit">
+                {file.keys.join(", ")}
+              </Text>
+              {file.keyCount > file.keys.length ? (
+                <>
+                  {" "}
+                  <FormattedMessage
+                    {...messages.runHiddenKeysMore}
+                    values={{ more: file.keyCount - file.keys.length }}
+                  />
+                </>
+              ) : null}
+            </ListItem>
+          ))}
+        </List>
+      </div>
     </details>
   );
 }

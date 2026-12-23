@@ -140,6 +140,25 @@ export const guidelineUploadMessages = defineMessages({
     id: "m7oPwUF2VA",
     description: "Error when attaching a new guideline to projects fails",
   },
+  assigning: {
+    defaultMessage: "Adding the guideline to projects",
+    id: "g5PLMzvuMD",
+    description:
+      "Label beside a count and bar while a saved guideline is added to several projects",
+  },
+  assignPartial: {
+    defaultMessage:
+      "Guideline saved and added to {succeeded} of {total} projects. {reason} You can add the rest from the guideline.",
+    id: "uZIjMjOjpI",
+    description:
+      "Toast when a new guideline is saved but some projects could not be added. {reason} is a sentence with the first failure",
+  },
+  assignStopped: {
+    defaultMessage:
+      "Stopped. Guideline saved and added to {succeeded} of {total} projects. You can add the rest from the guideline.",
+    id: "0lrKjE5v5c",
+    description: "Toast after the person stops adding a new guideline to projects part way",
+  },
   localesAll: {
     defaultMessage: "All locales",
     id: "wOweFU6gYj",

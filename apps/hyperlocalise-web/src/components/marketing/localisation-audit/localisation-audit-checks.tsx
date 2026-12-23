@@ -12,14 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretDownIcon, CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { TypographyP } from "@/components/ui/typography";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Text, TypographyP } from "@/components/ui/typography";
 import {
   groupLocalisationAuditCriteria,
   type LocalisationAuditCriterion,
@@ -104,7 +110,7 @@ function FindingEvidence({
 
   return (
     <>
-      <p className="min-w-0 rounded-md bg-muted/50 p-3 font-mono text-xs wrap-break-word whitespace-pre-wrap text-muted-foreground">
+      <p className="min-w-0 rounded-md bg-muted-faint p-3 font-mono text-xs wrap-break-word whitespace-pre-wrap text-muted-foreground">
         {clipped ? `${evidence.slice(0, EVIDENCE_PREVIEW_CHARS).trimEnd()}…` : evidence}
       </p>
       {evidence.length > EVIDENCE_PREVIEW_CHARS ? (
@@ -124,10 +130,12 @@ function FindingEvidence({
 
 function FindingDetail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <div className="mt-1 min-w-0">{children}</div>
-    </div>
+    <Rows spacing="0.5u" minWidth="0">
+      <Text size="xsmall" weight="medium" tone="subtle">
+        {label}
+      </Text>
+      <Box minWidth="0">{children}</Box>
+    </Rows>
   );
 }
 
@@ -141,11 +149,15 @@ export function FindingList({
   domainKey: string;
 }) {
   if (findings.length === 0) {
-    return <p className="text-sm text-muted-foreground">{copy.checkNoFindings}</p>;
+    return (
+      <Text size="small" tone="subtle">
+        {copy.checkNoFindings}
+      </Text>
+    );
   }
 
   return (
-    <ul className="min-w-0 space-y-3">
+    <List spacing="1.5u">
       {findings.map((finding) => {
         const findingHref = sanitizeLocalisationAuditFindingUrl(finding.url, domainKey);
         return (
@@ -154,7 +166,7 @@ export function FindingList({
             id={findingAnchorId(finding)}
             className="min-w-0 scroll-mt-24 rounded-xl border border-border bg-background p-4"
           >
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge
                 variant="outline"
                 className={cn("capitalize", auditToneBadgeClass(severityTone(finding.severity)))}
@@ -162,23 +174,27 @@ export function FindingList({
                 {finding.severity}
               </Badge>
               {finding.confidence != null ? (
-                <span className="text-xs text-muted-foreground">
+                <Text tagName="span" size="xsmall" tone="subtle">
                   {copy.findingConfidence({ confidence: finding.confidence })}
-                </span>
+                </Text>
               ) : null}
-            </div>
+            </Row>
             <p className="mt-2 font-medium text-pretty">{finding.title}</p>
             <p className="mt-1 text-pretty text-sm text-muted-foreground">{finding.summary}</p>
             <div className="mt-3 grid gap-3">
               {finding.advice ? (
                 <FindingDetail label={copy.findingAdviceLabel}>
-                  <p className="text-pretty text-sm wrap-break-word">{finding.advice}</p>
+                  <Text wrapStyle="pretty" size="small" breakBehavior="word">
+                    {finding.advice}
+                  </Text>
                 </FindingDetail>
               ) : null}
               {finding.where || findingHref ? (
                 <FindingDetail label={copy.findingWhereLabel}>
                   {finding.where ? (
-                    <p className="text-sm wrap-break-word">{finding.where}</p>
+                    <Text size="small" breakBehavior="word">
+                      {finding.where}
+                    </Text>
                   ) : null}
                   {findingHref ? (
                     <a
@@ -201,7 +217,7 @@ export function FindingList({
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }
 
@@ -244,19 +260,21 @@ function CheckRow({
         className="flex w-full items-center gap-3 px-4 py-3.5 text-start transition-colors hover:bg-muted/40"
       >
         <CriterionStatusIcon status={criterion.status} />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium text-pretty">{criterion.title}</span>
+        <Box tagName="span" minWidth="0" flexSize="grow">
+          <Text tagName="span" display="block" weight="medium" wrapStyle="pretty" size="inherit">
+            {criterion.title}
+          </Text>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             <span>{dimensionLabel}</span>
-            <span className="sr-only">{statusLabel}</span>
+            <VisuallyHidden>{statusLabel}</VisuallyHidden>
             {criterion.scored ? null : (
-              <span className="inline-flex items-center gap-1">
-                <SparkleIcon className="size-3" aria-hidden />
+              <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
+                <UnicornIcon className="size-3" aria-hidden />
                 {copy.checkAiBadge}
-              </span>
+              </Box>
             )}
           </span>
-        </span>
+        </Box>
         {cost != null && cost >= MIN_LABELLED_POINTS ? (
           <span
             className={cn("shrink-0 text-sm font-medium tabular-nums", auditToneTextClass(tone))}
@@ -293,10 +311,14 @@ function CheckRow({
             className="overflow-hidden"
           >
             <div className="space-y-4 px-4 pb-5 sm:ps-13">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">{copy.checkRubricLabel}</p>
-                <p className="mt-1 text-pretty text-sm">{criterion.rubric}</p>
-              </div>
+              <Rows spacing="0.5u">
+                <Text size="xsmall" weight="medium" tone="subtle">
+                  {copy.checkRubricLabel}
+                </Text>
+                <Text wrapStyle="pretty" size="small">
+                  {criterion.rubric}
+                </Text>
+              </Rows>
               <FindingList findings={criterion.findings} copy={copy} domainKey={domainKey} />
             </div>
           </motion.div>
@@ -350,13 +372,20 @@ function CheckGroup({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="mt-8 first:mt-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <h3 className="font-medium">{heading}</h3>
         <CollapsibleTrigger className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           {open ? collapseLabel : expandLabel}
           <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
         </CollapsibleTrigger>
-      </div>
+      </Row>
       {description ? (
         <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
           {description}

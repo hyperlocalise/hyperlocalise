@@ -47,11 +47,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "zpNNXovNUM",
     description: "Error when the project screenshots list fails to load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "B8IwxYS6P1",
-    description: "Button that reloads the screenshots list after an error",
-  },
   uploadButton: {
     defaultMessage: "Upload screenshots",
     id: "NQV2u5OzsE",
@@ -257,6 +252,11 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "C9cSEyY4YM",
     description: "Bulk action that downloads the selected screenshots as a zip file",
   },
+  downloadPreparing: {
+    defaultMessage: "{count, plural, one {Preparing # screenshot} other {Preparing # screenshots}}",
+    id: "fVhZB2LXhE",
+    description: "Label shown while the zip file of the selected screenshots is made",
+  },
   downloadTooMany: {
     defaultMessage: "Select up to {max} screenshots to download at once.",
     id: "WYyehvyLZp",
@@ -328,6 +328,23 @@ export const projectScreenshotsPageContentMessages = defineMessages({
       "{count, plural, one {Couldn't start matching for # screenshot.} other {Couldn't start matching for # screenshots.}}",
     id: "9I8do2c2jM",
     description: "Toast when some match runs could not start",
+  },
+  matchStartingLabel: {
+    defaultMessage: "Starting matching",
+    id: "nAhGERO3iW",
+    description: "Label beside the count while match runs start for the selected screenshots",
+  },
+  matchStartPartial: {
+    defaultMessage:
+      "Matching started for {succeeded, number} of {total, plural, one {# screenshot} other {# screenshots}}. The rest are still selected.",
+    id: "odr+fzbBkf",
+    description: "Toast when match runs started for only some of the selected screenshots",
+  },
+  matchStartStopped: {
+    defaultMessage:
+      "Stopped. Matching started for {succeeded, number} of {total, plural, one {# screenshot} other {# screenshots}}.",
+    id: "ZJw12sNdFy",
+    description: "Toast after the person stops starting match runs part way",
   },
   matchStarted: {
     defaultMessage:
@@ -411,6 +428,23 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     defaultMessage: "{count, plural, one {Deleted # screenshot.} other {Deleted # screenshots.}}",
     id: "lcwwCq3iaC",
     description: "Toast after screenshots are deleted",
+  },
+  deletingLabel: {
+    defaultMessage: "Deleting screenshots",
+    id: "yB4/BSSK3S",
+    description: "Label beside the count while selected screenshots are being deleted",
+  },
+  deletePartial: {
+    defaultMessage:
+      "{succeeded, number} of {total, plural, one {# screenshot} other {# screenshots}} deleted. The rest are still selected.",
+    id: "WLumUItaAt",
+    description: "Toast when only some of the selected screenshots could be deleted",
+  },
+  deleteStopped: {
+    defaultMessage:
+      "Stopped. {succeeded, number} of {total, plural, one {# screenshot} other {# screenshots}} deleted.",
+    id: "iK3gt8IeEb",
+    description: "Toast after the person stops deleting screenshots part way",
   },
   deleteFailed: {
     defaultMessage:
@@ -571,11 +605,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     defaultMessage: "Open {name}",
     id: "951LPb4eTD",
     description: "Accessible label for a screenshot thumbnail that opens it full screen",
-  },
-  chooseFiles: {
-    defaultMessage: "Choose files",
-    id: "m2AIQj9Lkp",
-    description: "Button that opens the file picker in the screenshot upload dialog",
   },
   uploadDialogDescription: {
     defaultMessage: "Files are added to the selected branch.",

@@ -47,11 +47,13 @@ go_integration_test(
     name = "memory-interchange-lambda_test",
     srcs = [
         "contract_test.go",
+        "database_benchmark_test.go",
         "fixtures_test.go",
         "handler_test.go",
         "import-batch_test.go",
         "integration_test.go",
         "log_test.go",
+        "lost-connection_test.go",
         "worker_test.go",
     ],
     embed = [":memory-interchange-lambda_lib"],

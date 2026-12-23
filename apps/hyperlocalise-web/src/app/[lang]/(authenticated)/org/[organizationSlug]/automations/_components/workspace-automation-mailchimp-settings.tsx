@@ -12,7 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -27,16 +31,17 @@ import {
   pruneMailchimpTreeSelection,
   toggleMailchimpTreeSelection,
 } from "./mailchimp-resource-tree";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 type MailchimpExistingTranslationPolicy = "seed_empty" | "refresh_imported" | "overwrite_all";
 
 const MAILCHIMP_EXISTING_TRANSLATION_POLICY_LABELS: Record<
   MailchimpExistingTranslationPolicy,
-  string
+  MessageDescriptor
 > = {
-  seed_empty: "Only empty locales",
-  refresh_imported: "Refresh imported locales",
-  overwrite_all: "Overwrite all locales",
+  seed_empty: connectorSettingsMessages.policySeedEmpty,
+  refresh_imported: connectorSettingsMessages.policyRefreshImported,
+  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
 };
 
 export function WorkspaceAutomationMailchimpSettings({
@@ -52,10 +57,13 @@ export function WorkspaceAutomationMailchimpSettings({
   disabled?: boolean;
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
+  const intl = useIntl();
   return (
-    <div className="space-y-4">
+    <Rows spacing="2u">
       <div className="space-y-2">
-        <span className="text-sm font-medium">Content to translate (optional)</span>
+        <Text tagName="span" size="small" weight="medium">
+          <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
+        </Text>
         <MailchimpResourceTree
           organizationSlug={organizationSlug}
           enabled={form.mailchimpEnabled && mailchimpConnected}
@@ -68,15 +76,14 @@ export function WorkspaceAutomationMailchimpSettings({
           onToggle={(kind, id) => onChange(toggleMailchimpTreeSelection(form, kind, id))}
           onPruneSelection={(kind, ids) => onChange(pruneMailchimpTreeSelection(form, kind, ids))}
         />
-        <p className="text-xs text-muted-foreground">
-          Leave all unchecked to import everything listed. Drag-and-drop templates are shown but not
-          importable — use campaigns or HTML templates.
-        </p>
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.mailchimpContentHint} />
+        </Text>
       </div>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="mailchimp-existing-translation-policy">
-          Existing Mailchimp translations
+          <FormattedMessage {...connectorSettingsMessages.existingMailchimpTranslations} />
         </Label>
         <Select
           value={form.mailchimpExistingTranslationPolicy}
@@ -93,30 +100,35 @@ export function WorkspaceAutomationMailchimpSettings({
         >
           <SelectTrigger id="mailchimp-existing-translation-policy" width="full">
             <SelectValue>
-              {
+              {intl.formatMessage(
                 MAILCHIMP_EXISTING_TRANSLATION_POLICY_LABELS[
                   form.mailchimpExistingTranslationPolicy
-                ]
-              }
+                ],
+              )}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {(
               Object.entries(MAILCHIMP_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [MailchimpExistingTranslationPolicy, string]
+                [MailchimpExistingTranslationPolicy, MessageDescriptor]
               >
             ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={label}>
-                {label}
+              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
+                {intl.formatMessage(label)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
-          On import, prefill target locales from Mailchimp draft copies named{" "}
-          <code className="text-xs">{`{source} [locale]`}</code> when they exist.
-        </p>
-      </div>
-    </div>
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage
+            {...connectorSettingsMessages.mailchimpExistingHint}
+            values={{
+              pattern: "{source} [locale]",
+              code: (chunks) => <code className="text-xs">{chunks}</code>,
+            }}
+          />
+        </Text>
+      </Rows>
+    </Rows>
   );
 }

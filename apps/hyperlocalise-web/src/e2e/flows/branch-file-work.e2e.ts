@@ -173,7 +173,7 @@ async function importTranslations(page: Page, entries: Record<string, string>) {
 /** The percentage of French words the open overview shows as translated. */
 async function readOverviewProgress(page: Page) {
   const progress = await page
-    .getByRole("progressbar", { name: uiPattern(projectOverviewLanguagesMessages.progressLabel) })
+    .getByRole("meter", { name: uiPattern(projectOverviewLanguagesMessages.progressLabel) })
     .first()
     .getAttribute("aria-valuenow", { timeout: PAGE_TIMEOUT_MS });
   return Number(progress);

@@ -14,6 +14,7 @@
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -45,6 +46,8 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 }));
 
 import { ApiKeySettingsPageContent } from "./api-keys-page-content";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const SECRET = "hlk_secret_shown_once";
 const key = {
@@ -113,7 +116,7 @@ describe("Hyperlab keys in API key settings", () => {
     expect(window.location.href).not.toContain(SECRET);
 
     fireEvent.click(screen.getByRole("button", { name: "Copy key" }));
-    expect(await screen.findByRole("button", { name: "Key copied" })).toBeInTheDocument();
+    expect(await screen.findByText("Copied")).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(SECRET);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByDisplayValue(SECRET)).not.toBeInTheDocument());
@@ -130,7 +133,9 @@ describe("Hyperlab keys in API key settings", () => {
     renderPage();
     await createAndReveal();
     fireEvent.click(screen.getByRole("button", { name: "Copy key" }));
-    expect(await screen.findByText(/Your browser blocked the copy/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^Couldn’t copy/)),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     const confirm = await screen.findByRole("alertdialog");

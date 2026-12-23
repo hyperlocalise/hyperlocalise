@@ -16,7 +16,10 @@ import { createContext, createElement, useEffect, useRef, useState, type ReactNo
 import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { TypographyH1, TypographyH4 } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, TypographyH1, TypographyH4 } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -48,10 +51,20 @@ export const JobInspectorHost = createContext<HTMLDivElement | null>(null);
 
 function MetricItem({ icon, label }: JobDetailViewMetric) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+    <Box
+      tagName="span"
+      display="inline-flex"
+      minWidth="0"
+      alignY="center"
+      spacing="1u"
+      textSize="small"
+      textTone="subtle"
+    >
       {createElement(icon, { className: "size-4 shrink-0 text-muted-foreground" })}
-      <span className="truncate">{label}</span>
-    </span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {label}
+      </Text>
+    </Box>
   );
 }
 
@@ -80,7 +93,13 @@ function PropertiesCard({
   const intl = useIntl();
 
   return (
-    <section className="rounded-lg border border-border bg-card p-4">
+    <Box
+      tagName="section"
+      borderRadius="medium"
+      border="standard"
+      background="surface"
+      padding="2u"
+    >
       <TypographyH4 tagName="h2">
         <FormattedMessage {...messages.propertiesHeading} />
       </TypographyH4>
@@ -121,7 +140,7 @@ function PropertiesCard({
           ))}
         </dl>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -175,8 +194,8 @@ export function JobDetailView({
 
   return (
     <main data-testid="page-job-detail" className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
+      <Row spacing="2u" alignY="start" alignX="spaceBetween" collapseBelow="small">
+        <Box minWidth="0">
           {renderBackLink?.({
             href: jobsListHref,
             children: intl.formatMessage(messages.jobsBackLink),
@@ -193,20 +212,22 @@ export function JobDetailView({
               ))}
             </div>
           ) : null}
-        </div>
+        </Box>
         {headerActions ? (
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
             {headerActions}
           </div>
         ) : null}
-      </div>
+      </Row>
 
       {error ? renderError({ error }) : null}
 
       {!error ? (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <JobInspectorHost.Provider value={inspectorHost}>
-            <div className="flex min-w-0 flex-col gap-5">{renderMain?.()}</div>
+            <Rows spacing="2.5u" minWidth="0">
+              {renderMain?.()}
+            </Rows>
           </JobInspectorHost.Provider>
           <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
             <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />

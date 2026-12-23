@@ -12,13 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { RadioGroup, RadioGroupOption } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 import {
   PROJECT_ICON_CATEGORIES,
@@ -136,6 +141,9 @@ export function ProjectIconPicker({
   const [tab, setTab] = useState<PickerTab>(value.type);
   const [query, setQuery] = useState("");
   const groups = groupCells(tab, value.color, query);
+  const searchLabel = intl.formatMessage(
+    tab === "icon" ? projectIconPickerMessages.searchIcons : projectIconPickerMessages.searchEmojis,
+  );
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -190,106 +198,106 @@ export function ProjectIconPicker({
           </TabsList>
         </Tabs>
 
-        <div
-          role="radiogroup"
-          aria-label={intl.formatMessage(projectIconPickerMessages.colorsLabel)}
-          className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3"
-        >
-          {PROJECT_ICON_COLORS.map((color) => {
-            const selected = color === value.color;
-            return (
-              <button
-                key={color}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={intl.formatMessage(COLOR_MESSAGES[color])}
-                title={intl.formatMessage(COLOR_MESSAGES[color])}
-                onClick={() => pickColor(color)}
-                style={projectIconSwatchStyle(color)}
-                className={cn(
-                  "flex size-6 items-center justify-center rounded-full ring-1 ring-black/5 outline-none transition-transform hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:ring-white/10",
-                  PROJECT_ICON_TILE_CLASS,
-                  selected && "ring-2 ring-(--project-icon-fg) dark:ring-(--project-icon-fg-dark)",
-                )}
-              >
-                {selected ? <CheckIcon weight="bold" className="size-3.5" /> : null}
-              </button>
-            );
-          })}
-        </div>
+        <Box border="bottom" paddingX="2u" paddingY="1.5u">
+          <RadioGroup
+            aria-label={intl.formatMessage(projectIconPickerMessages.colorsLabel)}
+            variant="inline"
+            value={value.color}
+            onValueChange={pickColor}
+          >
+            {PROJECT_ICON_COLORS.map((color) => {
+              const label = intl.formatMessage(COLOR_MESSAGES[color]);
+              return (
+                <RadioGroupOption
+                  key={color}
+                  value={color}
+                  aria-label={label}
+                  render={
+                    <button
+                      title={label}
+                      style={projectIconSwatchStyle(color)}
+                      className={cn(
+                        "group flex size-6 items-center justify-center rounded-full ring-1 ring-black/5 outline-none transition-transform hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-checked:ring-2 data-checked:ring-(--project-icon-fg) dark:ring-white/10 dark:data-checked:ring-(--project-icon-fg-dark)",
+                        PROJECT_ICON_TILE_CLASS,
+                      )}
+                    >
+                      <CheckIcon
+                        weight="bold"
+                        className="hidden size-3.5 group-data-checked:block"
+                      />
+                    </button>
+                  }
+                />
+              );
+            })}
+          </RadioGroup>
+        </Box>
 
-        <label className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-          <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <input
-            type="search"
+        <Box border="bottom" paddingX="0.5u" paddingY="0.25u">
+          <SearchField
+            variant="plain"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={intl.formatMessage(
-              tab === "icon"
-                ? projectIconPickerMessages.searchIcons
-                : projectIconPickerMessages.searchEmojis,
-            )}
-            aria-label={intl.formatMessage(
-              tab === "icon"
-                ? projectIconPickerMessages.searchIcons
-                : projectIconPickerMessages.searchEmojis,
-            )}
-            className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            onValueChange={setQuery}
+            label={searchLabel}
+            placeholder={searchLabel}
           />
-        </label>
+        </Box>
 
-        <div className="max-h-72 overflow-y-auto px-3 py-2">
-          {groups.length === 0 ? (
-            <p className="px-1 py-6 text-center text-sm text-muted-foreground">
-              {intl.formatMessage(projectIconPickerMessages.noResults, { query: query.trim() })}
-            </p>
-          ) : (
-            groups.map((group) => (
-              <section key={group.category} className="py-1.5">
-                <h3 className="px-1 pb-1.5 text-xs font-medium text-muted-foreground">
-                  {intl.formatMessage(CATEGORY_MESSAGES[group.category])}
-                </h3>
-                <div className="grid grid-cols-9 gap-0.5">
-                  {group.cells.map((cell) => {
-                    const selected = isSameGlyph(cell.icon, value);
-                    const Glyph =
-                      cell.icon.type === "icon"
-                        ? PROJECT_ICON_COMPONENTS[cell.key as keyof typeof PROJECT_ICON_COMPONENTS]
-                        : null;
-                    return (
-                      <button
-                        key={cell.key}
-                        type="button"
-                        aria-label={cell.label}
-                        aria-pressed={selected}
-                        title={cell.label}
-                        onClick={() => onChange(cell.icon)}
-                        style={projectIconSwatchStyle(value.color)}
-                        className={cn(
-                          "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
-                          selected &&
-                            "bg-(--project-icon-bg) hover:bg-(--project-icon-bg) dark:bg-(--project-icon-bg-dark) dark:hover:bg-(--project-icon-bg-dark)",
-                        )}
-                      >
-                        {Glyph ? (
-                          <Glyph weight="fill" className="size-5" aria-hidden />
-                        ) : (
-                          <span aria-hidden className="text-lg leading-none">
-                            {cell.key}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            ))
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="max-h-72">
+          <Box paddingX="1.5u" paddingY="1u">
+            {groups.length === 0 ? (
+              <p className="px-1 py-6 text-center text-sm text-muted-foreground">
+                {intl.formatMessage(projectIconPickerMessages.noResults, { query: query.trim() })}
+              </p>
+            ) : (
+              groups.map((group) => (
+                <Box tagName="section" key={group.category} paddingY="0.75u">
+                  <h3 className="px-1 pb-1.5 text-xs font-medium text-muted-foreground">
+                    {intl.formatMessage(CATEGORY_MESSAGES[group.category])}
+                  </h3>
+                  <div className="grid grid-cols-9 gap-0.5">
+                    {group.cells.map((cell) => {
+                      const selected = isSameGlyph(cell.icon, value);
+                      const Glyph =
+                        cell.icon.type === "icon"
+                          ? PROJECT_ICON_COMPONENTS[
+                              cell.key as keyof typeof PROJECT_ICON_COMPONENTS
+                            ]
+                          : null;
+                      return (
+                        <button
+                          key={cell.key}
+                          type="button"
+                          aria-label={cell.label}
+                          aria-pressed={selected}
+                          title={cell.label}
+                          onClick={() => onChange(cell.icon)}
+                          style={projectIconSwatchStyle(value.color)}
+                          className={cn(
+                            "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
+                            selected &&
+                              "bg-(--project-icon-bg) hover:bg-(--project-icon-bg) dark:bg-(--project-icon-bg-dark) dark:hover:bg-(--project-icon-bg-dark)",
+                          )}
+                        >
+                          {Glyph ? (
+                            <Glyph weight="fill" className="size-5" aria-hidden />
+                          ) : (
+                            <Text tagName="span" aria-hidden size="large" lineHeight="none">
+                              {cell.key}
+                            </Text>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Box>
+              ))
+            )}
+          </Box>
+        </ScrollArea>
 
         {isCustom && onReset ? (
-          <div className="flex justify-end border-t border-border px-3 py-2">
+          <Box display="flex" alignX="end" border="top" paddingX="1.5u" paddingY="1u">
             <Button
               type="button"
               variant="ghost"
@@ -301,7 +309,7 @@ export function ProjectIconPicker({
             >
               {intl.formatMessage(projectIconPickerMessages.useDefault)}
             </Button>
-          </div>
+          </Box>
         ) : null}
       </PopoverContent>
     </Popover>

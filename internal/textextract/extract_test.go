@@ -12,13 +12,14 @@ import (
 
 type fakeRecognizer struct {
 	text  string
+	cut   bool
 	err   error
 	calls []Media
 }
 
-func (f *fakeRecognizer) Recognize(_ context.Context, media Media) (string, error) {
+func (f *fakeRecognizer) Recognize(_ context.Context, media Media) (string, bool, error) {
 	f.calls = append(f.calls, media)
-	return f.text, f.err
+	return f.text, f.cut, f.err
 }
 
 // buildPDF writes a minimal PDF with one Helvetica text line per non-empty page.

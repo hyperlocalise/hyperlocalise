@@ -38,6 +38,15 @@ export const Overview: Story = {
         <ProgressLabel>QA findings resolved</ProgressLabel>
         <ProgressValue />
       </Progress>
+      <Progress value={null} size="medium">
+        <ProgressLabel>Preparing files</ProgressLabel>
+      </Progress>
+      <Progress value={100} size="medium" tone="positive">
+        <ProgressLabel>German</ProgressLabel>
+      </Progress>
+      <Progress value={40} size="large" tone="critical">
+        <ProgressLabel>French</ProgressLabel>
+      </Progress>
     </div>
   ),
   play: async ({ canvas }) => {

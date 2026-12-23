@@ -20,6 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import type { WorkspaceAutomationTemplate } from "@/lib/agents/workspace-automation-templates";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { AutomationIconTile } from "./automation-icon-tile";
 import { AutomationTemplateFlow, AutomationTemplateTriggerIcon } from "./automation-template-flow";
@@ -57,26 +59,26 @@ export function AutomationTemplateCard({
       size="sm"
       className={cn(
         "flex-row items-start gap-3.5 bg-muted px-5 py-5",
-        template.activatable && "transition-colors hover:bg-accent",
+        template.activatable && "transition-colors hover:bg-accent-muted",
       )}
     >
       <AutomationIconTile tone="trigger" className="size-10 rounded-full">
         <AutomationTemplateTriggerIcon template={template} />
       </AutomationIconTile>
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex items-start gap-2">
+      <Rows spacing="1u" minWidth="0">
+        <Row spacing="1u" alignY="start">
           <CardTitle className="text-sm font-semibold">{template.name}</CardTitle>
           {template.activatable ? null : (
             <Badge variant="outline">
               <FormattedMessage {...automationsPageViewMessages.comingSoon} />
             </Badge>
           )}
-        </div>
+        </Row>
         <CardDescription className="line-clamp-2 text-pretty">
           {template.description}
         </CardDescription>
         <AutomationTemplateFlow template={template} />
-      </div>
+      </Rows>
     </Card>
   );
 

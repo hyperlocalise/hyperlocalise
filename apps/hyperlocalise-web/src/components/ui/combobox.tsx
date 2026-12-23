@@ -16,6 +16,7 @@ import * as React from "react";
 import * as SDK from "@ui-sdk/react/combobox";
 import { CaretDownIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { buttonVariants } from "@/components/ui/button";
 import {
   InputGroup,
@@ -164,15 +165,15 @@ function ComboboxList<T>({
   children: (item: T) => React.ReactNode;
 }) {
   return (
-    <SDK.ComboboxList
-      className={cn(
-        "no-scrollbar max-h-63 min-h-0 scroll-py-1 overflow-y-auto overscroll-contain p-1 outline-none empty:p-0",
-        className,
-      )}
-      {...props}
-    >
-      {(state) => (state.items as SDK.ListItem<T>[]).map((item) => children(item.value))}
-    </SDK.ComboboxList>
+    <ScrollArea
+      overscroll="contain"
+      className={cn("max-h-63", className)}
+      list={
+        <SDK.ComboboxList className="p-1 empty:p-0" {...props}>
+          {(state) => (state.items as SDK.ListItem<T>[]).map((item) => children(item.value))}
+        </SDK.ComboboxList>
+      }
+    />
   );
 }
 

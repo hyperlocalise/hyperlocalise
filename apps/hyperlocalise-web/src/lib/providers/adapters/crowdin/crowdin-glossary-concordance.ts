@@ -16,12 +16,7 @@ import {
   toCrowdinGlossaryLanguageId,
   toNativeGlossaryLocale,
 } from "@/lib/providers/adapters/crowdin/crowdin-glossary-language";
-import type {
-  CrowdinApiClient,
-  CrowdinGlossaryConcordanceSearchResult,
-  CrowdinGlossaryConcordanceTerm,
-} from "@/lib/providers/adapters/crowdin/crowdin-api";
-import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
+import type { TmsGlossaryMatch, TmsGlossaryMatchTerm } from "@/lib/go-svc/go-svc-tms-api";
 import {
   hasGlossaryExpectedTarget,
   normalizeProviderGlossaryMatch,
@@ -31,124 +26,24 @@ import {
 } from "@/lib/providers/contracts/glossary-match";
 import { normalizedGlossaryTermStatusFromStatus } from "@/lib/providers/contracts/glossary-term-status";
 
-export function stableCrowdinConcordanceTermId(
-  glossaryId: string,
-  sourceTerm: string,
-  targetLocale: string,
-): string {
+function stableTermId(glossaryId: string, sourceTerm: string, targetLocale: string): string {
   return createHash("sha256")
     .update(`${glossaryId}\0${sourceTerm}\0${targetLocale}`, "utf8")
     .digest("hex");
 }
 
-export function pickCrowdinConcordanceTermText(
-  terms: Array<{ languageId: string; text: string }>,
-  languageId: string,
-): string | null {
-  const match = terms.find((term) => term.languageId === languageId);
-  return match?.text?.trim() ? match.text.trim() : null;
+function termInLanguage(terms: TmsGlossaryMatchTerm[], languageId: string) {
+  return terms.find((term) => term.language === languageId);
 }
 
-export function pickCrowdinConcordanceTermStatus(
-  terms: Array<{ languageId: string; status?: string | null }>,
-  languageId: string,
-): string | null {
-  const match = terms.find((term) => term.languageId === languageId);
-  return match?.status ?? null;
-}
-
-export function resolveCrowdinConcordanceExternalConceptId(
-  result: CrowdinGlossaryConcordanceSearchResult,
-): string | null {
-  if (result.concept) {
-    return String(result.concept.id);
-  }
-
-  const termConceptId =
-    result.sourceTerms.find((term) => term.conceptId != null)?.conceptId ??
-    result.targetTerms.find((term) => term.conceptId != null)?.conceptId;
-
-  return termConceptId != null ? String(termConceptId) : null;
-}
-
-export function resolveCrowdinConcordanceTranslatableKey(
-  result: CrowdinGlossaryConcordanceSearchResult,
-): string | null {
-  const conceptId = resolveCrowdinConcordanceExternalConceptId(result);
-  if (conceptId == null) {
-    return null;
-  }
-
-  return `${result.glossary.id}:${conceptId}`;
-}
-
-export function resolveCrowdinConcordanceTranslatableFromResult(
-  result: CrowdinGlossaryConcordanceSearchResult,
-  resolvedByConceptId?: Map<string, boolean>,
-): boolean {
-  if (result.concept?.translatable !== undefined) {
-    return result.concept.translatable;
-  }
-
-  const key = resolveCrowdinConcordanceTranslatableKey(result);
-  if (key != null) {
-    const resolved = resolvedByConceptId?.get(key);
-    if (resolved !== undefined) {
-      return resolved;
-    }
-  }
-
-  return true;
-}
-
-export async function loadCrowdinConcordanceTranslatableByConceptId(input: {
-  client: CrowdinApiClient;
-  results: CrowdinGlossaryConcordanceSearchResult[];
-}): Promise<Map<string, boolean>> {
-  const pending = new Map<string, { glossaryId: number; conceptId: number }>();
-
-  for (const result of input.results) {
-    if (result.concept?.translatable !== undefined) {
-      continue;
-    }
-
-    const key = resolveCrowdinConcordanceTranslatableKey(result);
-    if (key == null) {
-      continue;
-    }
-
-    const conceptId = resolveCrowdinConcordanceExternalConceptId(result);
-    if (conceptId == null) {
-      continue;
-    }
-
-    pending.set(key, {
-      glossaryId: result.glossary.id,
-      conceptId: Number(conceptId),
-    });
-  }
-
-  const resolved = new Map<string, boolean>();
-  await mapWithConcurrency([...pending.entries()], 5, async ([key, { glossaryId, conceptId }]) => {
-    try {
-      const concept = await input.client.getGlossaryConcept(glossaryId, conceptId);
-      resolved.set(key, concept.translatable);
-    } catch {
-      resolved.set(key, true);
-    }
-  });
-
-  return resolved;
-}
-
-export function toCrowdinConcordanceConceptTerm(
-  term: CrowdinGlossaryConcordanceTerm,
+function toConceptTerm(
+  term: TmsGlossaryMatchTerm,
   preferredLocales: string[],
 ): NormalizedGlossaryConceptTerm {
   const termStatus = normalizedGlossaryTermStatusFromStatus(term.status);
   return {
-    id: String(term.id),
-    locale: toNativeGlossaryLocale(term.languageId, preferredLocales),
+    id: term.id,
+    locale: toNativeGlossaryLocale(term.language, preferredLocales),
     text: term.text,
     status: term.status,
     forbidden: termStatus.forbidden,
@@ -159,70 +54,52 @@ export function toCrowdinConcordanceConceptTerm(
   };
 }
 
-export function mapCrowdinGlossaryConcordanceSearchResult(input: {
-  result: CrowdinGlossaryConcordanceSearchResult;
+/** Null when the concept has no term in the source language. */
+export function toNormalizedCrowdinGlossaryMatch(input: {
+  match: TmsGlossaryMatch;
   index: number;
   resourceId: string;
   glossaryName: string;
   sourceLocale: string;
   targetLocale: string;
-  stableTermIdGlossaryKey?: string;
-  translatable?: boolean;
 }): NormalizedGlossaryMatch | null {
-  const sourceLanguageId = toCrowdinGlossaryLanguageId(input.sourceLocale);
-  const targetLanguageId = toCrowdinGlossaryLanguageId(input.targetLocale);
-  const sourceTerm = pickCrowdinConcordanceTermText(input.result.sourceTerms, sourceLanguageId);
-  const targetTerm = pickCrowdinConcordanceTermText(input.result.targetTerms, targetLanguageId);
+  const { match } = input;
+  const source = termInLanguage(match.sourceTerms, toCrowdinGlossaryLanguageId(input.sourceLocale));
+  const target = termInLanguage(match.targetTerms, toCrowdinGlossaryLanguageId(input.targetLocale));
+  const sourceTerm = source?.text.trim();
   if (!sourceTerm) {
     return null;
   }
 
-  const translatable = input.translatable ?? true;
-  const isUntranslatable = translatable === false;
-  const effectiveTargetTerm = isUntranslatable ? sourceTerm : (targetTerm ?? "");
-
-  const externalGlossaryId = String(input.result.glossary.id);
-  const status =
-    pickCrowdinConcordanceTermStatus(input.result.targetTerms, targetLanguageId) ??
-    pickCrowdinConcordanceTermStatus(input.result.sourceTerms, sourceLanguageId);
-  const providerTermId = input.result.sourceTerms[0]?.id ?? input.result.targetTerms[0]?.id;
-  const stableTermIdGlossaryKey = input.stableTermIdGlossaryKey ?? input.resourceId;
   const externalTermId =
-    providerTermId != null
-      ? String(providerTermId)
-      : stableCrowdinConcordanceTermId(stableTermIdGlossaryKey, sourceTerm, input.targetLocale);
-
-  const externalConceptId = resolveCrowdinConcordanceExternalConceptId(input.result);
-
+    match.sourceTerms[0]?.id ??
+    match.targetTerms[0]?.id ??
+    stableTermId(input.resourceId, sourceTerm, input.targetLocale);
   const preferredLocales = [input.sourceLocale, input.targetLocale];
   const concept: NormalizedGlossaryConcept = {
-    id: externalConceptId ?? externalTermId,
+    id: match.externalConceptId ?? externalTermId,
     primaryTerm: sourceTerm,
-    subject: input.result.concept?.subject,
-    definition: input.result.concept?.definition,
+    subject: match.subject,
+    definition: match.definition,
     glossaryUrl: null,
-    translatable,
-    sourceTerms: input.result.sourceTerms.map((term) =>
-      toCrowdinConcordanceConceptTerm(term, preferredLocales),
-    ),
-    targetTerms: input.result.targetTerms.map((term) =>
-      toCrowdinConcordanceConceptTerm(term, preferredLocales),
-    ),
+    translatable: match.translatable,
+    sourceTerms: match.sourceTerms.map((term) => toConceptTerm(term, preferredLocales)),
+    targetTerms: match.targetTerms.map((term) => toConceptTerm(term, preferredLocales)),
   };
 
   return normalizeProviderGlossaryMatch({
     sourceTerm,
-    targetTerm: effectiveTargetTerm,
+    targetTerm: match.translatable ? (target?.text.trim() ?? "") : sourceTerm,
     sourceLocale: input.sourceLocale,
     targetLocale: input.targetLocale,
     providerKind: "crowdin",
     resourceId: input.resourceId,
-    externalResourceId: externalGlossaryId,
+    externalResourceId: match.externalGlossaryId,
     externalTermId,
-    externalConceptId,
+    externalConceptId: match.externalConceptId,
     glossaryName: input.glossaryName,
     rank: 1 - input.index * 0.01,
-    status: { status },
+    status: { status: target?.status ?? source?.status ?? null },
     concept,
   });
 }

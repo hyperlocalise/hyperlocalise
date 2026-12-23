@@ -1300,6 +1300,31 @@ describe("ContentEditorReviewController", () => {
       });
     });
 
+    it("starts no more rows after a stop, and leaves those ticked", async () => {
+      const onBulkApproveComplete = vi.fn();
+      const { controller, workspace } = createController(undefined, {
+        review: {
+          onApprove: async () => {
+            workspace.bulk.stop();
+            return "reviewed" as const;
+          },
+          onBulkApproveComplete,
+        },
+      });
+      for (const id of ["seg-01", "seg-02", "seg-03", "seg-04"]) {
+        workspace.setTargetText(id, "Texte");
+        workspace.toggleSegmentChecked(id, true);
+      }
+
+      await controller.bulkApprove();
+
+      const result = onBulkApproveComplete.mock.calls[0]?.[0];
+      expect(result.stopped).toBeGreaterThan(0);
+      expect(result.approved + result.stopped).toBe(4);
+      expect(workspace.queue.checkedSegmentIds.size).toBe(result.stopped);
+      expect(workspace.bulk.isStopping).toBe(false);
+    });
+
     it("no-ops when no segments are checked", async () => {
       const onBulkApprove = vi.fn();
       const { controller, workspace } = createController(undefined, {
@@ -1372,7 +1397,7 @@ describe("ContentEditorReviewController", () => {
 
       await controller.bulkHide();
 
-      expect(onBulkHide).toHaveBeenCalledWith(["seg-02", "seg-03"]);
+      expect(onBulkHide).toHaveBeenCalledWith(["seg-02", "seg-03"], expect.anything());
       expect(workspace.getSegmentView("seg-02")?.isHidden).toBe(true);
       expect(workspace.getSegmentView("seg-03")?.isHidden).toBe(true);
       expect(workspace.queue.checkedSegmentIds.size).toBe(0);
@@ -1402,6 +1427,26 @@ describe("ContentEditorReviewController", () => {
     });
   });
 
+  it("counts rows across requests and keeps them ticked when hiding fails", async () => {
+    const seen: number[] = [];
+    const { controller, workspace } = createController(undefined, {
+      review: {
+        onBulkHide: async (_ids, options) => {
+          options?.onProgress?.(200, 450);
+          seen.push(workspace.bulk.completedCount, workspace.bulk.totalCount);
+          throw new Error("Offline");
+        },
+      },
+    });
+    workspace.toggleSegmentChecked("seg-02", true);
+
+    await controller.bulkHide();
+
+    expect(seen).toEqual([200, 450]);
+    expect([...workspace.queue.checkedSegmentIds]).toEqual(["seg-02"]);
+    expect(workspace.bulk.isPending).toBe(false);
+  });
+
   describe("bulkUnhide", () => {
     it("delegates to onBulkUnhide and clears the hidden flag", async () => {
       const onBulkUnhide = vi.fn().mockResolvedValue(undefined);
@@ -1427,7 +1472,7 @@ describe("ContentEditorReviewController", () => {
 
       await controller.bulkUnhide();
 
-      expect(onBulkUnhide).toHaveBeenCalledWith(["seg-02"]);
+      expect(onBulkUnhide).toHaveBeenCalledWith(["seg-02"], expect.anything());
       expect(workspace.getSegmentView("seg-02")?.isHidden).toBeUndefined();
       expect(workspace.queue.checkedSegmentIds.size).toBe(0);
     });
@@ -1445,7 +1490,7 @@ describe("ContentEditorReviewController", () => {
 
       await controller.bulkLock();
 
-      expect(onBulkLock).toHaveBeenCalledWith(["seg-02", "seg-03"]);
+      expect(onBulkLock).toHaveBeenCalledWith(["seg-02", "seg-03"], expect.anything());
       expect(workspace.getSegmentView("seg-02")?.isLocked).toBe(true);
       expect(workspace.getSegmentView("seg-03")?.isLocked).toBe(true);
       expect(workspace.queue.checkedSegmentIds.size).toBe(0);

@@ -13,12 +13,19 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
-import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
+import * as SDK from "@ui-sdk/react/toggle";
 import type { VariantProps } from "class-variance-authority";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+
+type SlotProps<T extends React.ElementType> = Omit<
+  React.ComponentProps<T>,
+  "children" | "className"
+> & {
+  children?: React.ReactNode;
+  className?: string;
+};
 
 type ToggleGroupSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>;
 
@@ -32,11 +39,10 @@ function ToggleGroup<Value extends string>({
   className,
   size = "default",
   ...props
-}: ToggleGroupPrimitive.Props<Value> & { size?: ToggleGroupSize }) {
+}: SlotProps<typeof SDK.ToggleGroup<Value>> & { size?: ToggleGroupSize }) {
   return (
     <ToggleGroupSizeContext.Provider value={size}>
-      <ToggleGroupPrimitive<Value>
-        data-slot="toggle-group"
+      <SDK.ToggleGroup<Value>
         className={cn(
           "flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10",
           className,
@@ -54,15 +60,16 @@ function ToggleGroup<Value extends string>({
 function ToggleGroupItem<Value extends string>({
   className,
   ...props
-}: TogglePrimitive.Props<Value>) {
+}: Omit<SlotProps<typeof SDK.Toggle>, "value"> & { value: Value }) {
   const size = React.useContext(ToggleGroupSizeContext);
 
   return (
-    <TogglePrimitive<Value>
-      data-slot="toggle-group-item"
+    <SDK.Toggle
       className={cn(
         buttonVariants({ variant: "outline", size }),
         "rounded-none not-first:border-s-0 first:rounded-s-lg last:rounded-e-lg",
+        // Shrinking one of several joined buttons would open a gap beside it.
+        "active:scale-none!",
         "data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background data-pressed:hover:bg-foreground/90 data-pressed:hover:text-background",
         className,
       )}

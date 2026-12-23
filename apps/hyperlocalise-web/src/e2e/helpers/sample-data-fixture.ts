@@ -68,7 +68,10 @@ type ContentTable = keyof typeof CONTENT_TABLES;
 type ContentRow = Record<string, unknown> & { id: string };
 export type WorkspaceContent = Record<ContentTable, ContentRow[]>;
 
-/** Every row of a workspace's content with all its columns, by table. */
+/**
+ * Every row of a workspace's content with its columns, by table. The word count of a source text is
+ * left out: it is filled in the background, so it can change between two reads.
+ */
 export async function readWorkspaceContent(organizationId: string): Promise<WorkspaceContent> {
   const tables = await Promise.all(
     Object.entries(CONTENT_TABLES).map(async ([table, condition]) => {
@@ -78,7 +81,7 @@ export async function readWorkspaceContent(organizationId: string): Promise<Work
         sql.raw(before!),
       );
       const { rows } = await db.execute<{ row: ContentRow }>(
-        sql`select to_jsonb(t) as row from ${sql.identifier(table)} t where ${where} order by t.id`,
+        sql`select to_jsonb(t) - 'source_word_count' as row from ${sql.identifier(table)} t where ${where} order by t.id`,
       );
       return [table, rows.map(({ row }) => row)] as const;
     }),

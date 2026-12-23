@@ -72,8 +72,8 @@ export const contextCoverageCardMessages = defineMessages({
     description: "Shown on a file row when every string of the file has a screenshot",
   },
   showAllFiles: {
-    defaultMessage: "Show all {count, number} files",
-    id: "niz9Hg/VSP",
+    defaultMessage: "Show {count, plural, one {# file} other {all # files}}",
+    id: "o5TbEdvcNw",
     description: "Button that expands the per-file context coverage list",
   },
   showFewerFiles: {

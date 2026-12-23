@@ -17,7 +17,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { CaretLeftIcon, CaretRightIcon, LockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LoadError, type LoadErrorProps } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -27,6 +27,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 
@@ -36,30 +39,30 @@ import type { Page } from "./releases-overview-model";
 export function ReleasesLoadingRows({ rows = 4 }: { rows?: number }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-col gap-2" role="status" aria-busy="true">
-      <span className="sr-only">{intl.formatMessage(messages.pageTitle)}</span>
+    <Rows spacing="1u" role="status" aria-busy="true">
+      <VisuallyHidden>{intl.formatMessage(messages.pageTitle)}</VisuallyHidden>
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} shape="control" height={12} width="full" />
       ))}
-    </div>
+    </Rows>
   );
 }
 
-export function ReleasesLoadError({ onRetry }: { onRetry: () => void }) {
+export function ReleasesLoadError({
+  onRetry,
+  size,
+}: {
+  onRetry: () => void;
+  /** `compact` above content that did load. */
+  size?: LoadErrorProps["size"];
+}) {
   return (
-    <Alert announce="polite">
-      <AlertTitle>
-        <FormattedMessage {...messages.loadError} />
-      </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
-        <span>
-          <FormattedMessage {...messages.loadErrorDescription} />
-        </span>
-        <Button type="button" variant="outline" size="sm" width="content" onClick={onRetry}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </AlertDescription>
-    </Alert>
+    <LoadError
+      title={<FormattedMessage {...messages.loadError} />}
+      description={<FormattedMessage {...messages.loadErrorDescription} />}
+      onRetry={onRetry}
+      size={size}
+    />
   );
 }
 
@@ -75,7 +78,7 @@ export function ReleasesEmpty({
   action?: ReactNode;
 }) {
   return (
-    <Empty className="border border-dashed">
+    <Empty frame="dashed">
       <EmptyHeader>
         {IconComponent ? (
           <EmptyMedia variant="icon">
@@ -129,9 +132,13 @@ export function ReleasesPagination<T>({
     return null;
   }
   return (
-    <nav
+    <Row
+      tagName="nav"
       aria-label={intl.formatMessage(messages.paginationLabel)}
-      className="flex items-center justify-between gap-3"
+      spacing="1.5u"
+      alignX="spaceBetween"
+      alignY="center"
+      width="auto"
     >
       <TypographyP size="small" tone="subtle" aria-live="polite">
         <FormattedMessage
@@ -139,7 +146,7 @@ export function ReleasesPagination<T>({
           values={{ start: page.start, end: page.end, total: page.total }}
         />
       </TypographyP>
-      <div className="flex gap-2">
+      <Row spacing="1u" width="auto">
         <Button
           type="button"
           size="icon-sm"
@@ -160,7 +167,7 @@ export function ReleasesPagination<T>({
         >
           <CaretRightIcon className="rtl:rotate-180" />
         </Button>
-      </div>
-    </nav>
+      </Row>
+    </Row>
   );
 }

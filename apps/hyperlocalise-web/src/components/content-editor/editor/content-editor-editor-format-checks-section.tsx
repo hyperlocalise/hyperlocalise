@@ -14,6 +14,8 @@
  */
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -27,16 +29,23 @@ function FormatChecksSkeleton() {
     <div className="animate-skeleton-reveal overflow-hidden rounded-2xl bg-muted">
       <div className="divide-y divide-border">
         {[0, 1, 2].map((item) => (
-          <div key={item} className="flex items-start gap-3 px-3 py-3">
+          <Box
+            key={item}
+            display="flex"
+            alignY="start"
+            spacing="1.5u"
+            paddingX="1.5u"
+            paddingY="1.5u"
+          >
             <Skeleton shape="round" size={4} fixed />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex items-center justify-between gap-3">
+            <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="1u">
+              <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
                 <Skeleton shape="round" height={4} width={36} />
                 <Skeleton shape="round" height={3} width={12} />
-              </div>
+              </Row>
               <Skeleton shape="round" height={3} width="10/12" />
-            </div>
-          </div>
+            </Box>
+          </Box>
         ))}
       </div>
     </div>
@@ -66,12 +75,12 @@ export function ContentEditorEditorFormatChecksSection({
       data-testid="editor-format-checks"
     >
       {showHeading ? (
-        <div className="flex items-center gap-2">
+        <Row spacing="1u" alignY="center" width="auto">
           <h3 className="text-xs font-medium text-muted-foreground">
             <FormattedMessage {...contentEditorEditorPanelMessages.formatQaChecks} />
           </h3>
           {showLoadingSpinner ? <Spinner className="size-3 text-muted-foreground" /> : null}
-        </div>
+        </Row>
       ) : null}
       {showInitialSkeleton ? (
         <FormatChecksSkeleton />

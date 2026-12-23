@@ -137,7 +137,7 @@ export function ContentEditorShortcutHint({
       aria-hidden="true"
       data-content-editor-shortcut-hint={shortcut}
       className={cn(
-        "absolute z-50 h-4 min-w-4 whitespace-nowrap rounded-sm bg-foreground px-1 font-mono text-2xs leading-none text-background shadow-resting ring-1 ring-background",
+        "absolute z-popover h-4 min-w-4 whitespace-nowrap rounded-sm bg-foreground px-1 font-mono text-2xs leading-none text-background shadow-resting ring-1 ring-background",
         PLACEMENT_CLASS[placement],
         className,
       )}

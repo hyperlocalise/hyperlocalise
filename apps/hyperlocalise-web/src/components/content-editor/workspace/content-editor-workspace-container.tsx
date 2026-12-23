@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   ContentEditorRowMenuProvider,
   type ContentEditorRowMenuSelectionActions,
@@ -27,16 +28,6 @@ import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/con
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFindReplaceHandlers } from "@/components/content-editor/queue/content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 import type {
   ContentEditorWorkspaceDependencies,
@@ -455,42 +446,34 @@ const ContentEditorWorkspaceContainerObserver = observer(
           </ContentEditorRowMenuProvider>
         </ContentEditorPanelErrorBoundary>
 
-        <AlertDialog
+        <ConfirmDialog
           open={store.unsavedNavigationPrompt !== null}
           onOpenChange={(open) => {
             if (!open) {
               store.dismissUnsavedNavigationPrompt();
             }
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage
-                  {...contentEditorWorkspaceContainerMessages.unsavedPageNavigationTitle}
-                />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <FormattedMessage
-                  {...contentEditorWorkspaceContainerMessages.unsavedPageNavigationDescription}
-                />
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>
-                <FormattedMessage
-                  {...contentEditorWorkspaceContainerMessages.unsavedNavigationStay}
-                />
-              </AlertDialogCancel>
-              <AlertDialogAction onClick={() => store.confirmUnsavedNavigation()}>
-                <ArrowCounterClockwiseIcon data-icon="inline-start" />
-                <FormattedMessage
-                  {...contentEditorWorkspaceContainerMessages.unsavedNavigationDiscard}
-                />
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          title={
+            <FormattedMessage
+              {...contentEditorWorkspaceContainerMessages.unsavedPageNavigationTitle}
+            />
+          }
+          description={
+            <FormattedMessage
+              {...contentEditorWorkspaceContainerMessages.unsavedPageNavigationDescription}
+            />
+          }
+          cancelLabel={
+            <FormattedMessage {...contentEditorWorkspaceContainerMessages.unsavedNavigationStay} />
+          }
+          confirmLabel={
+            <FormattedMessage
+              {...contentEditorWorkspaceContainerMessages.unsavedNavigationDiscard}
+            />
+          }
+          icon={ArrowCounterClockwiseIcon}
+          onConfirm={() => store.confirmUnsavedNavigation()}
+        />
       </>
     );
   },

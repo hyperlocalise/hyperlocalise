@@ -24,6 +24,7 @@ import {
   type OnboardingStepContentProps,
 } from "@/components/onboarding/onboarding-flow";
 import { OnboardingFlowHost } from "@/components/onboarding/onboarding-flow-host";
+import { Text } from "@/components/ui/typography";
 
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
 import {
@@ -73,15 +74,19 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
             <button
               type="button"
               aria-label={intl.formatMessage(messages.pickerChoice, { name, hint })}
-              className="flex size-full flex-col gap-1.5 rounded-lg border border-border p-2 text-start outline-none hover:border-primary/60 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex size-full flex-col gap-1.5 rounded-lg border border-border p-2 text-start outline-none hover:border-primary/60 hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => {
                 applyPreset(preset);
                 controls.complete();
               }}
             >
               <ContentEditorLayoutPresetThumbnail preset={preset} family={family} />
-              <span className="text-sm font-medium text-foreground">{name}</span>
-              <span className="text-xs text-muted-foreground">{hint}</span>
+              <Text tagName="span" size="small" weight="medium" tone="content">
+                {name}
+              </Text>
+              <Text tagName="span" size="xsmall" tone="subtle">
+                {hint}
+              </Text>
             </button>
           </li>
         );

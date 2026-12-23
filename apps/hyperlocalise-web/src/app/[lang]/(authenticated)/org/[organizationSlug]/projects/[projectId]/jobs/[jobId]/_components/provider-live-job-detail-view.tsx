@@ -20,14 +20,18 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { apiClient } from "@/lib/api-client-instance";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   buildJobContentEditorHref,
   canOpenJobContentEditor,
 } from "@/lib/projects/job-content-editor-routing";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
-import { parseProviderJobId } from "@/lib/providers/jobs/tms-provider-resource-id";
+import {
+  encodeProviderProjectId,
+  parseProviderJobId,
+} from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
@@ -110,6 +114,7 @@ export function ProviderLiveJobDetailView({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const jobQueryKey = ["tms-provider-job", organizationSlug, jobId] as const;
   const parsedJobId = parseProviderJobId(jobId);
   const providerDescription = job
@@ -137,21 +142,16 @@ export function ProviderLiveJobDetailView({
 
   const saveTitle = useMutation({
     mutationFn: async (nextTitle: string) => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].$patch({
-        param: { organizationSlug, encodedJobId: jobId },
-        json: { title: nextTitle },
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-          message?: string;
-        } | null;
-        throw new Error(body?.message ?? body?.error ?? `Save failed (${response.status})`);
+      try {
+        const body = await goSvcClient.tms.updateJob<TmsProviderLiveJobDetail>(
+          organizationSlug,
+          jobId,
+          { title: nextTitle },
+        );
+        return body.job;
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, "Couldn't save title"), { cause: error });
       }
-      const body = (await response.json()) as { job: TmsProviderLiveJobDetail };
-      return body.job;
     },
     onSuccess: async (updatedJob) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
@@ -189,7 +189,7 @@ export function ProviderLiveJobDetailView({
         <CrowdinJobAssigneesField
           organizationSlug={organizationSlug}
           encodedJobId={jobId}
-          externalProjectId={parsedJobId.externalProjectId}
+          projectId={encodeProviderProjectId(parsedJobId)}
           selectedExternalUserIds={readAssigneeExternalUserIds(job.externalProviderPayload)}
           fallbackLabels={job.externalAssignedUsers ?? []}
           queryKey={jobQueryKey}
@@ -211,7 +211,6 @@ export function ProviderLiveJobDetailView({
           })
         ) : (
           <Button
-            nativeButton={false}
             render={
               <a href={job.externalUrl} target="_blank" rel="noreferrer noopener">
                 <ArrowSquareOutIcon />
@@ -230,29 +229,25 @@ export function ProviderLiveJobDetailView({
         <Button
           size="sm"
           variant="outline"
-          disabled={isRefreshing || isDeleting}
+          pending={isRefreshing}
+          pendingLabel={<FormattedMessage {...messages.refreshing} />}
+          disabled={isDeleting}
           onClick={onRefresh}
         >
-          <ArrowClockwiseIcon />
-          {isRefreshing ? (
-            <FormattedMessage {...messages.refreshing} />
-          ) : (
-            <FormattedMessage {...messages.refresh} />
-          )}
+          <ArrowClockwiseIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.refresh} />
         </Button>
       ) : null}
       {onDelete ? (
         <Button
           size="sm"
           variant="destructive"
-          disabled={isRefreshing || isDeleting}
+          pending={isDeleting}
+          pendingLabel={<FormattedMessage {...messages.deleting} />}
+          disabled={isRefreshing}
           onClick={onDelete}
         >
-          {isDeleting ? (
-            <FormattedMessage {...messages.deleting} />
-          ) : (
-            <FormattedMessage {...messages.deleteTask} />
-          )}
+          <FormattedMessage {...messages.deleteTask} />
         </Button>
       ) : null}
       {showViewStrings && contentEditorHref ? (

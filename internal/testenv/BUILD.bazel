@@ -7,7 +7,10 @@ load("//tools/itest:defs.bzl", "go_integration_test")
 go_library(
     name = "testenv",
     srcs = [
+        "at-once.go",
         "billing.go",
+        "quiet-logs.go",
+        "statement-hook.go",
         "statements.go",
         "sync-retention.go",
         "testenv.go",

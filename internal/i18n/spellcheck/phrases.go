@@ -12,30 +12,46 @@ import (
 // is covered there, but not where it appears on its own.
 // Callers are responsible for deduplication.
 func UnacceptedWords(s string, accepted AcceptedWords) []string {
-	fragment := stripPlaceholders(stripMarkup(s))
-	if accepted.Empty() {
-		return scanWords(fragment, nil)
+	var out []string
+	for _, word := range unacceptedWords(s, accepted) {
+		out = append(out, word.text)
 	}
+	return out
+}
 
+// unacceptedWords also notes which words are in a case-sensitive phrase that is
+// written with other capitals: see phraseWord.
+func unacceptedWords(s string, accepted AcceptedWords) []phraseWord {
+	fragment := stripPlaceholders(stripMarkup(s))
 	var words []phraseWord
 	eachWord(fragment, func(word string, start, end int) {
 		words = append(words, phraseWord{text: word, start: start, end: end, accepted: accepted.Accept(word)})
 	})
+	if accepted.Empty() {
+		return words
+	}
 	accepted.markPhrases(fragment, words)
 
-	var out []string
-	for _, word := range words {
-		if !word.accepted {
-			out = append(out, word.text)
+	if len(accepted.exactFolded.phrases) > 0 {
+		inPhrase := slices.Clone(words)
+		for i := range inPhrase {
+			inPhrase[i].accepted = false
+		}
+		accepted.exactFolded.markPhrases(fragment, inPhrase, foldText)
+		for i := range words {
+			words[i].phraseCase = inPhrase[i].accepted
 		}
 	}
-	return out
+	return slices.DeleteFunc(words, func(word phraseWord) bool { return word.accepted })
 }
 
 type phraseWord struct {
 	text       string
 	start, end int
 	accepted   bool
+	// phraseCase is set on a word of a case-sensitive phrase, such as "zorblax" of
+	// "zorblax quuxware" when the dictionary has "Zorblax Quuxware".
+	phraseCase bool
 }
 
 // markPhrases marks the words covered by an accepted phrase. Formatting tags

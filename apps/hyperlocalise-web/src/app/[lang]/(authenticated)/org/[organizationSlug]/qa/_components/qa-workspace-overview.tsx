@@ -12,14 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Stat, StatGroup } from "@/components/ui/stat";
 import { useIntl } from "react-intl";
 
-import { QaExportMenu } from "@/components/qa/qa-export-menu";
+import { QaExportMenu, type QaExportProgress } from "@/components/qa/qa-export-menu";
 import { qaCheckLabel } from "@/components/qa/qa-findings-table";
 import {
   QA_OVERVIEW_MAX_CHART_ROWS,
   QaBarChartCard,
-  QaMetricCard,
+  qaCountChange,
   QaOverviewTray,
   qaFindingsChartConfig,
   qaSeverityChartConfig,
@@ -38,6 +39,7 @@ export function QaWorkspaceOverview({
   onSelectProject,
   onExport,
   isExporting,
+  exportProgress,
 }: {
   summary: QaWorkspaceSummary;
   isLoading: boolean;
@@ -46,6 +48,7 @@ export function QaWorkspaceOverview({
   onSelectProject: (projectId: string) => void;
   onExport?: (format: QaExportFormat) => void;
   isExporting?: boolean;
+  exportProgress?: QaExportProgress | null;
 }) {
   const intl = useIntl();
   const { stateCounts } = summary;
@@ -83,42 +86,43 @@ export function QaWorkspaceOverview({
             label={intl.formatMessage(messages.exportFindings)}
             exportingLabel={intl.formatMessage(messages.exportingFindings)}
             isExporting={isExporting}
+            progress={exportProgress}
             onExport={onExport}
           />
         ) : undefined
       }
       hint={hasChartData ? intl.formatMessage(messages.chartHint) : undefined}
       metrics={
-        <>
-          <QaMetricCard
+        <StatGroup frame="none" minColumns={2}>
+          <Stat
             label={intl.formatMessage(overviewMessages.errorsMetric)}
             value={intl.formatNumber(summary.errors)}
             detail={acrossProjects}
-            emphasis={summary.errors > 0 ? "risk" : undefined}
-            change={summary.errorsChange}
+            tone={summary.errors > 0 ? "critical" : undefined}
+            {...qaCountChange(intl, summary.errorsChange)}
           />
-          <QaMetricCard
+          <Stat
             label={intl.formatMessage(overviewMessages.warningsMetric)}
             value={intl.formatNumber(summary.warnings)}
             detail={acrossProjects}
-            emphasis={summary.warnings > 0 ? "watch" : undefined}
-            change={summary.warningsChange}
+            tone={summary.warnings > 0 ? "warning" : undefined}
+            {...qaCountChange(intl, summary.warningsChange)}
           />
-          <QaMetricCard
+          <Stat
             label={intl.formatMessage(overviewMessages.segmentsMetric)}
             value={intl.formatNumber(summary.segments)}
             detail={intl.formatMessage(messages.latestScansDetail)}
           />
-          <QaMetricCard
+          <Stat
             label={intl.formatMessage(messages.projectsMetric)}
             value={intl.formatMessage(messages.projectsScannedValue, {
               scanned: stateCounts.scanned,
               total: summary.projectCount,
             })}
             detail={projectStateDetail || intl.formatMessage(messages.allProjectsScanned)}
-            emphasis={stateCounts.failed > 0 ? "risk" : undefined}
+            tone={stateCounts.failed > 0 ? "critical" : undefined}
           />
-        </>
+        </StatGroup>
       }
       charts={
         <>

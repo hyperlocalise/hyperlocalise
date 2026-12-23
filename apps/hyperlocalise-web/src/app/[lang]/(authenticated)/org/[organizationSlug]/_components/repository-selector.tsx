@@ -29,6 +29,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { SimpleBrandIcon } from "../integrations/_components/simple-brand-icon";
@@ -152,8 +153,8 @@ export function RepositorySelector({
       : "rounded-full px-2.5 text-muted-foreground";
   const interactiveTriggerClassName =
     triggerStyle === "prompt-input"
-      ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
-      : "rounded-full px-2.5 text-muted-foreground hover:bg-accent/20 hover:text-foreground";
+      ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent-muted hover:text-foreground"
+      : "rounded-full px-2.5 text-muted-foreground hover:bg-accent-muted hover:text-foreground";
   const singleRepositoryTriggerClassName =
     triggerStyle === "prompt-input"
       ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground"
@@ -206,7 +207,9 @@ export function RepositorySelector({
         disabled
       >
         <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
-        <span className="truncate">{repositories[0]?.fullName}</span>
+        <Text tagName="span" lineClamp={1} size="inherit">
+          {repositories[0]?.fullName}
+        </Text>
       </RepositorySelectorTrigger>
     );
   }
@@ -259,11 +262,13 @@ export function RepositorySelector({
                 }
               >
                 <ProviderIcon provider={repository.provider} className="size-4" />
-                <span className="min-w-0 flex-1 truncate">{repository.fullName}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {repository.fullName}
+                </Text>
                 {checked && selectedRepositoryKeys[0] === repository.selectionKey ? (
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                     <FormattedMessage {...messages.mainRepository} />
-                  </span>
+                  </Text>
                 ) : null}
               </DropdownMenuCheckboxItem>
             );

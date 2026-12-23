@@ -22,6 +22,7 @@ import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
 import { upsertOrganizationExternalTmsProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { err, ok } from "@/lib/primitives/result/results";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
@@ -40,13 +41,11 @@ import { createProjectTestFixture } from "./project.fixture";
 import type { ProjectFilesResponse, ProjectResponse } from "./project.schema";
 
 const {
-  countTmsProviderLiveOpenJobsForProjectMock,
   getTmsProviderLiveCatLabelsMock,
   getTmsProviderLiveProjectMock,
   listTmsProviderLiveFilesForProjectMock,
   resolveApiAuthContextFromSessionMock,
 } = vi.hoisted(() => ({
-  countTmsProviderLiveOpenJobsForProjectMock: vi.fn(),
   getTmsProviderLiveCatLabelsMock: vi.fn(),
   getTmsProviderLiveProjectMock: vi.fn(),
   listTmsProviderLiveFilesForProjectMock: vi.fn(),
@@ -71,11 +70,14 @@ vi.mock("@/lib/providers/jobs/tms-provider-live", async (importOriginal) => {
   return {
     ...actual,
     getTmsProviderLiveProject: getTmsProviderLiveProjectMock,
-    getTmsProviderLiveCatLabels: getTmsProviderLiveCatLabelsMock,
-    countTmsProviderLiveOpenJobsForProject: countTmsProviderLiveOpenJobsForProjectMock,
     listTmsProviderLiveFilesForProject: listTmsProviderLiveFilesForProjectMock,
   };
 });
+
+vi.mock("@/lib/providers/jobs/tms-provider-live-strings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/providers/jobs/tms-provider-live-strings")>()),
+  getTmsProviderLiveCatLabels: getTmsProviderLiveCatLabelsMock,
+}));
 
 const client = testClient<AppType>(app);
 const projectFixture = createProjectTestFixture();
@@ -1734,10 +1736,12 @@ describe("project CAT labels route", () => {
       displayName: "Crowdin",
       secretMaterial: "crowdin-secret",
     });
-    getTmsProviderLiveCatLabelsMock.mockResolvedValue([
-      { id: "3", title: "checkout" },
-      { id: "4", title: "release" },
-    ]);
+    getTmsProviderLiveCatLabelsMock.mockResolvedValue(
+      ok([
+        { id: "3", title: "checkout" },
+        { id: "4", title: "release" },
+      ]),
+    );
 
     const response = await client.api.orgs[":organizationSlug"].projects[
       ":projectId"
@@ -1785,10 +1789,12 @@ describe("project CAT labels route", () => {
       displayName: "Crowdin",
       secretMaterial: "crowdin-secret",
     });
-    getTmsProviderLiveCatLabelsMock.mockRejectedValue(
-      new TmsProviderLiveError(
-        "invalid_crowdin_project_or_file_id",
-        "Crowdin project identifier is invalid.",
+    getTmsProviderLiveCatLabelsMock.mockResolvedValue(
+      err(
+        new TmsProviderLiveError(
+          "invalid_crowdin_project_or_file_id",
+          "Crowdin project identifier is invalid.",
+        ),
       ),
     );
 

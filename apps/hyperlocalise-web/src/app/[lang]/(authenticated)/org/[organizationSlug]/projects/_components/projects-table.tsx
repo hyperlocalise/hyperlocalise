@@ -34,6 +34,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TypographyP } from "@/components/ui/typography";
@@ -50,8 +54,8 @@ import {
   TableGroupRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-import { formatRelativeTimestamp } from "../../_components/workspace-files-shared";
 import { ProjectAvatar } from "./project-avatar";
 import { formatProjectLocaleRoute, type ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
@@ -67,7 +71,7 @@ function NativeEmptyState({
 }) {
   if (compact) {
     return (
-      <TypographyP className="leading-6" size="small" tone="subtle">
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
         <FormattedMessage
           {...projectsTableMessages.nativeEmptyCompact}
           values={{
@@ -96,7 +100,7 @@ function NativeEmptyState({
       <TypographyP size="small" weight="medium" tone="content">
         <FormattedMessage {...projectsTableMessages.nativeEmptyTitle} />
       </TypographyP>
-      <TypographyP className="leading-6" size="small" tone="subtle">
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
         <FormattedMessage {...projectsTableMessages.nativeEmptyDescription} />
       </TypographyP>
     </div>
@@ -132,9 +136,11 @@ function ProjectRow({
       ? getTmsProviderBranding(project.externalProviderKind).name
       : intl.formatMessage(projectsTableMessages.hyperlocaliseProvider);
   const localeRoute = formatProjectLocaleRoute(project.sourceLocale, project.targetLocales);
-  const activityLabel = project.lastActivityAt
-    ? formatRelativeTimestamp(project.lastActivityAt, intl)
-    : project.updated || intl.formatMessage(projectsTableMessages.updatedUnavailable);
+  const activityLabel = project.lastActivityAt ? (
+    <RelativeTime value={project.lastActivityAt} />
+  ) : (
+    project.updated || intl.formatMessage(projectsTableMessages.updatedUnavailable)
+  );
   const isNativeProject = project.source === "native";
   const projectHref = `/org/${organizationSlug}/projects/${project.id}`;
 
@@ -147,9 +153,9 @@ function ProjectRow({
       }}
     >
       <TableRowHeader weight="regular">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <Row spacing="1.25u" alignY="center" width="auto" minWidth="0">
           <ProjectAvatar project={project} />
-          <div className="min-w-0">
+          <Box minWidth="0">
             <OrgNavLink
               href={projectHref}
               prefetch
@@ -162,13 +168,13 @@ function ProjectRow({
               {project.descriptionValue ||
                 intl.formatMessage(projectsTableMessages.noDescriptionYet)}
             </p>
-          </div>
+          </Box>
           {!project.isActive ? (
             <Badge variant="outline">
               <FormattedMessage {...projectsTableMessages.inactiveBadge} />
             </Badge>
           ) : null}
-        </div>
+        </Row>
       </TableRowHeader>
       <TableCell>
         <span
@@ -182,7 +188,7 @@ function ProjectRow({
       </TableCell>
       <TableCell numeric title={localeRoute}>
         {intl.formatNumber(project.targetLocales.length)}
-        <span className="sr-only">{localeRoute}</span>
+        <VisuallyHidden>{localeRoute}</VisuallyHidden>
       </TableCell>
       <TableCell numeric>
         {project.openJobCount > 0 ? (
@@ -204,13 +210,12 @@ function ProjectRow({
         {activityLabel}
       </TableCell>
       <TableCell>
-        <div className="flex shrink-0 items-center gap-1">
+        <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
           {project.externalProjectUrl ? (
             <Tooltip>
               <TooltipTrigger
                 render={
                   <Button
-                    nativeButton={false}
                     size="icon-xs"
                     variant="quiet"
                     render={
@@ -222,11 +227,11 @@ function ProjectRow({
                     }
                   >
                     <ArrowUpRightIcon />
-                    <span className="sr-only">
+                    <VisuallyHidden>
                       {intl.formatMessage(projectsTableMessages.openInProviderSrOnly, {
                         projectName: project.name,
                       })}
-                    </span>
+                    </VisuallyHidden>
                   </Button>
                 }
               />
@@ -287,7 +292,7 @@ function ProjectRow({
               </DropdownMenuContent>
             </DropdownMenu>
           ) : null}
-        </div>
+        </Box>
       </TableCell>
     </TableRow>
   );
@@ -396,11 +401,11 @@ export function ProjectsTable({
               aria-label={intl.formatMessage(projectsTableMessages.loadingProjects)}
             >
               <TableCell colSpan={6}>
-                <div className="flex items-center gap-3">
+                <Row spacing="1.5u" alignY="center" width="auto">
                   <Skeleton shape="tile" size={8} />
                   <Skeleton height={8} width="1/3" />
                   <Skeleton height={4} width="1/4" align="end" />
-                </div>
+                </Row>
               </TableCell>
             </TableRow>
           ))
@@ -415,15 +420,15 @@ export function ProjectsTable({
                 error={projectsQuery.error}
               />
             ) : (
-              <div role="alert">
+              <Rows spacing="0.5u" role="alert">
                 <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...projectsTableMessages.loadFailedTitle} />
                 </TypographyP>
-                <TypographyP className="mt-1" size="xsmall" tone="subtle">
+                <TypographyP size="xsmall" tone="subtle">
                   {projectsQuery.error.message ||
                     intl.formatMessage(projectsTableMessages.loadFailedFallback)}
                 </TypographyP>
-              </div>
+              </Rows>
             )}
           </TableCell>
         </TableRow>
@@ -434,14 +439,14 @@ export function ProjectsTable({
             {variant === "native" ? (
               <NativeEmptyState compact={compactEmptyNative} onCreateProject={onCreateProject} />
             ) : (
-              <div className="space-y-2">
+              <Rows spacing="1u">
                 <TypographyP size="small" weight="medium">
                   <FormattedMessage {...projectsTableMessages.emptyTmsTitle} />
                 </TypographyP>
                 <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...projectsTableMessages.emptyTmsDescription} />
                 </TypographyP>
-              </div>
+              </Rows>
             )}
           </TableCell>
         </TableRow>

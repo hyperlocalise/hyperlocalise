@@ -187,8 +187,8 @@ describe("personal preferences", () => {
         where: eq(schema.jobs.id, jobId),
       });
       const dueDate = page.getByRole("button", {
+        // The date follows the label in the name.
         name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
-        exact: true,
       });
       const createdAt = activityRow(page, uiText(jobActivityViewMessages.jobCreated)).locator(
         "time",
@@ -229,8 +229,12 @@ describe("personal preferences", () => {
 
       // A picked day ends at midnight in the chosen zone, not in the browser's.
       await dueDate.click();
-      // A date input has no role to find it by.
-      await page.locator("input[type='date']").fill("2031-01-08");
+      const typedDate = page.getByRole("textbox", {
+        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        exact: true,
+      });
+      await typedDate.fill("2031-01-08");
+      await typedDate.press("Enter");
       await expectToast(page, uiText(nativeJobDueDateFieldMessages.saveSuccess));
       await vi.waitFor(async () => {
         expect((await readJob(jobId)).dueAt?.toISOString()).toBe("2031-01-09T10:59:59.000Z");
@@ -397,7 +401,7 @@ describe("personal preferences", () => {
 
       await openMembersPage(page, identity);
       await memberRow(page, identity.email)
-        .getByText("Marisol Okafor", { exact: true })
+        .getByText(/^Marisol Okafor/)
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,

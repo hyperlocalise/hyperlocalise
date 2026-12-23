@@ -14,20 +14,18 @@
  */
 import { useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowSquareOutIcon,
-  CheckCircleIcon,
-  CopyIcon,
-  FlaskIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, CheckCircleIcon, FlaskIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -37,7 +35,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -48,12 +48,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { List, ListItem } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
+import { SearchField } from "@/components/ui/search-field";
 
-import { copyToClipboard } from "./copyable-value";
 import { releaseReviewDialogMessages as messages } from "./release-review-dialog.messages";
 import {
   ALL_REVIEW_LOCALES,
@@ -361,56 +363,47 @@ export function ReleaseReviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6">
-          {phase.kind === "published" ? (
-            <ReleaseReceiptView
-              receipt={phase.receipt}
-              cachePurge={phase.cachePurge}
-              alreadyPublished={phase.alreadyPublished}
-            />
-          ) : (
-            <>
-              <PublishStatus phase={phase} destination={destinationLabel} />
-              {reviewQuery.isPending ? (
-                <div className="grid gap-2" aria-busy="true">
-                  <Skeleton height={8} width="full" />
-                  <Skeleton height={24} width="full" />
-                  <Skeleton height={24} width="full" />
-                </div>
-              ) : reviewQuery.isError ? (
-                <Alert announce="urgent" intent="destructive">
-                  <AlertTitle>
-                    <FormattedMessage {...messages.loadFailed} />
-                  </AlertTitle>
-                  <AlertDescription className="flex flex-col items-start gap-2">
-                    {reviewQuery.error.message}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void reviewQuery.refetch()}
-                    >
-                      <FormattedMessage {...messages.retry} />
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <ReviewBody
-                  review={reviewQuery.data}
-                  filters={filters}
-                  organizationSlug={organizationSlug}
-                  projectId={projectId}
-                  branchName={distribution.branchName}
-                  acknowledged={acknowledged}
-                  onAcknowledgedChange={(checked) =>
-                    setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
-                  }
-                  onFiltersChange={onFiltersChange}
-                />
-              )}
-            </>
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
+          <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
+            {phase.kind === "published" ? (
+              <ReleaseReceiptView
+                receipt={phase.receipt}
+                cachePurge={phase.cachePurge}
+                alreadyPublished={phase.alreadyPublished}
+              />
+            ) : (
+              <>
+                <PublishStatus phase={phase} destination={destinationLabel} />
+                {reviewQuery.isPending ? (
+                  <Box display="grid" spacing="1u" aria-busy="true">
+                    <Skeleton height={8} width="full" />
+                    <Skeleton height={24} width="full" />
+                    <Skeleton height={24} width="full" />
+                  </Box>
+                ) : reviewQuery.isError ? (
+                  <LoadError
+                    title={<FormattedMessage {...messages.loadFailed} />}
+                    description={reviewQuery.error.message}
+                    onRetry={() => void reviewQuery.refetch()}
+                  />
+                ) : (
+                  <ReviewBody
+                    review={reviewQuery.data}
+                    filters={filters}
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    branchName={distribution.branchName}
+                    acknowledged={acknowledged}
+                    onAcknowledgedChange={(checked) =>
+                      setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
+                    }
+                    onFiltersChange={onFiltersChange}
+                  />
+                )}
+              </>
+            )}
+          </Box>
+        </ScrollArea>
 
         <DialogFooter>
           {phase.kind === "published" ? (
@@ -429,20 +422,16 @@ export function ReleaseReviewDialog({
               ) : canPublish ? (
                 <Button
                   type="button"
+                  pending={busy}
+                  pendingLabel={<FormattedMessage {...messages.publishing} />}
                   disabled={!canSubmit}
-                  aria-busy={busy}
                   onClick={() => {
                     if (review) {
                       void publish(review);
                     }
                   }}
                 >
-                  {busy ? (
-                    <>
-                      <Spinner aria-hidden data-icon="inline-start" />
-                      <FormattedMessage {...messages.publishing} />
-                    </>
-                  ) : phase.kind === "failed" ? (
+                  {phase.kind === "failed" ? (
                     <FormattedMessage {...messages.publishAgain} />
                   ) : (
                     <FormattedMessage
@@ -595,27 +584,19 @@ function ReceiptRow({
     <div className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-3">
       <dt className="text-xs text-muted-foreground">{labelText}</dt>
       <dd className="flex min-w-0 items-center gap-1">
-        <span className={copyable ? "min-w-0 font-mono text-xs break-all" : "text-sm"}>
+        <span className={copyable ? "min-w-0 flex-1 font-mono text-xs break-all" : "text-sm"}>
           {value}
         </span>
         {copyable ? (
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            className="ms-auto"
-            aria-label={intl.formatMessage(messages.copyValue, { label: labelText })}
-            onClick={() => void copyToClipboard(intl, value)}
-          >
-            <CopyIcon />
-          </Button>
+          <CopyButton
+            value={value}
+            label={intl.formatMessage(messages.copyValue, { label: labelText })}
+          />
         ) : null}
         {href ? (
           <Button
             size="icon-sm"
             variant="ghost"
-
-            nativeButton={false}
             aria-label={intl.formatMessage(messages.openExample)}
             render={<a href={href} target="_blank" rel="noreferrer" />}
           >
@@ -643,7 +624,7 @@ function ReleaseReceiptView({
       ? intl.formatMessage(messages.hostedDestination)
       : (receipt.destination.name ?? intl.formatMessage(messages.customDestination));
   return (
-    <div className="flex flex-col gap-4" data-testid="release-receipt">
+    <Rows spacing="2u" data-testid="release-receipt">
       <Alert announce="polite" intent="success">
         <CheckCircleIcon />
         <AlertTitle>
@@ -683,7 +664,7 @@ function ReleaseReceiptView({
           />
         ) : null}
       </dl>
-    </div>
+    </Rows>
   );
 }
 
@@ -734,7 +715,7 @@ function ReviewBody({
         aria-label={intl.formatMessage(messages.summaryLabel)}
         className="flex flex-wrap items-center gap-2 text-sm"
       >
-        <li className="font-medium">
+        <Text tagName="li" weight="medium" size="inherit">
           <FormattedMessage
             {...messages.summaryPublishes}
             values={{
@@ -746,7 +727,7 @@ function ReviewBody({
               }),
             }}
           />
-        </li>
+        </Text>
         <li>
           <Badge intent="success" appearance="muted">
             <FormattedMessage {...messages.summaryAdded} values={{ count: review.totals.added }} />
@@ -873,7 +854,7 @@ function ReviewBody({
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Select
           value={filters.locale}
           onValueChange={(value) =>
@@ -914,16 +895,15 @@ function ReviewBody({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <Input
-          type="search"
+        <SearchField
           size="compact"
-          className="rounded-full sm:w-56"
+          width="small"
           value={filters.query}
-          aria-label={intl.formatMessage(messages.searchLabel)}
+          onValueChange={(query) => onFiltersChange({ ...filters, query })}
+          label={intl.formatMessage(messages.searchLabel)}
           placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
         />
-      </div>
+      </Row>
 
       {(filters.change === "excluded" ? review.exclusionsTruncated : review.changesTruncated) ? (
         <TypographyP size="small" tone="subtle">
@@ -938,29 +918,34 @@ function ReviewBody({
       ) : null}
 
       {groups.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-4">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.noMatches} />
-          </TypographyP>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...messages.noMatches} />
+            </EmptyDescription>
+          </EmptyHeader>
           {filters !== EMPTY_REVIEW_FILTERS ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onFiltersChange(EMPTY_REVIEW_FILTERS)}
-            >
-              <FormattedMessage {...messages.clearFilters} />
-            </Button>
+            <EmptyContent>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => onFiltersChange(EMPTY_REVIEW_FILTERS)}
+              >
+                <FormattedMessage {...messages.clearFilters} />
+              </Button>
+            </EmptyContent>
           ) : null}
-        </div>
+        </Empty>
       ) : (
         groups.map((group) => (
-          <section
+          <Rows
+            tagName="section"
             key={group.exportPath}
-            className="flex flex-col gap-2"
+            spacing="1u"
             aria-label={group.sourcePath ?? group.exportPath}
           >
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <h3 className="font-mono text-xs font-medium break-all">
                 {group.sourcePath ?? group.exportPath}
               </h3>
@@ -969,8 +954,8 @@ function ReviewBody({
                   <FormattedMessage {...messages.fileRemoved} />
                 </Badge>
               ) : null}
-            </div>
-            <ul className="flex flex-col divide-y rounded-lg border">
+            </Row>
+            <List variant="divided" frame="outline">
               {group.rows.map((row) => {
                 const editorHref = (locale: string, keyId: string | null) =>
                   group.sourcePath
@@ -996,8 +981,8 @@ function ReviewBody({
                   />
                 );
               })}
-            </ul>
-          </section>
+            </List>
+          </Rows>
         ))
       )}
     </>
@@ -1017,8 +1002,17 @@ function RowHeader({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <span className="min-w-0 font-mono text-xs break-all">{keyName}</span>
+    <Row
+      spacing="1u"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+      minWidth="0"
+    >
+      <Text tagName="span" minWidth="0" font="mono" size="xsmall" breakBehavior="all">
+        {keyName}
+      </Text>
       <Badge variant="outline">{locale}</Badge>
       {children}
       {editorHref ? (
@@ -1026,23 +1020,22 @@ function RowHeader({
           size="icon-sm"
           variant="ghost"
           className="ms-auto"
-          nativeButton={false}
           aria-label={intl.formatMessage(messages.openInEditor, { key: keyName })}
           render={<Link href={editorHref} />}
         >
           <ArrowSquareOutIcon />
         </Button>
       ) : null}
-    </div>
+    </Row>
   );
 }
 
 function ValueCell({ label, value }: { label: MessageDescriptor; value: string | null }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-xs text-muted-foreground">
+    <Rows spacing="0.5u" minWidth="0">
+      <Text tagName="span" size="xsmall" tone="subtle">
         <FormattedMessage {...label} />
-      </span>
+      </Text>
       {value === null ? (
         <span className="text-xs text-muted-foreground italic">
           <FormattedMessage {...messages.emptyValue} />
@@ -1051,12 +1044,12 @@ function ValueCell({ label, value }: { label: MessageDescriptor; value: string |
         // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
         <span
           dir="auto"
-          className="rounded-md bg-muted/50 px-2 py-1 text-sm break-words whitespace-pre-wrap"
+          className="rounded-md bg-muted-faint px-2 py-1 text-sm break-words whitespace-pre-wrap"
         >
           {value}
         </span>
       )}
-    </div>
+    </Rows>
   );
 }
 
@@ -1069,36 +1062,38 @@ function ChangeRow({
 }) {
   const badge = CHANGE_BADGES[change.change];
   return (
-    <li className="flex flex-col gap-2 p-3">
-      <RowHeader keyName={change.key} locale={change.locale} editorHref={editorHref}>
-        <Badge intent={badge.intent} appearance="muted">
-          <FormattedMessage {...badge.message} />
-        </Badge>
-        {change.removalReason ? (
-          <Badge
-            intent={change.removalReason === "lost_approval" ? "warning" : "neutral"}
-            appearance="muted"
-          >
-            <FormattedMessage {...REMOVAL_REASON_MESSAGES[change.removalReason]} />
-            {change.exclusionReason ? (
-              <>
-                {" · "}
-                <FormattedMessage {...EXCLUSION_REASON_MESSAGES[change.exclusionReason]} />
-              </>
-            ) : null}
+    <ListItem>
+      <Rows spacing="1u">
+        <RowHeader keyName={change.key} locale={change.locale} editorHref={editorHref}>
+          <Badge intent={badge.intent} appearance="muted">
+            <FormattedMessage {...badge.message} />
           </Badge>
-        ) : null}
-        {isWhitespaceOnlyChange(change) ? (
-          <Badge variant="outline">
-            <FormattedMessage {...messages.whitespaceOnly} />
-          </Badge>
-        ) : null}
-      </RowHeader>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-        <ValueCell label={messages.columnLive} value={change.before} />
-        <ValueCell label={messages.columnProposed} value={change.after} />
-      </div>
-    </li>
+          {change.removalReason ? (
+            <Badge
+              intent={change.removalReason === "lost_approval" ? "warning" : "neutral"}
+              appearance="muted"
+            >
+              <FormattedMessage {...REMOVAL_REASON_MESSAGES[change.removalReason]} />
+              {change.exclusionReason ? (
+                <>
+                  {" · "}
+                  <FormattedMessage {...EXCLUSION_REASON_MESSAGES[change.exclusionReason]} />
+                </>
+              ) : null}
+            </Badge>
+          ) : null}
+          {isWhitespaceOnlyChange(change) ? (
+            <Badge variant="outline">
+              <FormattedMessage {...messages.whitespaceOnly} />
+            </Badge>
+          ) : null}
+        </RowHeader>
+        <Grid columns={{ base: 1, medium: 2 }} spacing="1u">
+          <ValueCell label={messages.columnLive} value={change.before} />
+          <ValueCell label={messages.columnProposed} value={change.after} />
+        </Grid>
+      </Rows>
+    </ListItem>
   );
 }
 
@@ -1110,15 +1105,17 @@ function ExclusionRow({
   editorHref: string | null;
 }) {
   return (
-    <li className="flex flex-col gap-2 p-3">
-      <RowHeader keyName={exclusion.key} locale={exclusion.locale} editorHref={editorHref}>
-        <Badge variant="outline">
-          <FormattedMessage {...messages.badgeExcluded} />
-        </Badge>
-        <Badge intent="neutral" appearance="muted">
-          <FormattedMessage {...EXCLUSION_REASON_MESSAGES[exclusion.reason]} />
-        </Badge>
-      </RowHeader>
-    </li>
+    <ListItem>
+      <Rows spacing="1u">
+        <RowHeader keyName={exclusion.key} locale={exclusion.locale} editorHref={editorHref}>
+          <Badge variant="outline">
+            <FormattedMessage {...messages.badgeExcluded} />
+          </Badge>
+          <Badge intent="neutral" appearance="muted">
+            <FormattedMessage {...EXCLUSION_REASON_MESSAGES[exclusion.reason]} />
+          </Badge>
+        </RowHeader>
+      </Rows>
+    </ListItem>
   );
 }

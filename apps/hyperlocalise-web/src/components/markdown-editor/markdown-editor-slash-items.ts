@@ -36,6 +36,10 @@ import {
   getMarkdownEditorImageSourceLabels,
   insertMarkdownEditorImageViaSourceDialog,
 } from "./markdown-editor-image-source-dialog";
+import {
+  getMarkdownEditorLinkLabels,
+  promptMarkdownEditorLink,
+} from "./markdown-editor-link-dialog";
 import { markdownEditorMessages as messages } from "./markdown-editor.messages";
 
 export type MarkdownSlashShortcutPart = "mod" | "alt" | "shift" | (string & {});
@@ -83,7 +87,7 @@ export function buildMarkdownSlashCommandItems(
     uploadImageFiles?: MarkdownEditorUploadImageFiles | null;
   } = {},
 ): MarkdownSlashCommandItem[] {
-  const linkPrompt = intl.formatMessage(messages.linkPrompt);
+  const linkLabels = getMarkdownEditorLinkLabels(intl);
   const imageUpload = options.imageUpload ?? null;
   const uploadImageFiles = options.uploadImageFiles ?? null;
   const imageSourceLabels = getMarkdownEditorImageSourceLabels(intl);
@@ -198,20 +202,19 @@ export function buildMarkdownSlashCommandItems(
       run: ({ editor, range }) => {
         const { from, to } = editor.state.selection;
         const selectedText = from !== to ? editor.state.doc.textBetween(from, to, " ") : "link";
-        const url = window.prompt(linkPrompt, "https://");
-        if (url === null) {
-          return;
-        }
-        const trimmed = url.trim();
-        if (trimmed === "") {
-          return;
-        }
         editor.chain().focus().deleteRange(range).run();
-        editor
-          .chain()
-          .focus()
-          .insertContent(`[${selectedText}](${trimmed})`, { contentType: "markdown" })
-          .run();
+        void promptMarkdownEditorLink(linkLabels).then((url) => {
+          if (editor.isDestroyed) return;
+          if (!url) {
+            editor.commands.focus();
+            return;
+          }
+          editor
+            .chain()
+            .focus()
+            .insertContent(`[${selectedText}](${url})`, { contentType: "markdown" })
+            .run();
+        });
       },
     },
   ];

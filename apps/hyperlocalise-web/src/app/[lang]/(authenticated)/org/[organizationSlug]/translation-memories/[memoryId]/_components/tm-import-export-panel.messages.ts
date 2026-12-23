@@ -20,11 +20,6 @@ export const tmImportExportPanelMessages = defineMessages({
     id: "Z3fCUPrSEf",
     description: "Button to import translation memory entries from a CSV or TMX file",
   },
-  importLabel: {
-    defaultMessage: "Import TMX, XLIFF, XLSX, or CSV file",
-    id: "TuMa9ZJU+N",
-    description: "Accessible label for the hidden translation memory import file input",
-  },
   importDialogTitle: {
     defaultMessage: "Import translation memory",
     id: "mkH7b+PHw3",
@@ -35,11 +30,6 @@ export const tmImportExportPanelMessages = defineMessages({
       "Upload a TMX, XLIFF, XLSX, or CSV file. The import runs in the background and opens a report page with results and diagnostics.",
     id: "q0caWAXWyC",
     description: "Description for the translation memory file picker dialog",
-  },
-  selectImportFile: {
-    defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file",
-    id: "N2G6dnSFIL",
-    description: "Prompt inside the translation memory file upload area",
   },
   importFormats: {
     defaultMessage: "TMX, XLIFF, XLSX, or CSV · up to {maxMegabytes, number} MB",

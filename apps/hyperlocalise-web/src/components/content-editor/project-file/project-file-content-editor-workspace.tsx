@@ -41,6 +41,7 @@ import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectContent,
@@ -48,7 +49,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { useStableValue } from "@/hooks/use-stable-value";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
 import {
@@ -129,7 +130,10 @@ import type { MessageFormat } from "@/lib/i18n/message-format";
 import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
-import type { ContentEditorBulkApproveResult } from "@/components/content-editor/shared/dependencies";
+import type {
+  ContentEditorBulkApproveResult,
+  ContentEditorBulkProgressListener,
+} from "@/components/content-editor/shared/dependencies";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
@@ -665,6 +669,7 @@ export function ProjectFileContentEditorWorkspace({
       }
     },
     [
+      goSvcClient,
       debouncedSearch,
       externalResourceId,
       intl,
@@ -1101,6 +1106,7 @@ export function ProjectFileContentEditorWorkspace({
       );
     },
     [
+      liveSync,
       fileMessageFormat,
       filePlaceholderPatterns,
       goSvcClient,
@@ -1364,6 +1370,10 @@ export function ProjectFileContentEditorWorkspace({
       invalidateContentEditorBrazePushQueries(queryClient, organizationSlug, projectId);
       invalidateContentEditorGoogleDrivePushQueries(queryClient, organizationSlug, projectId);
       if (!result) return;
+      if (result.stopped) {
+        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveStopped, result));
+        return;
+      }
       if (result.untranslated + result.locked + result.failed === 0) {
         toast.success(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveDone, result));
       } else {
@@ -1537,7 +1547,11 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const handleSetStringsHidden = useCallback(
-    async (segmentIds: string[], isHidden: boolean) => {
+    async (
+      segmentIds: string[],
+      isHidden: boolean,
+      onProgress?: ContentEditorBulkProgressListener,
+    ) => {
       if (!contentEditorFile?.canEditTranslations) {
         throw new Error(
           intl.formatMessage(projectFileCatWorkspaceMessages.cannotWriteTranslations),
@@ -1565,6 +1579,7 @@ export function ProjectFileContentEditorWorkspace({
       await setStringsHidden({
         externalStringIds,
         isHidden,
+        onProgress,
       });
     },
     [
@@ -1577,7 +1592,11 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const handleSetStringsLocked = useCallback(
-    async (segmentIds: string[], isLocked: boolean) => {
+    async (
+      segmentIds: string[],
+      isLocked: boolean,
+      onProgress?: ContentEditorBulkProgressListener,
+    ) => {
       if (!contentEditorFile?.canEditTranslations) {
         throw new Error(
           intl.formatMessage(projectFileCatWorkspaceMessages.cannotWriteTranslations),
@@ -1591,10 +1610,24 @@ export function ProjectFileContentEditorWorkspace({
       await setStringsLocked({
         externalStringIds: segmentIds,
         isLocked,
+        onProgress,
       });
     },
     [contentEditorFile?.canEditTranslations, intl, setStringsLocked],
   );
+
+  const reportBulkFailure = async (saving: Promise<void>) => {
+    try {
+      await saving;
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangeFailed),
+      );
+      throw error;
+    }
+  };
 
   const handleSetMaxLength = useCallback(
     async (segmentId: string, maxLength: number | null) => {
@@ -2380,14 +2413,22 @@ export function ProjectFileContentEditorWorkspace({
 
   if (contentEditorQuery.isError && !keepsRows) {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-destructive">
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        alignY="center"
+        alignX="center"
+        spacing="1u"
+        textTone="critical"
+      >
         <WarningCircleIcon className="size-4" />
         <TypographyP size="small">
           {contentEditorQuery.error instanceof Error
             ? contentEditorQuery.error.message
             : intl.formatMessage(projectFileCatWorkspaceMessages.failedToLoadWorkspace)}
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 
@@ -2454,13 +2495,15 @@ export function ProjectFileContentEditorWorkspace({
                           value={locale}
                           label={formatLocaleOptionLabel(intl, locale)}
                         >
-                          <span className="truncate">{formatLocaleDisplayName(intl, locale)}</span>
-                          <span className="font-mono text-muted-foreground">
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {formatLocaleDisplayName(intl, locale)}
+                          </Text>
+                          <Text tagName="span" font="mono" tone="subtle" size="inherit">
                             <FormattedMessage
                               {...projectFileCatWorkspaceMessages.localeCodeInParens}
                               values={{ locale }}
                             />
-                          </span>
+                          </Text>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -2637,20 +2680,44 @@ export function ProjectFileContentEditorWorkspace({
                                   ...(canHideNativeStrings ||
                                   contentEditorFile?.provider?.kind === "crowdin"
                                     ? {
-                                        onBulkHide: (segmentIds: string[]) =>
-                                          handleSetStringsHidden(segmentIds, true),
-                                        onBulkUnhide: (segmentIds: string[]) =>
-                                          handleSetStringsHidden(segmentIds, false),
+                                        onBulkHide: (segmentIds, options) =>
+                                          reportBulkFailure(
+                                            handleSetStringsHidden(
+                                              segmentIds,
+                                              true,
+                                              options?.onProgress,
+                                            ),
+                                          ),
+                                        onBulkUnhide: (segmentIds, options) =>
+                                          reportBulkFailure(
+                                            handleSetStringsHidden(
+                                              segmentIds,
+                                              false,
+                                              options?.onProgress,
+                                            ),
+                                          ),
                                       }
                                     : {}),
                                   ...(taskScoped
                                     ? {}
                                     : {
                                         onSetLocked: handleSetStringsLocked,
-                                        onBulkLock: (segmentIds: string[]) =>
-                                          handleSetStringsLocked(segmentIds, true),
-                                        onBulkUnlock: (segmentIds: string[]) =>
-                                          handleSetStringsLocked(segmentIds, false),
+                                        onBulkLock: (segmentIds, options) =>
+                                          reportBulkFailure(
+                                            handleSetStringsLocked(
+                                              segmentIds,
+                                              true,
+                                              options?.onProgress,
+                                            ),
+                                          ),
+                                        onBulkUnlock: (segmentIds, options) =>
+                                          reportBulkFailure(
+                                            handleSetStringsLocked(
+                                              segmentIds,
+                                              false,
+                                              options?.onProgress,
+                                            ),
+                                          ),
                                       }),
                                   ...(isNativeProject &&
                                   contentEditorFile?.canEditTranslations &&
@@ -2733,7 +2800,7 @@ export function ProjectFileContentEditorWorkspace({
                     }
                   }}
                   stringCount={keyTags?.stringIds.length ?? 0}
-                  onSave={async ({ addTags, removeTags }) => {
+                  onSave={async ({ addTags, removeTags }, onProgress) => {
                     if (!keyTags) {
                       return;
                     }
@@ -2741,6 +2808,7 @@ export function ProjectFileContentEditorWorkspace({
                       externalStringIds: keyTags.stringIds,
                       addTags,
                       removeTags,
+                      onProgress,
                     });
                     keyTags.onSaved();
                     toast.success(

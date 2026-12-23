@@ -126,7 +126,7 @@ func prepareUTF8Dictionary(affPath, dicPath string) (loadAff, loadDic string, cl
 }
 
 // parseDicWordCount reads the integer Hunspell would take from a .dic first
-// line. A leading '#' is ignored so dictionaries that ship "#30975" (ms_MY)
+// line. A leading '#' is ignored so dictionaries that ship "#30975"
 // still load; Hunspell's atoi stops at '#' and would otherwise load zero words.
 func parseDicWordCount(line []byte) (int, bool) {
 	s := strings.TrimSpace(string(bytes.TrimSuffix(line, []byte{'\r'})))

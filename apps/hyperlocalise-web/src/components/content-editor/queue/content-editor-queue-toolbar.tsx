@@ -27,10 +27,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Box } from "@/components/ui/layout/box";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { ViewToolbarControls, ViewToolbarIconButton } from "@/components/ui/view-toolbar";
+import { SearchField } from "@/components/ui/search-field";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
@@ -61,7 +63,12 @@ import { ContentEditorViewMenu } from "./content-editor-view-menu";
 import { useContentEditorTagSearch } from "./content-editor-tag-search";
 import { contentEditorTagSearchMessages } from "./content-editor-tag-search.messages";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
-import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import type { ContentEditorBulkAction } from "@/components/content-editor/workspace/store/content-editor-bulk-action-store";
+import {
+  contentEditorBulkBarMessages,
+  contentEditorBulkProgressMessages,
+  contentEditorOverflowMenuMessages,
+} from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
 export type ContentEditorQueueFilterSelection = {
@@ -136,7 +143,10 @@ export function ContentEditorQueueToolbar({
   onBulkEditTags,
   onDismissNewTaskHint,
   isBulkActionPending = false,
+  bulkAction = null,
   bulkProgress,
+  onStopBulkAction,
+  isBulkActionStopping,
   bulkActionLocale,
   isQueueLoading = false,
   onDownloadFilteredView,
@@ -180,7 +190,13 @@ export function ContentEditorQueueToolbar({
   /** Set while the new-task hint shows; called when it is dismissed. */
   onDismissNewTaskHint?: () => void;
   isBulkActionPending?: boolean;
-  bulkProgress?: string;
+  /** The running action, which names the work beside the spinner. */
+  bulkAction?: ContentEditorBulkAction | null;
+  /** Left out when the action is one request, which reports no count. */
+  bulkProgress?: { completed: number; total: number };
+  /** Set while the running bulk action can end part way. */
+  onStopBulkAction?: () => void;
+  isBulkActionStopping?: boolean;
   /**
    * Language that Approve, Lock and Unlock act on, named on those actions. Set where several
    * languages are on screen (the multilingual table). Hide and unhide act on every language,
@@ -263,11 +279,29 @@ export function ContentEditorQueueToolbar({
   ) : null;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+    <Box
+      display="flex"
+      minWidth="0"
+      flexSize="grow"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="end"
+      spacing="1u"
+    >
       {jobId && onQueueAdvancedChange ? (
-        <div
+        <Box
           role="status"
-          className="flex w-full items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
+          display="flex"
+          width="full"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          borderRadius="standard"
+          border="standard"
+          background="faint"
+          paddingX="1u"
+          paddingY="0.5u"
+          textSize="xsmall"
         >
           <FormattedMessage {...contentEditorQueuePanelMessages.keyJobScope} />
           <Button
@@ -283,12 +317,22 @@ export function ContentEditorQueueToolbar({
           >
             <FormattedMessage {...contentEditorQueuePanelMessages.keyJobShowAll} />
           </Button>
-        </div>
+        </Box>
       ) : null}
       {onDismissNewTaskHint && isSelecting && onBulkCreateTask ? (
-        <div
+        <Box
           role="status"
-          className="flex w-full items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
+          display="flex"
+          width="full"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          borderRadius="standard"
+          border="standard"
+          background="faint"
+          paddingX="1u"
+          paddingY="0.5u"
+          textSize="xsmall"
         >
           <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHint} />
           <Button
@@ -300,14 +344,17 @@ export function ContentEditorQueueToolbar({
           >
             <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHintDismiss} />
           </Button>
-        </div>
+        </Box>
       ) : null}
       {showBulkBar ? (
         <ContentEditorBulkBar
           selectedCount={selectedCount}
           canMutate={bulkTargetsReady && !isBulkActionPending}
           isBulkActionPending={isBulkActionPending}
+          bulkAction={bulkAction}
           bulkProgress={bulkProgress}
+          onStopBulkAction={onStopBulkAction}
+          isBulkActionStopping={isBulkActionStopping}
           selectAllButton={selectAllButton}
           onClearChecked={onClearChecked}
           onBulkApprove={onBulkApprove}
@@ -358,34 +405,26 @@ export function ContentEditorQueueToolbar({
                   />
                 </InputGroup>
               ) : (
-                <>
-                  <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={search}
-                    maxLength={CONTENT_EDITOR_SEARCH_MAX_LENGTH}
-                    inputMode="search"
-                    enterKeyHint="search"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    placeholder={intl.formatMessage(
-                      contentEditorQueuePanelMessages.searchPlaceholder,
-                    )}
-                    aria-label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
-                    font="mono"
-                    size="sm"
-                    className="pl-9 text-xs [@media(pointer:coarse)]:text-base"
-                    data-content-editor-string-search="true"
-                  />
-                </>
+                <SearchField
+                  size="sm"
+                  font="mono"
+                  pending={isSearching}
+                  value={search}
+                  onValueChange={onSearchChange}
+                  maxLength={CONTENT_EDITOR_SEARCH_MAX_LENGTH}
+                  placeholder={intl.formatMessage(
+                    contentEditorQueuePanelMessages.searchPlaceholder,
+                  )}
+                  label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
+                  data-content-editor-string-search="true"
+                />
               )}
-              {isSearching ? (
-                <Spinner className="absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2" />
+              {isSearching && tagSearch.active ? (
+                <Spinner className="absolute top-1/2 end-2.5 size-3.5 -translate-y-1/2" />
               ) : (
                 <ContentEditorShortcutHint
                   shortcut="searchStrings"
-                  className="top-1/2 right-2 -translate-y-1/2"
+                  className="top-1/2 end-2 -translate-y-1/2"
                 />
               )}
               {tagSearch.suggestions}
@@ -441,6 +480,18 @@ export function ContentEditorQueueToolbar({
         </>
       )}
 
+      {isDownloadingFilteredView || isImportingBilingualFile ? (
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage
+              {...(isImportingBilingualFile
+                ? contentEditorOverflowMenuMessages.importing
+                : contentEditorOverflowMenuMessages.preparingDownload)}
+            />
+          }
+        />
+      ) : null}
       <ViewToolbarControls className="gap-1.5">
         {extensionControls}
         {canEnterSelectionMode && !showBulkBar ? (
@@ -468,15 +519,27 @@ export function ContentEditorQueueToolbar({
           findReplace={findReplace}
         />
       </ViewToolbarControls>
-    </div>
+    </Box>
   );
 }
+
+const BULK_ACTION_LABELS = {
+  approve: contentEditorBulkProgressMessages.approve,
+  skip: contentEditorBulkProgressMessages.skip,
+  hide: contentEditorBulkProgressMessages.hide,
+  unhide: contentEditorBulkProgressMessages.unhide,
+  lock: contentEditorBulkProgressMessages.lock,
+  unlock: contentEditorBulkProgressMessages.unlock,
+} as const satisfies Record<ContentEditorBulkAction, unknown>;
 
 function ContentEditorBulkBar({
   selectedCount,
   canMutate,
   isBulkActionPending,
+  bulkAction = null,
   bulkProgress,
+  onStopBulkAction,
+  isBulkActionStopping,
   selectAllButton,
   onClearChecked,
   onBulkApprove,
@@ -493,7 +556,13 @@ function ContentEditorBulkBar({
   selectedCount: number;
   canMutate: boolean;
   isBulkActionPending: boolean;
-  bulkProgress?: string;
+  /** The running action, which names the work beside the spinner. */
+  bulkAction?: ContentEditorBulkAction | null;
+  /** Left out when the action is one request, which reports no count. */
+  bulkProgress?: { completed: number; total: number };
+  /** Set while the running bulk action can end part way. */
+  onStopBulkAction?: () => void;
+  isBulkActionStopping?: boolean;
   selectAllButton: ReactNode;
   onClearChecked?: () => void;
   onBulkApprove?: () => void;
@@ -539,7 +608,7 @@ function ContentEditorBulkBar({
     <div
       role="toolbar"
       aria-label={intl.formatMessage(contentEditorBulkBarMessages.barAria)}
-      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2 py-px"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted-faint px-2 py-px"
     >
       <span role="status" className="px-1 text-xs font-medium text-foreground tabular-nums">
         <FormattedMessage
@@ -605,10 +674,19 @@ function ContentEditorBulkBar({
         </DropdownMenu>
       ) : null}
       {isBulkActionPending ? (
-        <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Spinner className="size-3" />
-          {bulkProgress ? <span className="tabular-nums">{bulkProgress}</span> : null}
-        </span>
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage
+              {...BULK_ACTION_LABELS[bulkAction ?? "approve"]}
+              // Approved rows leave the selection, so its size shrinks during the run.
+              values={{ count: bulkProgress?.total ?? selectedCount }}
+            />
+          }
+          {...bulkProgress}
+          onStop={onStopBulkAction}
+          isStopping={isBulkActionStopping}
+        />
       ) : null}
       <Button
         type="button"

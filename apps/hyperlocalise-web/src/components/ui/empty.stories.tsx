@@ -67,3 +67,31 @@ export const Overview: Story = {
     );
   },
 };
+
+export const FramesAndSizes: Story = {
+  render: () => (
+    <div className="grid max-w-5xl gap-4 p-6 md:grid-cols-2">
+      {(["default", "compact"] as const).map((size) =>
+        (["dashed", "outline"] as const).map((frame) => (
+          <Empty key={`${size}-${frame}`} size={size} frame={frame}>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FileMagnifyingGlassIcon />
+              </EmptyMedia>
+              <EmptyTitle>No imports yet</EmptyTitle>
+              <EmptyDescription>Files you import are listed here.</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button size="sm" variant="outline">
+                Import a file
+              </Button>
+            </EmptyContent>
+          </Empty>
+        )),
+      )}
+      <Empty size="compact" frame="dashed">
+        <EmptyDescription>No changes match these filters.</EmptyDescription>
+      </Empty>
+    </div>
+  ),
+};

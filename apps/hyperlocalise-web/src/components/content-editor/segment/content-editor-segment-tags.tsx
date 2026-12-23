@@ -12,8 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useIntl, type IntlShape } from "react-intl";
+
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
+
+import { contentEditorSegmentTagsMessages as messages } from "./content-editor-segment-tags.messages";
 
 const COMMENT_TAG_PATTERN = /^\d+ comments?$/;
 const ISSUE_TAG_PATTERN = /^\d+ issues?$/;
@@ -30,6 +35,18 @@ export function getSegmentTagKind(tag: string): ContentEditorSegmentTagKind {
   }
 
   return "type";
+}
+
+/** The store writes counts as English ("3 comments"), so they are put into words again here. */
+function segmentTagLabel(intl: IntlShape, tag: string, kind: ContentEditorSegmentTagKind) {
+  switch (kind) {
+    case "issue":
+      return intl.formatMessage(messages.issues, { count: Number.parseInt(tag, 10) });
+    case "comment":
+      return intl.formatMessage(messages.comments, { count: Number.parseInt(tag, 10) });
+    default:
+      return tag;
+  }
 }
 
 function segmentTagClassName(kind: ContentEditorSegmentTagKind) {
@@ -52,6 +69,8 @@ export function ContentEditorSegmentTags({
   className?: string;
   badgeClassName?: string;
 }) {
+  const intl = useIntl();
+
   if (tags.length === 0) {
     return null;
   }
@@ -60,15 +79,18 @@ export function ContentEditorSegmentTags({
     <div className={cn("flex flex-wrap gap-1", className)}>
       {tags.map((tag, index) => {
         const kind = getSegmentTagKind(tag);
+        const label = segmentTagLabel(intl, tag, kind);
 
         return (
           <Badge
             key={`${tag}-${index}`}
             variant="outline"
-            title={tag}
+            title={label}
             className={cn("max-w-full font-normal", segmentTagClassName(kind), badgeClassName)}
           >
-            <span className="truncate">{tag}</span>
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {label}
+            </Text>
           </Badge>
         );
       })}

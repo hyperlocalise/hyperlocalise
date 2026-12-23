@@ -19,6 +19,9 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -126,8 +129,8 @@ export function JobTemplateAssignmentFields({
   const knownPerson = options.people.some((person) => person.id === value.workosUserId);
 
   return (
-    <div className="grid gap-3">
-      <div className="grid gap-1.5">
+    <Box display="grid" spacing="1.5u">
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor={ids.mode}>{label ?? intl.formatMessage(messages.modeLabel)}</Label>
         <Select
           value={value.mode}
@@ -157,10 +160,10 @@ export function JobTemplateAssignmentFields({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {value.mode === "direct" ? (
-        <div className="grid gap-1.5">
+        <Box display="grid" spacing="0.75u">
           <Label htmlFor={ids.person}>
             <FormattedMessage {...messages.personLabel} />
           </Label>
@@ -193,11 +196,11 @@ export function JobTemplateAssignmentFields({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Box>
       ) : null}
 
       {value.mode === "auto" ? (
-        <div className="grid gap-1.5">
+        <Box display="grid" spacing="0.75u">
           <Label htmlFor={ids.strategy}>
             <FormattedMessage {...messages.strategyLabel} />
           </Label>
@@ -224,7 +227,7 @@ export function JobTemplateAssignmentFields({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Box>
       ) : null}
 
       {value.mode === "claim" || value.mode === "auto" ? (
@@ -239,7 +242,7 @@ export function JobTemplateAssignmentFields({
               row.kind === "user" ? messages.choosePerson : messages.chooseTeam,
             );
             return (
-              <div key={row.key} className="flex items-center gap-2">
+              <Row key={row.key} spacing="1u" alignY="center" width="auto">
                 <Select
                   value={row.kind}
                   disabled={disabled}
@@ -296,7 +299,7 @@ export function JobTemplateAssignmentFields({
                 >
                   <TrashIcon className="size-4" />
                 </Button>
-              </div>
+              </Row>
             );
           })}
           <Button
@@ -318,10 +321,10 @@ export function JobTemplateAssignmentFields({
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-xs text-destructive">
+        <Text role="alert" size="xsmall" tone="critical">
           <FormattedMessage {...assignmentDraftErrorMessage(error)} />
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Box>
   );
 }

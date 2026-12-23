@@ -35,6 +35,24 @@ make test
 make check-build
 ```
 
+### Tests and benchmarks for speed
+
+Tests that need Postgres and Valkey use `internal/testenv`. Three helpers catch code that is slow only in production:
+
+- `testenv.PoolWithConnections` gives the test as few database connections as one production task has. Send several requests with `testenv.AtOnce` to find code that waits for a second connection.
+- The same helper counts statements. Check that a page of a large project, or an import, needs only a few.
+- `testgrowth.Require` fails when eight times the data takes far more than eight times as long.
+
+`make bench-database` measures the editor and file lists, saves, merges, imports and progress on large projects, and the counts in the translation memory list. `make bench-large` adds large files and glossaries. To see whether your change made something slower, run it on `main` and on your branch, on the same machine and a freshly migrated database, and compare the two outputs:
+
+```bash
+make bench-large | tee before.txt   # on main
+make bench-large | tee after.txt    # on your branch
+node scripts/compare-benchmarks.mjs before.txt after.txt
+```
+
+The script fails when a benchmark got more than 20% slower.
+
 ### Run the CLI locally
 
 ```bash

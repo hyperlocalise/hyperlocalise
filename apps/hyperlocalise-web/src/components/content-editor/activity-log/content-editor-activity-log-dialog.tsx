@@ -18,6 +18,10 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ActivityLogList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -147,37 +151,29 @@ export function ContentEditorActivityLogDialog({
 
         <ActivityFilterBar filters={filters} onChange={setFilters} showFileEvents />
 
-        <div className="max-h-[min(28rem,60vh)] overflow-y-auto">
+        <ScrollArea overscroll="contain" className="max-h-[min(28rem,60vh)]">
           {activityQuery.isLoading ? (
-            <div className="flex items-center justify-center gap-2 py-8">
+            <Box display="flex" alignY="center" alignX="center" spacing="1u" paddingY="4u">
               <Spinner className="size-4" />
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.loading} />
               </TypographyP>
-            </div>
+            </Box>
           ) : activityQuery.isError ? (
-            <div className="flex flex-col items-start gap-3 py-4">
-              <TypographyP size="small" weight="medium" tone="critical">
-                <FormattedMessage {...messages.loadError} />
-              </TypographyP>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => activityQuery.refetch()}
-              >
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </div>
+            <LoadError
+              size="compact"
+              title={<FormattedMessage {...messages.loadError} />}
+              onRetry={() => void activityQuery.refetch()}
+            />
           ) : activityLogs.length === 0 ? (
-            <div className="flex flex-col gap-1 py-4">
+            <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="2u">
               <TypographyP size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.emptyTitle} />
               </TypographyP>
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.emptyDescription} />
               </TypographyP>
-            </div>
+            </Box>
           ) : (
             <ActivityLogList
               activityLogs={activityLogs}
@@ -186,24 +182,20 @@ export function ContentEditorActivityLogDialog({
               variant="plain"
             />
           )}
-        </div>
+        </ScrollArea>
 
         {activityQuery.hasNextPage ? (
-          <div className="flex justify-center">
+          <Row spacing="0" alignX="center" width="auto">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => activityQuery.fetchNextPage()}
-              disabled={activityQuery.isFetchingNextPage}
+              pending={activityQuery.isFetchingNextPage}
             >
-              {activityQuery.isFetchingNextPage ? (
-                <Spinner className="size-3.5" />
-              ) : (
-                <FormattedMessage {...messages.loadMore} />
-              )}
+              <FormattedMessage {...messages.loadMore} />
             </Button>
-          </div>
+          </Row>
         ) : null}
       </DialogContent>
     </Dialog>

@@ -37,6 +37,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
@@ -238,35 +239,41 @@ const CommandMenuBody = observer(function CommandMenuBody({
           <Spinner aria-hidden className="size-4 text-muted-foreground" />
         ) : null}
       </div>
-      <CommandList className="min-h-0 flex-1 scroll-py-1.5 overflow-y-auto overscroll-contain p-1.5 empty:hidden">
-        <CommandPage value={store.currentPageId ?? undefined}>
-          {sections.map((section) => (
-            <CommandGroup key={section.id}>
-              <CommandGroupLabel
-                className={cn(
-                  "px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground",
-                  // The open page already shows this name beside the search field.
-                  page && section.label === page.title && "sr-only",
-                )}
-              >
-                {section.id === COMMAND_MENU_RECENT_SECTION_ID ? (
-                  <FormattedMessage {...messages.recent} />
-                ) : (
-                  section.label
-                )}
-              </CommandGroupLabel>
-              {section.commands.map((entry) => (
-                <CommandMenuRow
-                  key={entry.command.id}
-                  {...entry}
-                  resolveHref={resolveHref}
-                  onSelect={select}
-                />
+      <ScrollArea
+        overscroll="contain"
+        className="min-h-0 flex-1 has-[>[data-slot=command-list]:empty]:hidden"
+        list={
+          <CommandList className="p-1.5">
+            <CommandPage value={store.currentPageId ?? undefined}>
+              {sections.map((section) => (
+                <CommandGroup key={section.id}>
+                  <CommandGroupLabel
+                    className={cn(
+                      "px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground",
+                      // The open page already shows this name beside the search field.
+                      page && section.label === page.title && "sr-only",
+                    )}
+                  >
+                    {section.id === COMMAND_MENU_RECENT_SECTION_ID ? (
+                      <FormattedMessage {...messages.recent} />
+                    ) : (
+                      section.label
+                    )}
+                  </CommandGroupLabel>
+                  {section.commands.map((entry) => (
+                    <CommandMenuRow
+                      key={entry.command.id}
+                      {...entry}
+                      resolveHref={resolveHref}
+                      onSelect={select}
+                    />
+                  ))}
+                </CommandGroup>
               ))}
-            </CommandGroup>
-          ))}
-        </CommandPage>
-      </CommandList>
+            </CommandPage>
+          </CommandList>
+        }
+      />
       <CommandEmpty>
         {store.visibleCommandCount === 0 ? (
           <div className="px-4 py-10 text-center text-sm wrap-anywhere text-muted-foreground">

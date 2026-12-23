@@ -54,6 +54,8 @@ import {
 } from "react-resizable-panels";
 
 import { Button } from "@/components/ui/button";
+import { Title } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -175,7 +177,7 @@ const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
   tabList:
     "flex min-w-0 items-center gap-0.5 py-1 data-[tab-placement=top]:flex-1 data-[tab-placement=top]:overflow-x-auto data-[tab-placement=top]:px-1 data-[tab-placement=top]:[scrollbar-width:none] data-[tab-placement=bottom]:flex-1 data-[tab-placement=bottom]:overflow-x-auto data-[tab-placement=bottom]:px-1 data-[tab-placement=bottom]:[scrollbar-width:none] data-[tab-placement=left]:min-h-0 data-[tab-placement=left]:w-11.25 data-[tab-placement=left]:flex-1 data-[tab-placement=left]:flex-col data-[tab-placement=left]:gap-1 data-[tab-placement=right]:min-h-0 data-[tab-placement=right]:w-11.25 data-[tab-placement=right]:flex-1 data-[tab-placement=right]:flex-col data-[tab-placement=right]:gap-1",
   tab: cn(
-    "relative flex h-(--editor-header-h,2rem) min-w-0 shrink-0 cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none select-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-tab-selected:bg-muted data-tab-selected:text-foreground",
+    "relative flex h-(--editor-header-h,2rem) min-w-0 shrink-0 cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none select-none hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-tab-selected:bg-muted data-tab-selected:text-foreground",
     RAIL_TAB_CLASS_NAME,
     TAB_DROP_MARK_CLASS_NAME,
   ),
@@ -269,10 +271,10 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
   return (
     <Tooltip>
       <TooltipTrigger render={<div {...tabProps} aria-label={labelWithCount} />}>
-        <span className="relative inline-flex">
+        <Box tagName="span" position="relative" display="inline-flex">
           <Icon className="size-5 shrink-0" aria-hidden />
           {badge ? <ContentEditorViewBadge badge={badge} pinned /> : null}
-        </span>
+        </Box>
       </TooltipTrigger>
       <TooltipContent side={opensLeft ? "left" : "right"}>{label}</TooltipContent>
     </Tooltip>
@@ -287,7 +289,7 @@ const COLLAPSE_ICONS = {
 } as const;
 
 const HEADER_BUTTON_CLASS_NAME =
-  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
 
 /** A sidebar panel's header: its name (the rail shows only icons), « / » and ⋯. */
 const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorkspaceSidebarHeader({
@@ -304,9 +306,17 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
   const label = intl.formatMessage(messages.collapsePanel);
   return (
     <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border ps-3 pe-1">
-      <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+      <Title
+        tagName="h2"
+        minWidth="0"
+        flexSize="grow"
+        lineClamp={1}
+        size="xxsmall"
+        weight="medium"
+        tone="content"
+      >
         <FormattedMessage {...view.title} />
-      </h2>
+      </Title>
       {canCollapse ? (
         <Button
           type="button"
@@ -348,9 +358,15 @@ const ContentEditorWorkspaceTabContent = observer(function ContentEditorWorkspac
   return (
     <>
       {isRail ? <ContentEditorWorkspaceSidebarHeader view={view} /> : null}
-      <div className="flex min-h-0 flex-1 flex-col" data-testid={`content-editor-panel-${view.id}`}>
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        data-testid={`content-editor-panel-${view.id}`}
+      >
         <ContentEditorViewOutlet id={tab.data.view} />
-      </div>
+      </Box>
     </>
   );
 });
@@ -410,9 +426,17 @@ const ContentEditorWorkspaceCollapseButton = observer(
 function ContentEditorWorkspaceEmptyTabset() {
   const intl = useIntl();
   return (
-    <div className="flex h-full items-center justify-center p-4 text-xs text-muted-foreground">
+    <Box
+      display="flex"
+      height="full"
+      alignY="center"
+      alignX="center"
+      padding="2u"
+      textSize="xsmall"
+      textTone="subtle"
+    >
       {intl.formatMessage(messages.emptyPanel)}
-    </div>
+    </Box>
   );
 }
 
@@ -533,14 +557,14 @@ function ContentEditorDockedWorkspace({
   const { keyboardPlace, getKeyboardMoveAnnouncement } = useKeyboardMoveAnnouncement(containerRef);
   useContentEditorDragThreshold(containerRef);
   return (
-    <div ref={containerRef} className="relative flex h-full min-h-0 min-w-0 flex-1">
+    <Box ref={containerRef} flexSize="fill" position="relative" display="flex" height="full">
       <Workspace<TabData, TabsetData>
         {...props}
         className={cn("h-full min-h-0 min-w-0 flex-1", className)}
         getKeyboardMoveAnnouncement={getKeyboardMoveAnnouncement}
       />
       <ContentEditorWorkspaceCompass containerRef={containerRef} keyboardPlace={keyboardPlace} />
-    </div>
+    </Box>
   );
 }
 
@@ -703,7 +727,7 @@ function renderLoadingPanel(tab: ContentEditorLayoutTab) {
 function LoadingWorkspace({ model }: { model: ContentEditorLayoutModel }) {
   useMountedWorkspace();
   return (
-    <div inert aria-busy="true" className="h-full min-h-0 min-w-0">
+    <Box inert aria-busy="true" height="full" minHeight="0" minWidth="0">
       <Workspace<TabData, TabsetData>
         id={WORKSPACE_ID + "-loading"}
         className="h-full min-h-0 min-w-0 overflow-hidden"
@@ -715,12 +739,12 @@ function LoadingWorkspace({ model }: { model: ContentEditorLayoutModel }) {
         renderSeparator={renderSeparator}
         renderTab={(_tab, props) => (
           <div {...props}>
-            <span className="size-4 rounded bg-skeleton" />
+            <span className="size-4 rounded-sm bg-skeleton" />
           </div>
         )}
         renderTabContent={renderLoadingPanel}
       />
-    </div>
+    </Box>
   );
 }
 

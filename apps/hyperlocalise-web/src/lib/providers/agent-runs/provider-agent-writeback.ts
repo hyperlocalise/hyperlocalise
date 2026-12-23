@@ -22,21 +22,10 @@ import {
   listAgentRuns,
   startAgentRun,
 } from "../agent-runs/agent-runs";
-import {
-  pullExternalTmsTaskContent,
-  pushExternalTmsTranslations,
-} from "@/lib/providers/shared/tms-provider-content";
-import type {
-  ExternalTmsApprovedTranslationUpload,
-  ExternalTmsContentSyncFailure,
-  ExternalTmsTaskContent,
-} from "@/lib/providers/jobs/tms-provider-types";
-import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { pushExternalTmsTranslations } from "@/lib/providers/shared/tms-provider-content";
+import type { ExternalTmsContentSyncFailure } from "@/lib/providers/jobs/tms-provider-types";
+import type { TmsJobTranslation } from "@/lib/go-svc/go-svc-tms-api";
 import type { ProviderTranslationWritebackChangedItem } from "@/lib/providers/shared/provider-feedback-types";
-import {
-  getProviderContentPuller,
-  getProviderTranslationPusher,
-} from "@/lib/providers/adapters/tms-provider-registry";
 
 export type ProviderAgentWritebackResult =
   | {
@@ -145,12 +134,16 @@ async function listAllAgentRunsForJob(input: {
   return runs;
 }
 
+function failedStringKey(item: { externalStringId: string | null; locale: string | null }) {
+  return JSON.stringify([item.externalStringId, item.locale]);
+}
+
 function resolveWritebackItemStatus(input: {
   proposal: AcceptedAgentRunProposal;
   uploaded: number;
   failed: number;
   failures: ExternalTmsContentSyncFailure[];
-  failureByExternalStringId: Map<string, ExternalTmsContentSyncFailure>;
+  failureByString: Map<string, ExternalTmsContentSyncFailure>;
   localeOnlyFailedLocales: Set<string>;
   defaultFailureMessage: string;
 }): Pick<ProviderTranslationWritebackChangedItem, "status" | "message"> {
@@ -158,7 +151,7 @@ function resolveWritebackItemStatus(input: {
     return { status: "failed", message: input.defaultFailureMessage };
   }
 
-  const stringFailure = input.failureByExternalStringId.get(input.proposal.externalStringId);
+  const stringFailure = input.failureByString.get(failedStringKey(input.proposal));
   if (stringFailure) {
     return { status: "failed", message: stringFailure.message };
   }
@@ -184,12 +177,12 @@ function buildWritebackChangedItems(input: {
   failures: ExternalTmsContentSyncFailure[];
 }): ProviderTranslationWritebackChangedItem[] {
   const changedItems: ProviderTranslationWritebackChangedItem[] = [];
-  const failureByExternalStringId = new Map<string, ExternalTmsContentSyncFailure>();
+  const failureByString = new Map<string, ExternalTmsContentSyncFailure>();
   const localeOnlyFailedLocales = new Set<string>();
 
   for (const failure of input.failures) {
     if (failure.externalStringId) {
-      failureByExternalStringId.set(failure.externalStringId, failure);
+      failureByString.set(failedStringKey(failure), failure);
       continue;
     }
 
@@ -221,7 +214,7 @@ function buildWritebackChangedItems(input: {
       uploaded: input.uploaded,
       failed: input.failed,
       failures: input.failures,
-      failureByExternalStringId,
+      failureByString,
       localeOnlyFailedLocales,
       defaultFailureMessage,
     });
@@ -241,100 +234,9 @@ function buildWritebackChangedItems(input: {
   return changedItems;
 }
 
-function buildFileIdByExternalStringId(content: ExternalTmsTaskContent) {
-  const fileIdByExternalStringId = new Map<string, string>();
-
-  for (const unit of content.units) {
-    if (unit.externalStringId && unit.fileId?.trim()) {
-      fileIdByExternalStringId.set(unit.externalStringId, unit.fileId);
-    }
-  }
-
-  return fileIdByExternalStringId;
-}
-
-async function enrichProposalsWithResolvedFileIds(input: {
-  proposals: AcceptedAgentRunProposal[];
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalJobId: string;
-  actorUserId?: string | null;
-}) {
-  // Crowdin groups approved uploads by (fileId, locale). Missing fileIds collapse multi-file
-  // keys onto task.fileIds[0]. Phrase/Lokalise push by key+locale and routinely emit null
-  // fileIds, so requiring a resolved fileId there hard-fails every write-back.
-  if (input.providerKind !== "crowdin") {
-    return {
-      proposals: input.proposals,
-      prePushFailures: [] as ExternalTmsContentSyncFailure[],
-    };
-  }
-
-  const legacyProposals = input.proposals.filter((proposal) => !proposal.fileId?.trim());
-  if (legacyProposals.length === 0) {
-    return {
-      proposals: input.proposals,
-      prePushFailures: [] as ExternalTmsContentSyncFailure[],
-    };
-  }
-
-  const pullContent = getProviderContentPuller(input.providerKind);
-
-  let content: ExternalTmsTaskContent;
-  try {
-    const pullResult = await pullExternalTmsTaskContent({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      providerKind: input.providerKind,
-      externalJobId: input.externalJobId,
-      pullContent,
-      actorUserId: input.actorUserId,
-    });
-    content = pullResult.content;
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to resolve legacy proposal fileIds";
-    return {
-      proposals: input.proposals,
-      prePushFailures: legacyProposals.map((proposal) => ({
-        externalStringId: proposal.externalStringId,
-        locale: proposal.locale,
-        message: `legacy_proposal_file_id_resolution_failed: ${message}`,
-      })),
-    };
-  }
-
-  const fileIdByExternalStringId = buildFileIdByExternalStringId(content);
-  const prePushFailures: ExternalTmsContentSyncFailure[] = [];
-
-  const proposals = input.proposals.map((proposal) => {
-    if (proposal.fileId?.trim()) {
-      return proposal;
-    }
-
-    const resolvedFileId = fileIdByExternalStringId.get(proposal.externalStringId);
-    if (!resolvedFileId) {
-      prePushFailures.push({
-        externalStringId: proposal.externalStringId,
-        locale: proposal.locale,
-        message: "legacy_proposal_missing_file_id",
-      });
-      return proposal;
-    }
-
-    return { ...proposal, fileId: resolvedFileId };
-  });
-
-  return { proposals, prePushFailures };
-}
-
-function toApprovedTranslationUpload(
-  proposal: AcceptedAgentRunProposal,
-): ExternalTmsApprovedTranslationUpload {
+function toJobTranslation(proposal: AcceptedAgentRunProposal): TmsJobTranslation {
   return {
     externalStringId: proposal.externalStringId,
-    key: proposal.key,
     locale: proposal.locale,
     text: proposal.to,
     ...(proposal.fileId?.trim() ? { fileId: proposal.fileId } : {}),
@@ -428,8 +330,6 @@ export async function executeProviderAgentWriteback(input: {
     };
   }
 
-  const pushTranslations = getProviderTranslationPusher(run.providerKind);
-
   if (run.status === "queued") {
     try {
       await startAgentRun({
@@ -517,58 +417,7 @@ export async function executeProviderAgentWriteback(input: {
     };
   }
 
-  const { proposals: proposalsWithFileIds, prePushFailures } =
-    await enrichProposalsWithResolvedFileIds({
-      proposals: proposalsToPush,
-      organizationId: input.organizationId,
-      projectId,
-      providerKind: run.providerKind,
-      externalJobId: run.externalJobId,
-      actorUserId: run.actorUserId,
-    });
-
-  const prePushFailureKeys = new Set(
-    prePushFailures.map((failure) => `${failure.externalStringId ?? ""}:${failure.locale ?? ""}`),
-  );
-  const pushableProposals = proposalsWithFileIds.filter(
-    (proposal) => !prePushFailureKeys.has(`${proposal.externalStringId}:${proposal.locale}`),
-  );
-  const translations = pushableProposals.map(toApprovedTranslationUpload);
-
-  if (translations.length === 0 && prePushFailures.length > 0) {
-    const changedItems = buildWritebackChangedItems({
-      proposals: acceptedProposals,
-      skippedItemIds: previouslyUploadedItemIds,
-      uploaded: 0,
-      failed: prePushFailures.length,
-      failures: prePushFailures,
-    });
-    const warnings = prePushFailures.map(
-      (failure) => `${failure.locale ?? "unknown"}: ${failure.message}`,
-    );
-
-    await failAgentRun({
-      runId: run.id,
-      organizationId: input.organizationId,
-      outputSummary: {
-        code: "provider_translation_push_failed",
-        uploaded: 0,
-        skipped: skippedCount,
-        failed: prePushFailures.length,
-        translationsRequested: 0,
-        acceptedProposals: acceptedProposals.length,
-      },
-      changedItems,
-      warnings,
-    });
-
-    return {
-      ok: false,
-      agentRunId: input.agentRunId,
-      code: "provider_translation_push_failed",
-      message: warnings[0] ?? "Provider translation write-back failed",
-    };
-  }
+  const translations = proposalsToPush.map(toJobTranslation);
 
   try {
     const pushResult = await pushExternalTmsTranslations({
@@ -577,22 +426,20 @@ export async function executeProviderAgentWriteback(input: {
       providerKind: run.providerKind,
       externalJobId: run.externalJobId,
       translations,
-      pushTranslations,
       actorUserId: run.actorUserId,
     });
 
-    const mergedFailures = [...prePushFailures, ...pushResult.failures];
     const changedItems = buildWritebackChangedItems({
       proposals: acceptedProposals,
       skippedItemIds: previouslyUploadedItemIds,
       uploaded: pushResult.counts.translationsUploaded,
-      failed: pushResult.counts.translationsFailed + prePushFailures.length,
-      failures: mergedFailures,
+      failed: pushResult.counts.translationsFailed,
+      failures: pushResult.failures,
     });
 
     const uploaded = changedItems.filter((item) => item.status === "uploaded").length;
     const failed = changedItems.filter((item) => item.status === "failed").length;
-    const warnings = mergedFailures.map(
+    const warnings = pushResult.failures.map(
       (failure) => `${failure.locale ?? "unknown"}: ${failure.message}`,
     );
 

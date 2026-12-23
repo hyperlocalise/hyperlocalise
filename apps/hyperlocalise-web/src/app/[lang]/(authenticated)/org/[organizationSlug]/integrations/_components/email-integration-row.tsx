@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useEffect, useMemo, useRef, useState } from "react";
-import { CopyIcon, CheckIcon } from "@phosphor-icons/react";
+import { CopyButton } from "@/components/ui/copy-button";
+import { useMemo, useState } from "react";
 import { siGmail } from "simple-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
@@ -22,19 +22,13 @@ import { toast } from "sonner";
 import { emailIntegrationRowMessages } from "./email-integration-row.messages";
 import { IntegrationRow } from "./integration-row";
 import { SimpleBrandIcon } from "./simple-brand-icon";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { TypographyP } from "@/components/ui/typography";
 
@@ -78,28 +72,6 @@ export function EmailIntegrationRow({
   const updateEmailAgentState = useUpdateEmailAgentState(organizationSlug);
 
   const emailAddress = useMemo(() => emailAgent?.inboundEmailAddress ?? "", [emailAgent]);
-  const [copied, setCopied] = useState(false);
-  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const copyEmailAddress = async () => {
-    if (!emailAddress) {
-      return;
-    }
-
-    await navigator.clipboard.writeText(emailAddress);
-    setCopied(true);
-    toast.success(intl.formatMessage(emailIntegrationRowMessages.inboundEmailCopiedToast));
-
-    if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
-    copyTimeoutRef.current = setTimeout(() => setCopied(false), 5000);
-  };
-
-  useEffect(
-    () => () => {
-      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
-    },
-    [],
-  );
 
   const toggleEnabled = async (enabled: boolean) => {
     try {
@@ -191,32 +163,11 @@ export function EmailIntegrationRow({
             />
           )}
           <InputGroupAddon align="inline-end">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <InputGroupButton
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={copyEmailAddress}
-                    disabled={!emailAgent?.enabled || !emailAddress}
-                    aria-label={intl.formatMessage(
-                      copied
-                        ? emailIntegrationRowMessages.copiedAriaLabel
-                        : emailIntegrationRowMessages.copyAriaLabel,
-                    )}
-                  >
-                    {createElement(copied ? CheckIcon : CopyIcon, {})}
-                  </InputGroupButton>
-                }
-              />
-              <TooltipContent>
-                {intl.formatMessage(
-                  copied
-                    ? emailIntegrationRowMessages.copiedTooltip
-                    : emailIntegrationRowMessages.copyTooltip,
-                )}
-              </TooltipContent>
-            </Tooltip>
+            <CopyButton
+              value={emailAddress}
+              label={intl.formatMessage(emailIntegrationRowMessages.copyAriaLabel)}
+              disabled={!emailAgent?.enabled || !emailAddress}
+            />
           </InputGroupAddon>
         </InputGroup>
       </Rows>

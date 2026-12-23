@@ -20,14 +20,10 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
+import { Meter, MeterSwatch, type MeterTone } from "@/components/ui/meter";
 
 import type { WordProgressTotals } from "./project-overview-languages-model";
 import { projectOverviewMessages as messages } from "./project-overview.messages";
-
-export const APPROVED_TONE_CLASS = "bg-success-solid";
-export const AWAITING_TONE_CLASS = "bg-primary-solid";
-export const UNTRANSLATED_TONE_CLASS = "bg-muted-foreground/25";
 
 const RING_SIZE = 132;
 const RING_STROKE = 14;
@@ -65,7 +61,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             strokeWidth={RING_STROKE}
             strokeDasharray={`${awaitingLength} ${circumference}`}
             strokeDashoffset={-approvedLength}
-            className="stroke-primary-solid transition-[stroke-dasharray,stroke-dashoffset] duration-500 ease-out-quint"
+            className="stroke-primary-solid transition-[stroke-dasharray,stroke-dashoffset] duration-progress ease-out-quint motion-reduce:transition-none"
           />
         ) : null}
         {approvedLength > 0 ? (
@@ -76,7 +72,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             fill="none"
             strokeWidth={RING_STROKE}
             strokeDasharray={`${approvedLength} ${circumference}`}
-            className="stroke-success-solid transition-[stroke-dasharray] duration-500 ease-out-quint"
+            className="stroke-success-solid transition-[stroke-dasharray] duration-progress ease-out-quint motion-reduce:transition-none"
           />
         ) : null}
       </svg>
@@ -95,20 +91,12 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
   );
 }
 
-function LegendRow({
-  toneClassName,
-  label,
-  value,
-}: {
-  toneClassName: string;
-  label: string;
-  value: number;
-}) {
+function LegendRow({ tone, label, value }: { tone: MeterTone; label: string; value: number }) {
   const intl = useIntl();
   return (
     <Row spacing="1u" alignY="center">
-      <span className={cn("size-2 shrink-0 rounded-xs", toneClassName)} aria-hidden />
-      <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
+      <MeterSwatch tone={tone} />
+      <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {label}
       </Text>
       <Text tagName="span" size="small" weight="bold" numeric="tabular">
@@ -164,28 +152,28 @@ export function ProjectOverviewWordProgress({
         ) : null}
       </Row>
       {state === "ready" ? (
-        <div className="flex flex-wrap items-center gap-6">
+        <Row spacing="3u" alignY="center" wrap="wrap" constrainChildren={false}>
           <WordProgressRing totals={totals} />
           <div className="min-w-44 flex-1">
             <Rows spacing="1.5u">
               <LegendRow
-                toneClassName={APPROVED_TONE_CLASS}
+                tone="positive"
                 label={intl.formatMessage(messages.legendApproved)}
                 value={totals.approved}
               />
               <LegendRow
-                toneClassName={AWAITING_TONE_CLASS}
+                tone="primary"
                 label={intl.formatMessage(messages.legendAwaitingReview)}
                 value={totals.awaitingReview}
               />
               <LegendRow
-                toneClassName={UNTRANSLATED_TONE_CLASS}
+                tone="neutral"
                 label={intl.formatMessage(messages.legendUntranslated)}
                 value={totals.untranslated}
               />
             </Rows>
           </div>
-        </div>
+        </Row>
       ) : (
         <Row spacing="1u" alignY="center" role="status">
           <ClockIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -211,7 +199,6 @@ export function ProjectOverviewWordProgressBar({
   reportHref: string | null;
 }) {
   const intl = useIntl();
-  const share = (value: number) => (totals.total > 0 ? (value / totals.total) * 100 : 0);
   return (
     <Rows spacing="1u" tagName="section" aria-labelledby="project-overview-word-progress-bar">
       <Row spacing="3u" align="spaceBetween" alignY="baseline">
@@ -231,21 +218,19 @@ export function ProjectOverviewWordProgressBar({
           </Link>
         ) : null}
       </Row>
-      <div
-        role="img"
-        aria-label={intl.formatMessage(messages.wordProgressSummary, {
+      <Meter
+        size="large"
+        max={totals.total}
+        label={intl.formatMessage(messages.wordProgressSummary, {
           approved: totals.approved,
           awaiting: totals.awaitingReview,
           untranslated: totals.untranslated,
         })}
-        className="flex h-2 w-full overflow-hidden rounded-full bg-muted"
-      >
-        <span className={APPROVED_TONE_CLASS} style={{ width: `${share(totals.approved)}%` }} />
-        <span
-          className={AWAITING_TONE_CLASS}
-          style={{ width: `${share(totals.awaitingReview)}%` }}
-        />
-      </div>
+        segments={[
+          { value: totals.approved, tone: "positive" },
+          { value: totals.awaitingReview, tone: "primary" },
+        ]}
+      />
       <Row spacing="1u" align="spaceBetween" alignY="center">
         <Text
           tagName="span"
@@ -253,7 +238,7 @@ export function ProjectOverviewWordProgressBar({
           tone="subtle"
           className="inline-flex items-center gap-1.5"
         >
-          <span className={cn("size-1.5 rounded-xs", APPROVED_TONE_CLASS)} aria-hidden />
+          <MeterSwatch tone="positive" />
           <FormattedMessage
             {...messages.compactApproved}
             values={{ count: intl.formatNumber(totals.approved) }}
@@ -265,7 +250,7 @@ export function ProjectOverviewWordProgressBar({
           tone="subtle"
           className="inline-flex items-center gap-1.5"
         >
-          <span className={cn("size-1.5 rounded-xs", AWAITING_TONE_CLASS)} aria-hidden />
+          <MeterSwatch tone="primary" />
           <FormattedMessage
             {...messages.compactInReview}
             values={{ count: intl.formatNumber(totals.awaitingReview) }}
@@ -277,7 +262,7 @@ export function ProjectOverviewWordProgressBar({
           tone="subtle"
           className="inline-flex items-center gap-1.5"
         >
-          <span className={cn("size-1.5 rounded-xs", UNTRANSLATED_TONE_CLASS)} aria-hidden />
+          <MeterSwatch tone="neutral" />
           <FormattedMessage
             {...messages.compactLeft}
             values={{ count: intl.formatNumber(totals.untranslated) }}

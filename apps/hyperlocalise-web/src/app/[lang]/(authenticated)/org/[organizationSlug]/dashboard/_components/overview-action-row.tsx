@@ -16,6 +16,8 @@ import { useIntl } from "react-intl";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 
 import { overviewStateMessages as messages } from "./overview-state.messages";
 
@@ -99,14 +101,23 @@ export function OverviewActionRow({
         >
           <RowIcon className="size-[18px]" aria-hidden />
         </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 id={titleId} className="text-sm font-medium wrap-anywhere text-foreground">
+        <Rows spacing="0.25u" minWidth="0">
+          <Title
+            tagName="h3"
+            id={titleId}
+            size="xxsmall"
+            weight="medium"
+            breakBehavior="anywhere"
+            tone="content"
+          >
             {title}
-          </h3>
+          </Title>
           {detail ? (
-            <p className="text-sm text-pretty wrap-anywhere text-muted-foreground">{detail}</p>
+            <Text size="small" wrapStyle="pretty" breakBehavior="anywhere" tone="subtle">
+              {detail}
+            </Text>
           ) : null}
-        </div>
+        </Rows>
       </div>
       {status || linkProps ? (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:justify-end">

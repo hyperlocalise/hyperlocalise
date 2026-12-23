@@ -159,6 +159,7 @@ describe("automations", () => {
       await page
         .locator("dd")
         .getByText(`Filed by ${name}`, { exact: true })
+        .first()
         .waitFor({ state: "visible" });
 
       // Unsaved edits: Cancel starts nothing and keeps them.

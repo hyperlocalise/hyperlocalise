@@ -97,6 +97,7 @@ func newCrowdinBranchCmd() *cobra.Command {
 	}
 	cmd.AddCommand(newCrowdinBranchListCmd())
 	cmd.AddCommand(newCrowdinBranchAddCmd())
+	cmd.AddCommand(newCrowdinBranchDeleteCmd())
 	return cmd
 }
 

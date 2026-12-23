@@ -83,11 +83,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "tOAFgS8YTm",
     description: "Accepted glossary import file formats",
   },
-  selectGlossaryFile: {
-    defaultMessage: "Select a glossary file",
-    id: "zaVQwg8luK",
-    description: "Prompt inside the glossary file upload area",
-  },
   termActionsColumn: {
     defaultMessage: "Actions",
     id: "iJugkYnd2S",
@@ -157,11 +152,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Glossary exported",
     id: "A/WlUY8Nlp",
     description: "Toast after a glossary export downloads successfully",
-  },
-  exportWarnings: {
-    defaultMessage: "Glossary exported with {count} metadata warnings",
-    id: "VzEu1cp3Je",
-    description: "Toast after an export with representational warnings",
   },
   exportFailed: {
     defaultMessage: "Unable to export glossary",
@@ -404,11 +394,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "ZIg96oUMGy",
     description: "Fallback error when glossary concepts fail to load",
   },
-  retryLoad: {
-    defaultMessage: "Try again",
-    id: "3dGGfzJxfU",
-    description: "Button that loads a glossary or its terms again after they failed to load",
-  },
   saveConceptFailed: {
     defaultMessage: "Unable to save concept",
     id: "Fn04QYq5Dy",
@@ -569,10 +554,20 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "YhT90BZluB",
     description: "Destructive action to delete a glossary concept",
   },
-  confirmDeleteConcept: {
-    defaultMessage: "Delete this concept and all of its terms?",
-    id: "c+Mjo4w0Tb",
-    description: "Confirmation prompt before deleting a concept",
+  confirmDeleteConceptTitle: {
+    defaultMessage: "Delete this concept?",
+    id: "iohWUTcDMv",
+    description: "Title of the dialog shown before a glossary concept is deleted",
+  },
+  confirmDeleteConceptDescription: {
+    defaultMessage: "The concept and all of its terms will be deleted.",
+    id: "QyelxfF17P",
+    description: "Text of the dialog shown before a glossary concept is deleted",
+  },
+  cancelDeleteConcept: {
+    defaultMessage: "Cancel",
+    id: "u139JcB1di",
+    description: "Button that closes the dialog and keeps the glossary concept",
   },
   confirmDeleteTerm: {
     defaultMessage: "Delete this term?",
@@ -991,5 +986,20 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Term sent for review",
     id: "Auf8VmTRdo",
     description: "Toast after a contributor added a concept that a glossary manager must approve",
+  },
+  previousTerms: {
+    defaultMessage: "Previous terms",
+    id: "4O7jD7s3+q",
+    description: "Button that goes to the previous page of terms in a glossary concept",
+  },
+  nextTerms: {
+    defaultMessage: "Next terms",
+    id: "t/SmxnfZtw",
+    description: "Button that goes to the next page of terms in a glossary concept",
+  },
+  termsShownOfTotal: {
+    defaultMessage: "{shown, number} of {total, number}",
+    id: "hf4rT0HAvd",
+    description: "How many of the terms of a glossary concept are on this page",
   },
 });

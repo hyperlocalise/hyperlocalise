@@ -16,6 +16,8 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -93,10 +95,14 @@ export function OauthConsentCard({
           </OauthPartnerLogoMark>
         </div>
 
-        <div className="flex flex-col gap-2 text-center">
+        <Rows spacing="1u" textAlign="center">
           <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-        </div>
+          {description ? (
+            <Text size="small" tone="subtle">
+              {description}
+            </Text>
+          ) : null}
+        </Rows>
 
         {children}
       </div>
@@ -121,7 +127,7 @@ export function OauthConsentSelectField({
 
   return (
     <>
-      {/* Native POST: Base UI Select hidden inputs are not reliable form participants. */}
+      {/* Native POST: Hidden inputs of our Select are not reliable form participants. */}
       <input type="hidden" name={name} value={value} />
       <Select
         value={value}

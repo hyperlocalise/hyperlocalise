@@ -28,6 +28,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import { issueCommentMessages as messages } from "./issue-comment.messages";
 import { useIssueDetailGuardedNavigate } from "./issue-detail-navigation-guard";
@@ -107,6 +108,7 @@ export function IssueCommentComposer({
   const mentionConfig = useMemo<MarkdownMentionConfig>(
     () => ({
       emptyLabel: intl.formatMessage(markdownEditorMessages.mentionEmpty),
+      agentLabel: intl.formatMessage(markdownEditorMessages.mentionAgent),
       usersSectionLabel: intl.formatMessage(markdownEditorMessages.mentionUsersSection),
       issuesSectionLabel: intl.formatMessage(markdownEditorMessages.mentionIssuesSection),
       search: async (query) => {
@@ -182,7 +184,7 @@ export function IssueCommentComposer({
           {user?.profilePictureUrl ? <AvatarImage src={user.profilePictureUrl} alt="" /> : null}
           <AvatarFallback className="text-2xs">{initials(displayName)}</AvatarFallback>
         </Avatar>
-        <div className="min-w-0 flex-1">
+        <Box minWidth="0" flexSize="grow">
           <MarkdownEditor
             key={editorKey}
             value={value}
@@ -196,8 +198,8 @@ export function IssueCommentComposer({
             placeholder={placeholder}
             className="min-h-6 border-0 bg-transparent p-0 shadow-none"
           />
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5">
+        </Box>
+        <Box display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
           {onCancel ? (
             <Button
               type="button"
@@ -223,7 +225,7 @@ export function IssueCommentComposer({
           >
             <PaperPlaneTiltIcon className="size-3.5" />
           </Button>
-        </div>
+        </Box>
       </div>
     );
   }
@@ -249,13 +251,20 @@ export function IssueCommentComposer({
           className="min-h-14 border-0 bg-transparent p-0 shadow-none"
         />
       </div>
-      <div className="flex items-center justify-end gap-1 px-2.5 pb-2.5">
+      <Box
+        display="flex"
+        alignY="center"
+        alignX="end"
+        spacing="0.5u"
+        paddingX="1.25u"
+        paddingBottom="1.25u"
+      >
         {onCancel ? (
           <Button
             type="button"
             variant="ghost"
             size="compact"
-            className="mr-auto px-2"
+            className="me-auto px-2"
             onClick={onCancel}
             disabled={isSubmitting}
           >
@@ -275,7 +284,7 @@ export function IssueCommentComposer({
         >
           <PaperPlaneTiltIcon className="size-3.5" />
         </Button>
-      </div>
+      </Box>
     </div>
   );
 }

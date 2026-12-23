@@ -21,7 +21,7 @@ const UNICORN_SRC = "/images/unicorn.svg";
  */
 export function AgentPulse({ className }: { className?: string }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- decorative static SVG
+    // decorative static SVG
     <img
       src={UNICORN_SRC}
       alt=""

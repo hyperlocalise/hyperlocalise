@@ -34,7 +34,6 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 
@@ -185,7 +184,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
         backHref={`/org/${organizationSlug}/hyperlab/experiments`}
         actions={
           experiment ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <HyperlabStatusBadge experiment={experiment} />
               <HyperlabTestVisitorDialog
                 organizationSlug={organizationSlug}
@@ -205,7 +204,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                   onDeleted={() => leaveTo(`/org/${organizationSlug}/hyperlab/experiments`)}
                 />
               ) : null}
-            </div>
+            </Row>
           ) : null
         }
       >
@@ -245,12 +244,14 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
               />
               {readinessQuery.isError ? (
                 <HyperlabLoadError
+                  size="compact"
                   error={readinessQuery.error}
                   onRetry={() => void readinessQuery.refetch()}
                 />
               ) : null}
               {listError ? (
                 <HyperlabLoadError
+                  size="compact"
                   error={listError}
                   onRetry={() => {
                     void flagsQuery.refetch();
@@ -474,12 +475,12 @@ const AddVariantDialog = observer(function AddVariantDialog({
             />
           </Field>
           <DialogFooter>
-            <Button type="submit" disabled={!uiStore.variantKey.trim() || addVariant.isPending}>
-              {addVariant.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button
+              type="submit"
+              pending={addVariant.isPending}
+              disabled={!uiStore.variantKey.trim()}
+            >
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.addVariant} />
             </Button>
           </DialogFooter>

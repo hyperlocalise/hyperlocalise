@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "adapter.go",
         "branches.go",
+        "collaboration.go",
         "configlist.go",
         "discovery.go",
         "fileconfig.go",
@@ -25,6 +26,7 @@ go_library(
         "//internal/csvsafe",
         "//internal/i18n/storage",
         "//internal/pathguard",
+        "//internal/tmsapi",
         "//third_party/crowdin-api-client-go/crowdin",
         "//third_party/crowdin-api-client-go/crowdin/model",
         "@in_gopkg_yaml_v3//:yaml_v3",
@@ -35,7 +37,9 @@ go_test(
     name = "crowdin_test",
     srcs = [
         "adapter_test.go",
+        "admin_test.go",
         "branches_test.go",
+        "collaboration_test.go",
         "configlist_test.go",
         "discovery_test.go",
         "fileconfig_test.go",
@@ -44,6 +48,7 @@ go_test(
         "glossary_test.go",
         "http_client_test.go",
         "import_test.go",
+        "list-strings_test.go",
         "source_download_test.go",
         "status_test.go",
         "translation_memory_test.go",
@@ -51,7 +56,7 @@ go_test(
     embed = [":crowdin"],
     deps = [
         "//internal/i18n/storage",
-        "//third_party/crowdin-api-client-go/crowdin",
+        "//internal/tmsapi",
         "//third_party/crowdin-api-client-go/crowdin/model",
     ],
 )

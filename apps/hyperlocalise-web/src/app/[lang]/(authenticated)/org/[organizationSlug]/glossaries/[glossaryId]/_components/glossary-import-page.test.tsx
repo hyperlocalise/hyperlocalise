@@ -108,16 +108,20 @@ beforeEach(() => {
   });
 });
 
+async function uploadFile(file: File) {
+  await screen.findByRole("button", { name: "Choose file" });
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  // The file input is hidden behind its button.
+  await userEvent.upload(input, file, { pointerEventsCheck: 0 });
+}
+
 describe("GlossaryImportPage", () => {
   it("previews a file with the columns the person matched", async () => {
     mocks.importInspect.mockResolvedValue(wideInspectionFixture);
     mocks.importFinalize.mockResolvedValue({ reportId: "run-upload" });
     renderImport();
 
-    await userEvent.upload(
-      await screen.findByLabelText("Select a glossary file"),
-      new File(["en\nCart\n"], "terms.csv", { type: "text/csv" }),
-    );
+    await uploadFile(new File(["en\nCart\n"], "terms.csv", { type: "text/csv" }));
     await userEvent.click(await screen.findByRole("button", { name: /Français.*no exact match/ }));
     await userEvent.click(await screen.findByRole("option", { name: /fr-FR/ }));
     await userEvent.click(screen.getByRole("radio", { name: /^Update existing/ }));
@@ -157,15 +161,13 @@ describe("GlossaryImportPage", () => {
       columns: [],
     });
     renderImport();
-    const input = await screen.findByLabelText("Select a glossary file");
-
-    await userEvent.upload(input, new File([" "], "empty.csv", { type: "text/csv" }));
+    await uploadFile(new File([" "], "empty.csv", { type: "text/csv" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The file has no rows");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Preview import" }).disabled).toBe(
       true,
     );
 
-    await userEvent.upload(input, new File(["<tbx/>"], "terms.tbx", { type: "application/xml" }));
+    await uploadFile(new File(["<tbx/>"], "terms.tbx", { type: "application/xml" }));
     expect(await screen.findByText(/^TBX files name their own languages/)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Preview import" }).disabled).toBe(
@@ -214,9 +216,9 @@ describe("Review import", () => {
     expect(within(updated).getByText("Button on the cart page").tagName).toBe("INS");
     expect(screen.getByText("The row has no term in any matched language.")).toBeTruthy();
     expect(screen.getByText("Before you import")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Choose another file" }).getAttribute("href"),
-    ).toMatch(/\/glossaries\/glossary-1\/imports\/new$/);
+    expect(screen.getByRole("link", { name: "Choose another file" }).getAttribute("href")).toMatch(
+      /\/glossaries\/glossary-1\/imports\/new$/,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Import 2 concepts" }));
     await vi.waitFor(() =>

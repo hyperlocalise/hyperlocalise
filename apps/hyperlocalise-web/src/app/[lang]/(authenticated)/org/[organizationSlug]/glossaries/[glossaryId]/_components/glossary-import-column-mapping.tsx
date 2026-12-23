@@ -173,7 +173,9 @@ function ColumnTargetPicker({
         disabled={usedBy !== null}
         onSelect={() => select(next)}
       >
-        <span className="min-w-0 flex-1 truncate">{text}</span>
+        <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+          {text}
+        </Text>
         {usedBy !== null ? (
           <span className="max-w-32 truncate text-xs text-muted-foreground">
             <FormattedMessage {...messages.targetInUse} values={{ column: usedBy }} />
@@ -210,7 +212,16 @@ function ColumnTargetPicker({
         }
       >
         {target ? null : <WarningIcon aria-hidden className="size-4 shrink-0" />}
-        <span className="min-w-0 flex-1 truncate text-start">{label}</span>
+        <Text
+          tagName="span"
+          minWidth="0"
+          flexSize="grow"
+          lineClamp={1}
+          alignment="start"
+          size="inherit"
+        >
+          {label}
+        </Text>
         <CaretUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>

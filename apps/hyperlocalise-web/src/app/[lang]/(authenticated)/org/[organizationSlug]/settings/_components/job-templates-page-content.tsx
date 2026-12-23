@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useId, useMemo, useState } from "react";
 import {
   ArchiveIcon,
@@ -24,6 +25,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +52,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { JobTemplateDialog } from "./job-template-dialog";
 import { createJobTemplatePreset, jobTemplateFormFromRecord } from "./job-template-form";
 import { jobTemplatesPageContentMessages as messages } from "./job-templates-page-content.messages";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 
 type DialogState =
   | { mode: "create" }
@@ -178,54 +181,49 @@ export function JobTemplatesPageContent({
 
   return (
     <SettingsPageBody data-testid="page-job-templates">
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="start"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div>
-          <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-          <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
-            <FormattedMessage {...messages.pageDescription} />
-          </Text>
-        </div>
-        <Box display="flex" flexSize="fixed" alignY="center" spacing="2u">
-          <Row spacing="1u" alignY="center" width="auto">
-            <Switch
-              id={showArchivedId}
-              checked={showArchived}
-              onCheckedChange={(checked) => setShowArchived(checked)}
-            />
-            <Label htmlFor={showArchivedId} className="text-sm font-normal">
-              <FormattedMessage {...messages.showArchived} />
-            </Label>
-          </Row>
-          {canManage ? (
-            <Button type="button" onClick={() => setDialog({ mode: "create" })}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.addButton} />
-            </Button>
-          ) : null}
-        </Box>
-      </Row>
+      <PageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.pageTitle} />}
+        description={<FormattedMessage {...messages.pageDescription} />}
+        actions={
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="2u">
+            <Row spacing="1u" alignY="center" width="auto">
+              <Switch
+                id={showArchivedId}
+                checked={showArchived}
+                onCheckedChange={(checked) => setShowArchived(checked)}
+              />
+              <Label htmlFor={showArchivedId} className="text-sm font-normal">
+                <FormattedMessage {...messages.showArchived} />
+              </Label>
+            </Row>
+            {canManage ? (
+              <Button type="button" onClick={() => setDialog({ mode: "create" })}>
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.addButton} />
+              </Button>
+            ) : null}
+          </Box>
+        }
+      />
 
       {templatesQuery.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner />
         </div>
       ) : templatesQuery.isError ? (
-        <Text size="small" tone="subtle">
-          {templatesQuery.error.message}
-        </Text>
+        <LoadError
+          title={templatesQuery.error.message}
+          onRetry={() => void templatesQuery.refetch()}
+        />
       ) : templates.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
-          </Text>
-        </div>
+        <Empty frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <List spacing="1.5u">
           {templates.map((template) => {
@@ -275,7 +273,13 @@ export function JobTemplatesPageContent({
                           </li>
                         ) : null}
                         {template.steps.map((step, index) => (
-                          <li key={step.id} className="flex items-center gap-1.5">
+                          <Row
+                            tagName="li"
+                            key={step.id}
+                            spacing="0.75u"
+                            alignY="center"
+                            width="auto"
+                          >
                             {index > 0 || template.head === "ai_translate" ? (
                               <Text tagName="span" aria-hidden tone="subtle" size="inherit">
                                 →
@@ -291,7 +295,7 @@ export function JobTemplatesPageContent({
                                       : messages.stepPostEdit,
                                 )}
                             </span>
-                          </li>
+                          </Row>
                         ))}
                       </ol>
                       <Text size="xsmall" tone="subtle">

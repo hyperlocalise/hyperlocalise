@@ -2,6 +2,7 @@ package translator
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -101,6 +102,11 @@ func ClassifyFailure(err error) Failure {
 		return Failure{Code: FailureUnavailable}
 	}
 	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return Failure{Code: FailureUnavailable}
+	}
+	// A 200 whose body is not whole JSON: the gateway or a proxy cut the answer off.
+	var syntaxErr *json.SyntaxError
+	if errors.As(err, &syntaxErr) {
 		return Failure{Code: FailureUnavailable}
 	}
 	return Failure{Code: FailureUnknown}

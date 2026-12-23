@@ -27,7 +27,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 
 import {
@@ -229,9 +228,9 @@ export function HyperlabLifecycleActions({
               type="button"
               variant={DESTRUCTIVE_ACTIONS.includes(action) ? "destructive" : "default"}
               onClick={() => change.mutate(action)}
-              disabled={change.isPending || isBlocked}
+              pending={change.isPending}
+              disabled={isBlocked}
             >
-              {change.isPending ? <Spinner data-icon="inline-start" /> : null}
               <FormattedMessage {...buttonMessage(action)} />
             </Button>
           </AlertDialogFooter>

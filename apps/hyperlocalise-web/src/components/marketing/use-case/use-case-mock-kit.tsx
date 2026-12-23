@@ -30,6 +30,12 @@ import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { useCasePageMessages as sharedMessages } from "./use-case-page-content.messages";
 import type { MockStatus, UseCaseMockVisual } from "./use-case-story-types";
@@ -157,14 +163,14 @@ export function MockWindow({
       <div
         className={cn(
           "flex items-center gap-3 border-b px-4 py-2.5",
-          tone === "dark" ? "border-white/10" : "border-border/80 bg-muted/40",
+          tone === "dark" ? "border-white/10" : "border-border-faint bg-muted-faint",
         )}
       >
-        <span aria-hidden className="flex gap-1.5">
+        <Row tagName="span" aria-hidden spacing="0.75u" width="auto">
           <span className="size-2.5 rounded-full bg-[#ff5f57]" />
           <span className="size-2.5 rounded-full bg-[#febc2e]" />
           <span className="size-2.5 rounded-full bg-[#28c840]" />
-        </span>
+        </Row>
         <span
           className={cn(
             "flex min-w-0 items-center gap-1.5 truncate text-xs font-medium",
@@ -211,10 +217,14 @@ export function AppWindow({ children }: { children: ReactNode }) {
 
 function PanelHeading({ title, subtitle }: { title: ReactNode; subtitle?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <Rows spacing="0.25u">
       <p className="text-sm font-semibold tracking-[-0.01em]">{title}</p>
-      {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
-    </div>
+      {subtitle ? (
+        <Text size="xsmall" tone="subtle">
+          {subtitle}
+        </Text>
+      ) : null}
+    </Rows>
   );
 }
 
@@ -266,16 +276,23 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
           return (
             <motion.div key={index} {...rowMotion(index * 2)} className="flex flex-col gap-2">
               {showTools ? (
-                <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-border bg-muted/40 p-2.5">
+                <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-border bg-muted-faint p-2.5">
                   {visual.tools?.map((tool) => (
-                    <div key={tool.name} className="flex items-center gap-2 text-xs">
+                    <Row key={tool.name} spacing="1u" alignY="center" textSize="xsmall">
                       <WrenchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                       <code className="font-mono text-[0.7rem] font-medium">{tool.name}</code>
-                      <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        tone="subtle"
+                        size="inherit"
+                      >
                         <FormattedMessage {...tool.detail} />
-                      </span>
+                      </Text>
                       <StatusChip status={tool.status} compact />
-                    </div>
+                    </Row>
                   ))}
                 </div>
               ) : null}
@@ -377,7 +394,7 @@ function ChecklistMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: 
               <span
                 className={cn("size-2 shrink-0 rounded-full", STATUS_STYLES[item.status].bar)}
               />
-              <div className="min-w-0 flex-1">
+              <Box minWidth="0" flexSize="grow">
                 <p className="truncate text-[0.82rem] font-medium">
                   <FormattedMessage {...item.label} />
                 </p>
@@ -386,7 +403,7 @@ function ChecklistMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: 
                     <FormattedMessage {...item.meta} />
                   </p>
                 ) : null}
-              </div>
+              </Box>
               <StatusChip status={item.status} />
             </motion.li>
           ))}
@@ -415,17 +432,17 @@ function LocalesMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "l
               {...rowMotion(index)}
               className="flex flex-col gap-2 rounded-xl border border-border bg-background px-3 py-2.5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2">
+              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+                <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
                   <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-muted-foreground">
                     {locale.code}
                   </code>
                   <span className="truncate text-[0.78rem] font-medium">
                     {localeName(locale.code)}
                   </span>
-                </span>
+                </Row>
                 <StatusChip status={locale.status} compact />
-              </div>
+              </Row>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                 <motion.div
                   className={cn("h-full rounded-full", STATUS_STYLES[locale.status].bar)}
@@ -435,10 +452,12 @@ function LocalesMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "l
                 />
               </div>
               <div className="flex items-center justify-between text-[0.68rem] text-muted-foreground">
-                <span className="truncate">
+                <Text tagName="span" lineClamp={1} size="inherit">
                   {locale.note ? <FormattedMessage {...locale.note} /> : null}
-                </span>
-                <span className="tabular-nums">{locale.progress}%</span>
+                </Text>
+                <Text tagName="span" numeric="tabular" size="inherit">
+                  {locale.progress}%
+                </Text>
               </div>
             </motion.li>
           ))}
@@ -458,7 +477,7 @@ function StringsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "s
           title={<FormattedMessage {...visual.title} />}
           subtitle={visual.subtitle ? <FormattedMessage {...visual.subtitle} /> : undefined}
         />
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {visual.rows.map((row, index) => (
             <motion.li
               key={row.key}
@@ -472,19 +491,19 @@ function StringsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "s
                     : "border-border",
               )}
             >
-              <div className="flex items-center justify-between gap-2">
+              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                 <code className="truncate font-mono text-[0.68rem] text-muted-foreground">
                   {row.key}
                 </code>
                 <StatusChip status={row.status} />
-              </div>
+              </Row>
               <div className="grid gap-1.5 text-[0.8rem] sm:grid-cols-2 sm:gap-3">
-                <p className="text-muted-foreground" lang="en">
+                <Text tone="subtle" size="inherit" lang="en">
                   {row.source}
-                </p>
-                <p className="font-medium" lang={row.locale}>
+                </Text>
+                <Text weight="medium" size="inherit" lang={row.locale}>
                   {row.target}
-                </p>
+                </Text>
               </div>
               {row.note ? (
                 <p
@@ -502,7 +521,7 @@ function StringsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "s
               ) : null}
             </motion.li>
           ))}
-        </ul>
+        </List>
       </div>
     </AppWindow>
   );
@@ -530,10 +549,12 @@ function PullRequestMock({
       }
     >
       <div className="flex flex-col gap-4 p-4 sm:p-5">
-        <div className="flex flex-col gap-1.5">
+        <Rows spacing="0.75u">
           <p className="text-sm font-semibold tracking-[-0.01em]">
             {visual.title}{" "}
-            <span className="font-normal text-muted-foreground">#{visual.number}</span>
+            <Text tagName="span" weight="regular" tone="subtle" size="inherit">
+              #{visual.number}
+            </Text>
           </p>
           <div className="flex flex-wrap items-center gap-2 text-[0.7rem] text-muted-foreground">
             <span className="inline-flex items-center gap-1 rounded-full bg-success-solid px-2 py-0.5 font-medium text-white">
@@ -544,28 +565,28 @@ function PullRequestMock({
               {visual.branch}
             </code>
           </div>
-        </div>
+        </Rows>
 
-        <div className="overflow-hidden rounded-xl border border-border">
-          <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-3.5 py-2 text-[0.72rem]">
+        <Box overflow="hidden" borderRadius="panel" border="standard">
+          <div className="flex items-center gap-2 border-b border-border bg-muted-faint px-3.5 py-2 text-[0.72rem]">
             <span
               aria-hidden
               className="flex size-5 items-center justify-center rounded-full bg-primary-solid text-primary-foreground"
             >
               <UnicornIcon weight="fill" className="size-3" />
             </span>
-            <span className="font-semibold">
+            <Text tagName="span" weight="semibold" size="inherit">
               <FormattedMessage {...sharedMessages.mockAgentName} />
-            </span>
-            <span className="text-muted-foreground">
+            </Text>
+            <Text tagName="span" tone="subtle" size="inherit">
               <FormattedMessage {...sharedMessages.mockPrCommented} />
-            </span>
+            </Text>
           </div>
           <div className="flex flex-col gap-3 bg-background p-3.5">
             <p className="text-[0.78rem] font-medium">
               <FormattedMessage {...visual.summary} />
             </p>
-            <table className="w-full text-left text-[0.74rem]">
+            <table className="w-full text-start text-[0.74rem]">
               <thead>
                 <tr className="text-muted-foreground">
                   <th scope="col" className="pb-1.5 font-medium">
@@ -583,20 +604,22 @@ function PullRequestMock({
                       <span className="font-mono text-[0.68rem] text-muted-foreground">
                         {row.locale}
                       </span>{" "}
-                      <span className="font-medium">{localeName(row.locale)}</span>
+                      <Text tagName="span" weight="medium" size="inherit">
+                        {localeName(row.locale)}
+                      </Text>
                     </td>
                     <td className="py-1.5">
-                      <span className="inline-flex items-center gap-1.5">
+                      <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
                         <StatusChip status={row.status} compact />
                         <FormattedMessage {...row.label} />
-                      </span>
+                      </Box>
                     </td>
                   </motion.tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+        </Box>
       </div>
     </MockWindow>
   );
@@ -620,7 +643,7 @@ function MetricsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "m
           title={<FormattedMessage {...visual.title} />}
           subtitle={visual.subtitle ? <FormattedMessage {...visual.subtitle} /> : undefined}
         />
-        <div className="grid grid-cols-3 gap-2">
+        <Grid columns={3} spacing="1u">
           {visual.metrics.map((metric, index) => (
             <motion.div
               key={index}
@@ -645,13 +668,19 @@ function MetricsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "m
               ) : null}
             </motion.div>
           ))}
-        </div>
+        </Grid>
         {visual.bars && visual.bars.length > 0 ? (
           <div className="flex h-28 items-end gap-2 rounded-xl border border-border bg-background px-3 pb-2 pt-3">
             {visual.bars.map((bar, index) => (
-              <div
+              <Box
                 key={bar.label}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+                display="flex"
+                height="full"
+                flexSize="grow"
+                flexDirection="column"
+                alignY="center"
+                alignX="end"
+                spacing="0.75u"
               >
                 <motion.div
                   className="w-full max-w-10 rounded-md bg-gradient-to-t from-primary/70 to-primary/30"
@@ -660,7 +689,7 @@ function MetricsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "m
                   transition={{ duration: 0.8, delay: 0.2 + index * 0.07, ease: EASE_OUT }}
                 />
                 <span className="font-mono text-[0.6rem] text-muted-foreground">{bar.label}</span>
-              </div>
+              </Box>
             ))}
           </div>
         ) : null}
@@ -717,13 +746,13 @@ function CreativeMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "
                 </p>
               </div>
               <figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-[0.7rem]">
-                <span className="truncate font-medium">
+                <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                   {variant.note ? (
                     <FormattedMessage {...variant.note} />
                   ) : (
                     localeName(variant.locale)
                   )}
-                </span>
+                </Text>
                 <StatusChip status={variant.status} compact />
               </figcaption>
             </motion.figure>

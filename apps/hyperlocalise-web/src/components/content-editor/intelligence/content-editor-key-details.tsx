@@ -25,7 +25,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
+import { FieldError } from "@/components/ui/field";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { cn } from "@/lib/primitives/cn";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
@@ -137,16 +141,8 @@ function PropertyRow({ label, children }: { label: ReactNode; children: ReactNod
   );
 }
 
-function FieldError({ children }: { children: ReactNode }) {
-  return (
-    <p className="mt-1 text-xs text-destructive" role="alert">
-      {children}
-    </p>
-  );
-}
-
 const chipClassName =
-  "inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-border bg-muted/40 px-2 text-xs font-medium text-foreground";
+  "inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-border bg-muted-faint px-2 text-xs font-medium text-foreground";
 
 function KeyTags({
   segmentId,
@@ -225,7 +221,7 @@ function KeyTags({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-1">
+      <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         {tags.map((tag) => (
           <span key={tag} className={chipClassName}>
             {filterByTag ? (
@@ -239,13 +235,15 @@ function KeyTags({
                 {tag}
               </button>
             ) : (
-              <span className="min-w-0 truncate">{tag}</span>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {tag}
+              </Text>
             )}
             {editing ? (
               <Button
                 variant="quiet"
                 size="icon-xs"
-                className="-mr-1 size-4 rounded-sm"
+                className="-me-1 size-4 rounded-sm"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 disabled={isSaving}
                 onClick={() => void change([], [tag])}
@@ -307,8 +305,8 @@ function KeyTags({
           </Button>
         ) : null}
         {isPending ? <Spinner className="size-3 text-muted-foreground" /> : null}
-      </div>
-      {error ? <FieldError>{error}</FieldError> : null}
+      </Row>
+      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
     </div>
   );
 }
@@ -390,7 +388,7 @@ function DesignLink({
         <label htmlFor={inputId} className="sr-only">
           <FormattedMessage {...messages.designUrlLabel} />
         </label>
-        <div className="relative">
+        <Box position="relative">
           <Input
             id={inputId}
             // Not type="url": the browser's own check would block the message below.
@@ -402,7 +400,7 @@ function DesignLink({
             placeholder="https://www.figma.com/…"
             aria-invalid={error ? true : undefined}
             aria-describedby={hintId}
-            className={cn("h-7 text-xs", isPending && "pr-7")}
+            className={cn("h-7 text-xs", isPending && "pe-7")}
             readOnly={isPending}
             onChange={(event) => {
               setDraft(event.target.value);
@@ -422,11 +420,11 @@ function DesignLink({
             }}
           />
           {isPending ? (
-            <Spinner className="absolute top-1/2 right-2 size-3 -translate-y-1/2 text-muted-foreground" />
+            <Spinner className="absolute top-1/2 end-2 size-3 -translate-y-1/2 text-muted-foreground" />
           ) : null}
-        </div>
+        </Box>
         {error ? (
-          <FieldError>{error}</FieldError>
+          <FieldError className="mt-1 text-xs">{error}</FieldError>
         ) : (
           <p id={hintId} className="mt-1 text-2xs text-subtle-foreground">
             <FormattedMessage {...messages.designUrlHint} />
@@ -461,7 +459,9 @@ function DesignLink({
   const name = (
     <>
       <TargetIcon className="size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">{target.name}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+        {target.name}
+      </Text>
     </>
   );
 
@@ -486,7 +486,7 @@ function DesignLink({
           </span>
         )}
         {editing ? (
-          <span className="ml-auto flex shrink-0 items-center opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+          <span className="ms-auto flex shrink-0 items-center opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             <Button
               type="button"
               variant="ghost"
@@ -504,15 +504,16 @@ function DesignLink({
               size="icon-xs"
               aria-label={intl.formatMessage(messages.removeDesignUrl)}
               title={intl.formatMessage(messages.removeDesignUrl)}
+              pending={isPending}
               disabled={isSaving}
               onClick={() => void save(null)}
             >
-              {isPending ? <Spinner className="size-3" /> : <XIcon className="size-3" />}
+              <XIcon className="size-3" />
             </Button>
           </span>
         ) : null}
       </div>
-      {error ? <FieldError>{error}</FieldError> : null}
+      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
     </div>
   );
 }

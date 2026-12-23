@@ -103,7 +103,7 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
 function mappingOf(dialog: Locator, header: string) {
   return dialog
     .getByRole("row")
-    .filter({ has: dialog.page().getByRole("cell", { name: header, exact: true }) })
+    .filter({ has: dialog.page().getByRole("rowheader", { name: header, exact: true }) })
     .getByRole("combobox")
     .first();
 }
@@ -148,6 +148,15 @@ async function runImport(page: Page, dialog: Locator, count: number) {
   expect(response.status()).toBe(201);
   await expectToast(page, uiText(importMessages.importSuccess, { count }));
   return ((await response.json()) as ImportAnswer).import;
+}
+
+/** Waits until the page has taken in the last save, and would not ask before leaving. */
+async function waitUntilFreeToLeave(page: Page) {
+  await page.waitForFunction(
+    () => window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+    undefined,
+    { timeout: UI_TIMEOUT_MS },
+  );
 }
 
 async function openSettings(
@@ -467,6 +476,7 @@ describe("query import, columns and templates", () => {
         await page.keyboard.press("Tab");
       });
       expect(typed.ok()).toBe(true);
+      await waitUntilFreeToLeave(page);
 
       const reordering = await openSettings(page, project, "issue-columns");
       const moved = await saveQuery(page, () =>
@@ -488,6 +498,7 @@ describe("query import, columns and templates", () => {
       await openQuery(page, project, query);
       expect(await shownColumns(page, labels)).toEqual(["Contact", "Product area"]);
       await customField(page, "Product area")
+        .getByRole("combobox")
         .getByText("Account", { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await customField(page, "Contact").getByRole("textbox").inputValue()).toBe(

@@ -46,6 +46,7 @@ go_integration_test(
     srcs = [
         "handler_test.go",
         "integration_test.go",
+        "provider-failures_test.go",
     ],
     embed = [":file-translation-chunk-lambda_lib"],
     deps = [
@@ -53,5 +54,6 @@ go_integration_test(
         "//internal/i18n/translator",
         "@com_github_aws_aws_lambda_go//events",
         "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
     ],
 )

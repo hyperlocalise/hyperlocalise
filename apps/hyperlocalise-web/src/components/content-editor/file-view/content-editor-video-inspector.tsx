@@ -15,6 +15,7 @@
 import { useId } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Field,
@@ -26,7 +27,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Spinner } from "@/components/ui/spinner";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   MAX_VIDEO_TEXT_ELEMENTS,
@@ -94,9 +94,9 @@ export function ContentEditorVideoInspector({
       <Separator />
       <TabsContent value="sound" className="overflow-y-auto p-5">
         <FieldGroup>
-          <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+          <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
             {intl.formatMessage(messages.soundHint)}
-          </p>
+          </Text>
           <Field orientation="horizontal">
             <FieldContent>
               <FieldLabel htmlFor={`${id}-speech`}>
@@ -140,20 +140,21 @@ export function ContentEditorVideoInspector({
         </FieldGroup>
       </TabsContent>
       <TabsContent value="text" className="flex flex-col gap-4 overflow-y-auto p-5">
-        <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+        <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(messages.textHint)}
-        </p>
+        </Text>
         <Button
           variant="outline"
-          disabled={!canEdit || !canExtract || !frameReady || extracting || full}
+          pending={extracting}
+          pendingLabel={intl.formatMessage(messages.extracting)}
+          disabled={!canEdit || !canExtract || !frameReady || full}
           onClick={onExtract}
         >
-          {extracting ? <Spinner /> : null}
-          {intl.formatMessage(extracting ? messages.extracting : messages.extract)}
+          {intl.formatMessage(messages.extract)}
         </Button>
-        <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
+        <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(canExtract ? messages.frameHint : messages.external)}
-        </p>
+        </Text>
         {draft.elements.length ? (
           <div
             className="flex max-h-44 flex-col gap-1 overflow-y-auto"
@@ -167,10 +168,12 @@ export function ContentEditorVideoInspector({
                 onClick={() => onSelect(element.id)}
                 aria-pressed={element.id === selectedId}
               >
-                <span className="shrink-0 tabular-nums">{videoTimecode(element.timestamp)}</span>
-                <span className="truncate">
+                <Text tagName="span" flexSize="fixed" numeric="tabular" size="inherit">
+                  {videoTimecode(element.timestamp)}
+                </Text>
+                <Text tagName="span" lineClamp={1} size="inherit">
                   {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
-                </span>
+                </Text>
               </Button>
             ))}
           </div>
@@ -200,9 +203,9 @@ export function ContentEditorVideoInspector({
           {intl.formatMessage(messages.add)}
         </Button>
         {full ? (
-          <p role="status" className="text-xs text-muted-foreground">
+          <Text role="status" size="xsmall" tone="subtle">
             {intl.formatMessage(messages.limit, { count: MAX_VIDEO_TEXT_ELEMENTS })}
-          </p>
+          </Text>
         ) : null}
         {selected ? (
           <>

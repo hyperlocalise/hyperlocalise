@@ -35,11 +35,6 @@ export const tmEntryDetailMessages = defineMessages({
     id: "Jjjtb6X1+r",
     description: "Error state when a translation memory entry detail request fails",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "sbLhquVO94",
-    description: "Button to retry loading a translation memory entry",
-  },
   sourceTextLabel: {
     defaultMessage: "Source",
     id: "BpPaoyY1SX",

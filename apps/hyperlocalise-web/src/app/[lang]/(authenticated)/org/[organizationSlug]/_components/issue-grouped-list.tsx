@@ -19,8 +19,12 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { IssueAssigneeTableCell } from "./issue-detail/issue-assignee-table-cell";
 import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
@@ -36,7 +40,6 @@ import {
   type IssueListStatus,
 } from "./issue-list-group";
 import { issueGroupedListMessages as messages } from "./issue-grouped-list.messages";
-import { formatCompactRelativeTimestamp, formatRelativeTimestamp } from "./workspace-files-shared";
 
 export type IssueGroupedListItem = {
   id: string;
@@ -54,13 +57,13 @@ export type IssueGroupedListItem = {
 
 function IssueRowSkeleton() {
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5">
+    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1.25u">
       <Skeleton shape="round" size={5} />
       <Skeleton height={4} width={64} maxWidth="1/2" />
       <Skeleton height={4} width={16} align="end" />
       <Skeleton shape="round" size={6} />
       <Skeleton height={4} width={10} />
-    </div>
+    </Box>
   );
 }
 
@@ -82,7 +85,7 @@ function StatusGroupHeader({
   return (
     <button
       type="button"
-      className="flex h-8 w-full items-center gap-2 bg-muted/40 px-3 text-left text-xs font-medium text-foreground hover:bg-muted/60"
+      className="flex h-8 w-full items-center gap-2 bg-muted-faint px-3 text-start text-xs font-medium text-foreground hover:bg-accent-muted"
       aria-expanded={!collapsed}
       aria-label={intl.formatMessage(
         collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
@@ -95,7 +98,9 @@ function StatusGroupHeader({
       {createElement(chevron, { className: "size-3 text-muted-foreground" })}
       <IssueStatusIcon status={status} className="size-3.5" />
       <span>{label}</span>
-      <span className="font-normal text-muted-foreground tabular-nums">{count}</span>
+      <Text tagName="span" weight="regular" tone="subtle" numeric="tabular" size="inherit">
+        {count}
+      </Text>
     </button>
   );
 }
@@ -132,7 +137,7 @@ export function IssueListRow({
   };
 
   return (
-    <div className="flex h-9 items-center gap-2.5 border-t border-border/50 px-3 text-sm first:border-t-0 hover:bg-muted/40">
+    <div className="flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0 hover:bg-accent-muted">
       {selectionEnabled ? (
         <Checkbox
           checked={selected}
@@ -150,7 +155,7 @@ export function IssueListRow({
         onKeyDown={(event) => onActivateKeyDown(event, issue)}
       >
         <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
-        <div className="min-w-0 flex-1 overflow-hidden">
+        <Box minWidth="0" flexSize="grow" overflow="hidden">
           <Link
             href={buildIssueDetailHref({
               organizationSlug,
@@ -162,13 +167,13 @@ export function IssueListRow({
             onClick={stopPropagation}
             onKeyDown={stopPropagation}
           >
-            <span className="mr-2 font-mono text-xs text-muted-foreground tabular-nums">
+            <span className="me-2 font-mono text-xs text-muted-foreground tabular-nums">
               {issue.identifier}
             </span>
             {issue.title}
           </Link>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
+        </Box>
+        <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
           {showProject && issue.projectName ? (
             <Link
               href={`/org/${organizationSlug}/projects/${encodeURIComponent(issue.projectId)}`}
@@ -192,14 +197,10 @@ export function IssueListRow({
               disabled={disableInlineEdits}
             />
           </div>
-          <time
-            className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums"
-            dateTime={issue.updatedAt}
-            title={formatRelativeTimestamp(issue.updatedAt, intl)}
-          >
-            {formatCompactRelativeTimestamp(issue.updatedAt, intl)}
-          </time>
-        </div>
+          <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
+            <RelativeTime value={issue.updatedAt} format="compact" />
+          </span>
+        </Box>
       </div>
     </div>
   );
@@ -273,10 +274,17 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
         aria-busy="true"
         aria-label={intl.formatMessage(messages.loadingAria)}
       >
-        <div className="flex items-center gap-2 border-b px-3 py-2">
+        <Box
+          display="flex"
+          alignY="center"
+          spacing="1u"
+          border="bottom"
+          paddingX="1.5u"
+          paddingY="1u"
+        >
           <Skeleton shape="round" size={4} />
           <Skeleton height={4} width={24} />
-        </div>
+        </Box>
         {Array.from({ length: 5 }).map((_, index) => (
           <IssueRowSkeleton key={index} />
         ))}
@@ -315,7 +323,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
           return (
             <section
               key={group.status}
-              className={cn(groupIndex > 0 && "border-t border-border/60")}
+              className={cn(groupIndex > 0 && "border-t border-border-faint")}
               data-status-group={group.status}
             >
               {hideHeaders ? null : (
@@ -332,7 +340,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                 />
               )}
               {isCollapsed ? null : (
-                <div className={cn(!hideHeaders && "border-t border-border/50")}>
+                <div className={cn(!hideHeaders && "border-t border-border-faint")}>
                   {group.issues.map((issue) => (
                     <IssueListRow
                       key={`${issue.projectId}:${issue.id}`}
@@ -362,17 +370,18 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
       </div>
 
       {hasMore && onLoadMore ? (
-        <div className="flex justify-center">
+        <Row spacing="0" alignX="center">
           <Button
             type="button"
             variant="outline"
             onClick={onLoadMore}
-            disabled={isFetchingMore}
+            pending={isFetchingMore}
+            pendingLabel={loadingMoreLabel ?? intl.formatMessage(messages.loadingMore)}
             shape="pill"
           >
-            {isFetchingMore ? (loadingMoreLabel ?? "Loading...") : (loadMoreLabel ?? "Load more")}
+            {loadMoreLabel ?? intl.formatMessage(messages.loadMore)}
           </Button>
-        </div>
+        </Row>
       ) : null}
     </div>
   );

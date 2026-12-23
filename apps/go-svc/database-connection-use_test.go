@@ -2,11 +2,8 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/url"
-	"os"
-	"sync"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -18,37 +15,8 @@ import (
 // that asks for a second connection while it holds the first cannot finish.
 func limitedTestPool(t *testing.T, connections int32) *pgxpool.Pool {
 	t.Helper()
-	config, err := pgxpool.ParseConfig(os.Getenv(testenv.EnvDatabaseURL))
-	require.NoError(t, err)
-	config.MaxConns = connections
-	pool, err := pgxpool.NewWithConfig(t.Context(), config)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool, _ := testenv.PoolWithConnections(t, connections)
 	return pool
-}
-
-func TestEditorCatSavesAtOnceFinishWithTheProductionPool(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "admin")
-	api.Pool = limitedTestPool(t, goSvcMaxDBConns)
-	fileID := mustEditorCatSourceFile(t, scope, "a.json")
-	const saves = 4 * int(goSvcMaxDBConns)
-	keyIDs := make([]string, saves)
-	for i := range keyIDs {
-		keyIDs[i] = mustEditorCatKey(t, scope, fileID, fmt.Sprintf("key.%d", i), "Hello")
-	}
-
-	codes := make([]int, saves)
-	var wg sync.WaitGroup
-	for i, keyID := range keyIDs {
-		wg.Go(func() {
-			codes[i] = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"),
-				`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","text":"Bonjour"}`).Code
-		})
-	}
-	wg.Wait()
-	for _, code := range codes {
-		require.Equal(t, http.StatusOK, code)
-	}
 }
 
 func TestRequestsNeedOneConnectionAtATime(t *testing.T) {
@@ -68,6 +36,16 @@ func TestRequestsNeedOneConnectionAtATime(t *testing.T) {
 		rec = editorCatRequestScope(api, scope, http.MethodPost,
 			editorCatPathFor(scope, "/files/detail/cat/operations/"+url.PathEscape(operationID)+"/undo"), "")
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	})
+
+	t.Run("search the editor's list and find its next untranslated string", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "admin")
+		seedEditorCatCommonWord(t, scope, 3)
+		api.Pool = limitedTestPool(t, 1)
+		for _, query := range []string{"/queue?search=common", "/queue?search=common&grouped=true", "/queue?search=common&offset=100", "/queue?includeTargets=true", "/queue/next-untranslated?search=common"} {
+			rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat"+query+"&sourcePath=*&targetLocale=fr"), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		}
 	})
 
 	t.Run("open a query", func(t *testing.T) {

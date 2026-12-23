@@ -16,6 +16,7 @@ import Link from "next/link";
 import { SignOutLink } from "@/components/app-shell/sign-out-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
@@ -218,30 +219,22 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
           <CardDescription className="text-muted-foreground">{copy.description}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <TypographyP className="leading-6" size="small" tone="subtle">
+          <TypographyP lineHeight="loose" size="small" tone="subtle">
             {copy.body}
           </TypographyP>
 
-          <div className="flex flex-wrap gap-3">
+          <Row spacing="1.5u" wrap="wrap" constrainChildren={false} width="auto">
             {reason === "pending-invite" ? (
-              <Button nativeButton={false} render={<Link href="/dashboard" />}>
-                {tryAgainLabel}
-              </Button>
+              <Button render={<Link href="/dashboard" />}>{tryAgainLabel}</Button>
             ) : null}
-            <Button
-              variant="outline"
-              nativeButton={false}
-              render={<Link href="/auth/select-organization" />}
-            >
+            <Button variant="outline" render={<Link href="/auth/select-organization" />}>
               {chooseOrganizationLabel}
             </Button>
-            <Button nativeButton={false} render={<SignOutLink />}>
-              {signOutLabel}
-            </Button>
-            <Button variant="outline" nativeButton={false} render={<Link href="/" />}>
+            <Button render={<SignOutLink />}>{signOutLabel}</Button>
+            <Button variant="outline" render={<Link href="/" />}>
               {backToSiteLabel}
             </Button>
-          </div>
+          </Row>
         </CardContent>
       </Card>
     </main>

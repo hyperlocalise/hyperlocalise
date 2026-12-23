@@ -15,7 +15,7 @@
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { PlusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -23,16 +23,19 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { projectsTableMessages } from "./projects-table.messages";
-import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { Table } from "@/components/ui/table";
 
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { SearchField } from "@/components/ui/search-field";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { fetchTmsLiveProjects, tmsLiveProjectsQueryKey } from "../../_hooks/use-tms-live-projects";
 import { DeleteProjectDialog } from "./delete-project-dialog";
@@ -94,11 +97,10 @@ function RecentProjectsStrip({
       >
         <FormattedMessage {...projectsPageContentMessages.recentlyOpened} />
       </TypographyP>
-      <div className="flex flex-wrap gap-2">
+      <Row spacing="1u" wrap="wrap" constrainChildren={false}>
         {projects.map((project) => (
           <Button
             key={project.id}
-            nativeButton={false}
             render={
               <OrgNavLink
                 href={`/org/${organizationSlug}/projects/${project.id}`}
@@ -122,10 +124,12 @@ function RecentProjectsStrip({
                 }
               }
             />
-            <span className="truncate">{project.name}</span>
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {project.name}
+            </Text>
           </Button>
         ))}
-      </div>
+      </Row>
     </section>
   );
 }
@@ -168,7 +172,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   const tmsProjectsQuery = useQuery({
     queryKey: tmsLiveProjectsQueryKey(organizationSlug),
     enabled: hasTmsConnection,
-    queryFn: () => fetchTmsLiveProjects(organizationSlug),
+    queryFn: () => fetchTmsLiveProjects(goSvcClient.tms, organizationSlug),
     select: (projects) => projects.map((project) => mapProjectToListRow(project, intl)),
   });
   const createProject = useMutation({
@@ -433,16 +437,15 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
           title={intl.formatMessage(projectsPageContentMessages.connectTmsTitle)}
           description={intl.formatMessage(projectsPageContentMessages.connectTmsDescription)}
         />
-        <div className="max-w-xl py-4">
+        <Box maxWidth="form" paddingY="2u">
           <Button
-            nativeButton={false}
             render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
             variant="outline"
             size="sm"
           >
             <FormattedMessage {...projectsPageContentMessages.connectProvider} />
           </Button>
-        </div>
+        </Box>
       </section>
     ) : null;
 
@@ -484,9 +487,13 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
               activeTmsProviderQuery.isSuccess && (!hasTmsConnection || tmsProjectsQuery.isSuccess),
           },
         ].map((metric) => (
-          <div
+          <Box
             key={metric.label.id}
-            className="rounded-lg border border-border bg-background px-4 py-3"
+            borderRadius="medium"
+            border="standard"
+            background="canvas"
+            paddingX="2u"
+            paddingY="1.5u"
           >
             <dt className="text-2xs leading-3 font-medium tracking-[0.08em] text-muted-foreground uppercase">
               <FormattedMessage {...metric.label} />
@@ -499,38 +506,32 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
             >
               {metric.ready ? intl.formatNumber(metric.value) : "—"}
             </dd>
-          </div>
+          </Box>
         ))}
       </dl>
 
       {hasAnyProjects ? (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:max-w-90">
-            <MagnifyingGlassIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute start-3 top-2.5 size-4 text-muted-foreground"
-            />
-            <Input
-              aria-label={intl.formatMessage(projectsPageContentMessages.searchLabel)}
-              placeholder={intl.formatMessage(projectsPageContentMessages.searchPlaceholder)}
-              value={pageStore.searchQuery}
-              onChange={(e) => pageStore.setSearchQuery(e.target.value)}
-              className="rounded-lg ps-9"
-            />
-          </div>
+          <SearchField
+            width="large"
+            value={pageStore.searchQuery}
+            onValueChange={(value) => pageStore.setSearchQuery(value)}
+            label={intl.formatMessage(projectsPageContentMessages.searchLabel)}
+            placeholder={intl.formatMessage(projectsPageContentMessages.searchPlaceholder)}
+          />
           {hasTmsConnection ? (
             <Tabs
               value={pageStore.sourceFilter}
               onValueChange={(value) => pageStore.setSourceFilter(value as ProjectSourceFilter)}
             >
               <TabsList className="max-w-full gap-1 rounded-lg p-1">
-                <TabsTrigger className="rounded-md px-3 data-active:border-border" value="all">
+                <TabsTrigger className="rounded-md px-3 aria-selected:border-border" value="all">
                   <FormattedMessage {...projectsPageContentMessages.filterAll} />
                 </TabsTrigger>
-                <TabsTrigger className="rounded-md px-3 data-active:border-border" value="native">
+                <TabsTrigger className="rounded-md px-3 aria-selected:border-border" value="native">
                   <FormattedMessage {...projectsPageContentMessages.filterHyperlocalise} />
                 </TabsTrigger>
-                <TabsTrigger className="rounded-md px-3 data-active:border-border" value="tms">
+                <TabsTrigger className="rounded-md px-3 aria-selected:border-border" value="tms">
                   {tmsProviderName}
                 </TabsTrigger>
               </TabsList>

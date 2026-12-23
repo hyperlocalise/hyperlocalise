@@ -27,6 +27,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+import { Text } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
+import { List, ListItem } from "@/components/ui/list";
 import { contentEditorQaSaveOverrideDialogMessages as messages } from "./content-editor-qa-save-override-dialog.messages";
 import { WarningIcon } from "@phosphor-icons/react";
 
@@ -58,16 +61,22 @@ export function ContentEditorQaSaveOverrideDialog({
             <FormattedMessage {...messages.description} />
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ul className="grid max-h-60 gap-2 overflow-y-auto text-sm">
+        <List spacing="1u" size="small" maxHeight="medium">
           {uniqueChecks.map((check) => (
-            <li key={`${check.id}-${check.message}`} className="grid gap-0.5">
-              <span className="font-medium">{check.label}</span>
-              {check.message ? (
-                <span className="text-muted-foreground">{check.message}</span>
-              ) : null}
-            </li>
+            <ListItem key={`${check.id}-${check.message}`}>
+              <Rows spacing="0.5u">
+                <Text tagName="span" weight="medium" size="inherit">
+                  {check.label}
+                </Text>
+                {check.message ? (
+                  <Text tagName="span" tone="subtle" size="inherit">
+                    {check.message}
+                  </Text>
+                ) : null}
+              </Rows>
+            </ListItem>
           ))}
-        </ul>
+        </List>
         <AlertDialogFooter>
           <AlertDialogCancel>
             <FormattedMessage {...messages.cancel} />

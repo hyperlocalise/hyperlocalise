@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Row } from "@/components/ui/layout/row";
 import {
   Popover,
   PopoverContent,
@@ -273,9 +274,9 @@ function CoachMarkBody(props: StepFrameProps): ReactNode {
           </PopoverDescription>
         ) : null}
       </PopoverHeader>
-      <div className="flex items-center justify-end gap-1.5">
+      <Row spacing="0.75u" alignX="end" alignY="center" width="auto">
         <OnboardingStepActions {...props} />
-      </div>
+      </Row>
     </>
   );
 }

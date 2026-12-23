@@ -14,13 +14,17 @@
  */
 import type { ReactNode } from "react";
 import { GearSixIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
-import { formatRelativeTimestamp } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-files-shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { aiEnginePageContentMessages } from "./ai-engine-page-content.messages";
 
@@ -62,24 +66,21 @@ export function AiEngineCurrentSetupPanel({
   onManageProvider,
   manageDisabled = false,
 }: AiEngineCurrentSetupPanelProps) {
-  const intl = useIntl();
   if (isLoading) {
     return <Skeleton shape="control" height={36} width="full" aria-hidden />;
   }
 
-  const validatedLabel = lastValidatedAt ? formatRelativeTimestamp(lastValidatedAt, intl) : null;
-
   return (
-    <div className="rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
+      <Row spacing="2u" alignX="spaceBetween" alignY="start" wrap="wrap" constrainChildren={false}>
+        <Rows spacing="0.5u">
+          <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...aiEnginePageContentMessages.currentSetupTitle} />
-          </p>
-          <p className="text-sm text-muted-foreground">
+          </Text>
+          <Text size="small" tone="subtle">
             <FormattedMessage {...aiEnginePageContentMessages.currentSetupDescription} />
-          </p>
-        </div>
+          </Text>
+        </Rows>
         {!isIncluded && onManageProvider ? (
           <Button
             type="button"
@@ -92,20 +93,20 @@ export function AiEngineCurrentSetupPanel({
             <FormattedMessage {...aiEnginePageContentMessages.manageProviderAction} />
           </Button>
         ) : null}
-      </div>
+      </Row>
 
-      <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <SetupField
           label={<FormattedMessage {...aiEnginePageContentMessages.currentSetupProviderLabel} />}
           value={
-            <span className="inline-flex flex-wrap items-center gap-2">
+            <Box tagName="span" display="inline-flex" flexWrap="wrap" alignY="center" spacing="1u">
               {providerLabel}
               {isIncluded ? (
                 <Badge variant="outline" size="sm">
                   <FormattedMessage {...aiEnginePageContentMessages.includedBadge} />
                 </Badge>
               ) : null}
-            </span>
+            </Box>
           }
         />
         <SetupField
@@ -118,7 +119,7 @@ export function AiEngineCurrentSetupPanel({
               label={<FormattedMessage {...aiEnginePageContentMessages.currentSetupApiKeyLabel} />}
               value={
                 maskedApiKeySuffix ? (
-                  <span className="font-mono text-sm">{`••••${maskedApiKeySuffix}`}</span>
+                  <Text tagName="span" font="mono" size="small">{`••••${maskedApiKeySuffix}`}</Text>
                 ) : (
                   "—"
                 )
@@ -128,7 +129,7 @@ export function AiEngineCurrentSetupPanel({
               label={
                 <FormattedMessage {...aiEnginePageContentMessages.currentSetupValidatedLabel} />
               }
-              value={validatedLabel ?? "—"}
+              value={<RelativeTime value={lastValidatedAt} />}
             />
           </>
         ) : null}

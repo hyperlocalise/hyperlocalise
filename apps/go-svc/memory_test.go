@@ -69,7 +69,7 @@ func mustMemoryEntry(t *testing.T, scope *testenv.Scope, memoryID, sourceLocale,
 	return id
 }
 
-func mustAttachMemory(t *testing.T, scope *testenv.Scope, projectID, memoryID string) {
+func mustAttachMemory(t testing.TB, scope *testenv.Scope, projectID, memoryID string) {
 	t.Helper()
 	_, err := scope.Pool.Exec(t.Context(), `
         insert into project_memories (organization_id, project_id, memory_id, priority)
@@ -84,6 +84,10 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 	withEntriesID := scope.MustMemory(t, "", "Filled TM")
 	mustMemoryEntry(t, scope, withEntriesID, "en-US", "fr-FR", "Hello", "Bonjour")
 	mustMemoryEntry(t, scope, withEntriesID, "en-US", "de-DE", "World", "Welt")
+	// Another entry for a known pair, a language that is both a source and a target, and a blank one.
+	mustMemoryEntry(t, scope, withEntriesID, "en-US", "de-DE", "Hello", "Hallo")
+	mustMemoryEntry(t, scope, withEntriesID, "fr-FR", "en-US", "Bonjour", "Hello")
+	mustMemoryEntry(t, scope, withEntriesID, "en-US", "", "Untargeted", "Untargeted")
 
 	_, err := scope.Pool.Exec(t.Context(), `
 		update memories
@@ -115,8 +119,8 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 
 	require.Equal(t, 0, byID[emptyID].SegmentCount)
 	require.Empty(t, byID[emptyID].LocaleCoverage)
-	require.Equal(t, 2, byID[withEntriesID].SegmentCount)
-	require.ElementsMatch(t, []string{"de-DE", "en-US", "fr-FR"}, byID[withEntriesID].LocaleCoverage)
+	require.Equal(t, 5, byID[withEntriesID].SegmentCount)
+	require.Equal(t, []string{"de-DE", "en-US", "fr-FR"}, byID[withEntriesID].LocaleCoverage)
 
 	get := memoryRequest(api, scope, "GET", scope.OrgPath("/translation-memories/"+withEntriesID), "")
 	require.Equal(t, 200, get.Code, get.Body.String())
@@ -128,8 +132,51 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 		} `json:"memory"`
 	}
 	require.NoError(t, json.Unmarshal(get.Body.Bytes(), &detail))
-	require.Equal(t, 2, detail.Memory.SegmentCount)
-	require.ElementsMatch(t, []string{"de-DE", "en-US", "fr-FR"}, detail.Memory.LocaleCoverage)
+	require.Equal(t, 5, detail.Memory.SegmentCount)
+	require.Equal(t, []string{"de-DE", "en-US", "fr-FR"}, detail.Memory.LocaleCoverage)
+}
+
+func TestNativeMemoryEntryStatsKeepMemoriesApart(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	first := scope.MustMemory(t, "", "First TM")
+	second := scope.MustMemory(t, "", "Second TM")
+	blank := scope.MustMemory(t, "", "Blank TM")
+	unlisted := scope.MustMemory(t, "", "Unlisted TM")
+	mustMemoryEntry(t, scope, first, "en-US", "fr-FR", "Hello", "Bonjour")
+	mustMemoryEntry(t, scope, first, "en-US", "fr-FR", "World", "Monde")
+	mustMemoryEntry(t, scope, second, "en-US", "fr-FR", "Hello", "Salut")
+	mustMemoryEntry(t, scope, second, "", "ja-JP", "Unsourced", "Unsourced")
+	mustMemoryEntry(t, scope, second, "en-US", "en-US", "Same language", "Same language")
+	mustMemoryEntry(t, scope, blank, "", "", "No languages", "No languages")
+	mustMemoryEntry(t, scope, unlisted, "en-US", "de-DE", "Hello", "Hallo")
+
+	reported := 7
+	records := []memoryRecord{
+		{ID: second, Source: "native"},
+		{ID: uuid.NewString(), Source: "external_tms", SegmentCount: &reported, LocaleCoverage: []string{"es-ES"}},
+		{ID: blank, Source: "native"},
+		{ID: first, Source: "native"},
+	}
+	require.NoError(t, api.attachNativeMemoryEntryStats(t.Context(), records))
+
+	for i, want := range []struct {
+		count   int
+		locales []string
+	}{
+		0: {3, []string{"en-US", "fr-FR", "ja-JP"}},
+		2: {1, []string{}},
+		3: {2, []string{"en-US", "fr-FR"}},
+	} {
+		if records[i].Source != "native" {
+			continue
+		}
+		require.NotNil(t, records[i].SegmentCount)
+		require.Equal(t, want.count, *records[i].SegmentCount)
+		require.Equal(t, want.locales, records[i].LocaleCoverage)
+	}
+	require.NotNil(t, records[1].SegmentCount, "a TMS memory keeps the values its provider reported")
+	require.Equal(t, 7, *records[1].SegmentCount)
+	require.Equal(t, []string{"es-ES"}, records[1].LocaleCoverage)
 }
 
 func TestMemoryUnavailableWithoutPool(t *testing.T) {

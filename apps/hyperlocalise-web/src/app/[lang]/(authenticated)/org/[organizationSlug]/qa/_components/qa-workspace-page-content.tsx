@@ -13,19 +13,23 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
-import { triggerQaExportDownload } from "@/components/qa/qa-export-menu";
+import { LoadError } from "@/components/ui/load-error";
+import { triggerQaExportDownload, type QaExportProgress } from "@/components/qa/qa-export-menu";
 import { QaFindingsTable } from "@/components/qa/qa-findings-table";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
-import { QaNotice, QaRunStatus } from "@/components/qa/qa-status";
+import { QaRunStatus } from "@/components/qa/qa-status";
 import { qaMessages as m } from "@/components/qa/qa.messages";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -41,7 +45,8 @@ import {
   type QaExportFormat,
 } from "@/lib/qa/qa-scorecard";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
 import {
   QaWorkspaceUiStoreProvider,
@@ -143,7 +148,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
     },
   });
   const findings = findingsQuery.data?.pages.flatMap((page) => page.findings) ?? [];
+  const [exportProgress, setExportProgress] = useState<QaExportProgress | null>(null);
   const exportFindings = useMutation({
+    onMutate: () => setExportProgress(null),
     mutationFn: async (format: QaExportFormat) => {
       const all: WorkspaceQaFinding[] = [];
       let total = 0;
@@ -154,6 +161,8 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         });
         total = page.total;
         all.push(...page.findings);
+        const exported = Math.min(total, QA_SCORECARD_MAX_FINDINGS);
+        setExportProgress({ completed: Math.min(all.length, exported), total: exported });
         if (page.findings.length === 0) break;
       } while (all.length < total && all.length < QA_SCORECARD_MAX_FINDINGS);
       const exportedAt = new Date().toISOString();
@@ -184,8 +193,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         {intl.formatMessage(m.workspaceHelp)}
       </p>
       {reportsQuery.isError ? (
-        <QaNotice
-          message={intl.formatMessage(m.loadError)}
+        <LoadError
+          size="compact"
+          title={intl.formatMessage(m.loadError)}
           onRetry={() => {
             void reportsQuery.refetch();
           }}
@@ -204,6 +214,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               : undefined
           }
           isExporting={exportFindings.isPending}
+          exportProgress={exportProgress}
         />
       ) : null}
       {failedReports.length ? (
@@ -211,14 +222,14 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive-border bg-destructive-muted p-4"
         >
-          <div className="flex flex-col gap-1">
-            <h2 className="text-balance text-sm font-semibold text-destructive">
+          <Rows spacing="0.5u">
+            <Title tagName="h2" wrapStyle="balance" size="xxsmall" tone="critical">
               {intl.formatMessage(messages.failedProjects, { count: failedReports.length })}
-            </h2>
+            </Title>
             <p className="max-w-prose text-pretty text-sm text-muted-foreground">
               {intl.formatMessage(messages.failedProjectsHelp)}
             </p>
-          </div>
+          </Rows>
           <Button variant="outline" size="sm" onClick={() => pageStore.setTab("projects")}>
             {intl.formatMessage(messages.reviewProjects)}
           </Button>
@@ -244,7 +255,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
             onClear={() => pageStore.clearFilters()}
           />
           {selectedReport?.report?.status === "failed" ? (
-            <p className="text-pretty text-sm text-muted-foreground">
+            <Text wrapStyle="pretty" size="small" tone="subtle">
               {selectedReport.lastSuccessfulAt
                 ? `${intl.formatMessage(messages.selectedProjectFailed)} ${intl.formatMessage(
                     m.lastCompleted,
@@ -256,25 +267,26 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                     },
                   )}`
                 : intl.formatMessage(m.failedNoResults)}
-            </p>
+            </Text>
           ) : null}
           {findingsQuery.isPending && reportsQuery.isSuccess ? (
             <Skeleton height={40} width="full" aria-label={intl.formatMessage(m.loading)} />
           ) : null}
           {findingsQuery.isError ? (
-            <QaNotice
-              message={intl.formatMessage(m.loadError)}
+            <LoadError
+              size="compact"
+              title={intl.formatMessage(m.loadError)}
               onRetry={() => {
                 void findingsQuery.refetch();
               }}
             />
           ) : null}
           {findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               {intl.formatMessage(
                 !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
               )}
-            </p>
+            </Text>
           ) : null}
           {findings.length ? (
             <QaFindingsTable
@@ -297,7 +309,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         </TabsContent>
         <TabsContent value="projects" className="flex flex-col gap-4">
           {reportsQuery.isSuccess && !reports.length ? (
-            <p className="text-sm">{intl.formatMessage(messages.empty)}</p>
+            <Text size="small">{intl.formatMessage(messages.empty)}</Text>
           ) : null}
           {summary.projects.length ? (
             <div role="list" className="flex flex-col divide-y divide-border">
@@ -307,10 +319,14 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               >
                 <span>{intl.formatMessage(m.projects)}</span>
                 <span>{intl.formatMessage(messages.lastScanColumn)}</span>
-                <span className="text-end">{intl.formatMessage(messages.errorsColumn)}</span>
-                <span className="text-end">{intl.formatMessage(messages.warningsColumn)}</span>
+                <Text tagName="span" alignment="end" size="inherit">
+                  {intl.formatMessage(messages.errorsColumn)}
+                </Text>
+                <Text tagName="span" alignment="end" size="inherit">
+                  {intl.formatMessage(messages.warningsColumn)}
+                </Text>
                 <span>{intl.formatMessage(m.status)}</span>
-                <span className="sr-only">{intl.formatMessage(messages.actionsColumn)}</span>
+                <VisuallyHidden>{intl.formatMessage(messages.actionsColumn)}</VisuallyHidden>
               </div>
               {summary.projects.flatMap((project) => {
                 const row = reportsByProject.get(project.projectId);
@@ -330,14 +346,14 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                         )}
                       </Badge>
                     </div>
-                    <span className="text-muted-foreground tabular-nums">
+                    <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
                       {row.lastSuccessfulAt
                         ? intl.formatDate(row.lastSuccessfulAt, {
                             dateStyle: "medium",
                             timeStyle: "short",
                           })
                         : intl.formatMessage(messages.never)}
-                    </span>
+                    </Text>
                     <span
                       className={cn(
                         "tabular-nums md:text-end",
@@ -381,7 +397,6 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                         </Button>
                       ) : null}
                       <Button
-                        nativeButton={false}
                         render={
                           <Link href={buildProjectPath(organizationSlug, row.projectId, "qa")} />
                         }

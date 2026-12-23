@@ -16,7 +16,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { JobsPageView, type JobRow } from "./jobs-page-view";
+import { type JobRow } from "./job-row";
+import { JobsPageView } from "./jobs-page-view";
 
 const NOW = Date.parse("2026-12-02T12:00:00.000Z");
 

@@ -20,6 +20,7 @@ import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { CreateJobDialog } from "./create-job-dialog";
@@ -38,6 +39,7 @@ const apiMocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   toastWarning: vi.fn(),
+  toastInfo: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -58,15 +60,6 @@ vi.mock("@/lib/api-client-instance", () => ({
               jobs: { $post: apiMocks.nativeJobsPost },
             },
           },
-          "tms-provider": {
-            projects: {
-              ":externalProjectId": {
-                files: { $get: apiMocks.providerFilesGet },
-                members: { $get: apiMocks.providerMembersGet },
-                jobs: { $post: apiMocks.providerJobsPost },
-              },
-            },
-          },
         },
       },
     },
@@ -83,8 +76,15 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         list: apiMocks.teamsList,
       },
       project: {
-        files: apiMocks.nativeFilesGet,
+        files: (slug: string, projectId: string, query?: unknown) =>
+          projectId.startsWith("ext:")
+            ? apiMocks.providerFilesGet(slug, projectId, query)
+            : apiMocks.nativeFilesGet(slug, projectId, query),
         fileProgress: apiMocks.nativeFileProgress,
+      },
+      tms: {
+        listProjectMembers: apiMocks.providerMembersGet,
+        createProjectJobs: apiMocks.providerJobsPost,
       },
       jobTemplate: {
         list: apiMocks.jobTemplatesGet,
@@ -118,6 +118,7 @@ vi.mock("sonner", () => ({
     success: apiMocks.toastSuccess,
     error: apiMocks.toastError,
     warning: apiMocks.toastWarning,
+    info: apiMocks.toastInfo,
   },
 }));
 
@@ -299,11 +300,11 @@ describe("CreateJobDialog", () => {
         fileProgress("marketing/campaigns/spring.json", 8, 0),
       ],
     });
-    apiMocks.providerFilesGet.mockResolvedValue(jsonResponse({ files: providerFiles }));
-    apiMocks.providerMembersGet.mockResolvedValue(jsonResponse({ members: providerMembers }));
-    apiMocks.providerJobsPost.mockResolvedValue(
-      jsonResponse({ jobs: [{ id: "job_crowdin_fr" }, { id: "job_crowdin_de" }] }, 201),
-    );
+    apiMocks.providerFilesGet.mockResolvedValue({ files: providerFiles });
+    apiMocks.providerMembersGet.mockResolvedValue({ members: providerMembers });
+    apiMocks.providerJobsPost.mockResolvedValue({
+      jobs: [{ id: "job_crowdin_fr" }, { id: "job_crowdin_de" }],
+    });
   });
 
   afterEach(() => {
@@ -534,6 +535,64 @@ describe("CreateJobDialog", () => {
     expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Job created");
   });
 
+  it("carries on after a file fails and keeps only that file selected", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const onCreated = vi.fn();
+    apiMocks.nativeJobsPost
+      .mockResolvedValueOnce(jsonResponse({ job: { id: "job_home" } }, 201))
+      .mockResolvedValueOnce(jsonResponse({ error: "boom", message: "The file is locked." }, 409));
+    renderDialog({ onOpenChange, onCreated });
+
+    await user.type(screen.getByLabelText("Title"), "Release notes");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await user.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() =>
+      expect(apiMocks.toastWarning).toHaveBeenCalledWith(
+        expect.stringMatching(/^1 of 2 jobs created\..*1 file without a job is still selected\.$/),
+        expect.anything(),
+      ),
+    );
+    expect(onCreated).toHaveBeenCalledWith(["job_home"]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "marketing/pricing.json" })).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(
+      apiMocks.nativeJobsPost.mock.calls.map(([request]) => request.json.fileInput.sourceFileId),
+    ).toEqual(["file_home_json", "file_pricing_json", "file_pricing_json"]);
+  });
+
+  it("stops after the file in progress and stays open meanwhile", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    let finishFirst: (response: Response) => void = () => {};
+    apiMocks.nativeJobsPost.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => (finishFirst = resolve)),
+    );
+    renderDialog({ onOpenChange });
+
+    await user.type(screen.getByLabelText("Title"), "Release notes");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await user.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    await user.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    finishFirst(jsonResponse({ job: { id: "job_home" } }, 201));
+
+    await waitFor(() =>
+      expect(apiMocks.toastInfo).toHaveBeenCalledWith(
+        "Stopped. 1 of 2 jobs created. 1 file without a job is still selected.",
+      ),
+    );
+    expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(1);
+  });
+
   it("renders Crowdin task type and description in the composer", async () => {
     const user = userEvent.setup();
     renderDialog({
@@ -569,17 +628,34 @@ describe("CreateJobDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create job" }));
 
     await waitFor(() => expect(apiMocks.providerJobsPost).toHaveBeenCalledTimes(1));
-    expect(apiMocks.providerJobsPost.mock.calls[0]?.[0]).toMatchObject({
-      param: { organizationSlug: "acme", externalProjectId: "902807" },
-      json: {
-        title: "Homepage",
-        targetLocales: ["fr-FR", "de-DE"],
-        fileIds: ["crowdin_file_home"],
-        kind: "translation",
-        description: "Ship the homepage first.",
-      },
+    expect(apiMocks.providerJobsPost).toHaveBeenCalledWith("acme", "ext:crowdin:902807", {
+      title: "Homepage",
+      targetLocales: ["fr-FR", "de-DE"],
+      fileIds: ["crowdin_file_home"],
+      kind: "translation",
+      description: "Ship the homepage first.",
     });
     await waitFor(() => expect(apiMocks.toastSuccess).toHaveBeenCalledWith("2 jobs created"));
+  });
+
+  it("says so when Crowdin made only some of the jobs", async () => {
+    apiMocks.providerJobsPost.mockRejectedValue(
+      new GoSvcClientError({
+        code: "provider_task_create_partial",
+        message: "Created 1 of 2 jobs, then failed: boom",
+        status: 207,
+        details: { createdCount: 1, jobs: [{ id: "job_crowdin_fr" }] },
+      }),
+    );
+    const user = userEvent.setup();
+    renderDialog({ projectId: "ext:crowdin:902807" });
+
+    await user.type(screen.getByLabelText("Title"), "Homepage");
+    await user.click(await screen.findByRole("checkbox", { name: "locales/home.json" }));
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() => expect(apiMocks.toastWarning).toHaveBeenCalled());
+    expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
   });
 
   it("shows string counts and flags files that already have an open job", async () => {

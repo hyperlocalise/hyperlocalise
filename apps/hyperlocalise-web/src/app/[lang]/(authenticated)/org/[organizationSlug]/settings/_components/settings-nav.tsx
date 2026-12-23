@@ -25,10 +25,10 @@ import {
   PlugIcon,
   ShareNetworkIcon,
   SlidersHorizontalIcon,
-  SparkleIcon,
   UserIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { OrganizationCapability } from "@/api/auth/policy";
@@ -63,7 +63,7 @@ const itemIcons = {
   billing: CreditCardIcon,
   "activity-logs": ClockIcon,
   integrations: PlugIcon,
-  "ai-engine": SparkleIcon,
+  "ai-engine": UnicornIcon,
   domains: GlobeIcon,
   hyperlab: FlaskIcon,
   "api-keys": KeyIcon,

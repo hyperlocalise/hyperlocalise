@@ -34,6 +34,9 @@ import {
 } from "@/components/ui/dialog";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -80,45 +83,58 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
         </DialogHeader>
 
         <ScrollArea className="max-h-[60vh] pe-3">
-          <div className="space-y-5">
+          <Rows spacing="2.5u">
             {CONTENT_EDITOR_SHORTCUT_GROUPS.map((group) => (
-              <section key={group}>
-                <h3 className="mb-1 text-xs font-medium text-muted-foreground">
+              <Rows tagName="section" spacing="0.5u" key={group}>
+                <h3 className="text-xs font-medium text-muted-foreground">
                   {intl.formatMessage(GROUP_LABELS[group])}
                 </h3>
                 <DescriptionList layout="spread" divided labelTone="content">
                   {getCatShortcutDialogRows(isMac, group, { isDocked }).map(
                     ({ id, label, keys, alternateKeys }) => (
                       <DescriptionItem key={id} label={intl.formatMessage(label)}>
-                        <span className="flex shrink-0 items-center gap-1.5">
+                        <Box
+                          tagName="span"
+                          display="flex"
+                          flexSize="fixed"
+                          alignY="center"
+                          spacing="0.75u"
+                        >
                           <ShortcutKeys keys={keys} />
                           {alternateKeys ? (
                             <>
-                              <span className="text-xs text-muted-foreground">
+                              <Text tagName="span" size="xsmall" tone="subtle">
                                 <FormattedMessage {...messages.alternateShortcut} />
-                              </span>
+                              </Text>
                               <ShortcutKeys keys={alternateKeys} />
                             </>
                           ) : null}
-                        </span>
+                        </Box>
                       </DescriptionItem>
                     ),
                   )}
                 </DescriptionList>
-              </section>
+              </Rows>
             ))}
-          </div>
+          </Rows>
         </ScrollArea>
 
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage
             {...messages.holdToReveal}
             values={{ key: <Kbd>{getModKeyLabel(isMac)}</Kbd> }}
           />
-        </p>
+        </Text>
 
         {store ? (
-          <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+          <Box
+            display="flex"
+            alignY="center"
+            alignX="spaceBetween"
+            spacing="2u"
+            border="top"
+            paddingTop="2u"
+          >
             <Label htmlFor={hintSwitchId} className="text-sm font-normal">
               <FormattedMessage {...messages.showHintBar} />
             </Label>
@@ -127,7 +143,7 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
               checked={!store.ui.shortcutHintsHidden}
               onCheckedChange={(checked) => store.ui.setShortcutHintsHidden(!checked)}
             />
-          </div>
+          </Box>
         ) : null}
       </DialogContent>
     </Dialog>

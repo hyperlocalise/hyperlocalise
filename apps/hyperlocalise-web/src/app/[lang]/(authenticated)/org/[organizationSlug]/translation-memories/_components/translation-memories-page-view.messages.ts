@@ -263,21 +263,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "DL536OmYIt",
     description: "Hint under the optional translation memory upload field",
   },
-  selectImportFile: {
-    defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file",
-    id: "VQ3BIAM4/c",
-    description: "Prompt inside the create translation memory file upload area",
-  },
-  selectedImportFile: {
-    defaultMessage: "{filename} · {format}",
-    id: "wKc4U9j256",
-    description: "Selected translation memory import filename and format",
-  },
-  clearImportFile: {
-    defaultMessage: "Remove file",
-    id: "caNZDGtpcW",
-    description: "Button to clear the selected translation memory import file",
-  },
   importFileInvalid: {
     defaultMessage: "Choose a TMX, XLIFF, XLSX, or CSV file.",
     id: "LVOntDwtdE",
