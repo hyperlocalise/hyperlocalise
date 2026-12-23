@@ -47,6 +47,7 @@ export type JobDetailViewMetric = {
 
 export type JobDetailViewProperty = {
   id?: string;
+  icon: Icon;
   label: string;
   value: ReactNode;
 };
@@ -73,20 +74,28 @@ function MetricItem({ icon, label }: JobDetailViewMetric) {
   );
 }
 
-function CompactPropertyRow({ framed, label, value }: JobDetailViewProperty & { framed: boolean }) {
+function CompactPropertyRow({
+  framed,
+  icon,
+  label,
+  value,
+}: JobDetailViewProperty & { framed: boolean }) {
   const intl = useIntl();
 
   if (!framed) {
     return (
-      <StatusPanelProperty label={label}>
+      <StatusPanelProperty icon={icon} label={label}>
         {value ?? intl.formatMessage(messages.emptyValue)}
       </StatusPanelProperty>
     );
   }
 
   return (
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 py-2">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+    <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-3 py-2">
+      <dt className="flex min-w-0 items-start gap-2 text-sm/5 text-muted-foreground">
+        {createElement(icon, { "aria-hidden": true, className: "mt-0.75 size-3.5 shrink-0" })}
+        {label}
+      </dt>
       <dd className="min-w-0 overflow-hidden wrap-break-word text-sm leading-5 text-foreground">
         {value ?? intl.formatMessage(messages.emptyValue)}
       </dd>

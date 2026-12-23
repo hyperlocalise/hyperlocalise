@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { useId, useState, type ReactNode, type Ref } from "react";
-import { CheckIcon, CircleIcon, ProhibitIcon, XIcon } from "@phosphor-icons/react";
+import { CheckIcon, CircleIcon, type Icon, ProhibitIcon, XIcon } from "@phosphor-icons/react";
 
 import { AgentLoader } from "@/components/ui/agent-progress";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
@@ -223,15 +223,21 @@ export function StatusPanelProperties({ children }: { children: ReactNode }) {
 }
 
 export function StatusPanelProperty({
+  icon: PropertyIcon,
   label,
   children,
 }: {
+  /** Shows what kind of value it is, in the same grey as the label. */
+  icon?: Icon;
   label: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 py-1 text-sm/5">
-      <dt className="truncate text-subtle-foreground">{label}</dt>
+    <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-3 py-1 text-sm/5">
+      <dt className="flex min-w-0 items-center gap-2 text-subtle-foreground">
+        {PropertyIcon ? <PropertyIcon aria-hidden className="size-3.5 shrink-0" /> : null}
+        <span className="truncate">{label}</span>
+      </dt>
       <dd className="min-w-0 wrap-break-word">{children}</dd>
     </div>
   );

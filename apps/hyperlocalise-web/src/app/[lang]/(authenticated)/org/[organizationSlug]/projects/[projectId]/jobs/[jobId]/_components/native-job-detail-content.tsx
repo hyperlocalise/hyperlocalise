@@ -34,6 +34,10 @@ import {
   ArrowCounterClockwiseIcon,
   ArrowUUpLeftIcon,
   StopCircleIcon,
+  CubeIcon,
+  LinkIcon,
+  PlugsIcon,
+  UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -677,6 +681,7 @@ export function NativeJobDetailContent({
           ...editableProperties,
           {
             id: "audience",
+            icon: UsersIcon,
             label: intl.formatMessage(messages.taskAudienceLabel),
             value: (
               <Row
@@ -713,6 +718,7 @@ export function NativeJobDetailContent({
     ? [
         {
           id: "model",
+          icon: CubeIcon,
           label: intl.formatMessage(modelMessages.model),
           value: (
             <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
@@ -723,6 +729,7 @@ export function NativeJobDetailContent({
         },
         {
           id: "connection",
+          icon: PlugsIcon,
           label: intl.formatMessage(modelMessages.connection),
           value:
             chosen.data.source === "managed"
@@ -750,6 +757,7 @@ export function NativeJobDetailContent({
           ...withAudience,
           {
             id: "comes-after",
+            icon: LinkIcon,
             label: intl.formatMessage(jobComesAfterFieldMessages.label),
             value: (
               <JobComesAfterField

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { createIntl, createIntlCache } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -102,6 +103,7 @@ describe("jobDetailTaskLayoutFromRecord", () => {
     expect(layout.properties.find((property) => property.id === "failed-locales")).toBeUndefined();
     expect(layout.secondaryProperties.find((property) => property.id === "follow-up-job")).toEqual({
       id: "follow-up-job",
+      icon: ArrowClockwiseIcon,
       label: "Retry job",
       value: "job_retry",
     });
@@ -129,6 +131,7 @@ describe("jobDetailTaskLayoutFromRecord", () => {
     expect(layout.properties.find((property) => property.id === "failed-locales")).toBeUndefined();
     expect(layout.secondaryProperties.find((property) => property.id === "follow-up-job")).toEqual({
       id: "follow-up-job",
+      icon: ArrowClockwiseIcon,
       label: "Retry job",
       value: "job_retry",
     });
