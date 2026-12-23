@@ -17,103 +17,28 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
 } from "@/components/content-editor/shared/types";
-import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 
-import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
+import { ContentEditorGroupVariantsRegistry } from "./content-editor-group-variants-registry";
 import {
-  ContentEditorGroupVariants,
-  ContentEditorGroupVariantsRegistry,
-  type ContentEditorGroupVariantsPorts,
-} from "./content-editor-group-variants-store";
-
-const segment = {
-  id: "k1",
-  key: "member.a",
-  sourceText: "Member",
-  targetLocale: "fr",
-} as ContentEditorSegment;
-
-const occurrence = (id: string, isLocked = false) => ({
-  id,
-  key: `member.${id}`,
-  sourcePath: "a.json",
-  isLocked,
-});
-
-const variants: CatGroupVariant[] = [
-  { text: "Membre", isApproved: true, occurrences: [occurrence("k1"), occurrence("k3", true)] },
-  { text: "Adhérent", isApproved: false, occurrences: [occurrence("k2")] },
-];
-
-function createGroup(ports: Partial<ContentEditorGroupVariantsPorts> = {}, input = variants) {
-  const drafts = new MultilingualDrafts();
-  const group = new ContentEditorGroupVariants({
-    segment,
-    locale: "fr",
-    projectId: "p1",
-    variants: input,
-    drafts,
-    ports: {
-      canEdit: true,
-      saveVariant: vi.fn().mockResolvedValue(undefined),
-      saveFailedMessage: "Could not save the translation.",
-      ...ports,
-    },
-  });
-  group.attach();
-  return { group, drafts };
-}
+  createGroup,
+  occurrence,
+  segment,
+  variants,
+} from "./content-editor-group-variants.fixture";
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("ContentEditorGroupVariants", () => {
-  it("sends text to the focused translation, else the first editable one", () => {
-    const { group } = createGroup();
-    const [first, second] = group.variants;
-
-    expect(group.useText("Membre actif")).toBe(true);
-    expect(first!.text).toBe("Membre actif");
-    expect(group.focusedVariantId).toBe(first!.id);
-
-    group.focus(second!.id);
-    group.useText("Adhérente");
-    expect(second!.text).toBe("Adhérente");
-    expect(first!.text).toBe("Membre actif");
-  });
-
-  it("skips translations whose strings are all locked", () => {
-    const { group } = createGroup({}, [
-      { text: "Membre", isApproved: true, occurrences: [occurrence("k1", true)] },
-      { text: "Adhérent", isApproved: false, occurrences: [occurrence("k2")] },
-    ]);
-
-    group.focus(group.variants[0]!.id);
-    group.useText("Membre");
-
-    expect(group.variants[0]!.text).toBe("Membre");
-    expect(group.variants[1]!.text).toBe("Membre");
-  });
-
+describe("ContentEditorGroupVariantsController", () => {
   it("checks guidelines against the group locale", async () => {
     vi.useFakeTimers();
     const runGuidelineCheck = vi.fn().mockResolvedValue([]);
-    const drafts = new MultilingualDrafts();
-    const group = new ContentEditorGroupVariants({
-      segment: { ...segment, targetLocale: "de" },
+    createGroup({
+      groupSegment: { ...segment, targetLocale: "de" },
       locale: "vi-VN",
-      projectId: "p1",
-      variants,
-      drafts,
-      ports: {
-        canEdit: true,
-        saveVariant: vi.fn().mockResolvedValue(undefined),
-        saveFailedMessage: "Could not save the translation.",
-        services: { runGuidelineCheck },
-      },
+      services: { runGuidelineCheck },
     });
-    group.attach();
 
     await vi.advanceTimersByTimeAsync(EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS);
 
@@ -126,7 +51,9 @@ describe("ContentEditorGroupVariants", () => {
 
   it("drops guideline rows when the check service is removed", () => {
     const runGuidelineCheck = vi.fn().mockResolvedValue([]);
-    const { group } = createGroup({ services: { runGuidelineCheck } });
+    const registry = new ContentEditorGroupVariantsRegistry();
+    registry.setServices({ runGuidelineCheck });
+    const { controller, group } = createGroup({ services: () => registry.services });
     const first = group.variants[0]!;
     first.formatChecks = [
       {
@@ -138,9 +65,7 @@ describe("ContentEditorGroupVariants", () => {
         appliesToLocale: "fr",
       },
     ];
-    const registry = new ContentEditorGroupVariantsRegistry();
-    registry.register(group);
-    registry.setServices({ runGuidelineCheck });
+    registry.register(controller);
     registry.setServices({});
 
     expect(first.formatChecks).toEqual([]);
@@ -164,11 +89,11 @@ describe("ContentEditorGroupVariants", () => {
       passageId: "p1",
     };
     const runGuidelineExplain = vi.fn().mockResolvedValue([explained]);
-    const { group } = createGroup({ services: { runGuidelineExplain } });
+    const { controller, group } = createGroup({ services: { runGuidelineExplain } });
     const first = group.variants[0]!;
     first.formatChecks = [classifier];
 
-    await first.explainGuideline(classifier);
+    await controller.explainGuideline(first, classifier);
 
     expect(runGuidelineExplain).toHaveBeenCalledWith(
       expect.objectContaining({ id: "k1", targetLocale: "fr" }),
@@ -189,24 +114,24 @@ describe("ContentEditorGroupVariants", () => {
       reasoningAvailable: true,
       passageId: "p1",
     };
-    const { group } = createGroup({
+    const { controller, group } = createGroup({
       services: { runGuidelineExplain: vi.fn().mockResolvedValue([]) },
     });
     const first = group.variants[0]!;
     first.formatChecks = [classifier];
 
-    await first.explainGuideline(classifier);
+    await controller.explainGuideline(first, classifier);
 
     expect(first.formatChecks).toEqual([classifier]);
   });
 
   it("approves only the unlocked strings of one translation", async () => {
     const saveVariant = vi.fn().mockResolvedValue(undefined);
-    const { group } = createGroup({ saveVariant });
+    const { controller, group } = createGroup({ saveVariant });
     const first = group.variants[0]!;
 
     first.change("Membre actif");
-    const approving = first.approve();
+    const approving = controller.approve(first);
     expect(first.pending).toBe(true);
     await approving;
 
@@ -224,9 +149,9 @@ describe("ContentEditorGroupVariants", () => {
 
   it("applies a suggestion to every unlocked string across translations", async () => {
     const saveVariant = vi.fn().mockResolvedValue(undefined);
-    const { group } = createGroup({ saveVariant });
+    const { controller, group } = createGroup({ saveVariant });
 
-    await group.applyTextToAll("Membre");
+    await controller.applyTextToAll("Membre");
 
     expect(saveVariant).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -239,19 +164,19 @@ describe("ContentEditorGroupVariants", () => {
   });
 
   it("reconciles dirty drafts after applying a suggestion to every unlocked string", async () => {
-    const { group, drafts } = createGroup();
+    const { controller, group, drafts } = createGroup();
     const [first, second] = group.variants;
     first!.change("Membre actif");
     second!.change("Adhérente");
 
-    await group.applyTextToAll("Membre");
+    await controller.applyTextToAll("Membre");
 
     expect(first!.text).toBe("Membre");
     expect(second!.text).toBe("Membre");
     expect(first!.draft?.dirty).toBe(false);
     expect(second!.draft?.dirty).toBe(false);
 
-    group.sync([
+    controller.sync([
       {
         text: "Membre",
         isApproved: false,
@@ -269,10 +194,10 @@ describe("ContentEditorGroupVariants", () => {
           finish = resolve;
         }),
     );
-    const { group } = createGroup({ saveVariant });
+    const { controller, group } = createGroup({ saveVariant });
     const [first, second] = group.variants;
 
-    const applying = group.applyTextToAll("Membre");
+    const applying = controller.applyTextToAll("Membre");
     expect(first!.pending).toBe(true);
     expect(second!.pending).toBe(true);
     second!.change("Adhérente");
@@ -292,10 +217,10 @@ describe("ContentEditorGroupVariants", () => {
           finish = resolve;
         }),
     );
-    const { group } = createGroup({ saveVariant });
+    const { controller, group } = createGroup({ saveVariant });
     const [first, second] = group.variants;
 
-    const applying = first!.applyToAll();
+    const applying = controller.applyToAll(first!);
     expect(second!.pending).toBe(true);
     second!.change("Adhérente");
     expect(second!.text).toBe("Adhérent");
@@ -307,11 +232,11 @@ describe("ContentEditorGroupVariants", () => {
   });
 
   it("reconciles other dirty drafts when one translation is applied to all", async () => {
-    const { group, drafts } = createGroup();
+    const { controller, group, drafts } = createGroup();
     const [first, second] = group.variants;
     second!.change("Adhérente");
 
-    await first!.applyToAll();
+    await controller.applyToAll(first!);
 
     expect(second!.text).toBe("Membre");
     expect(second!.draft?.dirty).toBe(false);
@@ -320,10 +245,10 @@ describe("ContentEditorGroupVariants", () => {
 
   it("surfaces save failures on the translation that failed", async () => {
     const saveVariant = vi.fn().mockRejectedValue(new Error(""));
-    const { group } = createGroup({ saveVariant });
+    const { controller, group } = createGroup({ saveVariant });
     const second = group.variants[1]!;
 
-    await second.approve();
+    await controller.approve(second);
 
     expect(second.displayError).toBe("Could not save the translation.");
     expect(group.variants[0]!.displayError).toBeNull();
@@ -331,24 +256,24 @@ describe("ContentEditorGroupVariants", () => {
 
   it("surfaces a fallback when a dirty draft save fails without a message", async () => {
     const saveVariant = vi.fn().mockRejectedValue(new Error(""));
-    const { group } = createGroup({ saveVariant });
+    const { controller, group } = createGroup({ saveVariant });
     const second = group.variants[1]!;
 
     second.change("Adhérente");
-    await second.approve();
+    await controller.approve(second);
 
     expect(second.displayError).toBe("Could not save the translation.");
     expect(second.draft?.dirty).toBe(true);
   });
 
   it("keeps unsaved drafts and drops stale translations when the server list changes", () => {
-    const { group } = createGroup();
+    const { controller, group } = createGroup();
     const [first, second] = group.variants;
     first!.change("Membre actif");
-    group.focus(second!.id);
+    controller.focus(second!);
 
-    group.sync([{ ...variants[0]!, text: "Membre!" }]);
-    group.attach();
+    controller.sync([{ ...variants[0]!, text: "Membre!" }]);
+    controller.attach();
 
     expect(group.variants).toEqual([first]);
     expect(first!.text).toBe("Membre actif");
@@ -395,7 +320,7 @@ describe("ContentEditorGroupVariants", () => {
       return [];
     });
     const runGuidelineCheck = vi.fn(() => new Promise<ContentEditorFormatCheck[]>(() => {}));
-    const { group } = createGroup({ services: { validateFormat, runGuidelineCheck } });
+    const { controller, group } = createGroup({ services: { validateFormat, runGuidelineCheck } });
     await vi.advanceTimersByTimeAsync(300);
 
     const first = group.variants[0]!;
@@ -412,7 +337,7 @@ describe("ContentEditorGroupVariants", () => {
 
     expect(first.qaIssues).toEqual([guidelineWarning]);
     expect(first.isCheckingFormat).toBe(false);
-    group.release();
+    controller.release();
   });
 
   it("does not apply an in-flight format check after a later edit is scheduled", async () => {
@@ -460,16 +385,19 @@ describe("ContentEditorGroupVariants", () => {
         message: checked.sourcePath ?? "",
       },
     ]);
-    const { group } = createGroup({ services: { validateFormat } }, [
-      {
-        text: "Membre",
-        isApproved: true,
-        occurrences: [
-          { ...occurrence("k1"), sourcePath: "a.json", maxLength: 20 },
-          { ...occurrence("k2"), sourcePath: "b.po", maxLength: 5 },
-        ],
-      },
-    ]);
+    const { group } = createGroup({
+      services: { validateFormat },
+      input: [
+        {
+          text: "Membre",
+          isApproved: true,
+          occurrences: [
+            { ...occurrence("k1"), sourcePath: "a.json", maxLength: 20 },
+            { ...occurrence("k2"), sourcePath: "b.po", maxLength: 5 },
+          ],
+        },
+      ],
+    });
     await vi.runAllTimersAsync();
 
     expect(validateFormat).toHaveBeenCalledTimes(2);
@@ -491,178 +419,118 @@ describe("ContentEditorGroupVariants", () => {
     expect(group.variants[0]!.editorMaxLength).toBe(5);
   });
 
-  it("does not inherit the grouped row's length limit when a variant has none", () => {
-    const drafts = new MultilingualDrafts();
-    const group = new ContentEditorGroupVariants({
-      segment: { ...segment, maxLength: 8 },
-      locale: "fr",
-      projectId: "p1",
-      variants: [{ text: "Adhérent", isApproved: false, occurrences: [occurrence("k2")] }],
-      drafts,
-      ports: { canEdit: true, saveFailedMessage: "Could not save the translation." },
-    });
+  it("saves a draft without approving it", async () => {
+    const saveVariant = vi.fn().mockResolvedValue(undefined);
+    const { controller, group } = createGroup({ saveVariant });
+    const first = group.variants[0]!;
 
-    expect(group.variants[0]!.editorMaxLength).toBeUndefined();
-  });
-});
+    await controller.saveDraft(first);
+    expect(saveVariant).not.toHaveBeenCalled();
 
-describe("ContentEditorGroupVariantsRegistry", () => {
-  it("finds a mounted group by row and locale until it unregisters", () => {
-    const registry = new ContentEditorGroupVariantsRegistry();
-    const { group } = createGroup();
-
-    const unregister = registry.register(group);
-    expect(registry.get("k1", "fr")).toBe(group);
-    expect(registry.get("k1", "de")).toBeNull();
-
-    unregister();
-    expect(registry.get("k1", "fr")).toBeNull();
+    first.change("Membre actif");
+    await controller.saveDraft(first);
+    expect(saveVariant).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "Membre actif", approve: false }),
+    );
+    expect(first.canSave).toBe(false);
   });
 
-  it("holds routed text until the group registers", () => {
-    const registry = new ContentEditorGroupVariantsRegistry();
-    const { group } = createGroup();
+  it("shows why applying a suggestion to every string failed, until the next try", async () => {
+    const saveVariant = vi.fn().mockRejectedValueOnce(new Error("Locked by review"));
+    const { controller, group } = createGroup({ saveVariant });
 
-    registry.expect("k1", "fr");
-    expect(registry.routeText("k1", "fr", "Membre actif")).toBe(true);
-    expect(group.variants[0]!.text).toBe("Membre");
-
-    registry.register(group);
-    expect(group.variants[0]!.text).toBe("Membre actif");
-    expect(group.focusedVariantId).toBe(group.variants[0]!.id);
-  });
-
-  it("does not leave routed text for the single-target draft once a group is mounted", () => {
-    const registry = new ContentEditorGroupVariantsRegistry();
-    const { group } = createGroup();
-    group.variants[0]!.pendingAction = "save";
-    group.variants[1]!.pendingAction = "save";
-    registry.register(group);
-
-    expect(registry.routeText("k1", "fr", "Membre actif")).toBe(true);
-    expect(group.variants[0]!.text).toBe("Membre");
+    await controller.applyTextToAll("Membre");
+    expect(group.applyError).toBe("Locked by review");
+    expect(group.isApplyingToAll).toBe(false);
     expect(group.variants[1]!.text).toBe("Adhérent");
+
+    await controller.applyTextToAll("Membre");
+    expect(group.applyError).toBeNull();
   });
 
-  it("holds a match until the busy translation can take it", async () => {
-    let finish!: () => void;
-    const saveVariant = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          finish = resolve;
-        }),
-    );
-    const { group } = createGroup({ saveVariant });
-    const first = group.variants[0]!;
-    first.change("Membre actif");
-    const saving = first.approve();
-    const registry = new ContentEditorGroupVariantsRegistry();
-    registry.register(group);
+  it("follows the permissions it is configured with", () => {
+    const { controller, group } = createGroup();
+    const second = group.variants[1]!;
+    expect(second.canApprove).toBe(true);
 
-    expect(registry.routeText("k1", "fr", "Membre retenu")).toBe(true);
-    expect(first.text).toBe("Membre actif");
-
-    finish();
-    await saving;
-    expect(first.text).toBe("Membre retenu");
+    controller.configure({ canEdit: true, canApprove: false, saveFailedMessage: "" });
+    expect(second.canApprove).toBe(false);
+    expect(second.canEdit).toBe(true);
   });
 
-  it("applies a held match to the translation it was chosen for after focus changes", async () => {
-    let finish!: () => void;
-    const saveVariant = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          finish = resolve;
-        }),
-    );
-    const { group } = createGroup({ saveVariant });
-    const [first, second] = group.variants;
-    first!.change("Membre actif");
-    const saving = first!.approve();
-    const registry = new ContentEditorGroupVariantsRegistry();
-    registry.register(group);
+  it("stops every check when the row leaves the screen, and starts again when it returns", async () => {
+    vi.useFakeTimers();
+    const validateFormat = vi.fn(async () => []);
+    const runGuidelineCheck = vi.fn(async () => []);
+    const { controller, group } = createGroup({ services: { validateFormat, runGuidelineCheck } });
 
-    expect(registry.routeText("k1", "fr", "Membre retenu")).toBe(true);
-    group.focus(second!.id);
+    controller.release();
+    group.variants[0]!.change("Membre actif");
+    await vi.runAllTimersAsync();
+    expect(validateFormat).not.toHaveBeenCalled();
+    expect(runGuidelineCheck).not.toHaveBeenCalled();
+    expect(group.variants[0]!.isCheckingFormat).toBe(false);
 
-    finish();
-    await saving;
-    expect(first!.text).toBe("Membre retenu");
-    expect(second!.text).toBe("Adhérent");
+    controller.attach();
+    await vi.runAllTimersAsync();
+    expect(validateFormat).toHaveBeenCalledTimes(2);
+    expect(runGuidelineCheck).toHaveBeenCalledTimes(1);
   });
 
-  it("holds text that arrives before registration while the target is still saving", async () => {
-    let finish!: () => void;
-    const saveVariant = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          finish = resolve;
-        }),
-    );
-    const { group } = createGroup({ saveVariant });
-    const first = group.variants[0]!;
-    first.change("Membre actif");
-    const saving = first.approve();
-    const registry = new ContentEditorGroupVariantsRegistry();
-    registry.expect("k1", "fr");
-    expect(registry.routeText("k1", "fr", "Membre retenu")).toBe(true);
-
-    registry.register(group);
-    expect(first.text).toBe("Membre actif");
-
-    finish();
-    await saving;
-    expect(first.text).toBe("Membre retenu");
-  });
-
-  it("rehomes a held match onto the merged translation after variants converge", async () => {
-    let finish!: () => void;
-    const saveVariant = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          finish = resolve;
-        }),
-    );
-    const { group, drafts } = createGroup({ saveVariant });
-    const applying = group.applyTextToAll("Membre");
-    const registry = new ContentEditorGroupVariantsRegistry();
-    registry.register(group);
-    expect(registry.routeText("k1", "fr", "Membre retenu")).toBe(true);
-
-    finish();
-    await applying;
-
-    group.sync([
-      {
-        text: "Membre",
-        isApproved: false,
-        occurrences: [occurrence("k1"), occurrence("k2"), occurrence("k3", true)],
+  it("stops the checks of a translation the server no longer has", async () => {
+    const signals: AbortSignal[] = [];
+    vi.useFakeTimers();
+    const { controller } = createGroup({
+      services: {
+        validateFormat: (_segment, _value, _terms, options) => {
+          signals.push(options!.signal!);
+          return new Promise(() => {});
+        },
       },
-    ]);
-    group.attach();
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    controller.sync([variants[0]!]);
 
-    expect(group.variants).toHaveLength(1);
-    expect(group.variants[0]!.text).toBe("Membre retenu");
-    expect(drafts.cells.size).toBe(1);
-    expect(drafts.dirty).toBe(true);
+    expect(signals.map((signal) => signal.aborted)).toEqual([false, true]);
+    controller.release();
+    expect(signals[0]!.aborted).toBe(true);
   });
 
-  it("applies a held match to the merged translation when variants converge before flush", () => {
-    const { group, drafts } = createGroup();
-    group.variants[0]!.pendingAction = "save";
-    group.variants[1]!.pendingAction = "save";
-    expect(group.useText("Membre retenu")).toBe(true);
+  it("stops explaining a guideline when the text changes", async () => {
+    const answer = Promise.withResolvers<ContentEditorFormatCheck[]>();
+    const { controller, group } = createGroup({
+      services: { runGuidelineExplain: () => answer.promise },
+    });
+    const first = group.variants[0]!;
+    const explaining = controller.explainGuideline(first, {
+      id: "guideline-0",
+      label: "Guideline",
+      status: "warn",
+      message: "",
+    });
+    expect(first.explainingGuidelineCheckId).toBe("guideline-0");
 
-    group.sync([
-      {
-        text: "Membre",
-        isApproved: false,
-        occurrences: [occurrence("k1"), occurrence("k2"), occurrence("k3", true)],
-      },
-    ]);
-    group.attach();
+    first.change("Membre actif");
+    expect(first.explainingGuidelineCheckId).toBeNull();
+    answer.resolve([{ id: "guideline-0", label: "Guideline", status: "fail", message: "Late" }]);
+    await explaining;
+    expect(first.formatChecks).toEqual([]);
+  });
 
-    expect(group.variants[0]!.text).toBe("Membre retenu");
-    expect(drafts.cells.size).toBe(1);
+  it("lets the caller handle a failed explanation", async () => {
+    const { controller, group } = createGroup({
+      services: { runGuidelineExplain: () => Promise.reject(new Error("No credit")) },
+    });
+    const first = group.variants[0]!;
+
+    await expect(
+      controller.explainGuideline(first, {
+        id: "guideline-0",
+        label: "Guideline",
+        status: "warn",
+        message: "",
+      }),
+    ).rejects.toThrow("No credit");
+    expect(first.explainingGuidelineCheckId).toBeNull();
   });
 });

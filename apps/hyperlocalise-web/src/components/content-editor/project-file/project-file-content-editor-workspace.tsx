@@ -150,10 +150,8 @@ import {
   type ContentEditorProjectSource,
 } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorGroupingView } from "../groups/content-editor-grouping-view";
-import type {
-  ContentEditorGroupingController,
-  ContentEditorGroupVariantSaveInput,
-} from "../groups/content-editor-grouping-context";
+import type { ContentEditorGroupingController } from "../groups/content-editor-grouping-context";
+import type { ContentEditorGroupVariantSaveInput } from "../groups/store/content-editor-group-variants-controller";
 import { useContentEditorGroupingMode } from "../groups/use-content-editor-grouping-mode";
 import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
 import { strictestMaxLength } from "../groups/content-editor-group-copies";
