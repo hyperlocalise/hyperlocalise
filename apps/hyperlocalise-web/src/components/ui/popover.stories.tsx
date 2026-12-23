@@ -81,6 +81,26 @@ export const WidthAndSpacing: Story = {
   },
 };
 
+/** Content taller than the room on the screen scrolls inside the popover. */
+export const LongContent: Story = {
+  render: () => (
+    <Popover defaultOpen>
+      <PopoverTrigger render={<Button variant="outline" />}>Show variants</PopoverTrigger>
+      <PopoverContent width="sm" overflow="auto">
+        <PopoverTitle>Variants</PopoverTitle>
+        {Array.from({ length: 60 }, (_, index) => (
+          <p key={index}>Variant {index + 1}</p>
+        ))}
+      </PopoverContent>
+    </Popover>
+  ),
+  play: async () => {
+    const popup = await screen.findByRole("dialog", { name: "Variants" });
+    await waitFor(() => expect(popup.scrollHeight).toBeGreaterThan(popup.clientHeight));
+    await expect(popup.clientHeight).toBeLessThan(window.innerHeight);
+  },
+};
+
 const submitDialogForm = fn();
 
 function FilterFields() {

@@ -104,7 +104,7 @@ export function DictionaryLocalePicker({
         </Text>
         <CaretUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" padding="0" className="w-88" sideOffset={6}>
+      <PopoverContent align="start" padding="0" width="xl" sideOffset={6}>
         <Command filter={false} query={query} onQueryChange={setQuery}>
           <CommandInput placeholder={intl.formatMessage(messages.search)} />
           <CommandList>

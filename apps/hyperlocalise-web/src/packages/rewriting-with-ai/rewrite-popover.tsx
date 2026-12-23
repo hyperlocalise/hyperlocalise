@@ -18,7 +18,6 @@ import { TranslateIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIntl } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -182,15 +181,15 @@ export function RewritePopover({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className={cn(
-          "max-h-[min(36rem,var(--available-height))] max-w-[calc(100vw-2rem)] overflow-y-auto",
-          action ? "w-80 gap-3" : "w-52 gap-0 p-1",
-        )}
+        width={action ? "lg" : "sm"}
+        padding={action ? "2u" : "0.5u"}
+        spacing={action ? "1.5u" : "0"}
+        overflow="auto"
         data-markdown-bubble-menu=""
       >
         {!action ? (
           <>
-            <PopoverTitle className="sr-only">{intl.formatMessage(messages.ask)}</PopoverTitle>
+            <PopoverTitle visuallyHidden>{intl.formatMessage(messages.ask)}</PopoverTitle>
             {ACTIONS.map((item) => (
               <Button
                 key={item.key}

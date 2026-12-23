@@ -200,7 +200,7 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
           </Button>
         }
       />
-      <PopoverContent side="top" align="start" sideOffset={8} spacing="1.5u" className="w-93">
+      <PopoverContent side="top" align="start" sideOffset={8} spacing="1.5u" width="xl">
         <AiCreditQuickView
           organizationSlug={organizationSlug}
           isLoading={isLoading}
@@ -234,7 +234,7 @@ function AiCreditQuickView({
   return (
     <>
       <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-        <PopoverTitle className="text-sm font-semibold">
+        <PopoverTitle>
           <FormattedMessage {...planUsageSummaryMessages.creditThisCycle} />
         </PopoverTitle>
         {planName ? (

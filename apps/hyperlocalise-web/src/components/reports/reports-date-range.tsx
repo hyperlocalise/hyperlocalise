@@ -142,7 +142,7 @@ export function ReportsDateRange({
           width="auto"
           padding="0"
           spacing="0"
-          className="max-h-(--available-height) overflow-y-auto"
+          overflow="auto"
         >
           <div className="flex flex-col sm:flex-row">
             <ul

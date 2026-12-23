@@ -50,13 +50,7 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import {
-  Popover,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
@@ -494,32 +488,36 @@ export function ActivityLogEventTypeFilter({
           ) : null}
         </PopoverTrigger>
         <PopoverContent align="start" width="xl" padding="1u" spacing="1.5u">
-          <PopoverHeader className="flex-row items-center justify-between px-2 pt-1">
-            <PopoverTitle className="flex items-center gap-2 text-sm font-medium">
-              <FunnelIcon className="size-3.5 text-primary" />
-              <FormattedMessage {...messages.eventTypePickerTitle} />
-            </PopoverTitle>
-            <Row spacing="0.5u" alignY="center" width="auto">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => onChange([...IMPLEMENTED_ACTIVITY_EVENT_TYPES])}
-                disabled={value.length === IMPLEMENTED_ACTIVITY_EVENT_TYPES.length}
-              >
-                <FormattedMessage {...messages.selectAllEventTypes} />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => onChange([])}
-                disabled={value.length === 0}
-              >
-                <FormattedMessage {...messages.clearEventTypes} />
-              </Button>
+          <Box paddingX="1u" paddingTop="0.5u">
+            <Row spacing="1u" alignX="spaceBetween" alignY="center">
+              <PopoverTitle>
+                <Row tagName="span" spacing="1u" alignY="center" width="auto">
+                  <FunnelIcon className="size-3.5 text-primary" />
+                  <FormattedMessage {...messages.eventTypePickerTitle} />
+                </Row>
+              </PopoverTitle>
+              <Row spacing="0.5u" alignY="center" width="auto">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onChange([...IMPLEMENTED_ACTIVITY_EVENT_TYPES])}
+                  disabled={value.length === IMPLEMENTED_ACTIVITY_EVENT_TYPES.length}
+                >
+                  <FormattedMessage {...messages.selectAllEventTypes} />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onChange([])}
+                  disabled={value.length === 0}
+                >
+                  <FormattedMessage {...messages.clearEventTypes} />
+                </Button>
+              </Row>
             </Row>
-          </PopoverHeader>
+          </Box>
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.searchEventTypes)} />
             <CommandList>

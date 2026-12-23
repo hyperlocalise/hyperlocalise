@@ -85,7 +85,14 @@ export function DictionaryWordPopover({
 
   return (
     <Popover>
-      <PopoverTrigger className="-mx-1 max-w-[calc(100%+0.5rem)] cursor-pointer rounded-sm px-1 text-start wrap-break-word outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50">
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="-mx-1 max-w-[calc(100%+0.5rem)] cursor-pointer rounded-sm px-1 text-start wrap-break-word outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50"
+          />
+        }
+      >
         {word.word}
         {isSpellcheckPhrase(word.word) ? (
           <Text tagName="span" weight="regular" tone="subtle" size="inherit">
@@ -105,9 +112,9 @@ export function DictionaryWordPopover({
           </Badge>
         ) : null}
       </PopoverTrigger>
-      <PopoverContent align="start" spacing="1.5u" className="grid" sideOffset={6}>
+      <PopoverContent align="start" spacing="1.5u" sideOffset={6}>
         <PopoverHeader>
-          <PopoverTitle className="wrap-break-word">{word.word}</PopoverTitle>
+          <PopoverTitle>{word.word}</PopoverTitle>
           <PopoverDescription>
             {word.source === "import"
               ? intl.formatMessage(messages.addedFromFile, { when })
