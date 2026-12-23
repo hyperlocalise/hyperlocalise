@@ -30,6 +30,8 @@ type FieldProps = {
   targetLocale: string;
   /** For an image or video, which has no text input: being open counts as being on it. */
   isOpen?: boolean;
+  /** Fills a whole panel, whose header says who else is there. */
+  isPane?: boolean;
   className?: string;
   children: ReactNode;
 };
@@ -49,6 +51,7 @@ const LiveField = observer(function LiveField({
   segmentIds,
   targetLocale,
   isOpen = false,
+  isPane = false,
   className,
   children,
   liveSync,
@@ -104,10 +107,20 @@ const LiveField = observer(function LiveField({
         if (!isEditing.current) report(true);
       }}
     >
-      <Box position="relative">
-        {children}
-        <ContentEditorPresenceMarker segmentIds={segmentIds} targetLocale={targetLocale} isInput />
-      </Box>
+      {isPane ? (
+        <Box display="flex" flexDirection="column" flexSize="fill" minHeight="0">
+          {children}
+        </Box>
+      ) : (
+        <Box position="relative">
+          {children}
+          <ContentEditorPresenceMarker
+            segmentIds={segmentIds}
+            targetLocale={targetLocale}
+            isInput
+          />
+        </Box>
+      )}
       <ContentEditorConflictNotice segmentIds={segmentIds} targetLocale={targetLocale} />
       {/* Mounted with the focus, before it has anything to say, so that it is read out. */}
       {isFocused ? (

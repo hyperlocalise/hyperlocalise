@@ -58,6 +58,7 @@ import { Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 
+import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorWorkspaceUiStore } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
@@ -149,6 +150,7 @@ function useFileViewUiStore() {
 
 export const ContentEditorFileViewPanel = observer(function ContentEditorFileViewPanel({
   segment,
+  selectedSegmentId = segment.id,
   viewerId,
   filename,
   canEdit = true,
@@ -174,6 +176,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   onDocumentBlockClick,
 }: {
   segment: ContentEditorSegment;
+  /** The selected string, when `segment` stands for the whole document. */
+  selectedSegmentId?: string;
   viewerId: ContentEditorFileViewerId | null;
   filename?: string;
   canEdit?: boolean;
@@ -403,6 +407,10 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
               {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
               {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
               {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+              <ContentEditorPresenceRowAvatars
+                segmentId={selectedSegmentId}
+                targetLocale={segment.targetLocale}
+              />
             </Row>
           </Column>
 

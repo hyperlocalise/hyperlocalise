@@ -14,6 +14,7 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
@@ -53,7 +54,57 @@ function renderRow(overrides: Partial<Parameters<typeof ContentEditorSideBySideR
   };
 }
 
+/** A row that opens when it asks to, as the list does. */
+function OpeningRow(props: Parameters<typeof ContentEditorSideBySideRow>[0]) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setIsOpen(true)}>
+        Next string
+      </button>
+      <ContentEditorSideBySideRow {...props} isFocused={isOpen} onFocus={() => setIsOpen(true)} />
+    </>
+  );
+}
+
+function renderOpeningRow(density: "compact" | "comfortable") {
+  const { props, workspace, unmount } = renderRow({ isDirty: false, density });
+  unmount();
+  renderWithContentEditorProviders(
+    <ContentEditorWorkspaceContext.Provider value={workspace}>
+      <OpeningRow {...props} />
+    </ContentEditorWorkspaceContext.Provider>,
+  );
+  return props;
+}
+
 describe("ContentEditorSideBySideRow", () => {
+  it.each(["compact", "comfortable"] as const)(
+    "puts the caret in the input when the translation is clicked (%s)",
+    async (density) => {
+      const user = userEvent.setup();
+      const { segment } = renderOpeningRow(density);
+
+      await user.click(screen.getByRole("button", { name: segment.targetText }));
+
+      await waitFor(() =>
+        expect(screen.getByRole("textbox", { name: "Target translation" })).toHaveFocus(),
+      );
+    },
+  );
+
+  it("leaves the focus where it is when the row is opened another way", async () => {
+    const user = userEvent.setup();
+    renderOpeningRow("compact");
+
+    await user.click(screen.getByRole("button", { name: "Next string" }));
+    await screen.findByRole("textbox", { name: "Target translation" });
+    // The editor takes the focus on the next frame, if at all.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByRole("button", { name: "Next string" })).toHaveFocus();
+  });
+
   it("shows no tick box outside Select mode", () => {
     renderRow({ isFocused: false });
 
