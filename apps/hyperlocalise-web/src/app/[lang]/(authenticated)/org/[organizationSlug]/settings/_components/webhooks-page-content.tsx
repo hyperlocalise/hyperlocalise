@@ -14,15 +14,7 @@
  */
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
-import {
-  ArrowRightIcon,
-  BracketsCurlyIcon,
-  CheckIcon,
-  CopyIcon,
-  PlusIcon,
-  ShieldCheckIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -64,6 +56,7 @@ import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-typ
 import { List, ListItem } from "@/components/ui/list";
 
 import { SettingsPageBody } from "./settings-page-chrome";
+import { WebhooksEmptyState } from "./webhooks-empty-state";
 import { webhooksPageContentMessages as messages } from "./webhooks-page-content.messages";
 
 const endpointsQueryKey = (organizationSlug: string) => ["webhook-endpoints", organizationSlug];
@@ -235,7 +228,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
               onRetry={() => void endpointsQuery.refetch()}
             />
           ) : endpoints.length === 0 ? (
-            <WebhookEmptyState onAdd={() => setIsCreateOpen(true)} />
+            <WebhooksEmptyState onAdd={() => setIsCreateOpen(true)} />
           ) : (
             <List variant="divided" frame="outline">
               {endpoints.map((endpoint) => (
@@ -421,101 +414,6 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
         </DialogContent>
       </Dialog>
     </SettingsPageBody>
-  );
-}
-
-function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
-  const intl = useIntl();
-
-  return (
-    <section className="overflow-hidden rounded-xl border bg-primary/5">
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)] lg:items-center">
-        <div className="grid justify-items-start gap-5">
-          <Badge variant="outline" className="border-primary/20 bg-background/80 text-primary">
-            <FormattedMessage {...messages.emptyEyebrow} />
-          </Badge>
-          <div className="grid max-w-xl gap-3">
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              <FormattedMessage {...messages.emptyTitle} />
-            </h2>
-            <Text tone="subtle">
-              <FormattedMessage {...messages.emptyDescription} />
-            </Text>
-          </div>
-          <Button type="button" size="lg" onClick={onAdd}>
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.emptyAddEndpoint} />
-          </Button>
-          <div className="flex max-w-xl items-start gap-2 text-sm text-muted-foreground">
-            <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>
-              <FormattedMessage {...messages.emptySecurityNote} />
-            </span>
-          </div>
-        </div>
-
-        <div
-          role="img"
-          aria-label={intl.formatMessage(messages.emptyFlowAriaLabel)}
-          className="flex flex-col gap-4 rounded-lg border bg-background p-4 sm:p-5"
-        >
-          <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-            <Text tagName="span" size="small" weight="medium" tone="content">
-              <FormattedMessage {...messages.emptyDiagramTitle} />
-            </Text>
-            <span className="rounded-full bg-success-muted px-2.5 py-1 text-xs font-medium text-success">
-              HTTPS
-            </span>
-          </Row>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,0.8fr)_auto_minmax(0,1fr)] items-center gap-2">
-            <Box display="grid" spacing="1u">
-              <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">
-                <FormattedMessage {...messages.emptyEventJob} />
-              </span>
-              <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">
-                <FormattedMessage {...messages.emptyEventContent} />
-              </span>
-            </Box>
-            <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-            <div className="grid justify-items-center gap-2 rounded-lg bg-primary-muted px-3 py-4 text-center text-primary">
-              <ShieldCheckIcon className="size-5" aria-hidden="true" />
-              <Text tagName="span" size="xsmall" weight="semibold">
-                <FormattedMessage {...messages.emptySignedPost} />
-              </Text>
-            </div>
-            <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-            <div className="grid justify-items-center gap-2 rounded-lg border border-dashed px-3 py-4 text-center text-muted-foreground">
-              <BracketsCurlyIcon className="size-5" aria-hidden="true" />
-              <Text tagName="span" size="xsmall" weight="semibold" tone="content">
-                <FormattedMessage {...messages.emptyYourSystem} />
-              </Text>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <ol className="grid gap-5 border-t bg-background/70 px-6 py-5 sm:grid-cols-3 sm:px-8">
-        {[
-          [messages.emptyStepOne, messages.emptyStepOneDescription],
-          [messages.emptyStepTwo, messages.emptyStepTwoDescription],
-          [messages.emptyStepThree, messages.emptyStepThreeDescription],
-        ].map(([title, description], index) => (
-          <Row tagName="li" key={title.id} spacing="1.5u" alignY="start" width="auto">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-muted text-xs font-semibold text-primary">
-              {index + 1}
-            </span>
-            <Box display="grid" spacing="0.5u">
-              <Text tagName="span" size="small" weight="medium" tone="content">
-                <FormattedMessage {...title} />
-              </Text>
-              <Text tagName="span" size="small" tone="subtle">
-                <FormattedMessage {...description} />
-              </Text>
-            </Box>
-          </Row>
-        ))}
-      </ol>
-    </section>
   );
 }
 

@@ -20,6 +20,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Rows } from "@/components/ui/layout/rows";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Title, TypographyP } from "@/components/ui/typography";
@@ -238,11 +240,36 @@ function JobsSectionHeader({ title, description }: { title: string; description?
   );
 }
 
+/** A jobs list that has no jobs at all, as opposed to none that match the filters. */
+function JobsEmpty({ source }: { source: JobsSource }) {
+  return (
+    <Empty frame="dashed">
+      <EmptyHeader>
+        <EmptyScene scene="languages" />
+        <EmptyTitle>
+          <FormattedMessage
+            {...(source === "tms"
+              ? jobsPageViewMessages.emptyTmsTitle
+              : jobsPageViewMessages.emptyTitle)}
+          />
+        </EmptyTitle>
+        <EmptyDescription>
+          <FormattedMessage
+            {...(source === "tms"
+              ? jobsPageViewMessages.emptyTmsDescription
+              : jobsPageViewMessages.emptyDescription)}
+          />
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
 function JobsResourceSection({
   buildJobDetailHref: buildDetailHref = buildJobDetailHref,
   description,
-  emptyLabel,
   error,
+  isFiltered,
   isLoading,
   jobs,
   now,
@@ -251,14 +278,16 @@ function JobsResourceSection({
   renderError,
   renderJobLink,
   selection,
+  source = "native",
   title,
   toolbar,
   viewMode,
 }: {
   buildJobDetailHref?: typeof buildJobDetailHref;
   description?: string;
-  emptyLabel: string;
   error?: unknown;
+  /** A search or filter narrows the list. */
+  isFiltered: boolean;
   isLoading: boolean;
   jobs: JobRow[];
   now?: number;
@@ -267,11 +296,13 @@ function JobsResourceSection({
   renderError: JobsErrorRenderer;
   renderJobLink: JobsLinkRenderer;
   selection?: JobsListSelection;
+  source?: JobsSource;
   title: string;
   /** Shown between the header and the list, such as the bar for selected jobs. */
   toolbar?: ReactNode;
   viewMode: JobsViewMode;
 }) {
+  const intl = useIntl();
   return (
     <div className="space-y-3">
       {viewMode === "kanban" ? (
@@ -299,10 +330,12 @@ function JobsResourceSection({
         <div className="rounded-xl border bg-card px-4 py-10 text-center">
           {renderError({ error, organizationSlug })}
         </div>
+      ) : !isLoading && jobs.length === 0 && !isFiltered ? (
+        <JobsEmpty source={source} />
       ) : (
         <JobsCollection
           buildJobDetailHref={buildDetailHref}
-          emptyLabel={emptyLabel}
+          emptyLabel={intl.formatMessage(jobsPageViewMessages.noMatches)}
           isLoading={isLoading}
           jobs={jobs}
           now={now}
@@ -522,23 +555,15 @@ export const JobsPageView = observer(function JobsPageView({
     };
   }, [isBulkSelectionEnabled, pageStore, selectedJobIds]);
 
-  const nativeEmptyLabel = projectId
-    ? intl.formatMessage(jobsPageViewMessages.emptyNativeProject)
-    : scope === "personal"
-      ? intl.formatMessage(jobsPageViewMessages.emptyNativePersonal)
-      : intl.formatMessage(jobsPageViewMessages.emptyNativeWorkspace);
-  const tmsEmptyLabel = projectId
-    ? intl.formatMessage(jobsPageViewMessages.emptyTmsProject)
-    : scope === "personal"
-      ? intl.formatMessage(jobsPageViewMessages.emptyTmsPersonal)
-      : intl.formatMessage(jobsPageViewMessages.emptyTmsWorkspace);
+  const isFiltered =
+    search.trim() !== "" || statusFilter !== "all" || (pageStore?.availableOnly ?? false);
   const nativeJobsTitle = intl.formatMessage(jobsPageViewMessages.nativeJobsTitle);
   const tmsJobsTitle = intl.formatMessage(jobsPageViewMessages.tmsJobsTitle);
 
   const nativeSection = (
     <JobsResourceSection
       buildJobDetailHref={buildDetailHref}
-      emptyLabel={nativeEmptyLabel}
+      isFiltered={isFiltered}
       error={nativeError}
       isLoading={isNativeLoading}
       jobs={visibleNativeJobs}
@@ -566,7 +591,8 @@ export const JobsPageView = observer(function JobsPageView({
   const tmsSection = (
     <JobsResourceSection
       buildJobDetailHref={buildDetailHref}
-      emptyLabel={tmsEmptyLabel}
+      isFiltered={isFiltered}
+      source="tms"
       error={tmsError}
       isLoading={isTmsLoading}
       jobs={visibleTmsJobs}

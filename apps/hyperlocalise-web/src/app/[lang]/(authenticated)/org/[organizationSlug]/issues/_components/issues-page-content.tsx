@@ -23,7 +23,10 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { buildIssueDetailHref } from "../../_components/issue-detail/issue-detail-utils";
 import { IssueBulkActionBar } from "../../_components/issue-bulk-action-bar";
 import { IssueListToolbar } from "../../_components/issue-list-toolbar";
-import { issueListStateToApiQuery } from "../../_components/issue-list-url-state";
+import {
+  isIssueListFiltered,
+  issueListStateToApiQuery,
+} from "../../_components/issue-list-url-state";
 import { useIssueBulkActions } from "../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../_components/use-issue-list-url-state";
@@ -181,6 +184,7 @@ export function IssuesPageContent({
       isFetchingMore={issuesQuery.isFetchingNextPage}
       hasMore={hasMore}
       activeStatus={state.status}
+      isFiltered={isIssueListFiltered(state)}
       canEditIssues={canEditIssues}
       selectionEnabled={canEditIssues}
       isIssueSelected={(issue) => selection.isIssueSelected(issue)}

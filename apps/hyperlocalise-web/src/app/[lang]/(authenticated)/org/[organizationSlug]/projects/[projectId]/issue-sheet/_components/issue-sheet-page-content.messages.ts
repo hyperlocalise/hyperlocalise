@@ -95,17 +95,6 @@ export const issueSheetPageContentMessages = defineMessages({
     id: "PfMYbXS/4p",
     description: "Error state when Queries rows fail to load",
   },
-  emptyTitle: {
-    defaultMessage: "No issues in this view.",
-    id: "mjQruHO/On",
-    description: "Empty-state title when the filtered Issue Sheet has no rows",
-  },
-  emptyDescription: {
-    defaultMessage:
-      "Add an issue manually or from the Content Editor to start tracking team context.",
-    id: "nUgKkvDPwN",
-    description: "Empty-state description when the filtered Issue Sheet has no rows",
-  },
   openInContentEditor: {
     defaultMessage: "Open in Content Editor",
     id: "s9vKrtKT/S",

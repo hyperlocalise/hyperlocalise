@@ -28,6 +28,9 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
+import { QaCleanScan } from "@/components/qa/qa-clean-scan";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -183,6 +186,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   });
   // Without one, an empty findings list means nothing was checked, not that nothing is wrong.
   const hasCompletedScan = reports.some((row) => Boolean(row.lastSuccessfulAt));
+  // "All clear" needs every project checked: one that failed or was never scanned may hide issues.
+  const isClean =
+    !filtered && reports.length > 0 && reports.every((row) => row.report?.status === "succeeded");
   const locales = [
     ...new Set(reports.flatMap((row) => Object.keys(row.report?.summary.byLocale ?? {}))),
   ].sort();
@@ -281,7 +287,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               }}
             />
           ) : null}
-          {findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
+          {findingsQuery.isSuccess && !findings.length && isClean ? (
+            <QaCleanScan />
+          ) : findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
             <Text size="small" tone="subtle">
               {intl.formatMessage(
                 !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
@@ -309,7 +317,13 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         </TabsContent>
         <TabsContent value="projects" className="flex flex-col gap-4">
           {reportsQuery.isSuccess && !reports.length ? (
-            <Text size="small">{intl.formatMessage(messages.empty)}</Text>
+            <Empty frame="dashed">
+              <EmptyHeader>
+                <EmptyScene scene="languages" />
+                <EmptyTitle>{intl.formatMessage(messages.empty)}</EmptyTitle>
+                <EmptyDescription>{intl.formatMessage(messages.emptyDescription)}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : null}
           {summary.projects.length ? (
             <div role="list" className="flex flex-col divide-y divide-border">

@@ -44,6 +44,7 @@ import { ProjectFilesErrorBoundary } from "./project-files-error-boundary";
 import { ProjectFilesTree } from "./project-files-tree";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import type { ProjectFilesTreeFileReceipts, ProjectFilesTreeFileSends } from "./project-files-tree";
+import { ProjectFilesEmpty } from "./project-files-empty";
 import { projectFilesTreePanelMessages as messages } from "./project-files-tree-panel.messages";
 import { dedupeProjectFilesBySourcePath } from "./project-files-shared";
 import {
@@ -261,22 +262,7 @@ function ProjectFilesTreeBody({
   const isProviderProject = projectCapabilities.isProviderProject;
 
   if (files.length === 0) {
-    return (
-      <Box display="flex" flexDirection="column" spacing="1u" padding="2u">
-        <TypographyP size="small" weight="medium" tone="content">
-          <FormattedMessage {...messages.noFilesYet} />
-        </TypographyP>
-        {isProviderProject || canUploadSources ? (
-          <TypographyP size="small" tone="subtle">
-            {isProviderProject ? (
-              <FormattedMessage {...messages.noProviderFiles} />
-            ) : (
-              <FormattedMessage {...messages.noNativeFiles} />
-            )}
-          </TypographyP>
-        ) : null}
-      </Box>
-    );
+    return <ProjectFilesEmpty isProviderProject={isProviderProject} canUpload={canUploadSources} />;
   }
 
   return (
