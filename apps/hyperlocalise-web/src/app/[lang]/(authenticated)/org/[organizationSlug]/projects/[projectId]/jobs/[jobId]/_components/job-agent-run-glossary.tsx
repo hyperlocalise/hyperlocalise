@@ -22,6 +22,9 @@ import {
   formatGlossaryTermStatusLabel,
 } from "@/lib/translation/agent-run-glossary";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { List, ListItem } from "@/components/ui/list";
 
 import { toneClass } from "../../../../../_components/workspace-resource-shared";
 import { jobAgentRunGlossaryMessages as messages } from "./job-agent-run-glossary.messages";
@@ -92,37 +95,38 @@ export function GlossaryMatchesDetail({ matches }: { matches: AgentRunGlossaryMa
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {intl.formatMessage(messages.glossaryTermsUsed)}
       </p>
-      <ul className="space-y-2">
+      <List spacing="1u">
         {matches.map((match, index) => (
-          <li
-            key={`${match.glossaryId}:${match.targetLocale}:${index}`}
-            className="space-y-1 text-sm text-subtle-foreground"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-foreground">{match.glossaryName}</span>
-              <Badge
-                variant="outline"
-                className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
-              >
-                {formatGlossaryResourceLabel(match)}
-              </Badge>
-              <Badge
-                variant="outline"
-                className={cn("rounded-full", toneClass(termStatusTone(match)))}
-              >
-                {formatGlossaryTermStatusLabel(match)}
-              </Badge>
+          <ListItem key={`${match.glossaryId}:${match.targetLocale}:${index}`}>
+            <div className="space-y-1 text-sm text-subtle-foreground">
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                <Text tagName="span" weight="medium" tone="content" size="inherit">
+                  {match.glossaryName}
+                </Text>
+                <Badge
+                  variant="outline"
+                  className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
+                >
+                  {formatGlossaryResourceLabel(match)}
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className={cn("rounded-full", toneClass(termStatusTone(match)))}
+                >
+                  {formatGlossaryTermStatusLabel(match)}
+                </Badge>
+              </Row>
+              <p className="text-xs whitespace-pre-wrap text-muted-foreground">
+                {intl.formatMessage(messages.glossaryTermPair, {
+                  sourceTerm: match.sourceTerm,
+                  targetTerm: match.targetTerm,
+                  targetLocale: match.targetLocale,
+                })}
+              </p>
             </div>
-            <p className="text-xs whitespace-pre-wrap text-muted-foreground">
-              {intl.formatMessage(messages.glossaryTermPair, {
-                sourceTerm: match.sourceTerm,
-                targetTerm: match.targetTerm,
-                targetLocale: match.targetLocale,
-              })}
-            </p>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </div>
   );
 }

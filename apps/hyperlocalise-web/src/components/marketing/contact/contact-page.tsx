@@ -36,7 +36,7 @@ export function ContactPage({ locale }: ContactPageProps) {
               {copy.subcopy}
             </TypographyP>
             <div className="pt-2">
-              <Button size="lg" nativeButton={false} render={<a href={supportEmailMailto} />}>
+              <Button size="lg" render={<a href={supportEmailMailto} />}>
                 {copy.emailCta}
               </Button>
             </div>

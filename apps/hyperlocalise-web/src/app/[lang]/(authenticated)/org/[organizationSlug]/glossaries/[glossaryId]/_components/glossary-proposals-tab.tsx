@@ -18,6 +18,8 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { readableEnumLabel } from "@/components/glossary/glossary-term-property-pickers";
 import { LocaleName } from "@/components/locale-name/locale-name";
 import { Button } from "@/components/ui/button";
@@ -47,7 +49,6 @@ import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { usageStatusMessages } from "./glossary-concept-status-table";
 import { GlossaryPersonAvatar } from "./glossary-history-visuals";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { GlossaryProposalRejectPopover } from "./glossary-proposal-reject-popover";
 import { glossaryProposalsMessages as messages } from "./glossary-proposals.messages";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
@@ -150,24 +151,26 @@ export function GlossaryProposalsTab({
   }
   if (proposalsQuery.isError) {
     return (
-      <GlossaryLoadError
-        title={messages.loadFailed}
-        error={proposalsQuery.error}
+      <LoadError
+        title={<FormattedMessage {...messages.loadFailed} />}
+        description={proposalsQuery.error?.message}
         onRetry={() => void proposalsQuery.refetch()}
-        isRetrying={proposalsQuery.isFetching}
+        retrying={proposalsQuery.isFetching}
       />
     );
   }
   if (proposals.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border px-5 py-10 text-center">
-        <Text weight="medium">
-          <FormattedMessage {...messages.emptyTitle} />
-        </Text>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.emptyDescription} />
-        </Text>
-      </div>
+      <Empty size="compact" frame="dashed">
+        <EmptyHeader>
+          <EmptyTitle>
+            <FormattedMessage {...messages.emptyTitle} />
+          </EmptyTitle>
+          <EmptyDescription>
+            <FormattedMessage {...messages.emptyDescription} />
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 
@@ -222,8 +225,7 @@ export function GlossaryProposalsTab({
               <TableHead width="icon">
                 <Checkbox
                   className="flex"
-                  checked={allSelected}
-                  indeterminate={selected.length > 0 && !allSelected}
+                  checked={allSelected || (selected.length > 0 && "indeterminate")}
                   onCheckedChange={() =>
                     setSelectedIds(
                       allSelected ? new Set() : new Set(proposals.map(({ termId }) => termId)),

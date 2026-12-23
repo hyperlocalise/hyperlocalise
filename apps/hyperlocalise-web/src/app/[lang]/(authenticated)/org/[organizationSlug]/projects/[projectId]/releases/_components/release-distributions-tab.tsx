@@ -14,21 +14,20 @@
  */
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import {
-  ArrowSquareOutIcon,
-  BroadcastIcon,
-  CopyIcon,
-  GearSixIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { BroadcastIcon, GearSixIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -43,7 +42,6 @@ import {
   HyperlabTableCell,
   HyperlabTableRow,
 } from "../../../../hyperlab/_components/hyperlab-ui";
-import { copyToClipboard } from "./copyable-value";
 import { CreateDistributionDialog } from "./create-distribution-dialog";
 import { DistributionDetail } from "./distribution-detail";
 import {
@@ -305,8 +303,8 @@ export function ReleaseDistributionsTab({
     );
   } else {
     body = (
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col">
+      <Rows spacing="1.5u">
+        <Rows spacing="0">
           <ViewToolbar className="bg-transparent px-0">
             <Input
               type="search"
@@ -340,7 +338,7 @@ export function ReleaseDistributionsTab({
             }
             onClearAll={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)}
           />
-        </div>
+        </Rows>
 
         {filtered.length === 0 ? (
           <ReleasesNoMatches onClear={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)} />
@@ -355,9 +353,9 @@ export function ReleaseDistributionsTab({
                 <FormattedMessage key="destination" {...messages.columnDestination} />,
                 <FormattedMessage key="release" {...messages.columnLastRelease} />,
                 <FormattedMessage key="status" {...messages.columnStatus} />,
-                <span key="actions" className="sr-only">
+                <VisuallyHidden key="actions">
                   <FormattedMessage {...messages.columnActions} />
-                </span>,
+                </VisuallyHidden>,
               ]}
             >
               {current.items.map((distribution) => {
@@ -374,20 +372,16 @@ export function ReleaseDistributionsTab({
                       </button>
                     </HyperlabTableCell>
                     <HyperlabTableCell>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="font-mono text-xs"
+                      <CopyButton
+                        value={distribution.publicHash}
+                        label={intl.formatMessage(messages.copyHash, { name: distribution.name })}
                         title={distribution.publicHash}
-                        aria-label={intl.formatMessage(messages.copyHash, {
-                          name: distribution.name,
-                        })}
-                        onClick={() => void copyToClipboard(intl, distribution.publicHash)}
+                        variant="ghost"
                       >
-                        {truncateHash(distribution.publicHash)}
-                        <CopyIcon data-icon="inline-end" />
-                      </Button>
+                        <Text font="mono" size="xsmall">
+                          {truncateHash(distribution.publicHash)}
+                        </Text>
+                      </CopyButton>
                     </HyperlabTableCell>
                     <HyperlabTableCell>
                       <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
@@ -411,7 +405,7 @@ export function ReleaseDistributionsTab({
                       )}
                     </HyperlabTableCell>
                     <HyperlabTableCell>
-                      <div className="flex flex-wrap gap-1">
+                      <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
                         <DistributionStatusBadge status={status} />
                         {status !== "revoked" &&
                         (distribution.unreleasedChanges?.length ?? 0) > 0 ? (
@@ -419,20 +413,20 @@ export function ReleaseDistributionsTab({
                             <FormattedMessage {...settingsMessages.unreleasedBadge} />
                           </Badge>
                         ) : null}
-                      </div>
+                      </Row>
                     </HyperlabTableCell>
                     <HyperlabTableCell align="end">
-                      <div className="flex flex-wrap justify-end gap-2">
+                      <Row
+                        spacing="1u"
+                        alignX="end"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
                         {distribution.manifestUrl ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => void copyToClipboard(intl, distribution.manifestUrl!)}
-                          >
-                            <ArrowSquareOutIcon data-icon="inline-start" />
+                          <CopyButton value={distribution.manifestUrl}>
                             <FormattedMessage {...messages.copyUrl} />
-                          </Button>
+                          </CopyButton>
                         ) : null}
                         <Button
                           type="button"
@@ -460,7 +454,7 @@ export function ReleaseDistributionsTab({
                             />
                           </Button>
                         ) : null}
-                      </div>
+                      </Row>
                     </HyperlabTableCell>
                   </HyperlabTableRow>
                 );
@@ -469,28 +463,28 @@ export function ReleaseDistributionsTab({
             <ReleasesPagination page={current} onPageChange={setPage} />
           </>
         )}
-      </div>
+      </Rows>
     );
   }
 
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="releases-distributions-heading">
+    <Rows tagName="section" spacing="2u" aria-labelledby="releases-distributions-heading">
       {/* The detail has its own heading and actions. */}
       <div className={detail ? "sr-only" : "flex flex-wrap items-start justify-between gap-3"}>
-        <div className="grid gap-1">
-          <h2 id="releases-distributions-heading" className="text-sm font-medium">
+        <Box display="grid" spacing="0.5u">
+          <Title tagName="h2" id="releases-distributions-heading" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.title} />
-          </h2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.description} />
           </TypographyP>
-        </div>
+        </Box>
         {distributions.length > 0 && !detail ? createButton : null}
       </div>
 
       {/* A failed reload keeps the page: an open dialog may hold the only copy of its result. */}
       {listQuery.isError && listQuery.data && !isReleasesAccessDenied(listQuery.error) ? (
-        <ReleasesLoadError onRetry={() => void listQuery.refetch()} />
+        <ReleasesLoadError size="compact" onRetry={() => void listQuery.refetch()} />
       ) : null}
       {body}
 
@@ -523,7 +517,6 @@ export function ReleaseDistributionsTab({
               setSettingsId(null);
             }
           }}
-          onCopy={(value) => void copyToClipboard(intl, value)}
           onSave={async (patch) => {
             await requireOk(
               await api[":distributionId"].$patch({
@@ -569,6 +562,6 @@ export function ReleaseDistributionsTab({
           }}
         />
       ) : null}
-    </section>
+    </Rows>
   );
 }

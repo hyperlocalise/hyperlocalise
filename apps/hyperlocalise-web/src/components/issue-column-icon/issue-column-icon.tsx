@@ -56,6 +56,7 @@ import {
   GearIcon,
   ShieldIcon,
   CodeIcon,
+  // oxlint-disable-next-line hyperlocalise/no-sparkles-icon -- an icon people pick themselves, saved by name
   SparkleIcon,
   StarIcon,
   TagIcon,

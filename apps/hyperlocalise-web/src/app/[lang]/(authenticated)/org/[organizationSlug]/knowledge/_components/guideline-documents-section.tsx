@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,17 +23,6 @@ import { toast } from "sonner";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
@@ -314,43 +304,28 @@ function GuidelineDocumentActions({
       >
         <PencilSimpleIcon />
       </Button>
-      <AlertDialog>
-        <AlertDialogTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={intl.formatMessage(messages.delete)}
-              disabled={remove.isPending}
-            />
-          }
-        >
-          <TrashIcon />
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.deleteBody} values={{ title: document.title }} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => remove.mutate()}
-              disabled={remove.isPending}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.delete} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        trigger={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={intl.formatMessage(messages.delete)}
+            disabled={remove.isPending}
+          >
+            <TrashIcon />
+          </Button>
+        }
+        title={<FormattedMessage {...messages.deleteTitle} />}
+        description={
+          <FormattedMessage {...messages.deleteBody} values={{ title: document.title }} />
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.delete} />}
+        icon={TrashIcon}
+        destructive
+        pending={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
     </Row>
   );
 }
@@ -613,7 +588,7 @@ export function GuidelineDocumentsSection({
         }
         actions={
           createGuidelineHref ? (
-            <Button nativeButton={false} size="sm" render={<Link href={createGuidelineHref} />}>
+            <Button size="sm" render={<Link href={createGuidelineHref} />}>
               <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...knowledgePageViewMessages.addSources} />
             </Button>

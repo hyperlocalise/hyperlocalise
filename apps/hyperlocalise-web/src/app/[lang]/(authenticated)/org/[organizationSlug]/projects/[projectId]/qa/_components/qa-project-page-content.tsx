@@ -18,8 +18,12 @@ import { ClockCounterClockwiseIcon, GearIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
+import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { triggerQaExportDownload } from "@/components/qa/qa-export-menu";
 import { QaFindingsTable } from "@/components/qa/qa-findings-table";
@@ -258,7 +262,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         section={intl.formatMessage(messages.title)}
         actions={
           list.isSuccess ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <QaScanPicker
                 reports={reports}
                 selectedId={report?.id}
@@ -278,13 +282,14 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
               {settings?.canRun ? (
                 <Button
                   size="sm"
-                  disabled={running || start.isPending}
+                  pending={running || start.isPending}
+                  pendingLabel={intl.formatMessage(messages.running)}
                   onClick={() => start.mutate()}
                 >
-                  {intl.formatMessage(running || start.isPending ? messages.running : messages.run)}
+                  {intl.formatMessage(messages.run)}
                 </Button>
               ) : null}
-            </div>
+            </Row>
           ) : null
         }
       />
@@ -292,8 +297,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         <Skeleton height={24} width="full" aria-label={intl.formatMessage(m.loading)} />
       ) : null}
       {list.isError ? (
-        <QaNotice
-          message={intl.formatMessage(unsupported ? messages.unsupported : m.loadError)}
+        <LoadError
+          size="compact"
+          title={intl.formatMessage(unsupported ? messages.unsupported : m.loadError)}
           onRetry={
             unsupported
               ? undefined
@@ -348,7 +354,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         />
       ) : null}
       {list.isSuccess ? (
-        <section className="flex flex-col gap-5">
+        <Rows tagName="section" spacing="2.5u">
           {report?.status === "succeeded" ? null : (
             <QaRunStatus
               report={report}
@@ -391,19 +397,20 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 <Skeleton height={40} width="full" aria-label={intl.formatMessage(m.loading)} />
               ) : null}
               {detail.isError ? (
-                <QaNotice
-                  message={intl.formatMessage(m.loadError)}
+                <LoadError
+                  size="compact"
+                  title={intl.formatMessage(m.loadError)}
                   onRetry={() => {
                     void detail.refetch();
                   }}
                 />
               ) : null}
               {detail.isSuccess && findings.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   {intl.formatMessage(
                     report.findingCount === 0 && !filtered ? m.clean : m.noMatches,
                   )}
-                </p>
+                </Text>
               ) : null}
               {findings.length ? (
                 <QaFindingsTable
@@ -423,10 +430,12 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                   }}
                 />
               ) : null}
-              <p className="text-xs text-muted-foreground">{intl.formatMessage(m.snapshot)}</p>
+              <Text size="xsmall" tone="subtle">
+                {intl.formatMessage(m.snapshot)}
+              </Text>
             </>
           ) : null}
-        </section>
+        </Rows>
       ) : null}
       <QaProjectSettingsDialog
         settings={settings}

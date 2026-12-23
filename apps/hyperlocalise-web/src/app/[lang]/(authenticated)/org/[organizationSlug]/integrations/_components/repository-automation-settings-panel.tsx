@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,18 +34,13 @@ import {
 } from "./github-repository-automation-view-model";
 import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "./github-repository-automation-view-model.messages";
 import { repositoryAutomationSettingsPanelMessages } from "./repository-automation-settings-panel.messages";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -53,6 +50,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { FieldError } from "@/components/ui/field";
 import { createApiClient } from "@/lib/api-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -87,20 +85,14 @@ type RepositoryAutomationSettingsPanelProps = {
   onSaved?: () => void;
 };
 
-function FieldError({ message }: { message?: string }) {
-  if (!message) {
-    return null;
-  }
-
-  return <p className="text-xs text-destructive">{message}</p>;
-}
-
 function SectionHeading({ title, description }: { title: string; description: string }) {
   return (
-    <div className="flex flex-col gap-1">
-      <h3 className="text-sm font-medium text-foreground">{title}</h3>
+    <Rows spacing="0.5u">
+      <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+        {title}
+      </Title>
       <p className="text-xs leading-5 text-muted-foreground">{description}</p>
-    </div>
+    </Rows>
   );
 }
 
@@ -126,9 +118,11 @@ function ProjectSelectField({
   onChange: (projectId: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <Rows spacing="1u">
       <Label htmlFor={id}>{label}</Label>
-      <p className="text-xs text-muted-foreground">{description}</p>
+      <Text size="xsmall" tone="subtle">
+        {description}
+      </Text>
       <Select
         value={value || null}
         onValueChange={(nextValue) => {
@@ -149,8 +143,8 @@ function ProjectSelectField({
           ))}
         </SelectContent>
       </Select>
-      <FieldError message={error} />
-    </div>
+      <FieldError className="text-xs">{error}</FieldError>
+    </Rows>
   );
 }
 
@@ -414,60 +408,61 @@ export function RepositoryAutomationSettingsPanel({
 
   if (!repositoryEnabled) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...repositoryAutomationSettingsPanelMessages.enableRepositoryHint} />
-      </p>
+      </Text>
     );
   }
 
   if (repositoryArchived) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...repositoryAutomationSettingsPanelMessages.archivedRepositoryHint} />
-      </p>
+      </Text>
+    );
+  }
+
+  // Before the skeleton, which waits for a form that a failed load never fills in.
+  if (settingsQuery.isError && !form) {
+    return (
+      <LoadError
+        title={
+          settingsQuery.error instanceof Error
+            ? settingsQuery.error.message
+            : intl.formatMessage(repositoryAutomationSettingsPanelMessages.loadError)
+        }
+        onRetry={() => void settingsQuery.refetch()}
+      />
     );
   }
 
   if (settingsQuery.isLoading || !form) {
     return (
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         <Skeleton height={8} width="2/3" />
         <Skeleton height={24} width="full" />
         <Skeleton height={24} width="full" />
-      </div>
-    );
-  }
-
-  if (settingsQuery.isError) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-destructive">
-          {settingsQuery.error instanceof Error
-            ? settingsQuery.error.message
-            : intl.formatMessage(repositoryAutomationSettingsPanelMessages.loadError)}
-        </p>
-        <Button variant="outline" size="sm" onClick={() => void settingsQuery.refetch()}>
-          <FormattedMessage {...repositoryAutomationSettingsPanelMessages.retry} />
-        </Button>
-      </div>
+      </Rows>
     );
   }
 
   return (
     <>
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
+      <Rows spacing="3u">
+        <Rows spacing="1u">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...repositoryAutomationSettingsPanelMessages.intro}
               values={{
                 repositoryFullName,
                 repositoryName: (chunks) => (
-                  <span className="font-medium text-foreground">{chunks}</span>
+                  <Text tagName="span" weight="medium" tone="content" size="inherit">
+                    {chunks}
+                  </Text>
                 ),
               }}
             />
-          </p>
+          </Text>
           {showFullPageLink ? (
             <Link
               href={automationPath}
@@ -476,10 +471,20 @@ export function RepositoryAutomationSettingsPanel({
               <FormattedMessage {...repositoryAutomationSettingsPanelMessages.openFullPageEditor} />
             </Link>
           ) : null}
-          {fieldErrors.form ? <FieldError message={fieldErrors.form} /> : null}
-        </div>
+          {fieldErrors.form ? (
+            <FieldError className="text-xs">{fieldErrors.form}</FieldError>
+          ) : null}
+        </Rows>
 
-        <section className="flex flex-col gap-4 rounded-lg border border-border p-4">
+        <Box
+          tagName="section"
+          display="flex"
+          flexDirection="column"
+          spacing="2u"
+          borderRadius="medium"
+          border="standard"
+          padding="2u"
+        >
           <SectionHeading
             title={intl.formatMessage(repositoryAutomationSettingsPanelMessages.workflowsTitle)}
             description={intl.formatMessage(
@@ -487,27 +492,27 @@ export function RepositoryAutomationSettingsPanel({
             )}
           />
 
-          <div className="flex flex-col gap-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex flex-col gap-1">
+          <Rows spacing="2u">
+            <Row spacing="2u" alignX="spaceBetween" alignY="start">
+              <Rows spacing="0.5u">
                 <Label htmlFor="push-source-enabled">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.pushSourceLabel}
                   />
                 </Label>
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.pushSourceDescription}
                   />
-                </p>
-              </div>
+                </Text>
+              </Rows>
               <Switch
                 id="push-source-enabled"
                 checked={form.pushSourceEnabled}
                 disabled={formDisabled}
                 onCheckedChange={(checked) => updateForm({ pushSourceEnabled: checked })}
               />
-            </div>
+            </Row>
             {form.pushSourceEnabled ? (
               <ProjectSelectField
                 id="push-source-project"
@@ -528,26 +533,26 @@ export function RepositoryAutomationSettingsPanel({
               />
             ) : null}
 
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex flex-col gap-1">
+            <Row spacing="2u" alignX="spaceBetween" alignY="start">
+              <Rows spacing="0.5u">
                 <Label htmlFor="pull-translations-enabled">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.pullTranslationsLabel}
                   />
                 </Label>
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.pullTranslationsDescription}
                   />
-                </p>
-              </div>
+                </Text>
+              </Rows>
               <Switch
                 id="pull-translations-enabled"
                 checked={form.pullTranslationsEnabled}
                 disabled={formDisabled}
                 onCheckedChange={(checked) => updateForm({ pullTranslationsEnabled: checked })}
               />
-            </div>
+            </Row>
             {form.pullTranslationsEnabled ? (
               <ProjectSelectField
                 id="pull-translations-project"
@@ -568,55 +573,69 @@ export function RepositoryAutomationSettingsPanel({
               />
             ) : null}
 
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex flex-col gap-1">
+            <Row spacing="2u" alignX="spaceBetween" alignY="start">
+              <Rows spacing="0.5u">
                 <Label htmlFor="validation-enabled">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.validationLabel}
                   />
                 </Label>
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.validationDescription}
                     values={{
                       command: (chunks) => <code className="text-xs">{chunks}</code>,
                     }}
                   />
-                </p>
-              </div>
+                </Text>
+              </Rows>
               <Switch
                 id="validation-enabled"
                 checked={form.validationEnabled}
                 disabled={formDisabled}
                 onCheckedChange={(checked) => updateForm({ validationEnabled: checked })}
               />
-            </div>
+            </Row>
             {form.validationEnabled ? (
-              <div className="flex items-start justify-between gap-4 ps-2">
-                <div className="flex flex-col gap-1">
+              <Box
+                display="flex"
+                alignY="start"
+                alignX="spaceBetween"
+                spacing="2u"
+                paddingStart="1u"
+              >
+                <Rows spacing="0.5u">
                   <Label htmlFor="validation-block">
                     <FormattedMessage
                       {...repositoryAutomationSettingsPanelMessages.validationBlockLabel}
                     />
                   </Label>
-                  <p className="text-xs text-muted-foreground">
+                  <Text size="xsmall" tone="subtle">
                     <FormattedMessage
                       {...repositoryAutomationSettingsPanelMessages.validationBlockDescription}
                     />
-                  </p>
-                </div>
+                  </Text>
+                </Rows>
                 <Switch
                   id="validation-block"
                   checked={form.validationBlockOnFailure}
                   disabled={formDisabled}
                   onCheckedChange={(checked) => updateForm({ validationBlockOnFailure: checked })}
                 />
-              </div>
+              </Box>
             ) : null}
-          </div>
-        </section>
+          </Rows>
+        </Box>
 
-        <section className="flex flex-col gap-4 rounded-lg border border-border p-4">
+        <Box
+          tagName="section"
+          display="flex"
+          flexDirection="column"
+          spacing="2u"
+          borderRadius="medium"
+          border="standard"
+          padding="2u"
+        >
           <SectionHeading
             title={intl.formatMessage(repositoryAutomationSettingsPanelMessages.triggerTitle)}
             description={intl.formatMessage(
@@ -624,7 +643,7 @@ export function RepositoryAutomationSettingsPanel({
             )}
           />
 
-          <div className="flex flex-wrap gap-2">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {triggerChoices.map((choice) => (
               <Button
                 key={choice.value}
@@ -641,17 +660,17 @@ export function RepositoryAutomationSettingsPanel({
                 {choice.label}
               </Button>
             ))}
-          </div>
-          <FieldError message={fieldErrors.trigger} />
+          </Row>
+          <FieldError className="text-xs">{fieldErrors.trigger}</FieldError>
 
           {form.triggerMode === "push" ? (
-            <div className="flex flex-col gap-3">
+            <Rows spacing="1.5u">
               <Label htmlFor="branch-pattern-input">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.branchPatternsLabel}
                 />
               </Label>
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.branchPatternsDescription}
                   values={{
@@ -659,8 +678,8 @@ export function RepositoryAutomationSettingsPanel({
                     releaseExample: (chunks) => <code className="text-xs">{chunks}</code>,
                   }}
                 />
-              </p>
-              <div className="flex gap-2">
+              </Text>
+              <Row spacing="1u">
                 <input
                   id="branch-pattern-input"
                   value={branchInput}
@@ -691,10 +710,12 @@ export function RepositoryAutomationSettingsPanel({
                     {...repositoryAutomationSettingsPanelMessages.addBranchPattern}
                   />
                 </Button>
-              </div>
-              <FieldError message={branchInputError ?? fieldErrors.pushBranches} />
+              </Row>
+              <FieldError className="text-xs">
+                {branchInputError ?? fieldErrors.pushBranches}
+              </FieldError>
               {form.pushBranches.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
+                <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                   {form.pushBranches.map((branch) => (
                     <Badge key={branch} variant="secondary" className="pe-1">
                       {branch}
@@ -719,14 +740,14 @@ export function RepositoryAutomationSettingsPanel({
                       </Button>
                     </Badge>
                   ))}
-                </div>
+                </Row>
               ) : null}
-            </div>
+            </Rows>
           ) : null}
 
           {form.triggerMode === "scheduled" ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-2">
+              <Rows spacing="1u">
                 <Label htmlFor="scheduled-cadence">
                   <FormattedMessage {...repositoryAutomationSettingsPanelMessages.cadenceLabel} />
                 </Label>
@@ -761,10 +782,10 @@ export function RepositoryAutomationSettingsPanel({
                     </SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Rows>
 
               {form.scheduledCadence !== "hourly" ? (
-                <div className="flex flex-col gap-2">
+                <Rows spacing="1u">
                   <Label htmlFor="scheduled-hour">
                     <FormattedMessage
                       {...repositoryAutomationSettingsPanelMessages.scheduledHourLabel}
@@ -789,7 +810,7 @@ export function RepositoryAutomationSettingsPanel({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Rows>
               ) : null}
 
               {form.scheduledCadence === "weekly" ? (
@@ -815,7 +836,7 @@ export function RepositoryAutomationSettingsPanel({
                       ))}
                     </SelectContent>
                   </Select>
-                  <FieldError message={fieldErrors.scheduledDayOfWeek} />
+                  <FieldError className="text-xs">{fieldErrors.scheduledDayOfWeek}</FieldError>
                 </div>
               ) : null}
 
@@ -832,13 +853,21 @@ export function RepositoryAutomationSettingsPanel({
                   disabled={formDisabled}
                   className="w-full"
                 />
-                <FieldError message={fieldErrors.scheduledTimezone} />
+                <FieldError className="text-xs">{fieldErrors.scheduledTimezone}</FieldError>
               </div>
             </div>
           ) : null}
-        </section>
+        </Box>
 
-        <section className="flex flex-col gap-4 rounded-lg border border-border p-4">
+        <Box
+          tagName="section"
+          display="flex"
+          flexDirection="column"
+          spacing="2u"
+          borderRadius="medium"
+          border="standard"
+          padding="2u"
+        >
           <SectionHeading
             title={intl.formatMessage(repositoryAutomationSettingsPanelMessages.statusCheckTitle)}
             description={intl.formatMessage(
@@ -846,29 +875,29 @@ export function RepositoryAutomationSettingsPanel({
             )}
           />
 
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex flex-col gap-1">
+          <Row spacing="2u" alignX="spaceBetween" alignY="start">
+            <Rows spacing="0.5u">
               <Label htmlFor="status-check-enabled">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.statusCheckEnabledLabel}
                 />
               </Label>
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.statusCheckEnabledDescription}
                 />
-              </p>
-            </div>
+              </Text>
+            </Rows>
             <Switch
               id="status-check-enabled"
               checked={form.statusCheckEnabled}
               disabled={formDisabled}
               onCheckedChange={(checked) => updateForm({ statusCheckEnabled: checked })}
             />
-          </div>
+          </Row>
 
           {form.statusCheckEnabled ? (
-            <div className="flex flex-col gap-2">
+            <Rows spacing="1u">
               <Label htmlFor="status-check-mode">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.statusCheckModeLabel}
@@ -900,7 +929,7 @@ export function RepositoryAutomationSettingsPanel({
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.statusCheckBlockingDescription}
                   values={{
@@ -916,10 +945,10 @@ export function RepositoryAutomationSettingsPanel({
                     ),
                   }}
                 />
-              </p>
-            </div>
+              </Text>
+            </Rows>
           ) : null}
-        </section>
+        </Box>
 
         {(metadata.configVersion > 0 || formattedNextRun) && (
           <div className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-xs text-muted-foreground">
@@ -930,7 +959,9 @@ export function RepositoryAutomationSettingsPanel({
                   values={{
                     configVersion: metadata.configVersion,
                     version: (chunks) => (
-                      <span className="font-medium text-foreground">{chunks}</span>
+                      <Text tagName="span" weight="medium" tone="content" size="inherit">
+                        {chunks}
+                      </Text>
                     ),
                   }}
                 />
@@ -942,7 +973,11 @@ export function RepositoryAutomationSettingsPanel({
                   {...repositoryAutomationSettingsPanelMessages.nextScheduledRun}
                   values={{
                     nextRunAt: formattedNextRun,
-                    time: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+                    time: (chunks) => (
+                      <Text tagName="span" weight="medium" tone="content" size="inherit">
+                        {chunks}
+                      </Text>
+                    ),
                   }}
                 />
               </p>
@@ -950,7 +985,15 @@ export function RepositoryAutomationSettingsPanel({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1.5u"
+          border="top"
+          paddingTop="2u"
+        >
           <Button
             type="button"
             variant="outline"
@@ -961,53 +1004,35 @@ export function RepositoryAutomationSettingsPanel({
           </Button>
           <Button
             type="button"
+            pending={saveSettings.isPending}
+            pendingLabel={
+              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.savingSettings} />
+            }
             disabled={formDisabled}
             onClick={handleSave}
             className="bg-primary-solid text-primary-foreground hover:bg-primary-solid/80"
           >
-            {saveSettings.isPending ? (
-              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.savingSettings} />
-            ) : (
-              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.saveSettings} />
-            )}
+            <FormattedMessage {...repositoryAutomationSettingsPanelMessages.saveSettings} />
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Rows>
 
-      <AlertDialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetDialogTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...repositoryAutomationSettingsPanelMessages.resetDialogDescription}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={resetSettings.isPending}>
-              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={resetSettings.isPending}
-              onClick={() => resetSettings.mutate()}
-            >
-              <ArrowCounterClockwiseIcon data-icon="inline-start" />
-              {resetSettings.isPending ? (
-                <FormattedMessage
-                  {...repositoryAutomationSettingsPanelMessages.resettingSettings}
-                />
-              ) : (
-                <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetSettings} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={resetDialogOpen}
+        onOpenChange={setResetDialogOpen}
+        title={<FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetDialogTitle} />}
+        description={
+          <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetDialogDescription} />
+        }
+        cancelLabel={<FormattedMessage {...repositoryAutomationSettingsPanelMessages.cancel} />}
+        confirmLabel={
+          <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetSettings} />
+        }
+        icon={ArrowCounterClockwiseIcon}
+        destructive
+        pending={resetSettings.isPending}
+        onConfirm={() => resetSettings.mutate()}
+      />
     </>
   );
 }

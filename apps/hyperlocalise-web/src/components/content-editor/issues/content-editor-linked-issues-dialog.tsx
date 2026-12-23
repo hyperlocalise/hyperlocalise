@@ -21,6 +21,8 @@ import {
   IssueSheetCreateIssueDialog,
   type IssueSheetCreateStringLink,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
+import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -231,97 +233,94 @@ export function ContentEditorLinkedIssuesDialog({
                   <FormattedMessage {...messages.linkExisting} />
                 </PopoverTrigger>
                 <PopoverContent width="lg" padding="0" align="start">
-                  <Command shouldFilter={false}>
-                    <CommandInput
-                      placeholder={intl.formatMessage(messages.searchIssues)}
-                      value={linkSearch}
-                      onValueChange={setLinkSearch}
-                    />
+                  <Command filter={false} query={linkSearch} onQueryChange={setLinkSearch}>
+                    <CommandInput placeholder={intl.formatMessage(messages.searchIssues)} />
                     <CommandList>
-                      {searchIssuesQuery.isLoading ? (
-                        <div className="flex justify-center py-6">
-                          <Spinner className="size-4" />
-                        </div>
-                      ) : (
-                        <>
-                          <CommandEmpty>
-                            <FormattedMessage {...messages.noMatches} />
-                          </CommandEmpty>
-                          <CommandGroup>
-                            {linkCandidates.map((issue) => (
-                              <CommandItem
-                                key={issue.id}
-                                value={issue.id}
-                                disabled={linkIssue.isPending}
-                                onSelect={() => linkIssue.mutate(issue.id)}
-                              >
-                                <span className="truncate">{issue.title}</span>
-                                <span className="ms-auto text-xs text-muted-foreground">
-                                  {issue.status}
-                                </span>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </>
+                      {searchIssuesQuery.isLoading ? null : (
+                        <CommandGroup>
+                          {linkCandidates.map((issue) => (
+                            <CommandItem
+                              key={issue.id}
+                              value={issue.id}
+                              disabled={linkIssue.isPending}
+                              onSelect={() => linkIssue.mutate(issue.id)}
+                            >
+                              <span className="truncate">{issue.title}</span>
+                              <span className="ms-auto text-xs text-muted-foreground">
+                                {issue.status}
+                              </span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
                       )}
                     </CommandList>
+                    <CommandEmpty>
+                      {searchIssuesQuery.isLoading ? (
+                        <Spinner className="mx-auto size-4" />
+                      ) : (
+                        <FormattedMessage {...messages.noMatches} />
+                      )}
+                    </CommandEmpty>
                   </Command>
                 </PopoverContent>
               </Popover>
             ) : null}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-            {!canManageLinks ? (
-              <p className="text-sm text-muted-foreground">
-                <FormattedMessage {...messages.linkingUnavailable} />
-              </p>
-            ) : linkedIssuesQuery.isLoading ? (
-              <div className="flex justify-center py-8">
-                <Spinner className="size-5" />
-              </div>
-            ) : linkedIssuesQuery.isError ? (
-              <p className="text-sm text-destructive">
-                <FormattedMessage {...messages.loadError} />
-              </p>
-            ) : (linkedIssuesQuery.data?.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                <FormattedMessage {...messages.emptyLinked} />
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {linkedIssuesQuery.data?.map((issue) => (
-                  <li
-                    key={issue.id}
-                    className="flex items-start gap-2 rounded-md border border-border px-3 py-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{issue.title}</p>
-                      <p className="text-xs text-muted-foreground">{issue.status}</p>
-                    </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      nativeButton={false}
-                      render={<a href={issueDetailHref(issue.id)} />}
+          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+            <div className="px-6 py-4">
+              {!canManageLinks ? (
+                <p className="text-sm text-muted-foreground">
+                  <FormattedMessage {...messages.linkingUnavailable} />
+                </p>
+              ) : linkedIssuesQuery.isLoading ? (
+                <div className="flex justify-center py-8">
+                  <Spinner className="size-5" />
+                </div>
+              ) : linkedIssuesQuery.isError ? (
+                <LoadError
+                  size="compact"
+                  title={<FormattedMessage {...messages.loadError} />}
+                  onRetry={() => void linkedIssuesQuery.refetch()}
+                />
+              ) : (linkedIssuesQuery.data?.length ?? 0) === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  <FormattedMessage {...messages.emptyLinked} />
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {linkedIssuesQuery.data?.map((issue) => (
+                    <li
+                      key={issue.id}
+                      className="flex items-start gap-2 rounded-md border border-border px-3 py-2"
                     >
-                      <FormattedMessage {...messages.openIssue} />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={unlinkIssue.isPending}
-                      onClick={() => unlinkIssue.mutate(issue.id)}
-                    >
-                      <FormattedMessage {...messages.unlink} />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{issue.title}</p>
+                        <p className="text-xs text-muted-foreground">{issue.status}</p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        render={<a href={issueDetailHref(issue.id)} />}
+                      >
+                        <FormattedMessage {...messages.openIssue} />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={unlinkIssue.isPending}
+                        onClick={() => unlinkIssue.mutate(issue.id)}
+                      >
+                        <FormattedMessage {...messages.unlink} />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </ScrollArea>
         </DialogContent>
       </Dialog>
 

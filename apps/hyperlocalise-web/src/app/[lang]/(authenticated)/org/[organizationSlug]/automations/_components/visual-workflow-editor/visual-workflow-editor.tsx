@@ -106,6 +106,7 @@ import {
   collectWorkflowSecrets,
 } from "@/lib/visual-workflows/runtime/snapshots";
 import { Button } from "@/components/ui/button";
+import { useCopy } from "@/components/ui/use-copy";
 import {
   Popover,
   PopoverContent,
@@ -259,7 +260,7 @@ export function VisualWorkflowEditor({
     edges: VisualWorkflowRfEdge[];
   } | null>(null);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopy();
   const [isRunning, setIsRunning] = useState(false);
   const runAbortRef = useRef<AbortController | null>(null);
   useEffect(() => () => runAbortRef.current?.abort(), []);
@@ -1318,11 +1319,7 @@ export function VisualWorkflowEditor({
     URL.revokeObjectURL(url);
   }, [draftJson]);
 
-  const onCopy = useCallback(async () => {
-    await navigator.clipboard.writeText(draftJson());
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
-  }, [draftJson]);
+  const onCopy = () => void copy(draftJson());
 
   const handleSave = useCallback(() => {
     if (!onSave) {

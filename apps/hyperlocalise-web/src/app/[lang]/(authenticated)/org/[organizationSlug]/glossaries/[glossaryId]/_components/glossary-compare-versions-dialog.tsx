@@ -16,6 +16,7 @@ import { useId, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -49,7 +51,6 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history-page.messages";
 import { compareGlossaryVersions } from "./glossary-version-compare";
-import { GlossaryLoadError } from "./glossary-load-error";
 
 type CompareProps = {
   organizationSlug: string;
@@ -114,79 +115,82 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
     before?.data && after?.data ? compareGlossaryVersions(before.data, after.data, intl) : null;
 
   return (
-    <Box display="grid" minHeight="0" spacing="2u" overflow="scrollY">
-      <div className="grid gap-3 px-0.5 sm:grid-cols-2">
-        <VersionSelect
-          id={`${id}-before`}
-          label={intl.formatMessage(messages.olderVersion)}
-          value={beforeId}
-          versions={versions}
-          onChange={setBeforeId}
-        />
-        <VersionSelect
-          id={`${id}-after`}
-          label={intl.formatMessage(messages.newerVersion)}
-          value={afterId}
-          versions={versions}
-          onChange={setAfterId}
-        />
-      </div>
-      {failed ? (
-        <GlossaryLoadError
-          title={messages.compareFailed}
-          error={failed.error}
-          onRetry={() => void failed.refetch()}
-          isRetrying={failed.isFetching}
-        />
-      ) : !rows ? (
-        <Skeleton height={64} width="full" />
-      ) : (
-        <>
-          {rows.every((row) => !row.changed) ? (
-            <Text role="status" size="small" tone="subtle">
-              <FormattedMessage {...messages.compareSame} />
-            </Text>
-          ) : null}
+    <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+      <Box display="grid" spacing="2u">
+        <div className="grid gap-3 px-0.5 sm:grid-cols-2">
+          <VersionSelect
+            id={`${id}-before`}
+            label={intl.formatMessage(messages.olderVersion)}
+            value={beforeId}
+            versions={versions}
+            onChange={setBeforeId}
+          />
+          <VersionSelect
+            id={`${id}-after`}
+            label={intl.formatMessage(messages.newerVersion)}
+            value={afterId}
+            versions={versions}
+            onChange={setAfterId}
+          />
+        </div>
+        {failed ? (
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...messages.compareFailed} />}
+            description={failed.error?.message}
+            onRetry={() => void failed.refetch()}
+            retrying={failed.isFetching}
+          />
+        ) : !rows ? (
+          <Skeleton height={64} width="full" />
+        ) : (
+          <>
+            {rows.every((row) => !row.changed) ? (
+              <Text role="status" size="small" tone="subtle">
+                <FormattedMessage {...messages.compareSame} />
+              </Text>
+            ) : null}
 
-          <Table layout="fixed" minWidth="medium" frame="outline">
-            <TableHeader>
-              <TableRow>
-                <TableHead width="medium">
-                  <FormattedMessage {...messages.fieldColumn} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.olderVersion} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.newerVersion} />
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.key} data-changed={row.changed || undefined} alignY="top">
-                  <TableRowHeader weight="regular" tone="subtle">
-                    <span className="inline-block first-letter:uppercase">{row.label}</span>
-                    {row.changed ? (
-                      <VisuallyHidden>
-                        {" "}
-                        <FormattedMessage {...messages.compareChanged} />
-                      </VisuallyHidden>
-                    ) : null}
-                  </TableRowHeader>
-                  <TableCell overflow="anywhere" background={row.changed ? "critical" : "none"}>
-                    {row.before ?? "—"}
-                  </TableCell>
-                  <TableCell overflow="anywhere" background={row.changed ? "positive" : "none"}>
-                    {row.after ?? "—"}
-                  </TableCell>
+            <Table layout="fixed" minWidth="medium" frame="outline">
+              <TableHeader>
+                <TableRow>
+                  <TableHead width="medium">
+                    <FormattedMessage {...messages.fieldColumn} />
+                  </TableHead>
+                  <TableHead>
+                    <FormattedMessage {...messages.olderVersion} />
+                  </TableHead>
+                  <TableHead>
+                    <FormattedMessage {...messages.newerVersion} />
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </>
-      )}
-    </Box>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow key={row.key} data-changed={row.changed || undefined} alignY="top">
+                    <TableRowHeader weight="regular" tone="subtle">
+                      <span className="inline-block first-letter:uppercase">{row.label}</span>
+                      {row.changed ? (
+                        <VisuallyHidden>
+                          {" "}
+                          <FormattedMessage {...messages.compareChanged} />
+                        </VisuallyHidden>
+                      ) : null}
+                    </TableRowHeader>
+                    <TableCell overflow="anywhere" background={row.changed ? "critical" : "none"}>
+                      {row.before ?? "—"}
+                    </TableCell>
+                    <TableCell overflow="anywhere" background={row.changed ? "positive" : "none"}>
+                      {row.after ?? "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </>
+        )}
+      </Box>
+    </ScrollArea>
   );
 }
 

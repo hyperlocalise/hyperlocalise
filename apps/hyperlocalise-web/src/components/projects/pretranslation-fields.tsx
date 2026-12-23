@@ -15,6 +15,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
 import type { ReactNode } from "react";
 
+import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectContent,
@@ -62,7 +63,7 @@ export function PretranslationFields({
   const threshold = String(value.memoryThreshold);
 
   return (
-    <div className="grid gap-3">
+    <Box display="grid" spacing="1.5u">
       <Row
         id={`${idPrefix}-threshold`}
         label={<FormattedMessage {...pretranslationFieldsMessages.thresholdLabel} />}
@@ -151,7 +152,7 @@ export function PretranslationFields({
           onCheckedChange={(checked) => onChange({ strictTerminology: checked })}
         />
       </Row>
-    </div>
+    </Box>
   );
 }
 
@@ -168,14 +169,14 @@ function Row({
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-      <div className="min-w-0">
+      <Box minWidth="0">
         <label htmlFor={id} className="text-sm font-medium">
           {label}
         </label>
         <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
           {description}
         </TypographyP>
-      </div>
+      </Box>
       {children}
     </div>
   );

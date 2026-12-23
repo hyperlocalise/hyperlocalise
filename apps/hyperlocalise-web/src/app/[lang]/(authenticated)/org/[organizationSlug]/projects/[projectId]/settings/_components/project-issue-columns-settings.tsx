@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { createElement, type FormEvent, useMemo, useState } from "react";
 import {
   CaretDownIcon,
@@ -27,15 +29,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,6 +41,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -55,7 +50,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
 import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
 import { TypographyP } from "@/components/ui/typography";
@@ -282,8 +276,8 @@ export function ProjectIssueColumnsSettings({
         key={column.id}
         className="flex flex-wrap items-center gap-2 border-b border-border py-3 last:border-b-0"
       >
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+        <Box minWidth="0" flexSize="grow">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             {deletable ? (
               <IssueColumnIconPicker
                 value={column.icon}
@@ -314,12 +308,12 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.hide} />
               </Badge>
             ) : null}
-          </div>
+          </Row>
           <TypographyP className="mt-0.5" lineClamp={1} size="xsmall" tone="subtle">
             {column.key}
           </TypographyP>
-        </div>
-        <div className="flex flex-wrap items-center gap-1">
+        </Box>
+        <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Button
             type="button"
             size="icon-sm"
@@ -387,13 +381,21 @@ export function ProjectIssueColumnsSettings({
               <TrashIcon />
             </Button>
           ) : null}
-        </div>
+        </Row>
       </div>
     );
   }
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={TableIcon}
         tone="dew"
@@ -413,13 +415,15 @@ export function ProjectIssueColumnsSettings({
       ) : null}
 
       {columnsQuery.isError ? (
-        <TypographyP tone="critical" size="small">
-          <FormattedMessage {...messages.loadError} />
-        </TypographyP>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadError} />}
+          onRetry={() => void columnsQuery.refetch()}
+        />
       ) : null}
 
       {columnsQuery.isSuccess ? (
-        <div className="grid gap-5">
+        <Box display="grid" spacing="2.5u">
           <div>
             <TypographyP size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.systemTitle} />
@@ -467,7 +471,7 @@ export function ProjectIssueColumnsSettings({
               </div>
             )}
           </div>
-        </div>
+        </Box>
       ) : null}
 
       <Dialog
@@ -496,12 +500,18 @@ export function ProjectIssueColumnsSettings({
               </DialogDescription>
             </DialogHeader>
             <FieldGroup className="flex-row items-start gap-3">
-              <div className="flex shrink-0 flex-col items-start gap-1.5">
+              <Box
+                display="flex"
+                flexSize="fixed"
+                flexDirection="column"
+                alignY="start"
+                spacing="0.75u"
+              >
                 <FieldLabel>
                   <FormattedMessage {...messages.iconField} />
                 </FieldLabel>
                 <IssueColumnIconPicker value={createIcon} onChange={setCreateIcon} />
-              </div>
+              </Box>
               <Field className="min-w-0 flex-1 gap-1.5">
                 <FieldLabel htmlFor="issue-column-label">
                   <FormattedMessage {...messages.labelField} />
@@ -546,17 +556,13 @@ export function ProjectIssueColumnsSettings({
               <Input id="issue-column-options" name="options" />
             </Field>
             <DialogFooter>
-              <Button type="submit" disabled={createColumn.isPending}>
-                {createColumn.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <PlusIcon data-icon="inline-start" />
-                )}
-                {createColumn.isPending ? (
-                  <FormattedMessage {...messages.creating} />
-                ) : (
-                  <FormattedMessage {...messages.create} />
-                )}
+              <Button
+                type="submit"
+                pending={createColumn.isPending}
+                pendingLabel={<FormattedMessage {...messages.creating} />}
+              >
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.create} />
               </Button>
             </DialogFooter>
           </form>
@@ -603,17 +609,13 @@ export function ProjectIssueColumnsSettings({
               />
             </Field>
             <DialogFooter>
-              <Button type="submit" disabled={patchColumn.isPending}>
-                {patchColumn.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <FloppyDiskIcon data-icon="inline-start" />
-                )}
-                {patchColumn.isPending ? (
-                  <FormattedMessage {...messages.saving} />
-                ) : (
-                  <FormattedMessage {...messages.save} />
-                )}
+              <Button
+                type="submit"
+                pending={patchColumn.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FloppyDiskIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.save} />
               </Button>
             </DialogFooter>
           </form>
@@ -666,65 +668,43 @@ export function ProjectIssueColumnsSettings({
               />
             </Field>
             <DialogFooter>
-              <Button type="submit" disabled={patchColumn.isPending}>
-                {patchColumn.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <FloppyDiskIcon data-icon="inline-start" />
-                )}
-                {patchColumn.isPending ? (
-                  <FormattedMessage {...messages.saving} />
-                ) : (
-                  <FormattedMessage {...messages.save} />
-                )}
+              <Button
+                type="submit"
+                pending={patchColumn.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FloppyDiskIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.save} />
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleteColumn !== null}
         onOpenChange={(open) => {
           if (!open) {
             setDeleteColumn(null);
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteColumn
-                ? intl.formatMessage(messages.deleteDescription, { label: deleteColumn.label })
-                : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removeColumn.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={removeColumn.isPending || !deleteColumn}
-              onClick={() => {
-                if (deleteColumn) {
-                  removeColumn.mutate(deleteColumn.id);
-                }
-              }}
-            >
-              {removeColumn.isPending ? <Spinner /> : <TrashIcon />}
-              {removeColumn.isPending ? (
-                <FormattedMessage {...messages.deleting} />
-              ) : (
-                <FormattedMessage {...messages.delete} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </section>
+        title={<FormattedMessage {...messages.deleteTitle} />}
+        description={
+          deleteColumn
+            ? intl.formatMessage(messages.deleteDescription, { label: deleteColumn.label })
+            : null
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.delete} />}
+        icon={TrashIcon}
+        destructive
+        pending={removeColumn.isPending}
+        onConfirm={() => {
+          if (deleteColumn) {
+            removeColumn.mutate(deleteColumn.id);
+          }
+        }}
+      />
+    </Box>
   );
 }

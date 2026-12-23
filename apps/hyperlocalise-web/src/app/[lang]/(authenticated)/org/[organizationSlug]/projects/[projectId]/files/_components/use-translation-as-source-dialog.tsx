@@ -28,6 +28,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -42,6 +45,7 @@ import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
+import { List, ListItem } from "@/components/ui/list";
 
 import {
   fetchTranslationAsSourceSends,
@@ -302,19 +306,19 @@ export function UseTranslationAsSourceDialog({
         </DialogHeader>
 
         {destinationsQuery.isError ? (
-          <p className="text-sm text-destructive" role="alert">
+          <Text size="small" tone="critical" role="alert">
             {loadErrorMessage}
-          </p>
+          </Text>
         ) : destinationsQuery.data == null ? (
-          <div className="flex justify-center py-8">
+          <Box display="flex" alignX="center" paddingY="4u">
             <Spinner />
-          </div>
+          </Box>
         ) : destination === null ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noDestinations} />
-          </p>
+          </Text>
         ) : (
-          <div className="flex min-w-0 flex-col gap-2">
+          <Rows spacing="1u" minWidth="0">
             <Label htmlFor={selectId}>
               <FormattedMessage {...messages.projectLabel} />
             </Label>
@@ -327,9 +331,14 @@ export function UseTranslationAsSourceDialog({
             >
               <SelectTrigger id={selectId} width="full">
                 <SelectValue className="min-w-0">
-                  <span className="truncate" title={destinationLabel(intl, destination)}>
+                  <Text
+                    tagName="span"
+                    lineClamp={1}
+                    size="inherit"
+                    title={destinationLabel(intl, destination)}
+                  >
                     {destinationLabel(intl, destination)}
-                  </span>
+                  </Text>
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -343,7 +352,7 @@ export function UseTranslationAsSourceDialog({
               </SelectContent>
             </Select>
             {lastSend ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...(lastSend.changedSinceSent ? messages.lastSentChanged : messages.lastSent)}
                   values={{
@@ -354,7 +363,7 @@ export function UseTranslationAsSourceDialog({
                     language: formatLocaleDisplayName(intl, lastSend.locale),
                   }}
                 />
-              </p>
+              </Text>
             ) : null}
             {replacing ? (
               <p
@@ -365,24 +374,24 @@ export function UseTranslationAsSourceDialog({
                 <FormattedMessage {...messages.destinationReplaceConsequence} />
               </p>
             ) : destinationFileQuery.isError ? (
-              <p className="text-sm text-destructive" role="alert">
+              <Text size="small" tone="critical" role="alert">
                 <FormattedMessage
                   {...messages.destinationFileLoadFailed}
                   values={{ project: destination.name }}
                 />
-              </p>
+              </Text>
             ) : null}
             {destination.keepsApprovedOnSourceChange ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...messages.keepsApprovedNote}
                   values={{ project: destination.name }}
                 />
-              </p>
+              </Text>
             ) : null}
             {sendError instanceof TranslationsNotApprovedError ? (
-              <div className="flex flex-col gap-2" role="alert">
-                <p className="text-sm text-destructive">
+              <Rows spacing="1u" role="alert">
+                <Text size="small" tone="critical">
                   <FormattedMessage
                     {...messages.notApproved}
                     values={{
@@ -391,35 +400,41 @@ export function UseTranslationAsSourceDialog({
                       language: formatLocaleDisplayName(intl, sendError.locale),
                     }}
                   />
-                </p>
+                </Text>
                 {sendError.details.missingStrings.length > 0 ? (
-                  <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
-                    {sendError.details.missingStrings.map((missing) => (
-                      <li key={missing.key} className="truncate" title={missing.sourceText}>
-                        {missing.sourceText}
-                      </li>
-                    ))}
-                    {sendError.details.missingCount > sendError.details.missingStrings.length ? (
-                      <li className="text-muted-foreground">
-                        <FormattedMessage
-                          {...messages.moreMissing}
-                          values={{
-                            count:
-                              sendError.details.missingCount -
-                              sendError.details.missingStrings.length,
-                          }}
-                        />
-                      </li>
-                    ) : null}
-                  </ul>
+                  <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
+                    <List spacing="0.5u" size="small" maxHeight="small">
+                      {sendError.details.missingStrings.map((missing) => (
+                        <ListItem key={missing.key} title={missing.sourceText}>
+                          <Text tagName="div" lineClamp={1} size="inherit">
+                            {missing.sourceText}
+                          </Text>
+                        </ListItem>
+                      ))}
+                      {sendError.details.missingCount > sendError.details.missingStrings.length ? (
+                        <ListItem>
+                          <Text tagName="div" tone="subtle" size="inherit">
+                            <FormattedMessage
+                              {...messages.moreMissing}
+                              values={{
+                                count:
+                                  sendError.details.missingCount -
+                                  sendError.details.missingStrings.length,
+                              }}
+                            />
+                          </Text>
+                        </ListItem>
+                      ) : null}
+                    </List>
+                  </div>
                 ) : null}
-              </div>
+              </Rows>
             ) : sendError ? (
-              <p className="text-sm text-destructive" role="alert">
+              <Text size="small" tone="critical" role="alert">
                 {sendError.message}
-              </p>
+              </Text>
             ) : null}
-          </div>
+          </Rows>
         )}
 
         <DialogFooter>
@@ -430,10 +445,10 @@ export function UseTranslationAsSourceDialog({
             type="button"
             className="min-w-0 shrink"
             aria-describedby={replacing ? noticeId : undefined}
+            pending={sendMutation.isPending}
             // Sent only on what the person sees now of the chosen project's file.
             disabled={
               destination === null ||
-              sendMutation.isPending ||
               !destinationFileQuery.isSuccess ||
               destinationFileQuery.isFetching
             }
@@ -446,11 +461,7 @@ export function UseTranslationAsSourceDialog({
               }
             }}
           >
-            {sendMutation.isPending ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <span className="min-w-0 truncate">
               {destination && replacing ? (
                 <FormattedMessage {...messages.replaceIn} values={{ project: destination.name }} />

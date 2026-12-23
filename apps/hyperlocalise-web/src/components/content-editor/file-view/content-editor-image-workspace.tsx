@@ -12,22 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { ImageCanvas } from "./content-editor-image-canvas";
 import { ContentEditorFileGenerateDialog } from "./content-editor-file-generate-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useIntl } from "react-intl";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
@@ -390,35 +382,22 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     onRevealChange: setReveal,
   };
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-3 sm:p-6">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both p-3 sm:p-6">
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="radiogroup"
+            <SegmentedControl
               aria-label={intl.formatMessage(messages.viewMode)}
-              className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/60 p-0.5"
+              size="compact"
+              value={viewMode}
+              onValueChange={changeView}
             >
               {viewModes.map(({ mode, label, disabled }) => (
-                <Button
-                  key={mode}
-                  type="button"
-                  variant="quiet"
-                  size="xs"
-                  role="radio"
-                  aria-checked={viewMode === mode}
-                  disabled={disabled}
-                  onClick={() => changeView(mode)}
-                  className={cn(
-                    "rounded-md",
-                    viewMode === mode &&
-                      "bg-background text-foreground shadow-resting hover:bg-background",
-                  )}
-                >
+                <SegmentedControlItem key={mode} value={mode} disabled={disabled}>
                   {label}
-                </Button>
+                </SegmentedControlItem>
               ))}
-            </div>
+            </SegmentedControl>
             <Button
               size="xs"
               variant="ghost"
@@ -504,20 +483,19 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         <Button
                           size="xs"
                           variant={props.targetSrc ? "outline" : "default"}
+                          pending={generating || props.isBusy}
+                          pendingLabel={intl.formatMessage(messages.localising)}
                           disabled={!props.canEdit || !props.sourceSrc || busy || conflict}
                           onClick={() => setGenerateOpen(true)}
                         >
-                          {generating || props.isBusy ? <Spinner /> : null}
                           {intl.formatMessage(
-                            generating || props.isBusy
-                              ? messages.localising
-                              : dirty
-                                ? props.targetSrc
-                                  ? messages.saveRegenerate
-                                  : messages.saveLocalise
-                                : props.targetSrc
-                                  ? messages.regenerate
-                                  : messages.localise,
+                            dirty
+                              ? props.targetSrc
+                                ? messages.saveRegenerate
+                                : messages.saveLocalise
+                              : props.targetSrc
+                                ? messages.regenerate
+                                : messages.localise,
                           )}
                         </Button>
                       ) : null}
@@ -646,10 +624,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 <Button
                   size="xs"
                   variant="outline"
+                  pending={status === "saving"}
+                  pendingLabel={intl.formatMessage(messages.saving)}
                   disabled={!dirty || busy || !props.canEdit || conflict}
                   onClick={() => void persist("PATCH")}
                 >
-                  {intl.formatMessage(status === "saving" ? messages.saving : messages.save)}
+                  {intl.formatMessage(messages.save)}
                 </Button>
               ) : null}
             </div>
@@ -663,13 +643,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   </p>
                   <Button
                     size="sm"
+                    pending={status === "extracting"}
+                    pendingLabel={intl.formatMessage(messages.extracting)}
                     disabled={!endpoint || !props.canEdit || busy || Boolean(error)}
                     onClick={() => void persist("POST")}
                   >
-                    {status === "extracting" ? <Spinner /> : null}
-                    {intl.formatMessage(
-                      status === "extracting" ? messages.extracting : messages.extract,
-                    )}
+                    {intl.formatMessage(messages.extract)}
                   </Button>
                 </>
               ) : layers.regions.length === 0 ? (
@@ -787,36 +766,22 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           }}
         />
       ) : null}
-      <AlertDialog
+      <ConfirmDialog
         open={pendingEdit !== null}
         onOpenChange={(open) => {
           if (!open) setPendingEdit(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {intl.formatMessage(imageEditMessages.editApprovedTitle, { language })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(imageEditMessages.editApprovedDescription)}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{intl.formatMessage(imageEditMessages.cancel)}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const drawing = pendingEdit;
-                setPendingEdit(null);
-                if (drawing) void runEdit(drawing, true);
-              }}
-            >
-              <PencilSimpleIcon data-icon="inline-start" />
-              {intl.formatMessage(imageEditMessages.editApprovedConfirm)}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={intl.formatMessage(imageEditMessages.editApprovedTitle, { language })}
+        description={intl.formatMessage(imageEditMessages.editApprovedDescription)}
+        cancelLabel={intl.formatMessage(imageEditMessages.cancel)}
+        confirmLabel={intl.formatMessage(imageEditMessages.editApprovedConfirm)}
+        icon={PencilSimpleIcon}
+        onConfirm={() => {
+          const drawing = pendingEdit;
+          setPendingEdit(null);
+          if (drawing) void runEdit(drawing, true);
+        }}
+      />
     </div>
   );
 });

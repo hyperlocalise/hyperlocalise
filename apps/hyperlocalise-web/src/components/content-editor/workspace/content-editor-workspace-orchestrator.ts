@@ -33,6 +33,8 @@ import {
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
+import type { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
 import type {
   ContentEditorFileContext,
   ContentEditorFormatCheck,
@@ -186,6 +188,10 @@ export class ContentEditorWorkspaceOrchestrator {
   private readonly hydrator: ContentEditorQueueHydrator;
   private readonly fileScopedStores: readonly FileScopedStore[];
 
+  /** Who else is in the open file, or null when the editor does not follow it live. */
+  presence: ContentEditorPresenceStore | null = null;
+  /** The person's edits on their way to the server, or null when they go over REST. */
+  edits: ContentEditorEditsStore | null = null;
   jobTitle?: string;
   breadcrumbs?: string[];
   primaryActionLabel?: string;
@@ -253,6 +259,24 @@ export class ContentEditorWorkspaceOrchestrator {
       },
       { autoBind: true },
     );
+  }
+
+  attachPresence(presence: ContentEditorPresenceStore) {
+    this.presence = presence;
+    return () => this.detachPresence(presence);
+  }
+
+  private detachPresence(presence: ContentEditorPresenceStore) {
+    if (this.presence === presence) this.presence = null;
+  }
+
+  attachEdits(edits: ContentEditorEditsStore) {
+    this.edits = edits;
+    return () => this.detachEdits(edits);
+  }
+
+  private detachEdits(edits: ContentEditorEditsStore) {
+    if (this.edits === edits) this.edits = null;
   }
 
   attachControllers(...controllers: WorkspaceControllerLifecycle[]) {
@@ -905,6 +929,22 @@ export class ContentEditorWorkspaceOrchestrator {
   /** Shows the server's text in a clean row again; see `ContentEditorSegmentTargetSync.releaseDraft`. */
   releaseDraft(segmentId: string) {
     return this.targets.releaseDraft(segmentId);
+  }
+
+  /** Drops a row's unsaved text and shows the server's. */
+  discardDraft(segmentId: string) {
+    this.removeFormatCheck(segmentId, `save-failed-${segmentId}`);
+    this.targets.releaseDraft(segmentId, { evenIfDirty: true });
+  }
+
+  /** Puts text the server refused back as unsaved text, unless there is newer unsaved text. */
+  restoreRefusedText(segmentId: string, text: string) {
+    if (!this.queue.segmentMeta.has(segmentId) || this.segments.drafts.get(segmentId)?.isDirty) {
+      return false;
+    }
+    this.targets.releaseDraft(segmentId);
+    this.setTargetText(segmentId, text);
+    return true;
   }
 
   addSaveFailureCheck(segmentId: string, message: string, label: string) {

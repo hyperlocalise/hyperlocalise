@@ -12,6 +12,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 
@@ -54,10 +55,10 @@ export function OverviewProjectProgress({
 
   if (state.status === "loading") {
     return (
-      <div className="flex flex-col gap-2 pt-1" aria-hidden>
+      <Box display="flex" flexDirection="column" spacing="1u" paddingTop="0.5u" aria-hidden>
         <Skeleton shape="round" height={1.25} width="full" />
         <Skeleton shape="tile" height={4} width="1/2" />
-      </div>
+      </Box>
     );
   }
 
@@ -87,7 +88,7 @@ export function OverviewProjectProgress({
   if (!progress && next.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2 pt-1">
+    <Box display="flex" flexDirection="column" spacing="1u" paddingTop="0.5u">
       {progress ? (
         <div
           role="img"
@@ -126,6 +127,6 @@ export function OverviewProjectProgress({
         ) : null}
         <span>{next.join(" · ")}</span>
       </div>
-    </div>
+    </Box>
   );
 }

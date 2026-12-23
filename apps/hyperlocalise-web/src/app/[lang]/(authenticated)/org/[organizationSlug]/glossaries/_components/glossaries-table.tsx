@@ -188,7 +188,6 @@ export function GlossariesEmptyAction({
 }) {
   return (
     <Button
-      nativeButton={false}
       render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
       variant="outline"
       size="sm"

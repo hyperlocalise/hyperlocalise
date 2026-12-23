@@ -26,6 +26,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 
@@ -120,7 +122,7 @@ export function BreadcrumbCrumbSelector({
           ) : (
             <CaretDownIcon className="size-3.5" />
           )}
-          {menuLabel ? <span className="sr-only">{menuLabel}</span> : null}
+          {menuLabel ? <VisuallyHidden>{menuLabel}</VisuallyHidden> : null}
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-56" align="start">
           <DropdownMenuGroup>
@@ -137,7 +139,9 @@ export function BreadcrumbCrumbSelector({
             ) : null}
             {options.map((option) => (
               <DropdownMenuItem key={option.value} onClick={() => onSelect(option.value)}>
-                <span className="truncate">{option.label}</span>
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {option.label}
+                </Text>
                 {option.value === value ? (
                   <DropdownMenuHint>
                     <FormattedMessage {...messages.selected} />

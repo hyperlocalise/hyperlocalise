@@ -14,7 +14,7 @@
  */
 import Image from "next/image";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { useIntl } from "react-intl";
+import { useIntl, type IntlShape } from "react-intl";
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
 
 import {
@@ -28,7 +28,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { Skeleton } from "@/components/ui/skeleton";
+import { StatGroupSkeleton } from "@/components/ui/stat";
+import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { qaMessages } from "./qa.messages";
@@ -128,20 +129,7 @@ export function QaOverviewTray({
           priority
         />
       </div>
-      <div className="-ms-px -mt-px grid grid-cols-2 xl:grid-cols-4">
-        {isLoading
-          ? Array.from({ length: 4 }, (_, index) => (
-              <div
-                key={index}
-                className="flex min-h-[84px] flex-col gap-3 border-s border-t border-border/60 px-4 py-3"
-                aria-hidden
-              >
-                <Skeleton height={3} width={20} />
-                <Skeleton height={6} width={16} />
-              </div>
-            ))
-          : metrics}
-      </div>
+      {isLoading ? <StatGroupSkeleton count={4} frame="none" minColumns={2} /> : metrics}
       {showCharts && !isLoading ? (
         <div
           id={chartsId}
@@ -162,7 +150,11 @@ export function QaOverviewTray({
           >
             {intl.formatMessage(showCharts ? qaMessages.hideCharts : qaMessages.showCharts)}
           </Button>
-          {showCharts && hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+          {showCharts && hint ? (
+            <Text size="xsmall" tone="subtle">
+              {hint}
+            </Text>
+          ) : null}
           {actions ? (
             <div className="ms-auto flex flex-wrap items-center gap-x-3 gap-y-1">{actions}</div>
           ) : null}
@@ -172,55 +164,22 @@ export function QaOverviewTray({
   );
 }
 
-/** One figure in the QA strip: hairline-split like the reports metrics, no card of its own. */
-export function QaMetricCard({
-  label,
-  value,
-  detail,
-  emphasis,
-  change,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  emphasis?: "risk" | "watch";
-  /** Difference from the previous completed scan for a count where lower is better. */
-  change?: number;
-}) {
-  const intl = useIntl();
-  return (
-    <div className="flex min-h-[84px] min-w-0 flex-col justify-between gap-2 border-s border-t border-border/60 px-4 py-3">
-      <p className="truncate text-xs leading-5 font-medium text-muted-foreground">{label}</p>
-      <div className="flex flex-col gap-1">
-        <p
-          className={cn(
-            "text-xl/tight font-semibold tracking-[-0.02em] text-foreground tabular-nums",
-            emphasis === "risk" && "text-destructive",
-            emphasis === "watch" && "text-warning",
-          )}
-        >
-          {value}
-        </p>
-        {change === undefined ? null : (
-          <p
-            className={cn(
-              "text-xs leading-4 font-medium tabular-nums",
-              change > 0 && "text-destructive",
-              change < 0 && "text-success",
-              change === 0 && "text-muted-foreground",
-            )}
-          >
-            {change === 0
-              ? intl.formatMessage(messages.noChange)
-              : intl.formatMessage(messages.changeSincePrevious, {
-                  change: intl.formatNumber(change, { signDisplay: "always" }),
-                })}
-          </p>
-        )}
-        <p className="text-xs leading-4 text-pretty text-muted-foreground">{detail}</p>
-      </div>
-    </div>
-  );
+/**
+ * The change row of a finding count: its difference from the previous completed scan, and that
+ * fewer is better.
+ */
+export function qaCountChange(intl: IntlShape, change: number | undefined) {
+  if (change === undefined) return {};
+  return {
+    change:
+      change === 0
+        ? intl.formatMessage(messages.noChange)
+        : intl.formatMessage(messages.changeSincePrevious, {
+            change: intl.formatNumber(change, { signDisplay: "always" }),
+          }),
+    trend: change > 0 ? ("up" as const) : change < 0 ? ("down" as const) : ("flat" as const),
+    goodWhen: "down" as const,
+  };
 }
 
 function chartAriaLabel(
@@ -258,7 +217,11 @@ function QaChartCardFrame({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-xs leading-5 font-medium text-muted-foreground">{title}</h2>
-        {note ? <p className="text-xs text-muted-foreground tabular-nums">{note}</p> : null}
+        {note ? (
+          <Text size="xsmall" tone="subtle" numeric="tabular">
+            {note}
+          </Text>
+        ) : null}
       </div>
       {children}
     </section>

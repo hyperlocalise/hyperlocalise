@@ -12,9 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -85,6 +87,7 @@ export function ProjectScreenshotsMatchDialog({
   files,
   initialScope,
   isSubmitting = false,
+  progress,
   onSearchKeys,
   onConfirm,
   onOpenChange,
@@ -96,6 +99,8 @@ export function ProjectScreenshotsMatchDialog({
   files: string[];
   initialScope: ProjectScreenshotMatchScope;
   isSubmitting?: boolean;
+  /** Shown above the buttons while match runs start. */
+  progress?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onConfirm: (scope: ProjectScreenshotMatchScope) => void;
   onOpenChange: (open: boolean) => void;
@@ -185,31 +190,18 @@ export function ProjectScreenshotsMatchDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-3">
-          <div
-            role="radiogroup"
+          <RadioGroup
             aria-label={intl.formatMessage(messages.scopeLabel)}
-            className="flex flex-col gap-1.5"
+            variant="card"
+            value={kind}
+            onValueChange={setKind}
           >
             {scopeOptions.map((option) => (
-              <label
-                key={option.value}
-                className={cn(
-                  "flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-                  kind === option.value ? "border-primary bg-primary-muted" : "border-border",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="screenshot-match-scope"
-                  value={option.value}
-                  checked={kind === option.value}
-                  onChange={() => setKind(option.value)}
-                  className="accent-primary"
-                />
+              <RadioGroupItem key={option.value} value={option.value}>
                 {option.label}
-              </label>
+              </RadioGroupItem>
             ))}
-          </div>
+          </RadioGroup>
 
           {kind === "file" ? (
             <Select
@@ -247,49 +239,52 @@ export function ProjectScreenshotsMatchDialog({
                   />
                 ) : null}
               </div>
-              <ul className="max-h-64 divide-y overflow-y-auto rounded-lg border">
-                {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
-                  <li key={key.id} className={cn(pickedIds.has(key.id) && "bg-primary-muted")}>
-                    <label className="flex cursor-pointer items-start gap-2 px-3 py-2 text-sm">
-                      <Checkbox
-                        checked={pickedIds.has(key.id)}
-                        onCheckedChange={() => togglePicked(key)}
-                        aria-label={key.key}
-                      />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="truncate">{key.sourceText}</span>
-                        <span className="truncate font-mono text-xs text-muted-foreground">
-                          {key.key}
+              <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
+                <ul className="divide-y">
+                  {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
+                    <li key={key.id} className={cn(pickedIds.has(key.id) && "bg-primary-muted")}>
+                      <label className="flex cursor-pointer items-start gap-2 px-3 py-2 text-sm">
+                        <Checkbox
+                          checked={pickedIds.has(key.id)}
+                          onCheckedChange={() => togglePicked(key)}
+                          aria-label={key.key}
+                        />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate">{key.sourceText}</span>
+                          <span className="truncate font-mono text-xs text-muted-foreground">
+                            {key.key}
+                          </span>
                         </span>
-                      </span>
-                    </label>
-                  </li>
-                ))}
-                {isSearching ? (
-                  <li className="flex justify-center py-3">
-                    <Spinner />
-                  </li>
-                ) : results.length === 0 && picked.length === 0 ? (
-                  <li className="px-3 py-3">
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.scopeKeysNoResults} />
-                    </TypographyP>
-                  </li>
-                ) : null}
-              </ul>
+                      </label>
+                    </li>
+                  ))}
+                  {isSearching ? (
+                    <li className="flex justify-center py-3">
+                      <Spinner />
+                    </li>
+                  ) : results.length === 0 && picked.length === 0 ? (
+                    <li className="px-3 py-3">
+                      <TypographyP size="small" tone="subtle">
+                        <FormattedMessage {...messages.scopeKeysNoResults} />
+                      </TypographyP>
+                    </li>
+                  ) : null}
+                </ul>
+              </ScrollArea>
             </div>
           ) : null}
         </div>
 
+        {progress}
+
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>
           <Button
             disabled={!isMatchScopeComplete(scope) || isSubmitting}
             onClick={() => onConfirm(scope)}
           >
-            {isSubmitting ? <Spinner /> : null}
             {mode === "upload" ? (
               <FormattedMessage {...messages.matchUploadConfirm} />
             ) : (

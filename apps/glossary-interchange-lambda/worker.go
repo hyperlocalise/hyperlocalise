@@ -165,8 +165,10 @@ type runOutcome int
 
 const (
 	runDone runOutcome = iota
-	// runNotClaimed: the run had already ended, or another delivery holds it.
+	// runNotClaimed: the run had already ended.
 	runNotClaimed
+	// runHeld: another delivery is still running it, or ended without saying so.
+	runHeld
 	// runRefused: the file has errors that stop a replace. They are recorded on the run.
 	runRefused
 )
@@ -182,7 +184,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	var options []byte
 	err := pool.QueryRow(ctx, `update glossary_import_runs set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
 	if err == pgx.ErrNoRows {
-		return runNotClaimed, nil
+		return unclaimedOutcome(ctx, pool, message.RunID)
 	}
 	if err != nil {
 		return runDone, err
@@ -218,6 +220,18 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 		slog.WarnContext(ctx, "glossary_interchange_run_status_not_saved", append([]any{"run_status", status}, servicelog.ErrorAttrs(err)...)...)
 	}
 	return runDone, runErr
+}
+
+// unclaimedOutcome tells a run that has ended from one that is still marked as running.
+func unclaimedOutcome(ctx context.Context, pool *pgxpool.Pool, runID string) (runOutcome, error) {
+	var held bool
+	if err := pool.QueryRow(ctx, `select exists(select 1 from glossary_import_runs where id=$1 and status in ('queued','running'))`, runID).Scan(&held); err != nil {
+		return runDone, err
+	}
+	if held {
+		return runHeld, nil
+	}
+	return runNotClaimed, nil
 }
 
 func safeFailureMessage(err error) string {
@@ -507,8 +521,24 @@ func persistImportDiagnostics(ctx context.Context, pool *pgxpool.Pool, runID str
 	if _, err := pool.Exec(ctx, `delete from glossary_import_report_entries where run_id=$1`, runID); err != nil {
 		return err
 	}
-	for _, diagnostic := range diagnostics {
-		if _, err := pool.Exec(ctx, `insert into glossary_import_report_entries (run_id, severity, code, message, source_row, concept_id, term_id, field) values ($1,$2,$3,$4,nullif($5,0),$6,$7,$8)`, runID, diagnostic.Severity, diagnostic.Code, diagnostic.Message, diagnostic.SourceRow, diagnostic.Concept, diagnostic.Term, diagnostic.Field); err != nil {
+	for start := 0; start < len(diagnostics); start += importBatchTerms {
+		var severities, codes, messages, conceptIDs, termIDs, fields []string
+		var sourceRows []int
+		for _, diagnostic := range diagnostics[start:min(start+importBatchTerms, len(diagnostics))] {
+			severities = append(severities, diagnostic.Severity)
+			codes = append(codes, diagnostic.Code)
+			messages = append(messages, diagnostic.Message)
+			sourceRows = append(sourceRows, diagnostic.SourceRow)
+			conceptIDs = append(conceptIDs, diagnostic.Concept)
+			termIDs = append(termIDs, diagnostic.Term)
+			fields = append(fields, diagnostic.Field)
+		}
+		// Reports list diagnostics by created_at, so each one is a microsecond after the last.
+		if _, err := pool.Exec(ctx, `insert into glossary_import_report_entries (run_id, severity, code, message, source_row, concept_id, term_id, field, created_at)
+			select $1::uuid, d.severity, d.code, d.message, nullif(d.source_row, 0), d.concept_id, d.term_id, d.field, now() + ($2::bigint + d.position) * interval '1 microsecond'
+			from unnest($3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::text[], $9::text[]) with ordinality
+			  as d(severity, code, message, source_row, concept_id, term_id, field, position)`,
+			runID, start, severities, codes, messages, sourceRows, conceptIDs, termIDs, fields); err != nil {
 			return err
 		}
 	}
@@ -653,6 +683,8 @@ const (
 	skipConceptNotFound = "concept_not_found"
 )
 
+// saveConcept saves one concept. saveConcepts does the same for many at once, and must follow any
+// change made here.
 func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchangeConcept, mode string, options saveConceptOptions) (savedConcept, error) {
 	var counts savedConcept
 	var conceptID string
@@ -669,7 +701,7 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 	// PrimaryTerm from the first term when the cell is blank; using that for
 	// identity would merge unrelated concepts because primary_term is not unique.
 	if lookupErr == pgx.ErrNoRows && shouldLookupConceptByPrimaryTerm(c) {
-		lookupErr = tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and primary_term=$2 and archived_at is null limit 1`, glossaryID, c.PrimaryTerm).Scan(&conceptID)
+		lookupErr = tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and primary_term=$2 and archived_at is null order by created_at, id limit 1`, glossaryID, c.PrimaryTerm).Scan(&conceptID)
 	}
 	if lookupErr == pgx.ErrNoRows && options.deduplicate {
 		if sourceTerm := conceptSourceTerm(c, options.sourceLocale); sourceTerm != "" {

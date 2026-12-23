@@ -32,6 +32,14 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -360,9 +368,13 @@ function FileChips({ files }: { files: readonly { name: string; count?: number }
           className="inline-flex max-w-60 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm text-foreground"
         >
           <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="truncate">{file.name}</span>
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {file.name}
+          </Text>
           {file.count !== undefined ? (
-            <span className="text-muted-foreground tabular-nums">{file.count}</span>
+            <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
+              {file.count}
+            </Text>
           ) : null}
         </li>
       ))}
@@ -539,15 +551,11 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
             </div>
           </Rows>
           <ActionsRow>
-            <Button nativeButton={false} render={<Link href={jobHref(focus.jobs[0]!)} />}>
+            <Button render={<Link href={jobHref(focus.jobs[0]!)} />}>
               <FormattedMessage {...messages.viewRunDetails} />
             </Button>
             {props.editorHref ? (
-              <Button
-                nativeButton={false}
-                render={<Link href={props.editorHref} />}
-                variant="outline"
-              >
+              <Button render={<Link href={props.editorHref} />} variant="outline">
                 <FormattedMessage {...messages.openEditor} />
               </Button>
             ) : null}
@@ -602,11 +610,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </Button>
             )}
             {props.editorHref ? (
-              <Button
-                nativeButton={false}
-                render={<Link href={props.editorHref} />}
-                variant="outline"
-              >
+              <Button render={<Link href={props.editorHref} />} variant="outline">
                 <FormattedMessage {...messages.openEditor} />
               </Button>
             ) : null}
@@ -656,7 +660,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 <>
                   {props.upgradeAction}
                   {props.untranslatedHref ? (
-                    <Button nativeButton={false} render={<Link href={props.untranslatedHref} />}>
+                    <Button render={<Link href={props.untranslatedHref} />}>
                       <FormattedMessage {...messages.openChangedStrings} />
                     </Button>
                   ) : null}
@@ -689,11 +693,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                     </>
                   )}
                   {props.untranslatedHref ? (
-                    <Button
-                      nativeButton={false}
-                      render={<Link href={props.untranslatedHref} />}
-                      variant="outline"
-                    >
+                    <Button render={<Link href={props.untranslatedHref} />} variant="outline">
                       <FormattedMessage {...messages.openChangedStrings} />
                     </Button>
                   ) : null}
@@ -733,7 +733,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           {props.reviewHref ? (
             <ActionsRow>
               {props.canReview ? (
-                <Button nativeButton={false} render={<Link href={props.reviewHref} />}>
+                <Button render={<Link href={props.reviewHref} />}>
                   <FormattedMessage {...messages.reviewInEditor} />
                 </Button>
               ) : null}
@@ -766,7 +766,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               <DownloadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.downloadTranslations} />
             </Button>
-            <Button nativeButton={false} render={<Link href={qaHref} />} variant="outline">
+            <Button render={<Link href={qaHref} />} variant="outline">
               <FormattedMessage {...messages.viewQaResults} />
             </Button>
           </ActionsRow>
@@ -819,10 +819,13 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           )}
           <ActionsRow>
             {focus.status === "delayed" ? (
-              <Button type="button" onClick={props.onRetrySync} disabled={props.isRetryingSync}>
-                <FormattedMessage
-                  {...(props.isRetryingSync ? messages.retryingSync : messages.retrySync)}
-                />
+              <Button
+                type="button"
+                onClick={props.onRetrySync}
+                pending={props.isRetryingSync}
+                pendingLabel={<FormattedMessage {...messages.retryingSync} />}
+              >
+                <FormattedMessage {...messages.retrySync} />
               </Button>
             ) : focus.status === "disconnected" ? (
               <Button type="button" onClick={props.onReconnect}>
@@ -830,7 +833,6 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </Button>
             ) : project.externalProjectUrl ? (
               <Button
-                nativeButton={false}
                 render={<a href={project.externalProjectUrl} target="_blank" rel="noreferrer" />}
               >
                 <FormattedMessage {...messages.openInProvider} values={values} />
@@ -887,14 +889,16 @@ function SetupStep({
 /** A project with nothing to show yet, for people who cannot set it up. */
 export function ProjectOverviewSetupViewOnly() {
   return (
-    <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-      <Title tagName="h2" typographyRole="section-title">
-        <FormattedMessage {...messages.notSetUpTitle} />
-      </Title>
-      <TypographyP size="small" tone="subtle" wrapStyle="pretty">
-        <FormattedMessage {...messages.notSetUpDescription} />
-      </TypographyP>
-    </section>
+    <Empty frame="dashed">
+      <EmptyHeader>
+        <EmptyTitle tagName="h2">
+          <FormattedMessage {...messages.notSetUpTitle} />
+        </EmptyTitle>
+        <EmptyDescription>
+          <FormattedMessage {...messages.notSetUpDescription} />
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }
 
@@ -919,27 +923,31 @@ export function ProjectOverviewSetup({
 
   return (
     <Rows spacing="4u">
-      <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-muted text-primary">
-          <FolderSimpleIcon className="size-5" weight="fill" aria-hidden />
-        </span>
-        <Title tagName="h2" typographyRole="section-title">
-          <FormattedMessage {...messages.addSourceFiles} />
-        </Title>
-        <TypographyP size="small" tone="subtle" wrapStyle="pretty">
-          <FormattedMessage {...messages.addSourceFilesDescription} values={{ source }} />
-        </TypographyP>
-        <Row spacing="1u" wrap="wrap" align="center">
-          <Button nativeButton={false} render={<Link href={filesHref} />}>
-            <UploadSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.uploadFiles} />
-          </Button>
-          <Button nativeButton={false} render={<Link href={settingsHref} />} variant="outline">
-            <GitBranchIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.connectRepository} />
-          </Button>
-        </Row>
-      </section>
+      <Empty frame="dashed">
+        <EmptyHeader>
+          <EmptyMedia variant="icon" tone="primary">
+            <FolderSimpleIcon weight="fill" aria-hidden />
+          </EmptyMedia>
+          <EmptyTitle tagName="h2">
+            <FormattedMessage {...messages.addSourceFiles} />
+          </EmptyTitle>
+          <EmptyDescription>
+            <FormattedMessage {...messages.addSourceFilesDescription} values={{ source }} />
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Row spacing="1u" wrap="wrap" align="center">
+            <Button render={<Link href={filesHref} />}>
+              <UploadSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.uploadFiles} />
+            </Button>
+            <Button render={<Link href={settingsHref} />} variant="outline">
+              <GitBranchIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.connectRepository} />
+            </Button>
+          </Row>
+        </EmptyContent>
+      </Empty>
 
       <Rows spacing="0.5u" tagName="section" aria-labelledby="project-overview-setup">
         <Row spacing="3u" align="spaceBetween" alignY="baseline">
@@ -960,12 +968,7 @@ export function ProjectOverviewSetup({
             }
             action={
               project.sourceLocaleLocked ? null : (
-                <Button
-                  nativeButton={false}
-                  render={<Link href={settingsHref} />}
-                  variant="outline"
-                  size="sm"
-                >
+                <Button render={<Link href={settingsHref} />} variant="outline" size="sm">
                   <FormattedMessage {...messages.change} />
                 </Button>
               )
@@ -977,12 +980,7 @@ export function ProjectOverviewSetup({
             title={<FormattedMessage {...messages.setupTargetsTitle} />}
             description={<FormattedMessage {...messages.setupTargetsDescription} />}
             action={
-              <Button
-                nativeButton={false}
-                render={<Link href={settingsHref} />}
-                variant="outline"
-                size="sm"
-              >
+              <Button render={<Link href={settingsHref} />} variant="outline" size="sm">
                 <FormattedMessage {...messages.addLanguages} />
               </Button>
             }
@@ -993,12 +991,7 @@ export function ProjectOverviewSetup({
             title={<FormattedMessage {...messages.setupImportTitle} />}
             description={<FormattedMessage {...messages.setupImportDescription} />}
             action={
-              <Button
-                nativeButton={false}
-                render={<Link href={filesHref} />}
-                variant="outline"
-                size="sm"
-              >
+              <Button render={<Link href={filesHref} />} variant="outline" size="sm">
                 <FormattedMessage {...messages.viewFiles} />
               </Button>
             }

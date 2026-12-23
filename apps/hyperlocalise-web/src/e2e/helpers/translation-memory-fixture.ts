@@ -214,12 +214,9 @@ export function memoryMenuButton(page: Page) {
   return page.getByRole("button", { name: uiText(pageMessages.moreActions) });
 }
 
-/** The box under a field's label. These labels name no control, so it goes through their field. */
+/** The box under a field's label. */
 export function textField(scope: Locator, label: string) {
-  return scope
-    .getByRole("group")
-    .filter({ has: scope.page().getByText(label, { exact: true }) })
-    .getByRole("textbox");
+  return scope.getByRole("textbox", { name: label, exact: true });
 }
 
 /** Picks a language, by its code, in a language select. Options show outside the scope. */
@@ -501,7 +498,7 @@ export async function startMemoryImport(
       uiText(panelMessages.importConflictModeOverwrite),
     );
   }
-  await dialog.getByLabel(uiText(panelMessages.importLabel), { exact: true }).setInputFiles(file);
+  await dialog.locator('input[type="file"]').setInputFiles(file);
   return waitForReport(page);
 }
 

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ArrowBendUpLeftIcon, ChatTextIcon, CheckIcon } from "@phosphor-icons/react";
+import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -29,7 +30,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -111,20 +111,15 @@ function ContentEditorEditorCommentItem({
             variant="ghost"
             size="sm"
             onClick={() => void onResolveComment(comment.id)}
+            pending={isResolvingComment && resolvingCommentId === comment.id}
+            pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.resolvingIssue} />}
             disabled={
               isResolvingComment ||
               isPostingComment ||
               (resolvingCommentId !== null && resolvingCommentId !== comment.id)
             }
           >
-            {isResolvingComment && resolvingCommentId === comment.id ? (
-              <Spinner className="size-4" />
-            ) : null}
-            {isResolvingComment && resolvingCommentId === comment.id ? (
-              <FormattedMessage {...contentEditorEditorPanelMessages.resolvingIssue} />
-            ) : (
-              <FormattedMessage {...contentEditorEditorPanelMessages.resolveIssue} />
-            )}
+            <FormattedMessage {...contentEditorEditorPanelMessages.resolveIssue} />
           </Button>
         </div>
       ) : null}
@@ -363,9 +358,9 @@ function ContentEditorCommentThreadItem({
             <Button
               size="sm"
               onClick={() => void sendReply()}
-              disabled={!replyDraft.trim() || isSendingReply}
+              pending={isSendingReply}
+              disabled={!replyDraft.trim()}
             >
-              {isSendingReply ? <Spinner className="size-4" /> : null}
               <FormattedMessage {...threadMessages.sendReply} />
             </Button>
           </div>
@@ -383,9 +378,9 @@ function ContentEditorCommentThreadItem({
               variant="ghost"
               size="sm"
               onClick={() => void reopen()}
-              disabled={isBusy || isReopening}
+              pending={isReopening}
+              disabled={isBusy}
             >
-              {isReopening ? <Spinner className="size-4" /> : null}
               <FormattedMessage {...threadMessages.reopen} />
             </Button>
           ) : onResolveComment ? (
@@ -393,9 +388,10 @@ function ContentEditorCommentThreadItem({
               variant="ghost"
               size="sm"
               onClick={() => void onResolveComment(root.id)}
+              pending={resolvingThis}
               disabled={isBusy || isResolvingComment}
             >
-              {resolvingThis ? <Spinner className="size-4" /> : <CheckIcon className="size-4" />}
+              <CheckIcon className="size-4" data-icon="inline-start" />
               <FormattedMessage {...threadMessages.resolve} />
             </Button>
           ) : null}
@@ -405,238 +401,236 @@ function ContentEditorCommentThreadItem({
   );
 }
 
-export function ContentEditorEditorCommentsSection({
-  segment,
-  isLoading,
-  canAddComment,
-  supportsIssueComments,
-  isPostingComment,
-  isResolvingComment,
-  resolvingCommentId,
-  commentPostError,
-  onAddComment,
-  onOpenIssueSheet,
-  onResolveComment,
-  variant = "default",
-}: {
-  segment: ContentEditorSegment;
-  isLoading: boolean;
-  canAddComment: boolean;
-  supportsIssueComments: boolean;
-  isPostingComment: boolean;
-  isResolvingComment: boolean;
-  resolvingCommentId: string | null;
-  commentPostError?: string;
-  onAddComment?: (input: ContentEditorSegmentCommentInput) => void | Promise<void>;
-  onOpenIssueSheet?: () => void;
-  onResolveComment?: (commentId: string) => void | Promise<void>;
-  variant?: "default" | "inspector";
-}) {
-  const intl = useIntl();
-  const threads = useContentEditorCommentThreads();
-  const segmentComments = segment.comments ?? [];
-  // Bumped after posting so the rich-text composer starts empty again.
-  const [composerKey, setComposerKey] = useState(0);
-  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
-  const [commentInputTypes, setCommentInputTypes] = useState<
-    Record<string, ContentEditorSegmentCommentType>
-  >({});
-  const [issueTypes, setIssueTypes] = useState<Record<string, IssueTypeValue>>({});
+/** An observer: the segment reads its comments from the store, and they can arrive by themselves. */
+export const ContentEditorEditorCommentsSection = observer(
+  function ContentEditorEditorCommentsSection({
+    segment,
+    isLoading,
+    canAddComment,
+    supportsIssueComments,
+    isPostingComment,
+    isResolvingComment,
+    resolvingCommentId,
+    commentPostError,
+    onAddComment,
+    onOpenIssueSheet,
+    onResolveComment,
+    variant = "default",
+  }: {
+    segment: ContentEditorSegment;
+    isLoading: boolean;
+    canAddComment: boolean;
+    supportsIssueComments: boolean;
+    isPostingComment: boolean;
+    isResolvingComment: boolean;
+    resolvingCommentId: string | null;
+    commentPostError?: string;
+    onAddComment?: (input: ContentEditorSegmentCommentInput) => void | Promise<void>;
+    onOpenIssueSheet?: () => void;
+    onResolveComment?: (commentId: string) => void | Promise<void>;
+    variant?: "default" | "inspector";
+  }) {
+    const intl = useIntl();
+    const threads = useContentEditorCommentThreads();
+    const segmentComments = segment.comments ?? [];
+    // Bumped after posting so the rich-text composer starts empty again.
+    const [composerKey, setComposerKey] = useState(0);
+    const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+    const [commentInputTypes, setCommentInputTypes] = useState<
+      Record<string, ContentEditorSegmentCommentType>
+    >({});
+    const [issueTypes, setIssueTypes] = useState<Record<string, IssueTypeValue>>({});
 
-  const commentDraft = commentDrafts[segment.id] ?? "";
-  const commentInputType = commentInputTypes[segment.id] ?? "comment";
-  const issueType = issueTypes[segment.id] ?? "general_question";
-  const trimmedCommentDraft = commentDraft.trim();
-  const hasIssueComments = segmentComments.some((comment) => comment.type === "issue");
-  const showIssueSheetCta =
-    Boolean(onOpenIssueSheet) &&
-    supportsIssueComments &&
-    (commentInputType === "issue" || hasIssueComments);
+    const commentDraft = commentDrafts[segment.id] ?? "";
+    const commentInputType = commentInputTypes[segment.id] ?? "comment";
+    const issueType = issueTypes[segment.id] ?? "general_question";
+    const trimmedCommentDraft = commentDraft.trim();
+    const hasIssueComments = segmentComments.some((comment) => comment.type === "issue");
+    const showIssueSheetCta =
+      Boolean(onOpenIssueSheet) &&
+      supportsIssueComments &&
+      (commentInputType === "issue" || hasIssueComments);
 
-  function handleCommentDraftChange(value: string) {
-    setCommentDrafts((current) => ({ ...current, [segment.id]: value }));
-  }
-
-  async function handleAddComment() {
-    if (!trimmedCommentDraft || !onAddComment || isPostingComment) {
-      return;
+    function handleCommentDraftChange(value: string) {
+      setCommentDrafts((current) => ({ ...current, [segment.id]: value }));
     }
 
-    const isIssue = supportsIssueComments && commentInputType === "issue";
-    const input: ContentEditorSegmentCommentInput = {
-      text: trimmedCommentDraft,
-      ...(isIssue ? { type: "issue" as const, issueType } : {}),
-      ...(threads && !isIssue
-        ? { mentionedUserIds: extractMentionIdsFromMarkdown(trimmedCommentDraft).mentionedUserIds }
-        : {}),
-    };
+    async function handleAddComment() {
+      if (!trimmedCommentDraft || !onAddComment || isPostingComment) {
+        return;
+      }
 
-    await onAddComment(input);
-    handleCommentDraftChange("");
-    setComposerKey((key) => key + 1);
-  }
+      const isIssue = supportsIssueComments && commentInputType === "issue";
+      const input: ContentEditorSegmentCommentInput = {
+        text: trimmedCommentDraft,
+        ...(isIssue ? { type: "issue" as const, issueType } : {}),
+        ...(threads && !isIssue
+          ? {
+              mentionedUserIds: extractMentionIdsFromMarkdown(trimmedCommentDraft).mentionedUserIds,
+            }
+          : {}),
+      };
 
-  function handleCommentInputTypeChange(value: string) {
-    if (value !== "comment" && value !== "issue") {
-      return;
+      await onAddComment(input);
+      handleCommentDraftChange("");
+      setComposerKey((key) => key + 1);
     }
 
-    setCommentInputTypes((current) => ({ ...current, [segment.id]: value }));
-  }
+    function handleCommentInputTypeChange(value: string) {
+      if (value !== "comment" && value !== "issue") {
+        return;
+      }
 
-  function handleIssueTypeChange(value: IssueTypeValue) {
-    setIssueTypes((current) => ({ ...current, [segment.id]: value }));
-  }
+      setCommentInputTypes((current) => ({ ...current, [segment.id]: value }));
+    }
 
-  return (
-    <section
-      className={variant === "inspector" ? "space-y-3" : "space-y-3 border-t border-border pt-5"}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-medium text-foreground">
-          <FormattedMessage {...contentEditorEditorPanelMessages.comments} />
-        </h3>
-        {isLoading ? (
-          <Skeleton shape="round" height={3} width={6} />
-        ) : (
-          <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-foreground tabular-nums">
-            {segmentComments.length}
-          </span>
-        )}
-      </div>
-      {threads && !isLoading && segmentComments.length > 0 ? (
-        <ul className="space-y-3">
-          {groupCommentThreads(segmentComments).map((thread) =>
-            thread.root.type === "issue" ? (
-              <ContentEditorEditorCommentItem
-                key={thread.root.id}
-                comment={thread.root}
-                intl={intl}
-                isResolvingComment={isResolvingComment}
-                isPostingComment={isPostingComment}
-                resolvingCommentId={resolvingCommentId}
-                onResolveComment={threads.canResolve(thread.root) ? onResolveComment : undefined}
-              />
-            ) : (
-              <ContentEditorCommentThreadItem
-                key={thread.root.id}
-                thread={thread}
-                segmentId={segment.id}
-                threads={threads}
-                intl={intl}
-                canAddComment={canAddComment}
-                isBusy={isPostingComment || isResolvingComment}
-                isResolvingComment={isResolvingComment}
-                resolvingCommentId={resolvingCommentId}
-                onAddComment={onAddComment}
-                onResolveComment={onResolveComment}
-              />
-            ),
-          )}
-        </ul>
-      ) : (
-        <ContentEditorEditorCommentsList
-          comments={segmentComments}
-          isLoading={isLoading}
-          intl={intl}
-          isResolvingComment={isResolvingComment}
-          isPostingComment={isPostingComment}
-          resolvingCommentId={resolvingCommentId}
-          onResolveComment={onResolveComment}
-        />
-      )}
-      {threads && commentInputType === "comment" ? (
-        <div className="relative">
-          <ContentEditorCommentMentionComposer
-            key={`${segment.id}:${composerKey}`}
-            organizationSlug={threads.organizationSlug}
-            projectId={threads.projectId}
-            value={commentDraft}
-            onChange={handleCommentDraftChange}
-            placeholder={intl.formatMessage(threadMessages.commentPlaceholder)}
-            disabled={!canAddComment || isPostingComment || isResolvingComment}
-            focusTarget
-          />
-          {canAddComment ? <ContentEditorShortcutHint shortcut="addComment" /> : null}
-        </div>
-      ) : (
-        <div className="relative">
-          <Textarea
-            value={commentDraft}
-            onChange={(event) => handleCommentDraftChange(event.currentTarget.value)}
-            className="min-h-20 resize-y rounded-lg border-border bg-background px-3 py-3 leading-relaxed text-foreground placeholder:text-subtle-foreground"
-            placeholder={intl.formatMessage(contentEditorEditorPanelMessages.commentPlaceholder)}
-            disabled={!canAddComment || isPostingComment || isResolvingComment}
-            data-cat-comment-input="true"
-          />
-          {canAddComment ? <ContentEditorShortcutHint shortcut="addComment" /> : null}
-        </div>
-      )}
-      {supportsIssueComments ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <Tabs value={commentInputType} onValueChange={handleCommentInputTypeChange}>
-            <TabsList className="h-8">
-              <TabsTrigger value="comment" className="px-3 text-xs">
-                <FormattedMessage {...contentEditorEditorPanelMessages.commentTypeComment} />
-              </TabsTrigger>
-              <TabsTrigger value="issue" className="px-3 text-xs">
-                <FormattedMessage {...contentEditorEditorPanelMessages.commentTypeIssue} />
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          {commentInputType === "issue" ? (
-            <div className="flex min-w-48 flex-1 items-center gap-2">
-              <span className="text-xs text-subtle-foreground">
-                <FormattedMessage {...contentEditorEditorPanelMessages.issueTypeLabel} />
-              </span>
-              <IssueTypePicker
-                value={issueType}
-                onValueChange={handleIssueTypeChange}
-                disabled={!canAddComment || isPostingComment || isResolvingComment}
-                aria-label={intl.formatMessage(contentEditorEditorPanelMessages.issueTypeLabel)}
-                triggerClassName="h-8 border-border bg-background"
-              />
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      {commentPostError ? <p className="text-sm text-destructive">{commentPostError}</p> : null}
-      <div className="flex items-center justify-between gap-2">
-        {showIssueSheetCta ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onOpenIssueSheet}
-            disabled={isPostingComment || isResolvingComment}
-          >
-            <ChatTextIcon className="size-4" />
-            <FormattedMessage {...contentEditorEditorPanelMessages.addToIssueSheet} />
-          </Button>
-        ) : (
-          <span />
-        )}
-        <Button
-          variant={trimmedCommentDraft ? "default" : "outline"}
-          size="sm"
-          onClick={() => void handleAddComment()}
-          disabled={
-            !canAddComment ||
-            !trimmedCommentDraft ||
-            isPostingComment ||
-            isResolvingComment ||
-            !onAddComment
-          }
-        >
-          {isPostingComment ? <Spinner className="size-4" /> : null}
-          {isPostingComment ? (
-            <FormattedMessage {...contentEditorEditorPanelMessages.postingComment} />
-          ) : supportsIssueComments && commentInputType === "issue" ? (
-            <FormattedMessage {...contentEditorEditorPanelMessages.addIssue} />
+    function handleIssueTypeChange(value: IssueTypeValue) {
+      setIssueTypes((current) => ({ ...current, [segment.id]: value }));
+    }
+
+    return (
+      <section
+        className={variant === "inspector" ? "space-y-3" : "space-y-3 border-t border-border pt-5"}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-medium text-foreground">
+            <FormattedMessage {...contentEditorEditorPanelMessages.comments} />
+          </h3>
+          {isLoading ? (
+            <Skeleton shape="round" height={3} width={6} />
           ) : (
-            <FormattedMessage {...contentEditorEditorPanelMessages.addComment} />
+            <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-foreground tabular-nums">
+              {segmentComments.length}
+            </span>
           )}
-        </Button>
-      </div>
-    </section>
-  );
-}
+        </div>
+        {threads && !isLoading && segmentComments.length > 0 ? (
+          <ul className="space-y-3">
+            {groupCommentThreads(segmentComments).map((thread) =>
+              thread.root.type === "issue" ? (
+                <ContentEditorEditorCommentItem
+                  key={thread.root.id}
+                  comment={thread.root}
+                  intl={intl}
+                  isResolvingComment={isResolvingComment}
+                  isPostingComment={isPostingComment}
+                  resolvingCommentId={resolvingCommentId}
+                  onResolveComment={threads.canResolve(thread.root) ? onResolveComment : undefined}
+                />
+              ) : (
+                <ContentEditorCommentThreadItem
+                  key={thread.root.id}
+                  thread={thread}
+                  segmentId={segment.id}
+                  threads={threads}
+                  intl={intl}
+                  canAddComment={canAddComment}
+                  isBusy={isPostingComment || isResolvingComment}
+                  isResolvingComment={isResolvingComment}
+                  resolvingCommentId={resolvingCommentId}
+                  onAddComment={onAddComment}
+                  onResolveComment={onResolveComment}
+                />
+              ),
+            )}
+          </ul>
+        ) : (
+          <ContentEditorEditorCommentsList
+            comments={segmentComments}
+            isLoading={isLoading}
+            intl={intl}
+            isResolvingComment={isResolvingComment}
+            isPostingComment={isPostingComment}
+            resolvingCommentId={resolvingCommentId}
+            onResolveComment={onResolveComment}
+          />
+        )}
+        {threads && commentInputType === "comment" ? (
+          <div className="relative">
+            <ContentEditorCommentMentionComposer
+              key={`${segment.id}:${composerKey}`}
+              organizationSlug={threads.organizationSlug}
+              projectId={threads.projectId}
+              value={commentDraft}
+              onChange={handleCommentDraftChange}
+              placeholder={intl.formatMessage(threadMessages.commentPlaceholder)}
+              disabled={!canAddComment || isPostingComment || isResolvingComment}
+              focusTarget
+            />
+            {canAddComment ? <ContentEditorShortcutHint shortcut="addComment" /> : null}
+          </div>
+        ) : (
+          <div className="relative">
+            <Textarea
+              value={commentDraft}
+              onChange={(event) => handleCommentDraftChange(event.currentTarget.value)}
+              className="min-h-20 resize-y rounded-lg border-border bg-background px-3 py-3 leading-relaxed text-foreground placeholder:text-subtle-foreground"
+              placeholder={intl.formatMessage(contentEditorEditorPanelMessages.commentPlaceholder)}
+              disabled={!canAddComment || isPostingComment || isResolvingComment}
+              data-cat-comment-input="true"
+            />
+            {canAddComment ? <ContentEditorShortcutHint shortcut="addComment" /> : null}
+          </div>
+        )}
+        {supportsIssueComments ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Tabs value={commentInputType} onValueChange={handleCommentInputTypeChange}>
+              <TabsList className="h-8">
+                <TabsTrigger value="comment" className="px-3 text-xs">
+                  <FormattedMessage {...contentEditorEditorPanelMessages.commentTypeComment} />
+                </TabsTrigger>
+                <TabsTrigger value="issue" className="px-3 text-xs">
+                  <FormattedMessage {...contentEditorEditorPanelMessages.commentTypeIssue} />
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {commentInputType === "issue" ? (
+              <div className="flex min-w-48 flex-1 items-center gap-2">
+                <span className="text-xs text-subtle-foreground">
+                  <FormattedMessage {...contentEditorEditorPanelMessages.issueTypeLabel} />
+                </span>
+                <IssueTypePicker
+                  value={issueType}
+                  onValueChange={handleIssueTypeChange}
+                  disabled={!canAddComment || isPostingComment || isResolvingComment}
+                  aria-label={intl.formatMessage(contentEditorEditorPanelMessages.issueTypeLabel)}
+                  triggerClassName="h-8 border-border bg-background"
+                />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {commentPostError ? <p className="text-sm text-destructive">{commentPostError}</p> : null}
+        <div className="flex items-center justify-between gap-2">
+          {showIssueSheetCta ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOpenIssueSheet}
+              disabled={isPostingComment || isResolvingComment}
+            >
+              <ChatTextIcon className="size-4" />
+              <FormattedMessage {...contentEditorEditorPanelMessages.addToIssueSheet} />
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button
+            variant={trimmedCommentDraft ? "default" : "outline"}
+            size="sm"
+            onClick={() => void handleAddComment()}
+            pending={isPostingComment}
+            pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.postingComment} />}
+            disabled={!canAddComment || !trimmedCommentDraft || isResolvingComment || !onAddComment}
+          >
+            {supportsIssueComments && commentInputType === "issue" ? (
+              <FormattedMessage {...contentEditorEditorPanelMessages.addIssue} />
+            ) : (
+              <FormattedMessage {...contentEditorEditorPanelMessages.addComment} />
+            )}
+          </Button>
+        </div>
+      </section>
+    );
+  },
+);

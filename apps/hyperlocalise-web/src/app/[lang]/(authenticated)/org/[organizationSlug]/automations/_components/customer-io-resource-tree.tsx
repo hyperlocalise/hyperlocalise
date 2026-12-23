@@ -26,6 +26,7 @@ import {
   RocketIcon,
 } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -230,7 +231,7 @@ function CustomerIoTreeActions({
 
   if (actionsQuery.isLoading || goSvcLoading) {
     return (
-      <div className="flex items-center gap-2 py-1 pl-12 text-sm text-muted-foreground">
+      <div className="flex items-center gap-2 py-1 ps-12 text-sm text-muted-foreground">
         <Spinner className="size-4" />
         Loading actions…
       </div>
@@ -239,7 +240,7 @@ function CustomerIoTreeActions({
 
   if (actionsQuery.isError) {
     return (
-      <TypographyP size="small" tone="subtle" className="py-1 pl-12">
+      <TypographyP size="small" tone="subtle" className="py-1 ps-12">
         Could not load message actions.
       </TypographyP>
     );
@@ -252,7 +253,7 @@ function CustomerIoTreeActions({
   const hiddenTranslations = actions.length - sourceActions.length;
   if (sourceActions.length === 0) {
     return (
-      <TypographyP size="small" tone="subtle" className="py-1 pl-12">
+      <TypographyP size="small" tone="subtle" className="py-1 ps-12">
         No localizable actions. Selecting this item will not import any file until a
         default-language email, in-app, push, SMS, Slack, Twilio, or WhatsApp action exists.
       </TypographyP>
@@ -262,7 +263,7 @@ function CustomerIoTreeActions({
   return (
     <>
       {sourceActions.map((action) => (
-        <div key={action.id} className="flex items-center gap-2 py-1 pl-12">
+        <div key={action.id} className="flex items-center gap-2 py-1 ps-12">
           <span className="inline-flex size-6 shrink-0" aria-hidden />
           <Checkbox
             checked={
@@ -285,7 +286,7 @@ function CustomerIoTreeActions({
         </div>
       ))}
       {hiddenTranslations > 0 ? (
-        <TypographyP size="small" tone="subtle" className="py-1 pl-12">
+        <TypographyP size="small" tone="subtle" className="py-1 ps-12">
           {hiddenTranslations} translated {hiddenTranslations === 1 ? "variant" : "variants"}{" "}
           hidden.
         </TypographyP>
@@ -338,7 +339,7 @@ function CustomerIoTreeGroup({
 
   return (
     <div>
-      <div className="flex items-center gap-2 py-1">
+      <Box display="flex" alignY="center" spacing="1u" paddingY="0.5u">
         <Button
           variant="ghost"
           size="icon-xs"
@@ -357,19 +358,19 @@ function CustomerIoTreeGroup({
             {selectedCount > 0 ? `${selectedCount} selected` : `${resources.length}`}
           </span>
         ) : null}
-      </div>
+      </Box>
       {expandedGroups ? (
-        <div className="pl-4">
+        <div className="ps-4">
           {libraryQuery.isLoading || (enabled && goSvcLoading) ? (
             <Box paddingStart="4u">
               <Skeleton shape="tile" height={6} />
             </Box>
           ) : libraryQuery.isError ? (
-            <TypographyP size="small" tone="subtle" className="py-1 pl-8">
+            <TypographyP size="small" tone="subtle" className="py-1 ps-8">
               Could not load {group.label.toLowerCase()}.
             </TypographyP>
           ) : resources.length === 0 ? (
-            <TypographyP size="small" tone="subtle" className="py-1 pl-8">
+            <TypographyP size="small" tone="subtle" className="py-1 ps-8">
               None yet.
             </TypographyP>
           ) : (
@@ -378,7 +379,7 @@ function CustomerIoTreeGroup({
               const expanded = expandedResources.has(resource.id);
               return (
                 <div key={resource.id}>
-                  <div className="flex items-center gap-2 py-1">
+                  <Box display="flex" alignY="center" spacing="1u" paddingY="0.5u">
                     <Button
                       variant="ghost"
                       size="icon-xs"
@@ -408,7 +409,7 @@ function CustomerIoTreeGroup({
                     />
                     <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
                     <span className="min-w-0 truncate text-sm">{resource.name}</span>
-                  </div>
+                  </Box>
                   {expanded ? (
                     <CustomerIoTreeActions
                       organizationSlug={organizationSlug}
@@ -457,24 +458,26 @@ export function CustomerIoResourceTree({
   ) => void;
 }) {
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-      {GROUPS.map((group) => (
-        <div key={group.kind} className="pl-4">
-          <CustomerIoTreeGroup
-            organizationSlug={organizationSlug}
-            group={group}
-            enabled={enabled}
-            connected={connected}
-            selectedIds={selection[group.kind]}
-            actionSelection={actionSelection[group.kind]}
-            disabled={disabled}
-            onToggle={(id) => onToggle(group.kind, id)}
-            onToggleAction={(resourceId, actionId, visibleActionIds) =>
-              onToggleAction(group.kind, resourceId, actionId, visibleActionIds)
-            }
-          />
-        </div>
-      ))}
-    </div>
+    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+      <div className="py-1">
+        {GROUPS.map((group) => (
+          <div key={group.kind} className="ps-4">
+            <CustomerIoTreeGroup
+              organizationSlug={organizationSlug}
+              group={group}
+              enabled={enabled}
+              connected={connected}
+              selectedIds={selection[group.kind]}
+              actionSelection={actionSelection[group.kind]}
+              disabled={disabled}
+              onToggle={(id) => onToggle(group.kind, id)}
+              onToggleAction={(resourceId, actionId, visibleActionIds) =>
+                onToggleAction(group.kind, resourceId, actionId, visibleActionIds)
+              }
+            />
+          </div>
+        ))}
+      </div>
+    </ScrollArea>
   );
 }

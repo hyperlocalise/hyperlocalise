@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +25,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -37,6 +42,8 @@ import type {
   ProjectCaptureVideoRange,
 } from "@/lib/visual-context/project-captures.types";
 import { formatVideoTime, parseVideoTime } from "@/lib/visual-context/video-captions";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 
 import { ProjectCaptureStringSearch } from "./project-capture-bindings-dialog";
 import { projectCaptureVideoDialogMessages as messages } from "./project-capture-video-dialog.messages";
@@ -79,29 +86,31 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
             <FormattedMessage {...messages.description} />
           </DialogDescription>
         </DialogHeader>
-        <div className="-mx-1 flex max-h-[70vh] flex-col gap-5 overflow-y-auto px-1">
-          {isError ? (
-            <div className="flex items-center gap-3 text-sm text-destructive">
-              <FormattedMessage {...messages.loadFailed} />
-              <Button size="sm" variant="outline" onClick={props.onReload}>
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </div>
-          ) : isLoading || !video ? (
-            <Skeleton shape="control" width="full" aspectRatio="16/9" />
-          ) : (
-            <>
-              {!canChange ? (
-                <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2 text-sm text-info">
-                  <InfoIcon className="mt-0.5 size-4 shrink-0" />
-                  <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
-                </div>
-              ) : null}
-              <VideoStrings {...props} key={video.revisionId} video={video} />
-              <VideoCaptions {...props} video={video} />
-            </>
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="-mx-1 max-h-[70vh]">
+          <div className="flex flex-col gap-5 px-1">
+            {isError ? (
+              <div className="flex items-center gap-3 text-sm text-destructive">
+                <FormattedMessage {...messages.loadFailed} />
+                <Button size="sm" variant="outline" onClick={props.onReload}>
+                  <FormattedMessage {...messages.retry} />
+                </Button>
+              </div>
+            ) : isLoading || !video ? (
+              <Skeleton shape="control" width="full" aspectRatio="16/9" />
+            ) : (
+              <>
+                {!canChange ? (
+                  <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2 text-sm text-info">
+                    <InfoIcon className="mt-0.5 size-4 shrink-0" />
+                    <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
+                  </div>
+                ) : null}
+                <VideoStrings {...props} key={video.revisionId} video={video} />
+                <VideoCaptions {...props} video={video} />
+              </>
+            )}
+          </div>
+        </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.close} />
@@ -163,24 +172,31 @@ function VideoStrings(props: LoadedProps) {
         </div>
       ) : null}
 
-      <section className="flex flex-col gap-2">
+      <Rows tagName="section" spacing="1u">
         <SectionHeading title={messages.rangesTitle} help={messages.rangesHelp} />
         {video.ranges.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.rangesEmpty} />
-          </p>
+          </Text>
         ) : (
-          <ul className="flex flex-col divide-y rounded-lg border">
+          <List variant="divided" density="compact" frame="outline">
             {video.ranges.map((item) => (
               <RangeRow key={item.id} {...props} range={item} onSeek={seek} />
             ))}
-          </ul>
+          </List>
         )}
         {canChange ? (
-          <div className="flex flex-col gap-2 rounded-lg border p-3">
-            <h4 className="text-sm font-medium">
+          <Box
+            display="flex"
+            flexDirection="column"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            padding="1.5u"
+          >
+            <Title tagName="h4" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.addTitle} />
-            </h4>
+            </Title>
             <div className="grid gap-3 sm:grid-cols-2">
               <TimeField
                 label={messages.start}
@@ -198,12 +214,12 @@ function VideoStrings(props: LoadedProps) {
               />
             </div>
             {!range && end !== "" ? (
-              <p className="text-xs text-destructive" role="status">
+              <Text size="xsmall" tone="critical" role="status">
                 <FormattedMessage
                   {...messages.rangeInvalid}
                   values={{ duration: formatVideoTime(video.durationMs) }}
                 />
-              </p>
+              </Text>
             ) : null}
             <ProjectCaptureStringSearch
               initial=""
@@ -213,9 +229,9 @@ function VideoStrings(props: LoadedProps) {
                 if (range) onAddRange({ translationKeyId, ...range });
               }}
             />
-          </div>
+          </Box>
         ) : null}
-      </section>
+      </Rows>
     </>
   );
 }
@@ -227,12 +243,12 @@ function roundUpToTenth(ms: number) {
 function SectionHeading({ title, help }: { title: MessageDescriptor; help: MessageDescriptor }) {
   return (
     <div>
-      <h3 className="text-sm font-medium">
+      <Title tagName="h3" size="xxsmall" weight="medium">
         <FormattedMessage {...title} />
-      </h3>
-      <p className="text-xs text-muted-foreground">
+      </Title>
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...help} />
-      </p>
+      </Text>
     </div>
   );
 }
@@ -247,40 +263,42 @@ function RangeRow({
   const intl = useIntl();
   const times = { start: formatVideoTime(range.startMs), end: formatVideoTime(range.endMs) };
   return (
-    <li className="flex items-center gap-2 px-3 py-2">
-      <Button
-        size="sm"
-        variant="outline"
-        className="font-mono text-xs"
-        aria-label={intl.formatMessage(messages.seekTo, times)}
-        onClick={() => onSeek(range.startMs)}
-      >
-        <FormattedMessage {...messages.timeRange} values={times} />
-      </Button>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm" title={range.sourceText}>
-          {range.sourceText}
-        </p>
-        <p className="truncate font-mono text-xs text-muted-foreground">
-          {range.sourcePath ? `${range.sourcePath} · ` : ""}
-          {range.key}
-        </p>
-      </div>
-      {canChange ? (
+    <ListItem>
+      <Row spacing="1u" alignY="center">
         <Button
           size="sm"
-          variant="ghost"
-          disabled={isSaving}
-          aria-label={intl.formatMessage(messages.removeLabel, {
-            text: range.sourceText,
-            start: times.start,
-          })}
-          onClick={() => onRemoveRange(range.id)}
+          variant="outline"
+          className="font-mono text-xs"
+          aria-label={intl.formatMessage(messages.seekTo, times)}
+          onClick={() => onSeek(range.startMs)}
         >
-          <FormattedMessage {...messages.remove} />
+          <FormattedMessage {...messages.timeRange} values={times} />
         </Button>
-      ) : null}
-    </li>
+        <Column alignY="center">
+          <Text lineClamp={1} size="small" title={range.sourceText}>
+            {range.sourceText}
+          </Text>
+          <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
+            {range.sourcePath ? `${range.sourcePath} · ` : ""}
+            {range.key}
+          </Text>
+        </Column>
+        {canChange ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={isSaving}
+            aria-label={intl.formatMessage(messages.removeLabel, {
+              text: range.sourceText,
+              start: times.start,
+            })}
+            onClick={() => onRemoveRange(range.id)}
+          >
+            <FormattedMessage {...messages.remove} />
+          </Button>
+        ) : null}
+      </Row>
+    </ListItem>
   );
 }
 
@@ -299,11 +317,11 @@ function TimeField({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs text-muted-foreground">
+    <Rows spacing="0.5u">
+      <Text tagName="span" size="xsmall" tone="subtle">
         <FormattedMessage {...label} />
-      </span>
-      <div className="flex gap-2">
+      </Text>
+      <Row spacing="1u">
         <Input
           font="mono"
           value={value}
@@ -318,8 +336,8 @@ function TimeField({
         >
           <FormattedMessage {...messages.useCurrentTime} />
         </Button>
-      </div>
-    </div>
+      </Row>
+    </Rows>
   );
 }
 
@@ -332,12 +350,12 @@ function VideoCaptions({ video, canChange, isSaving, onSetCaptions }: LoadedProp
       ? [captions.sourcePath, ...video.captionFiles]
       : video.captionFiles;
   return (
-    <section className="flex flex-col gap-2">
+    <Rows tagName="section" spacing="1u">
       <SectionHeading title={messages.captionsTitle} help={messages.captionsHelp} />
       {files.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.captionsNoFiles} />
-        </p>
+        </Text>
       ) : (
         <Select
           value={captions?.sourcePath ?? NO_CAPTIONS}
@@ -365,15 +383,15 @@ function VideoCaptions({ video, canChange, isSaving, onSetCaptions }: LoadedProp
       )}
       {captions ? (
         captions.status === "unavailable" ? (
-          <p className="text-xs text-destructive" role="status">
+          <Text size="xsmall" tone="critical" role="status">
             <FormattedMessage {...messages.captionsUnavailable} />
-          </p>
+          </Text>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.captionsCues} values={{ count: captions.cues.length }} />
-          </p>
+          </Text>
         )
       ) : null}
-    </section>
+    </Rows>
   );
 }

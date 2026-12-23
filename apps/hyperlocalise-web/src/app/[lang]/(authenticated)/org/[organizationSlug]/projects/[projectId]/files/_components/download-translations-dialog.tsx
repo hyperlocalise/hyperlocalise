@@ -16,6 +16,9 @@ import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Text } from "@/components/ui/typography";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import { readApiResponseError } from "@/lib/api-error";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -33,6 +35,7 @@ import {
   translationBuildDownloadHref,
   waitForTranslationBuild,
 } from "@/lib/projects/files/translation-build-client";
+import { List, ListItem } from "@/components/ui/list";
 
 import { downloadTranslationsDialogMessages as messages } from "./download-translations-dialog.messages";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
@@ -150,18 +153,20 @@ async function downloadTranslationFile(
 function LeftOutFiles({ files }: { files: readonly { sourcePath: string; locale: string }[] }) {
   const more = files.length - MAX_LEFT_OUT_FILES_SHOWN;
   return (
-    <ul className="break-all">
+    <List spacing="0">
       {files.slice(0, MAX_LEFT_OUT_FILES_SHOWN).map(({ sourcePath, locale }) => (
-        <li key={`${locale}:${sourcePath}`}>
-          <FormattedMessage {...messages.buildLeftOutFile} values={{ sourcePath, locale }} />
-        </li>
+        <ListItem key={`${locale}:${sourcePath}`}>
+          <Text tagName="span" breakBehavior="all" size="inherit">
+            <FormattedMessage {...messages.buildLeftOutFile} values={{ sourcePath, locale }} />
+          </Text>
+        </ListItem>
       ))}
       {more > 0 ? (
-        <li>
+        <ListItem>
           <FormattedMessage {...messages.buildLeftOutMore} values={{ count: more }} />
-        </li>
+        </ListItem>
       ) : null}
-    </ul>
+    </List>
   );
 }
 
@@ -305,84 +310,67 @@ export function DownloadTranslationsDialog({
         </DialogHeader>
 
         {!hasSourcePaths ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noSourceFiles} />
-          </p>
+          </Text>
         ) : targetLocales.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noTargetLocales} />
-          </p>
+          </Text>
         ) : (
           <div className="space-y-4">
             <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">
+              <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.sourceFilesLabel} />
-              </p>
-              <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
-                {sourcePaths.map((sourcePath) => {
-                  const checked = selectedSourcePaths.includes(sourcePath);
-                  return (
-                    <label
-                      key={sourcePath}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
-                        checked && "border-primary bg-muted/40",
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
-                        checked={checked}
-                        onChange={() => toggleSourcePath(sourcePath)}
-                      />
-                      <span className="min-w-0 font-mono text-xs break-all">{sourcePath}</span>
-                    </label>
-                  );
-                })}
-              </div>
+              </Text>
+              <ScrollArea overscroll="contain" className="max-h-48">
+                <div className="space-y-2 pe-1">
+                  {sourcePaths.map((sourcePath) => {
+                    const checked = selectedSourcePaths.includes(sourcePath);
+                    return (
+                      <label
+                        key={sourcePath}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
+                          checked && "border-primary bg-muted/40",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
+                          checked={checked}
+                          onChange={() => toggleSourcePath(sourcePath)}
+                        />
+                        <span className="min-w-0 font-mono text-xs break-all">{sourcePath}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">
-                <FormattedMessage {...messages.targetLocaleLabel} />
-              </p>
-              <div className="space-y-2">
-                {targetLocales.map((targetLocale) => (
-                  <label
-                    key={targetLocale}
-                    className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"
-                  >
-                    <input
-                      type="radio"
-                      name="download-target-locale"
-                      className="size-4 border border-input accent-primary"
-                      checked={locale === targetLocale}
-                      onChange={() => setLocale(targetLocale)}
-                    />
-                    <span>{targetLocale}</span>
-                  </label>
-                ))}
-                {targetLocales.length > 1 ? (
-                  <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
-                    <input
-                      type="radio"
-                      name="download-target-locale"
-                      className="size-4 border border-input accent-primary"
-                      checked={locale === ALL_LOCALES}
-                      onChange={() => setLocale(ALL_LOCALES)}
-                    />
-                    <span>
-                      <FormattedMessage {...messages.allLocales} />
-                    </span>
-                  </label>
-                ) : null}
-              </div>
-            </div>
+            <RadioGroup
+              label={<FormattedMessage {...messages.targetLocaleLabel} />}
+              variant="card"
+              value={locale}
+              onValueChange={setLocale}
+            >
+              {targetLocales.map((targetLocale) => (
+                <RadioGroupItem key={targetLocale} value={targetLocale}>
+                  {targetLocale}
+                </RadioGroupItem>
+              ))}
+              {targetLocales.length > 1 ? (
+                <RadioGroupItem value={ALL_LOCALES}>
+                  <FormattedMessage {...messages.allLocales} />
+                </RadioGroupItem>
+              ) : null}
+            </RadioGroup>
 
             <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">
+              <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.optionsLabel} />
-              </p>
+              </Text>
               {(
                 [
                   [approvedOnly, setApprovedOnly, messages.approvedOnly],
@@ -406,9 +394,9 @@ export function DownloadTranslationsDialog({
                   </span>
                 </label>
               ))}
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.zipHint} />
-              </p>
+              </Text>
             </div>
           </div>
         )}
@@ -417,12 +405,13 @@ export function DownloadTranslationsDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>
-          <Button type="button" disabled={!canDownload || isDownloading} onClick={handleDownload}>
-            {isDownloading ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <DownloadSimpleIcon data-icon="inline-start" />
-            )}
+          <Button
+            type="button"
+            pending={isDownloading}
+            disabled={!canDownload}
+            onClick={handleDownload}
+          >
+            <DownloadSimpleIcon data-icon="inline-start" />
             <FormattedMessage {...messages.download} />
           </Button>
         </DialogFooter>

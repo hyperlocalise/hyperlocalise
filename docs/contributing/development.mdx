@@ -128,7 +128,7 @@ Design notes: [`docs/adr/2026-09-22-web-go-svc-api-client-design.md`](https://gi
 
 ### Harmonia sync service
 
-[`apps/harmonia`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/harmonia/README.md) is the content editor's sync service, at `https://harmonia.hyperlocalise.com` in production and `http://localhost:8082` locally. Start it with `go run ./apps/harmonia`. The editor pages do not use it yet, so you need it only to work on sync. Deploys, logs and metrics: [Operating Harmonia](/contributing/harmonia).
+[`apps/harmonia`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/harmonia/README.md) is the content editor's sync service, at `https://harmonia.hyperlocalise.com` in production and `http://localhost:8082` locally. Start it with `go run ./apps/harmonia`. Set `NEXT_PUBLIC_HARMONIA_BASE_URL=http://localhost:8082` in `apps/hyperlocalise-web/.env` to point the editor at it. The editor connects only in workspaces with the `workspace-harmonia-reads` flag, so you need it only to work on live editing. Deploys, logs and metrics: [Operating Harmonia](/contributing/harmonia).
 
 ### Before opening a web PR
 

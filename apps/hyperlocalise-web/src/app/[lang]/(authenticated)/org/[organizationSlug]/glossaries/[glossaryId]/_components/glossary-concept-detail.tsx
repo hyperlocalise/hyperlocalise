@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Fragment, useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -31,19 +34,10 @@ import type {
   GlossaryConceptRecord,
   GlossaryTermPageResponse,
 } from "@/lib/glossary/glossary-api.schema";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -53,7 +47,6 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -64,7 +57,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import {
@@ -75,7 +67,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import {
   GenderDisplay,
   GenderPicker,
@@ -199,7 +191,6 @@ function ConceptDetailSkeleton() {
   );
 }
 
-import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 
 export function GlossaryConceptDetail({
@@ -442,12 +433,11 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     return <ConceptDetailSkeleton />;
   if (glossaryLoadFailed) {
     return (
-      <GlossaryLoadError
-        className="py-8"
-        title={messages.loadGlossaryFailed}
-        error={glossaryQuery.error}
+      <LoadError
+        title={<FormattedMessage {...messages.loadGlossaryFailed} />}
+        description={glossaryQuery.error?.message}
         onRetry={() => void glossaryQuery.refetch()}
-        isRetrying={glossaryQuery.isFetching}
+        retrying={glossaryQuery.isFetching}
       />
     );
   }
@@ -465,12 +455,11 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   }
   if (!isCreatingConcept && conceptQuery.isError) {
     return (
-      <GlossaryLoadError
-        className="py-8"
-        title={messages.loadConceptsFailed}
-        error={conceptQuery.error}
+      <LoadError
+        title={<FormattedMessage {...messages.loadConceptsFailed} />}
+        description={conceptQuery.error?.message}
         onRetry={() => void conceptQuery.refetch()}
-        isRetrying={conceptQuery.isFetching}
+        retrying={conceptQuery.isFetching}
       />
     );
   }
@@ -480,52 +469,47 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       className="mx-auto flex w-full max-w-7xl flex-col gap-6"
       data-testid="page-glossary-concept"
     >
-      <Row spacing="1.5u" alignX="spaceBetween" alignY="end" wrap="wrap" constrainChildren={false}>
-        <Rows spacing="0.25u" minWidth="0">
-          {!isCreatingConcept ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.editTermPageTitle} />
-            </Text>
-          ) : null}
-          <TypographyH1 size="small" breakBehavior="word">
-            {isCreatingConcept ? (
-              <FormattedMessage {...messages.addTermPageTitle} />
-            ) : (
-              sourceTermText
-            )}
-          </TypographyH1>
-        </Rows>
-        <Row spacing="1u" alignY="center" width="auto">
-          {!isCreatingConcept && isNative ? (
-            <Button
-              nativeButton={false}
-              variant="outline"
-              render={<OrgNavLink href={`${store.conceptHref(conceptId)}/history`} />}
-            >
-              <ClockCounterClockwiseIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.conceptHistory} />
-            </Button>
-          ) : null}
-          {canContribute ? (
-            <>
-              <Button type="button" variant="outline" onClick={goBack}>
-                <FormattedMessage {...messages.cancelTermAction} />
-              </Button>
+      <PageHeader
+        titleVisibility="visible"
+        title={
+          isCreatingConcept ? <FormattedMessage {...messages.addTermPageTitle} /> : sourceTermText
+        }
+        description={
+          isCreatingConcept ? null : <FormattedMessage {...messages.editTermPageTitle} />
+        }
+        actions={
+          <>
+            {" "}
+            {!isCreatingConcept && isNative ? (
               <Button
-                type="button"
-                aria-busy={saveConcept.isPending}
-                disabled={!store.canSave || saveConcept.isPending}
-                onClick={() => saveConcept.mutate()}
+                variant="outline"
+                render={<OrgNavLink href={`${store.conceptHref(conceptId)}/history`} />}
               >
-                {saveConcept.isPending ? <Spinner className="size-4" /> : null}
-                <FormattedMessage
-                  {...(isCreatingConcept ? messages.saveTerm : messages.saveChanges)}
-                />
+                <ClockCounterClockwiseIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.conceptHistory} />
               </Button>
-            </>
-          ) : null}
-        </Row>
-      </Row>
+            ) : null}
+            {canContribute ? (
+              <>
+                <Button type="button" variant="outline" onClick={goBack}>
+                  <FormattedMessage {...messages.cancelTermAction} />
+                </Button>
+                <Button
+                  type="button"
+
+                  pending={saveConcept.isPending}
+                  disabled={!store.canSave}
+                  onClick={() => saveConcept.mutate()}
+                >
+                  <FormattedMessage
+                    {...(isCreatingConcept ? messages.saveTerm : messages.saveChanges)}
+                  />
+                </Button>
+              </>
+            ) : null}
+          </>
+        }
+      />
       <Box
         tagName="section"
         display="grid"
@@ -671,28 +655,30 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                       <FormattedMessage {...messages.chooseTermLanguageDescription} />
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="grid max-h-[min(60dvh,24rem)] gap-2 overflow-y-auto pe-1">
-                    {availableTermLocales.map((locale) => (
-                      <Button
-                        key={locale}
-                        type="button"
-                        variant="outline"
-                        align="between"
-                        onClick={() => {
-                          if (isCreatingConcept) {
-                            store.addCreatingTerm(locale, `new-${crypto.randomUUID()}`);
-                          } else {
-                            store.startNewTerm(locale);
-                          }
-                        }}
-                      >
-                        <span>{getLocaleLabel(locale)}</span>
-                        <Text tagName="span" size="xsmall" tone="subtle">
-                          {locale}
-                        </Text>
-                      </Button>
-                    ))}
-                  </div>
+                  <ScrollArea className="max-h-[min(60dvh,24rem)]">
+                    <div className="grid gap-2 pe-1">
+                      {availableTermLocales.map((locale) => (
+                        <Button
+                          key={locale}
+                          type="button"
+                          variant="outline"
+                          align="between"
+                          onClick={() => {
+                            if (isCreatingConcept) {
+                              store.addCreatingTerm(locale, `new-${crypto.randomUUID()}`);
+                            } else {
+                              store.startNewTerm(locale);
+                            }
+                          }}
+                        >
+                          <span>{getLocaleLabel(locale)}</span>
+                          <Text tagName="span" size="xsmall" tone="subtle">
+                            {locale}
+                          </Text>
+                        </Button>
+                      ))}
+                    </div>
+                  </ScrollArea>
                 </DialogContent>
               </Dialog>
               <div>
@@ -1596,37 +1582,21 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         ) : null}
       </Box>
 
-      <AlertDialog
+      <ConfirmDialog
         open={Boolean(store.termToDeleteId)}
         onOpenChange={(open) => {
           if (!open) store.setTermToDeleteId(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.confirmDeleteTermTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.confirmDeleteTermDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.cancelEdit} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                if (store.termToDeleteId) store.markTermForDeletion(store.termToDeleteId);
-              }}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.deleteTerm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.confirmDeleteTermTitle} />}
+        description={<FormattedMessage {...messages.confirmDeleteTermDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancelEdit} />}
+        confirmLabel={<FormattedMessage {...messages.deleteTerm} />}
+        icon={TrashIcon}
+        destructive
+        onConfirm={() => {
+          if (store.termToDeleteId) store.markTermForDeletion(store.termToDeleteId);
+        }}
+      />
 
       {leaveGuardDialog}
     </main>

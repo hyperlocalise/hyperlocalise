@@ -9,6 +9,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`content-editor-plural-forms-condensed.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-plural-forms-condensed.tsx) (grid) and [`content-editor-plural-forms-stacked.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-plural-forms-stacked.tsx) (Edit string panel).
   <!-- 2026-12-19: "how about side-by-side condense?", then picked "Condensed + Stacked" over Ledger and Focus (HL-1374) -->
 
+- **A scrolling area that centres its content keeps room for the scrollbar with `scrollbar-gutter-both`. Use `scrollbar-gutter-stable` when a sticky bar inside it has to reach the left edge.**
+  Why: without it, the content jumps sideways when it grows long enough to scroll.
+  Lint: `hyperlocalise/require-centered-scroll-gutter`, the same rule as in Iris.
+  Example: [`content-editor-editor-panel.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-editor-panel.tsx).
+
 ## Surfaces
 
 - **In `ViewToolbar` bars, built-in views rest borderless and take a Dew wash (`bg-primary-muted text-primary`) when active; user-saved views use bordered pills (`border-border bg-card`) with a Phosphor `duotone` bookmark or icon; right-side utility controls rest `quiet` and promote to Dew `pill` (`data-active`) only when active; and popovers use Hyperlocalise's frosted glass surface (`rounded-2xl bg-popover/95 backdrop-blur-xl`).**
@@ -16,9 +21,71 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx).
   <!-- 2026-12-19: "i prefer the linear crisp but it's too much alike Linear, any suggestions to make it with our flavor, what about our design system and icon", then "approve editorial quiet" -->
 
+- **Lists and long text that scroll inside a panel, dialog or card use `ScrollArea`, or `maxHeight` on `List`. Content blurs and fades at the bottom while there is more to read, and at the top once scrolled down. `DialogBody`, `SheetBody`, `scroll="content"` on a dialog or sheet, menus and pickers already do this. Don't write `overflow-y-auto` with a gradient or `backdrop-blur` by hand.**
+  Why: scrollbars stay hidden until people scroll, so without the blur a cut-off list looks finished. One component keeps the effect cheap, right on every surface colour, and off for people who ask for less transparency or more contrast.
+  Not for: the page itself, code and text fields (the cursor would sit in the blur), tables with a sticky header, or collapsed text with a "Show more" button.
+  Example: [`scroll-area.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.tsx) and the Long Text story in [`scroll-area.stories.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.stories.tsx).
+  <!-- 2026-12-22: "we also want the design pattern for scrolling list with blur bottom (When there are things to scroll) and blur top when scrolled down. Very good for long text" (HL-1867) -->
+
+- **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
+  Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
+  Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.
+  Example: [`project-screenshots-page-content-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content-view.tsx).
+  <!-- 2026-12-23: "we would like to use Unicorn for AI related, just like iris, can you look at some of the lint that Iris has" -->
+
 ## Interaction
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).
   <!-- 2026-12-19: "this isn't just workspace header, but rather a design system component / pattern" -->
+
+## Progress and waiting
+
+- **Anything that can take longer than a second names what it is doing and shows [`OperationProgress`](apps/hyperlocalise-web/src/components/ui/operation-progress.tsx) next to the control that started it. A bare spinner is only for waits under a second. What it shows depends on what the code really knows:**
+
+  | What reports back                                   | What to show                                                 | Props                 |
+  | --------------------------------------------------- | ------------------------------------------------------------ | --------------------- |
+  | Each item or batch, out of a known total            | Bar and count: "Deleting screenshots, 12 of 50"              | `completed`, `total`  |
+  | Each batch, but the total is unknown or an estimate | Count only: "Approving entries, 4,000 so far"                | `completed`           |
+  | One request for many items                          | The size in the label, no bar: "Updating 40 jobs"            | `label`               |
+  | One slow request (publish, import preview, export)  | The work in the label, and a line after ten seconds          | `label`, `slowHint`   |
+  | A page or list that is loading                      | `Skeleton` in the shape of the content, not this component   |                       |
+
+  Never move a bar on a timer or pass an estimate as `total`. To get a real count, send the work in batches or have the server report progress.
+  Why: "is it stuck?" is the question a spinner cannot answer, and a bar that lies once is not believed again.
+  Example: [`operation-progress.stories.tsx`](apps/hyperlocalise-web/src/components/ui/operation-progress.stories.tsx).
+  <!-- 2026-12-22: "it's just a simple loading, can we have a pattern to show progress", then "i mean progress pattern for bulk or slow loading" -->
+
+- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one [`toastBulkResult`](apps/hyperlocalise-web/src/components/ui/bulk-result-toast.ts). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the toast says "48 of 50" and offers "Try again" for just those.**
+  Why: two toasts, or a cleared selection, leave people to work out for themselves which items still need doing.
+  Example: [`project-screenshots-page-content.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.tsx).
+  <!-- 2026-12-22: same request -->
+
+- **Offer Stop when more than one request is left to send. It takes effect after the current request, and what is saved stays saved. While a run is going, disable the controls that would start another one or change the selection, do not let its dialog close, and keep its progress on screen even when nothing is selected.**
+  Why: long runs started by mistake need a way out, and a closed dialog hides work that is still going on.
+  Example: the delete dialog in [`tm-entry-explorer.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.tsx).
+  <!-- 2026-12-22: same request -->
+
+## Motion
+
+Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md#motion).
+
+- **All motion follows the Emil skills in [`.agents/skills`](.agents/skills): use `animate` to build it and `review-animations` to check it.**
+  Why: one source of judgement keeps motion consistent across components and feature code.
+  <!-- 2026-12-23: "Use the emil skills for any animation and ui guidance", then "write all" -->
+- **Actions started from the keyboard never animate: shortcuts, arrow keys and menus opened with a key show their result at once.** Pointer actions on the same component may animate.
+  Why: keyboard actions repeat all day, and a transition makes each one feel slower.
+  Example: `data-[modality=keyboard]:transition-none` in [`dropdown-menu.tsx`](apps/hyperlocalise-web/src/components/ui/dropdown-menu.tsx).
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+- **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. Marketing pages may run longer.
+  Why: shared timing makes the app feel like one product, and `ease-in` starts slowly just when the user is watching.
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+- **Reduced motion removes movement and keeps a fade. Never remove all feedback.** Loading uses `Spinner`, which fades in place. Scripted scrolls use `preferredScrollBehavior()`.
+  Why: a frozen spinner looks stuck, and a fade still shows that something changed.
+  Example: [`spinner.tsx`](apps/hyperlocalise-web/src/components/ui/spinner.tsx) and [`scroll-behavior.ts`](apps/hyperlocalise-web/src/lib/primitives/scroll-behavior.ts).
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+- **Expandable sections always glide open and closed, except when opened from the keyboard. Use `Collapsible` or `Accordion`, which do both and put `className` on an element inside the panel, so padding never makes it jump.**
+  Why: a section that pops open makes the content below it jump. Padding on the panel is part of its measured height, so it snaps at both ends.
+  Example: [`collapsible.tsx`](apps/hyperlocalise-web/src/components/ui/collapsible.tsx).
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->

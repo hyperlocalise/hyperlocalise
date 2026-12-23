@@ -24,6 +24,7 @@ import type {
   ProjectFileContentEditorQueuePage,
   ProjectFileContentEditorQueuePageParam,
 } from "../project-file-content-editor-api";
+import { liveRowMutations, type ContentEditorLiveRow } from "./content-editor-live-row";
 import { ContentEditorPendingRowMutations } from "./content-editor-pending-row-mutations";
 import {
   applyRowMutationsToQueueData,
@@ -193,6 +194,11 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
   private unknownRefresh: Promise<void> | null = null;
   /** A read asked for while {@link unknownRefresh} ran, which may predate the change. */
   private followingUnknownRefresh: Promise<void> | null = null;
+  /**
+   * What the last complete read of the open list's pages found and left out, to keep its rows in
+   * place: rows on those pages, and whether rows now follow a list that had ended.
+   */
+  unlisted: { rowIds: ReadonlySet<string>; hasMoreRows: boolean } | null = null;
   private lastUnknownRefreshAt = Number.NEGATIVE_INFINITY;
   private disposed = false;
   /** Writes to apply again when the reads in flight at the time they were made end. */
@@ -279,6 +285,43 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
         this.pending.settle(id);
       },
     };
+  }
+
+  /**
+   * Writes what the live feed says about loaded rows of the open list. Rows that already say so
+   * keep their object. Edits still waiting on the server stay on top of them.
+   */
+  applyLiveRows(live: ReadonlyMap<string, ContentEditorLiveRow>) {
+    const ports = this.ports;
+    if (!ports || this.disposed || live.size === 0) {
+      return;
+    }
+    const data = this.queryClient.getQueryData<ContentEditorQueueData>(ports.queryKey);
+    const mutations = (data?.pages ?? []).flatMap((page) =>
+      page.segments.flatMap((row) => {
+        const values = live.get(row.externalStringId);
+        return values ? liveRowMutations(row, values) : [];
+      }),
+    );
+    if (mutations.length === 0) {
+      return;
+    }
+    const inFlight = this.fetchingQueues(contentEditorQueueScopeKey(ports.scope));
+    for (const mutation of mutations) {
+      this.writeRows(ports.scope, mutation);
+      if (inFlight.length > 0) {
+        this.addLateWrite({
+          apply: (cached) => applyRowMutationToCachedQueue(cached, mutation),
+          queryHashes: new Set(inFlight.map((query) => query.queryHash)),
+        });
+      }
+    }
+    this.noteRowsChanged(mutations.flatMap((mutation) => mutation.segmentIds));
+    // How often a source repeats, and whether it can be edited, follow from its text.
+    const resourced = mutations.filter((mutation) => mutation.kind === "set_source_text");
+    if (resourced.length > 0) {
+      void this.refreshRows(resourced.flatMap((mutation) => mutation.segmentIds));
+    }
   }
 
   noteRowsChanged(segmentIds: readonly string[]) {
@@ -473,6 +516,7 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
     const keepLocal = (segmentId: string) => (this.rowWrites.get(segmentId) ?? 0) > startSequence;
     const freshIds = new Set<string>();
     let complete = true;
+    let hasMoreRows = false;
 
     await mapWithConcurrency(indexes, QUEUE_REFRESH_CONCURRENCY, async (index) => {
       const pageParam = data.pageParams[index];
@@ -486,6 +530,9 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
       }
       for (const segment of fresh.segments) {
         freshIds.add(segment.externalStringId);
+      }
+      if (index === data.pages.length - 1) {
+        hasMoreRows = Boolean(fresh.pagination?.hasMore && !data.pages[index].pagination?.hasMore);
       }
       if (this.disposed || this.keyHash !== keyHash) {
         complete = false;
@@ -531,11 +578,16 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
       }
     });
 
+    if (options?.allPages) this.unlisted = null;
     if (options?.allPages && complete && this.keyHash === keyHash) {
       // Every loaded page was read in today's order, so the rows the list holds but the server
       // no longer lists are exactly the ones that left: the next page makes up for those.
       const loaded = loadedQueueRowIds(this.queryClient.getQueryData(queryKey));
       const readIds = loadedQueueRowIds(data);
+      this.unlisted = {
+        rowIds: new Set([...freshIds].filter((segmentId) => !loaded.has(segmentId))),
+        hasMoreRows,
+      };
       this.movedRows.clear();
       if (ports.rowsCanMove) {
         for (const segmentId of readIds) {

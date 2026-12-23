@@ -33,13 +33,14 @@ describe("JobDueDateInput", () => {
         <JobDueDateInput dueAt={dueAt} onSave={onSave} />
       </IntlProvider>,
     );
-    const button = screen.getByRole("button", { name: label });
+    const button = screen.getByRole("button", { name: new RegExp(`^${label} `) });
     expect(button.textContent).toBe("Jan 5, 2031");
     fireEvent.click(button);
 
-    const input = screen.getByLabelText<HTMLInputElement>(label);
-    expect(input.value).toBe("2031-01-05");
-    fireEvent.change(input, { target: { value: "2031-01-07" } });
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: label });
+    expect(input.value).toBe("01/05/2031");
+    fireEvent.input(input, { target: { value: "1/7/2031" } });
+    fireEvent.keyDown(input, { key: "Enter" });
     expect(onSave).toHaveBeenCalledWith(saved);
   });
 });

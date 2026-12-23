@@ -24,9 +24,11 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -129,11 +131,11 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         This API key also needs campaigns.details, campaigns.translations.get,
         campaigns.translations.update, canvas.details, canvas.translations.get, and
         canvas.translations.update. Connect still only checks list access.
-      </p>
+      </Text>
       <div className="space-y-2">
         <Label htmlFor="braze-campaigns-source-locale">Source locale</Label>
         <Select
@@ -160,7 +162,9 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
           </SelectContent>
         </Select>
         {errors.brazeSourceLocale ? (
-          <p className="text-sm text-destructive">{errors.brazeSourceLocale}</p>
+          <Text size="small" tone="critical">
+            {errors.brazeSourceLocale}
+          </Text>
         ) : null}
       </div>
 
@@ -232,10 +236,10 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           When Braze already has a locale map, import it into the project. The default never
           overwrites work already in Hyperlocalise.
-        </p>
+        </Text>
       </div>
 
       <label className="flex items-center gap-2 text-sm">
@@ -289,7 +293,9 @@ function LibraryPicker({
           Loading library…
         </div>
       ) : error ? (
-        <p className="text-sm text-destructive">Failed to load Braze campaigns.</p>
+        <Text size="small" tone="critical">
+          Failed to load Braze campaigns.
+        </Text>
       ) : (
         <Popover open={open} onOpenChange={onOpenChange}>
           <PopoverTrigger
@@ -305,37 +311,45 @@ function LibraryPicker({
               />
             }
           >
-            <span className="truncate text-left">
+            <span className="truncate text-start">
               {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
             </span>
           </PopoverTrigger>
           <PopoverContent align="start" width="anchor" padding="0">
             <Command>
               <CommandInput placeholder="Search" />
-              <CommandList label={label} aria-multiselectable={true}>
-                <CommandEmpty>No items found.</CommandEmpty>
+              <CommandList aria-label={label} aria-multiselectable={true}>
                 <CommandGroup>
-                  {items.map((item) => {
-                    const checked = selectedIds.includes(item.id);
-                    return (
-                      <CommandItem
-                        key={item.id}
-                        value={`${item.id} ${item.name}`}
-                        data-checked={checked || undefined}
-                        aria-checked={checked}
-                        onSelect={() => onToggle(item.id)}
-                      >
-                        <span className="truncate">{item.name}</span>
-                      </CommandItem>
-                    );
-                  })}
+                  <CommandItems
+                    items={items}
+                    search={(item) => ({ label: item.name, keywords: [item.id] })}
+                  >
+                    {(item) => {
+                      const checked = selectedIds.includes(item.id);
+                      return (
+                        <CommandItem
+                          key={item.id}
+                          value={item.id}
+                          checked={checked}
+                          onSelect={() => onToggle(item.id)}
+                        >
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {item.name}
+                          </Text>
+                        </CommandItem>
+                      );
+                    }}
+                  </CommandItems>
                 </CommandGroup>
               </CommandList>
+              <CommandEmpty>No items found.</CommandEmpty>
             </Command>
           </PopoverContent>
         </Popover>
       )}
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <Text size="xsmall" tone="subtle">
+        {hint}
+      </Text>
     </div>
   );
 }

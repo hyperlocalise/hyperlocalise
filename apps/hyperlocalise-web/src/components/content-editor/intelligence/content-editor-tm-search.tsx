@@ -15,7 +15,7 @@
 import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import { CheckIcon, CopyIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -25,6 +25,7 @@ import { formatInternalMarkupForDisplay } from "@/components/content-editor/mess
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   InputGroup,
   InputGroupAddon,
@@ -42,8 +43,6 @@ import {
   type ContentEditorTmSearchScope,
 } from "./content-editor-tm-search-context";
 import { contentEditorTmSearchMessages as messages } from "./content-editor-tm-search.messages";
-
-const COPIED_RESET_MS = 1600;
 
 /** Which kind of result the Details search box shows. "context" is other strings in the project. */
 export type ContentEditorDetailsSearchFilter = "all" | "context" | "tm" | "glossary";
@@ -119,21 +118,7 @@ function SearchResultRow({
   canInsert?: boolean;
   onInsert?: (text: string) => void;
 }) {
-  const [copied, setCopied] = useState(false);
   const hasTarget = target.trim() !== "";
-
-  async function copyTarget() {
-    if (typeof navigator === "undefined" || !navigator.clipboard) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(target);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), COPIED_RESET_MS);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   const displayTarget = formatInternalMarkupForDisplay(target);
   const displaySource = formatInternalMarkupForDisplay(source);
@@ -159,16 +144,9 @@ function SearchResultRow({
         <div className="min-w-0 space-y-0.5 text-xs text-subtle-foreground">{meta}</div>
         {hasTarget ? (
           <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-
-              onClick={() => void copyTarget()}
-            >
-              {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
-              <FormattedMessage {...(copied ? messages.copied : messages.copy)} />
-            </Button>
+            <CopyButton value={target} variant="ghost">
+              <FormattedMessage {...messages.copy} />
+            </CopyButton>
             {onInsert && canInsert ? (
               <Button
                 type="button"

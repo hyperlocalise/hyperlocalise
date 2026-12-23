@@ -251,14 +251,13 @@ export function MailchimpConnectionPanel({
               type="button"
               variant="outline"
               size="sm"
-              disabled={disconnect.isPending}
+              pending={disconnect.isPending}
+              pendingLabel={
+                <FormattedMessage {...mailchimpConnectionPanelMessages.disconnecting} />
+              }
               onClick={() => disconnect.mutate()}
             >
-              {disconnect.isPending ? (
-                <FormattedMessage {...mailchimpConnectionPanelMessages.disconnecting} />
-              ) : (
-                <FormattedMessage {...mailchimpConnectionPanelMessages.disconnect} />
-              )}
+              <FormattedMessage {...mailchimpConnectionPanelMessages.disconnect} />
             </Button>
           ) : null}
         </Rows>

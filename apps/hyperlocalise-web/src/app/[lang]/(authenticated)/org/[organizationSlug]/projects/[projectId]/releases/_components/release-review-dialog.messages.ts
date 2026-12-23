@@ -52,11 +52,6 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "n2axIUHVLB",
     description: "Error when the release review cannot load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "R8YCx0hV5z",
-    description: "Button that reloads the release review",
-  },
   summaryLabel: {
     defaultMessage: "Release summary",
     id: "mFW5W0j2bN",
@@ -519,16 +514,6 @@ export const releaseReviewDialogMessages = defineMessages({
     defaultMessage: "Open example file",
     id: "g8pM1eqmSg",
     description: "Accessible label of the link that opens one released file in a new tab",
-  },
-  copied: {
-    defaultMessage: "Copied",
-    id: "RN5RkvtRZ0",
-    description: "Toast after copying a value from the release receipt",
-  },
-  copyFailed: {
-    defaultMessage: "Couldn't copy. Select the text and copy it yourself.",
-    id: "0is63ND3S8",
-    description: "Toast when copying a value from the release receipt fails",
   },
   experimentsLosingLocales: {
     defaultMessage:

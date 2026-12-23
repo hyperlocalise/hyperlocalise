@@ -14,14 +14,9 @@
  */
 import * as React from "react";
 import * as SDK from "@ui-sdk/react/select";
-import {
-  CaretDownIcon,
-  CaretUpDownIcon,
-  CaretUpIcon,
-  CheckIcon,
-  MagnifyingGlassIcon,
-} from "@phosphor-icons/react";
+import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
 import { cn } from "@/lib/primitives/cn";
@@ -170,24 +165,11 @@ function SelectContent({
         </SDK.SelectEmpty>
       )}
       {/* The list scrolls, not the popup, so the popup's blur layer stays behind the items. */}
-      <SDK.SelectList
-        className={cn(
-          "min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain p-1 outline-none",
-          searchable && "max-h-90",
-        )}
-      >
-        {!searchable && (
-          <SDK.SelectScrollUpArrow className="sticky -top-1 z-10 -m-1 flex items-center justify-center bg-popover py-1">
-            <CaretUpIcon className="size-4" />
-          </SDK.SelectScrollUpArrow>
-        )}
-        {children}
-        {!searchable && (
-          <SDK.SelectScrollDownArrow className="sticky -bottom-1 z-10 -m-1 flex items-center justify-center bg-popover py-1">
-            <CaretDownIcon className="size-4" />
-          </SDK.SelectScrollDownArrow>
-        )}
-      </SDK.SelectList>
+      <ScrollArea
+        overscroll="contain"
+        className={cn(searchable && "max-h-90")}
+        list={<SDK.SelectList className="p-1">{children}</SDK.SelectList>}
+      />
       {footer && (
         <div
           data-slot="select-footer"

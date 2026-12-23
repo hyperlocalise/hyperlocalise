@@ -12,16 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, type Ref, useCallback, useContext, useState } from "react";
+import {
+  createContext,
+  type Ref,
+  useCallback,
+  useContext,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 /**
  * The document of the popout window a subtree renders into, or null in the main window.
- * Base UI portals attach to the main window's `document.body` by default, so menus,
+ * ui-sdk portals attach to the main window's `document.body` by default, so menus,
  * tooltips and dialogs opened from a popout would otherwise show up in the main window.
  */
 export const PopoutDocumentContext = createContext<Document | null>(null);
 
-// Base UI already nests its portals inside the nearest modal portal.
+/** Whether a subtree is inside an open modal. */
 export const ModalPortalContext = createContext(false);
 
 /** Where portals should attach: the popout's body inside a popout, else the default. */
@@ -29,6 +36,17 @@ export function usePopoutPortalContainer(): HTMLElement | undefined {
   const document = useContext(PopoutDocumentContext);
   const insideModal = useContext(ModalPortalContext);
   return insideModal ? undefined : document?.body;
+}
+
+const subscribeToNothing = () => () => {};
+
+/** False on the server and while the page hydrates, so both render the same HTML. */
+export function useHydrated() {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
 }
 
 /** The panel of the open modal around a subtree. Null outside a modal, and until it mounts. */

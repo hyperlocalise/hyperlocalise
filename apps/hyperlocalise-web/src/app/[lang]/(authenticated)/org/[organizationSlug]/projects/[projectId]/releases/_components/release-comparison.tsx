@@ -13,11 +13,16 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { ArrowLeftIcon, CopyIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Table,
@@ -29,7 +34,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -41,7 +46,6 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import type { OtaHistoryChange, OtaReleaseComparison } from "@/lib/ota/release-history";
 import { cn } from "@/lib/primitives/cn";
 
-import { copyToClipboard } from "./copyable-value";
 import { ReleaseName } from "./distribution-history";
 import { isReleasesAccessDenied, type DistributionsScope } from "./distributions-api";
 import { releaseDistributionsTabMessages as tabMessages } from "./release-distributions-tab.messages";
@@ -116,13 +120,13 @@ export function ReleaseComparison({
   }
 
   return (
-    <article className="flex flex-col gap-4" data-testid="release-comparison">
+    <Rows tagName="article" spacing="2u" data-testid="release-comparison">
       <Button type="button" size="sm" variant="ghost" className="self-start" onClick={onBack}>
         <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
         <FormattedMessage {...messages.backToHistory} values={{ name: distribution.name }} />
       </Button>
       {body}
-    </article>
+    </Rows>
   );
 }
 
@@ -138,8 +142,16 @@ function ComparisonBody({
   const { manifestUrl } = distribution;
   return (
     <>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid gap-1">
+      <Row
+        tagName="header"
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
+        <Box display="grid" spacing="0.5u">
           <h2 className="text-lg">
             <ReleaseName release={release} />
           </h2>
@@ -160,28 +172,30 @@ function ComparisonBody({
               </>
             ) : null}
           </TypographyP>
-        </div>
+        </Box>
         {release.isLive && manifestUrl ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void copyToClipboard(intl, manifestUrl)}
-          >
-            <CopyIcon data-icon="inline-start" />
+          <CopyButton value={manifestUrl}>
             <FormattedMessage {...messages.copyManifestUrl} />
-          </Button>
+          </CopyButton>
         ) : null}
-      </header>
+      </Row>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-4">
-        <h3 className="text-sm font-medium">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="baseline"
+        alignX="spaceBetween"
+        spacing="1u"
+        border="top"
+        paddingTop="2u"
+      >
+        <Title tagName="h3" size="xxsmall" weight="medium">
           {previous ? (
             <FormattedMessage {...messages.comparedWith} values={{ sequence: previous.sequence }} />
           ) : (
             <FormattedMessage {...messages.comparedWithNothing} />
           )}
-        </h3>
+        </Title>
         {diff ? (
           <TypographyP size="small" tone="subtle">
             {[
@@ -197,7 +211,7 @@ function ComparisonBody({
             ].join(" · ")}
           </TypographyP>
         ) : null}
-      </div>
+      </Box>
 
       {diff ? (
         <ComparisonChanges
@@ -304,7 +318,7 @@ function ComparisonChanges({
   ];
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <div>
         <ViewToolbar className="bg-transparent px-0">
           <ToggleGroup<ChangeFilter>
@@ -414,15 +428,25 @@ function ComparisonChanges({
                   />
                 }
               >
-                <span className="font-mono break-all">{exportPath}</span>
+                <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+                  {exportPath}
+                </Text>
               </TableGroupRow>
               {changes.map((change) => (
                 <TableRow key={`${change.locale}\0${change.key}`} alignY="top">
                   <TableRowHeader weight="regular">
-                    <span className="block font-mono text-xs break-all">{change.key}</span>
-                    <span className="text-xs text-muted-foreground">
+                    <Text
+                      tagName="span"
+                      display="block"
+                      font="mono"
+                      size="xsmall"
+                      breakBehavior="all"
+                    >
+                      {change.key}
+                    </Text>
+                    <Text tagName="span" size="xsmall" tone="subtle">
                       {formatLocaleDisplayName(intl, change.locale)}
-                    </span>
+                    </Text>
                   </TableRowHeader>
                   <TableCell>
                     <PublishedValue value={change.before} side="before" />
@@ -437,16 +461,16 @@ function ComparisonChanges({
         </Table>
       )}
       <ReleasesPagination page={current} onPageChange={setPage} />
-    </div>
+    </Rows>
   );
 }
 
 function PublishedValue({ value, side }: { value: string | null; side: "before" | "after" }) {
   if (value === null) {
     return (
-      <span className="text-muted-foreground">
+      <Text tagName="span" tone="subtle" size="inherit">
         <FormattedMessage {...messages.notPublished} />
-      </span>
+      </Text>
     );
   }
   return (
@@ -459,9 +483,9 @@ function PublishedValue({ value, side }: { value: string | null; side: "before" 
       )}
     >
       <span aria-hidden>{side === "before" ? "−" : "+"}</span>
-      <span className="sr-only">
+      <VisuallyHidden>
         <FormattedMessage {...(side === "before" ? messages.valueRemoved : messages.valueAdded)} />
-      </span>
+      </VisuallyHidden>
       {value === "" ? (
         <span className="italic">
           <FormattedMessage {...messages.emptyText} />

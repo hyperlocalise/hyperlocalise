@@ -30,11 +30,6 @@ export const visualWorkflowsPageMessages = defineMessages({
     id: "tDv3EqS/ae",
     description: "Cancel button in the delete visual workflow dialog",
   },
-  deleting: {
-    defaultMessage: "Deleting...",
-    id: "A7P5XaZKlw",
-    description: "Delete button label while a visual workflow is being deleted",
-  },
   deleteConfirm: {
     defaultMessage: "Delete",
     id: "AXQ2DriknB",

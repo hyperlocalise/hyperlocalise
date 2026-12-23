@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -25,20 +26,14 @@ import {
   type ParsedMarkdownMention,
 } from "@/components/markdown-editor/markdown-editor";
 import { markdownEditorMessages } from "@/components/markdown-editor/markdown-editor.messages";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
@@ -159,12 +154,14 @@ function IssueCommentBody({
         {comment.author?.avatarUrl ? <AvatarImage src={comment.author.avatarUrl} alt="" /> : null}
         <AvatarFallback className="text-2xs">{initials(authorName)}</AvatarFallback>
       </Avatar>
-      <div className="min-w-0 flex-1">
+      <Column alignY="start">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-sm font-medium text-foreground">{authorName}</span>
-          <span className="text-xs text-muted-foreground">
+          <Text tagName="span" size="small" weight="medium" tone="content">
+            {authorName}
+          </Text>
+          <Text tagName="span" size="xsmall" tone="subtle">
             {formatRelativeTimestamp(comment.createdAt, intl)}
-          </span>
+          </Text>
         </div>
 
         {isEditing ? (
@@ -180,7 +177,7 @@ function IssueCommentBody({
               placeholder={intl.formatMessage(messages.editPlaceholder)}
               disabled={updateComment.isPending}
             />
-            <div className="flex gap-1.5">
+            <Row spacing="0.75u" width="auto">
               <Button
                 type="button"
                 size="sm"
@@ -201,7 +198,7 @@ function IssueCommentBody({
               >
                 <FormattedMessage {...messages.cancel} />
               </Button>
-            </div>
+            </Row>
           </div>
         ) : (
           <MarkdownPreview
@@ -244,41 +241,20 @@ function IssueCommentBody({
             ) : null}
           </div>
         ) : null}
-      </div>
+      </Column>
 
-      <AlertDialog
+      <ConfirmDialog
         open={isDeleteOpen}
-        onOpenChange={(open) => {
-          if (deleteComment.isPending) {
-            return;
-          }
-          setIsDeleteOpen(open);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteConfirmTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.deleteConfirmDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteComment.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={deleteComment.isPending}
-              onClick={() => void confirmDelete()}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.deleteConfirmAction} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={setIsDeleteOpen}
+        title={<FormattedMessage {...messages.deleteConfirmTitle} />}
+        description={<FormattedMessage {...messages.deleteConfirmDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.deleteConfirmAction} />}
+        icon={TrashIcon}
+        destructive
+        pending={deleteComment.isPending}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }
@@ -306,8 +282,15 @@ function IssueCommentThreadCard({
   }) => Promise<void>;
 }) {
   return (
-    <article className="overflow-hidden rounded-lg border border-border bg-card shadow-resting">
-      <div className="grid gap-2.5 p-3">
+    <Box
+      tagName="article"
+      overflow="hidden"
+      borderRadius="medium"
+      border="standard"
+      background="surface"
+      shadow="resting"
+    >
+      <Box display="grid" spacing="1.25u" padding="1.5u">
         <IssueCommentBody
           comment={root}
           mentionConfig={mentionConfig}
@@ -326,8 +309,8 @@ function IssueCommentThreadCard({
             indent={Math.min(reply.depth, 4)}
           />
         ))}
-      </div>
-      <div className="border-t border-border px-3 py-2">
+      </Box>
+      <Box border="top" paddingX="1.5u" paddingY="1u">
         <IssueCommentComposer
           organizationSlug={organizationSlug}
           projectId={projectId}
@@ -336,13 +319,17 @@ function IssueCommentThreadCard({
           variant="inline"
           onSubmit={onReply}
         />
-      </div>
-    </article>
+      </Box>
+    </Box>
   );
 }
 
 function activityName(name: string) {
-  return <span className="font-medium text-foreground">{name}</span>;
+  return (
+    <Text tagName="span" weight="medium" tone="content" size="inherit">
+      {name}
+    </Text>
+  );
 }
 
 function IssueFeedActivityRow({
@@ -369,7 +356,7 @@ function IssueFeedActivityRow({
       <div
         aria-hidden
         className={cn(
-          "pointer-events-none absolute left-[7px] w-px bg-border",
+          "pointer-events-none absolute start-[7px] w-px bg-border",
           connectAbove ? "top-0" : "top-1",
           connectBelow ? "bottom-0" : "bottom-1",
         )}
@@ -684,10 +671,10 @@ export function IssueCommentThread({
       </TypographyP>
 
       {isLoading ? (
-        <div className="grid gap-2">
+        <Box display="grid" spacing="1u">
           <Skeleton shape="control" height={24} width="full" />
           <Skeleton shape="control" height={24} width="full" />
-        </div>
+        </Box>
       ) : null}
 
       {isError ? (
@@ -703,7 +690,7 @@ export function IssueCommentThread({
       ) : null}
 
       {feedItems.length > 0 ? (
-        <div className="flex flex-col gap-2">
+        <Rows spacing="1u">
           {feedItems.map((item, index) => {
             if (item.kind === "activity") {
               const connectAbove = feedItems[index - 1]?.kind === "activity";
@@ -732,27 +719,24 @@ export function IssueCommentThread({
               />
             );
           })}
-        </div>
+        </Rows>
       ) : null}
 
       {hasMore ? (
-        <div className="flex justify-center">
+        <Row spacing="0" alignX="center" width="auto">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            disabled={feedQuery.isFetchingNextPage}
+            pending={feedQuery.isFetchingNextPage}
+            pendingLabel={<FormattedMessage {...messages.loadingMore} />}
             onClick={() => {
               void feedQuery.fetchNextPage();
             }}
           >
-            {feedQuery.isFetchingNextPage ? (
-              <FormattedMessage {...messages.loadingMore} />
-            ) : (
-              <FormattedMessage {...messages.loadMore} />
-            )}
+            <FormattedMessage {...messages.loadMore} />
           </Button>
-        </div>
+        </Row>
       ) : null}
 
       <IssueCommentComposer

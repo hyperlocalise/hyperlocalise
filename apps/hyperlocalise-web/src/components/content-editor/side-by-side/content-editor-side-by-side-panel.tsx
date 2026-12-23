@@ -19,7 +19,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
@@ -46,6 +45,7 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
+import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
@@ -408,6 +408,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         onNext={hasNextSegment ? onNextSegment : undefined}
       />
       <ContentEditorDensityPrompt />
+      <ContentEditorNewStringsNotice />
       <SideBySideColumnHeader
         sourceLocale={fileContext.sourceLocale}
         targetLocale={fileContext.targetLocale}
@@ -507,9 +508,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               size="compact"
               className="px-2"
               onClick={onLoadMoreQueue}
-              disabled={isFetchingPage}
+              pending={isFetchingPage}
             >
-              {isFetchingPage ? <Spinner className="size-3.5" /> : null}
               <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
             </Button>
           ) : (

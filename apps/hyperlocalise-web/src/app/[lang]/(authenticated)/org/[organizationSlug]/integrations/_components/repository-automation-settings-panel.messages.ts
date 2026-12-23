@@ -82,11 +82,6 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     id: "kvuiTkSvGX",
     description: "Error message when automation settings query fails",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "YPUY3Uik30",
-    description: "Button label to retry loading automation settings",
-  },
   intro: {
     defaultMessage:
       "Configure how Hyperlocalise syncs source strings and translations for <repositoryName>{repositoryFullName}</repositoryName>.",
@@ -326,10 +321,5 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     defaultMessage: "Cancel",
     id: "ODcZRmwDmR",
     description: "Cancel button label in reset automation settings dialog",
-  },
-  resettingSettings: {
-    defaultMessage: "Resetting...",
-    id: "ALRaijWLiy",
-    description: "Button label while repository automation settings are resetting",
   },
 });

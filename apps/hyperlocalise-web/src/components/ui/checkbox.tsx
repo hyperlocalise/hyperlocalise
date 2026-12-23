@@ -12,44 +12,36 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
-import { CheckIcon } from "@phosphor-icons/react";
+import type * as React from "react";
+import { CheckIcon, MinusIcon } from "@phosphor-icons/react";
+import * as SDK from "@ui-sdk/react/checkbox";
 
 import { cn } from "@/lib/primitives/cn";
 
-type CheckedState = boolean | "indeterminate";
+type CheckedState = SDK.CheckedState;
 
 function Checkbox({
   className,
-  checked,
   onCheckedChange,
   ...props
-}: Omit<CheckboxPrimitive.Root.Props, "checked" | "onCheckedChange"> & {
-  checked?: CheckedState;
+}: Omit<React.ComponentProps<typeof SDK.Checkbox>, "children" | "className" | "onCheckedChange"> & {
+  className?: string;
   onCheckedChange?: (checked: CheckedState) => void;
 }) {
-  const indeterminate = checked === "indeterminate";
-  const resolvedChecked = checked === "indeterminate" ? false : Boolean(checked);
-
   return (
-    <CheckboxPrimitive.Root
-      data-slot="checkbox"
-      checked={resolvedChecked}
-      indeterminate={indeterminate}
-      onCheckedChange={(nextChecked) => onCheckedChange?.(nextChecked)}
+    <SDK.Checkbox
+      {...props}
+      onCheckedChange={(checked) => onCheckedChange?.(checked)}
       className={cn(
-        "peer inline-block size-4 shrink-0 align-middle rounded-sm border border-input bg-background shadow-resting outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-checked:border-primary data-checked:bg-primary-solid data-checked:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary-solid",
+        "peer group/checkbox inline-block size-4 shrink-0 align-middle rounded-sm border border-input bg-background shadow-resting outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-checked:border-primary data-checked:bg-primary-solid data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary-solid data-indeterminate:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary-solid dark:data-indeterminate:bg-primary-solid",
         className,
       )}
-      {...props}
     >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none"
-      >
-        <CheckIcon className="size-3.5" />
-      </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
+      <SDK.CheckboxIndicator className="grid place-content-center text-current transition-none">
+        <CheckIcon className="size-3.5 group-data-indeterminate/checkbox:hidden" />
+        <MinusIcon className="hidden size-3.5 group-data-indeterminate/checkbox:block" />
+      </SDK.CheckboxIndicator>
+    </SDK.Checkbox>
   );
 }
 

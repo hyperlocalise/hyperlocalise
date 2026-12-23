@@ -12,14 +12,18 @@
  */
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { CalendarBlankIcon, CaretDownIcon } from "@phosphor-icons/react";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useIntl } from "react-intl";
+import { addMonths } from "@ui-sdk/react/date";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { REPORT_PRESET_DAYS } from "@/lib/reporting/report-period";
 
@@ -52,9 +56,7 @@ function presetLabel(intl: Intl, preset: ReportsPreset) {
   }
 }
 
-/** A UTC day as the calendar's date, and back. */
 const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
-const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
 /** The dates a report covers, shortened where they share a month or year. */
 function formatRange(intl: Intl, from: string, to: string) {
@@ -98,8 +100,7 @@ export function ReportsDateRange({
     onChange(from <= to ? { range: "custom", from, to } : { range: "custom", from: to, to: from });
   };
   // Two months, the range's last on the right; the calendar stops at the first month allowed.
-  const [toYear, toMonth] = dates.to.split("-").map(Number) as [number, number];
-  const leftMonth = new Date(Date.UTC(toYear, toMonth - 2, 1));
+  const leftMonth = addMonths(dates.to, -1).slice(0, 7);
 
   return (
     <Field className="w-auto">
@@ -125,14 +126,14 @@ export function ReportsDateRange({
           }
         >
           <CalendarBlankIcon aria-hidden />
-          <span id={valueId} className="truncate tabular-nums">
+          <Text tagName="span" id={valueId} lineClamp={1} numeric="tabular" size="inherit">
             {state.range === "custom"
               ? range
               : intl.formatMessage(messages.presetRange, {
                   preset: presetLabel(intl, state.range),
                   range,
                 })}
-          </span>
+          </Text>
           <CaretDownIcon aria-hidden className="ms-auto" />
         </PopoverTrigger>
         <PopoverContent
@@ -167,99 +168,54 @@ export function ReportsDateRange({
                 </li>
               ))}
             </ul>
-            <div className="flex flex-col gap-3 p-3">
-              <div className="flex gap-2">
-                <DateField
-                  label={intl.formatMessage(messages.from)}
-                  value={dates.from}
-                  min={first}
-                  max={settings.today}
-                  onChange={(from) => applyCustom(from, dates.to)}
-                />
-                <DateField
-                  label={intl.formatMessage(messages.to)}
-                  value={dates.to}
-                  min={first}
-                  max={settings.today}
-                  onChange={(to) => applyCustom(dates.from, to)}
-                />
-              </div>
+            <Box display="flex" flexDirection="column" spacing="1.5u" padding="1.5u">
+              <Row spacing="1u">
+                <Field>
+                  <FieldLabel>{intl.formatMessage(messages.from)}</FieldLabel>
+                  <DateInput
+                    calendar={false}
+                    clearable={false}
+                    value={dates.from}
+                    min={first}
+                    max={settings.today}
+                    onValueChange={(from) => applyCustom(from, dates.to)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel>{intl.formatMessage(messages.to)}</FieldLabel>
+                  <DateInput
+                    calendar={false}
+                    clearable={false}
+                    value={dates.to}
+                    min={first}
+                    max={settings.today}
+                    onValueChange={(to) => applyCustom(dates.from, to)}
+                  />
+                </Field>
+              </Row>
               <Calendar
                 mode="range"
-                timeZone="UTC"
+                months={2}
                 // Monday, as the charts' weeks start.
                 weekStartsOn={1}
-                numberOfMonths={2}
                 defaultMonth={leftMonth}
-                startMonth={toDate(first)}
-                endMonth={toDate(settings.today)}
-                disabled={[{ before: toDate(first) }, { after: toDate(settings.today) }]}
-                selected={
-                  pickedFrom
-                    ? { from: toDate(pickedFrom), to: undefined }
-                    : { from: toDate(dates.from), to: toDate(dates.to) }
-                }
-                onSelect={(_range, day) => {
-                  const picked = toDay(day);
-                  if (!pickedFrom) {
-                    setPickedFrom(picked);
-                    return;
-                  }
-                  applyCustom(pickedFrom, picked);
-                  setPickedFrom(null);
+                today={settings.today}
+                min={first}
+                max={settings.today}
+                value={[dates.from, dates.to]}
+                onAnchorChange={(day) => setPickedFrom(day)}
+                onValueChange={([from, to]) => {
+                  applyCustom(from, to);
                   setOpen(false);
                 }}
               />
-              <p aria-live="polite" className="text-xs text-muted-foreground">
+              <Text aria-live="polite" size="xsmall" tone="subtle">
                 {intl.formatMessage(pickedFrom ? messages.pickLastDay : messages.pickFirstDay)}
-              </p>
-            </div>
+              </Text>
+            </Box>
           </div>
         </PopoverContent>
       </Popover>
-    </Field>
-  );
-}
-
-function DateField({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  min: string;
-  max: string;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  // A typed date applies when the field is left or Enter is pressed: while typing, the browser
-  // passes through whole dates on the way (the day "15" is "1" first), which would move the range.
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  const commit = () => {
-    if (draft !== value && /^\d{4}-\d{2}-\d{2}$/.test(draft) && draft >= min && draft <= max)
-      onChange(draft);
-    else setDraft(value);
-  };
-  return (
-    <Field className="w-auto">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
-        id={id}
-        type="date"
-        value={draft}
-        min={min}
-        max={max}
-        className="w-36 sm:w-40"
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") commit();
-        }}
-      />
     </Field>
   );
 }

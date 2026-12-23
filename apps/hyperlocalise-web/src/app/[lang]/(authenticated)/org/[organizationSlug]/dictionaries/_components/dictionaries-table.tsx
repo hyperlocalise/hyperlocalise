@@ -17,6 +17,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   WorkspaceGroupedTable,
@@ -46,7 +47,11 @@ function OverflowChips({
   emptyLabel: string;
 }) {
   if (values.length === 0) {
-    return <span className="text-sm text-muted-foreground">{emptyLabel}</span>;
+    return (
+      <Text tagName="span" size="small" tone="subtle">
+        {emptyLabel}
+      </Text>
+    );
   }
   const visible = values.slice(0, shown);
   const hidden = values.slice(shown);
@@ -55,9 +60,9 @@ function OverflowChips({
       {visible.map((value, index) => (
         <span key={value} className="inline-flex min-w-0 items-center gap-1.5">
           {separator && index > 0 ? (
-            <span aria-hidden className="text-muted-foreground">
+            <Text tagName="span" aria-hidden tone="subtle" size="inherit">
               ·
-            </span>
+            </Text>
           ) : null}
           {render(value)}
         </span>
@@ -148,9 +153,9 @@ export function DictionariesTable({
           values={(dictionary.projects ?? []).map((project) => project.projectName)}
           shown={LIST_CHIPS}
           render={(name) => (
-            <span key={name} className="truncate text-sm text-foreground">
+            <Text tagName="span" key={name} lineClamp={1} size="small" tone="content">
               {name}
-            </span>
+            </Text>
           )}
           separator
           emptyLabel={intl.formatMessage(dictionariesTableMessages.noProjects)}

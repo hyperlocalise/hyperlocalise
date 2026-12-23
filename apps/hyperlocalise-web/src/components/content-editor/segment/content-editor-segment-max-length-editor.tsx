@@ -18,7 +18,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
@@ -255,10 +254,9 @@ export function ContentEditorSegmentMaxLengthEditor({
             type="button"
             size="sm"
 
-            disabled={isSaving}
+            pending={isSaving}
             onClick={() => void commitDraft()}
           >
-            {isSaving ? <Spinner className="size-3.5" /> : null}
             <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthSave} />
           </Button>
         ) : null}

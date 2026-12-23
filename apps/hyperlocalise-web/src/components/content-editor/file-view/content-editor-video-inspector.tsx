@@ -26,7 +26,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Spinner } from "@/components/ui/spinner";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   MAX_VIDEO_TEXT_ELEMENTS,
@@ -145,11 +144,12 @@ export function ContentEditorVideoInspector({
         </p>
         <Button
           variant="outline"
-          disabled={!canEdit || !canExtract || !frameReady || extracting || full}
+          pending={extracting}
+          pendingLabel={intl.formatMessage(messages.extracting)}
+          disabled={!canEdit || !canExtract || !frameReady || full}
           onClick={onExtract}
         >
-          {extracting ? <Spinner /> : null}
-          {intl.formatMessage(extracting ? messages.extracting : messages.extract)}
+          {intl.formatMessage(messages.extract)}
         </Button>
         <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
           {intl.formatMessage(canExtract ? messages.frameHint : messages.external)}

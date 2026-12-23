@@ -21,6 +21,7 @@ import {
   removeBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import {
   attemptCatPageNavigation,
@@ -76,6 +77,15 @@ export function useContentEditorGroupingMode(input: {
     setLoadedKey(storageKey);
   }, [storageKey]);
 
+  // With live reads, a file opened before shows at once: start from the default last read here.
+  // A default changed since then applies the next time.
+  const rememberedDefaultKey = `cat-grouping-default-v1:${user?.id ?? "anonymous"}:${input.organizationSlug}:${input.projectId}`;
+  const remembersDefault = useHarmoniaReads() !== null && readsProjectDefault;
+  if (defaultView === null && remembersDefault && loadedKey === storageKey) {
+    const remembered = readBrowserLocalStorageItem(rememberedDefaultKey);
+    if (remembered === "individual" || remembered === "grouped") setDefaultView(remembered);
+  }
+
   const needsDefault = input.enabled && loadedKey === storageKey && !preference;
   const behavior = useQuery({
     queryKey: ["cat-grouping-default", input.organizationSlug, input.projectId],
@@ -83,7 +93,7 @@ export function useContentEditorGroupingMode(input: {
       input.client.project.contentEditorBehavior(input.organizationSlug, input.projectId, {
         signal,
       }),
-    enabled: needsDefault && defaultView === null,
+    enabled: needsDefault && (defaultView === null || remembersDefault),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: false,
@@ -96,6 +106,13 @@ export function useContentEditorGroupingMode(input: {
         : "individual",
     );
   }
+
+  const currentDefault = behavior.data?.contentEditorBehavior.automaticallyGroupIdenticalStrings;
+  useEffect(() => {
+    if (remembersDefault && currentDefault !== undefined) {
+      writeBrowserLocalStorageItem(rememberedDefaultKey, currentDefault ? "grouped" : "individual");
+    }
+  }, [currentDefault, rememberedDefaultKey, remembersDefault]);
 
   const changeView = useCallback(
     (next: View | null) =>

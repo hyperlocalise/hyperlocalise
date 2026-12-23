@@ -382,6 +382,12 @@ export const env = createEnv({
      */
     NEXT_PUBLIC_API_BASE_URL: z.url().optional(),
 
+    /**
+     * Origin of Harmonia, the content editor's sync service, for calls from the browser. Optional:
+     * defaults to `https://harmonia.hyperlocalise.com`. Local dev uses `http://localhost:8082`.
+     */
+    NEXT_PUBLIC_HARMONIA_BASE_URL: z.url().optional(),
+
     /** Public WorkOS OAuth redirect URI exposed to the browser. Optional — falls back to WORKOS_REDIRECT_URI. */
     NEXT_PUBLIC_WORKOS_REDIRECT_URI: z.url().optional(),
 
@@ -402,6 +408,7 @@ export const env = createEnv({
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
     NEXT_PUBLIC_API_BASE_URL:
       process.env.NEXT_PUBLIC_API_BASE_URL ?? (isTestEnv ? "http://127.0.0.1:8080" : undefined),
+    NEXT_PUBLIC_HARMONIA_BASE_URL: process.env.NEXT_PUBLIC_HARMONIA_BASE_URL,
     DATABASE_URL: process.env.DATABASE_URL,
     DATABASE_POOLER_URL: process.env.DATABASE_POOLER_URL || undefined,
     ACTIVITY_LOG_SQS_QUEUE_URL:

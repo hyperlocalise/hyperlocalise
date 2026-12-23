@@ -18,9 +18,11 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpenTextIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -61,13 +63,7 @@ function GuidelineLink({
   variant: "default" | "outline";
 }) {
   return (
-    <Button
-      nativeButton={false}
-      variant={variant}
-      size="sm"
-      render={<Link href={href} />}
-      onClick={onNavigate}
-    >
+    <Button variant={variant} size="sm" render={<Link href={href} />} onClick={onNavigate}>
       <FormattedMessage {...label} />
     </Button>
   );
@@ -121,10 +117,12 @@ function GuidelineError({
   actionHref,
   actionLabel,
   onNavigate,
+  onRetry,
 }: {
   actionHref: string | null;
   actionLabel: MessageDescriptor | null;
   onNavigate: () => void;
+  onRetry: () => void;
 }) {
   const action =
     actionHref && actionLabel ? (
@@ -132,17 +130,17 @@ function GuidelineError({
         href={actionHref}
         label={actionLabel}
         onNavigate={onNavigate}
-        variant="default"
+        variant="outline"
       />
     ) : null;
   return (
     <GuidelinePanel>
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 py-16 text-center">
-        <p className="text-sm text-pretty text-destructive">
-          <FormattedMessage {...messages.loadError} />
-        </p>
-        {action}
-      </div>
+      <LoadError
+        frame="none"
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={onRetry}
+        actions={action}
+      />
     </GuidelinePanel>
   );
 }
@@ -287,9 +285,11 @@ function GuidelineDocumentRow({
               </div>
             ) : null}
             {contentQuery.isError ? (
-              <p className="text-sm text-pretty text-destructive">
-                <FormattedMessage {...messages.loadError} />
-              </p>
+              <LoadError
+                size="compact"
+                title={<FormattedMessage {...messages.loadError} />}
+                onRetry={() => void contentQuery.refetch()}
+              />
             ) : null}
             {contentQuery.data != null && !contentQuery.data.trim() ? (
               <p className="text-sm text-pretty text-muted-foreground">
@@ -356,21 +356,23 @@ function GuidelineDocumentList({
 
   return (
     <GuidelinePanel>
-      <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
-        {documents.map((document) => (
-          <GuidelineDocumentRow
-            key={document.id}
-            document={document}
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            loadDocument={loadDocument}
-            enabled={enabled}
-            canOpenGuidelinePages={canOpenGuidelinePages}
-            defaultOpen={documents.length === 1}
-            onNavigate={onNavigate}
-          />
-        ))}
-      </ul>
+      <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ul className="divide-y divide-border">
+          {documents.map((document) => (
+            <GuidelineDocumentRow
+              key={document.id}
+              document={document}
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              loadDocument={loadDocument}
+              enabled={enabled}
+              canOpenGuidelinePages={canOpenGuidelinePages}
+              defaultOpen={documents.length === 1}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </ul>
+      </ScrollArea>
       {action ? (
         <div className="flex justify-end border-t border-border bg-muted/40 px-4 py-3">
           {action}
@@ -426,8 +428,7 @@ export function ContentEditorGuidelineSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side="right"
-        className="w-full gap-0 overflow-hidden bg-background p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-4xl"
+        className="w-full gap-0 overflow-hidden bg-background p-0 sm:max-w-4xl"
         aria-busy={guidance.isFetching}
       >
         <SheetHeader className="border-b border-border pe-14">
@@ -470,19 +471,22 @@ export function ContentEditorGuidelineSheet({
               <GuidelineLoading />
             ) : styleGuide.isError ? (
               <GuidelineError
+                onRetry={styleGuide.refetch}
                 actionHref={canEditStyleGuide ? settingsHref : null}
                 actionLabel={canEditStyleGuide ? messages.editStyleGuide : null}
                 onNavigate={close}
               />
             ) : styleGuide.content.trim() ? (
               <GuidelinePanel>
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-                  <MarkdownPreview
-                    value={styleGuide.content}
-                    chrome="minimal"
-                    className="bg-transparent"
-                  />
-                </div>
+                <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+                  <div className="px-5 py-5">
+                    <MarkdownPreview
+                      value={styleGuide.content}
+                      chrome="minimal"
+                      className="bg-transparent"
+                    />
+                  </div>
+                </ScrollArea>
                 {canEditStyleGuide ? (
                   <div className="flex justify-end border-t border-border bg-muted/40 px-4 py-3">
                     <GuidelineLink
@@ -508,6 +512,7 @@ export function ContentEditorGuidelineSheet({
               <GuidelineLoading />
             ) : documents.isError ? (
               <GuidelineError
+                onRetry={documents.refetch}
                 actionHref={projectKnowledgeHref}
                 actionLabel={messages.openKnowledge}
                 onNavigate={close}

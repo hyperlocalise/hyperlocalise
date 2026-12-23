@@ -18,6 +18,9 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -140,7 +143,7 @@ export function NotifySendFields({
 
   return (
     <div className="grid gap-3" data-slot="notify-send">
-      <div className="grid gap-1.5">
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor={`${idPrefix}-send`}>
           <FormattedMessage {...messages.sendLabel} />
         </Label>
@@ -163,9 +166,9 @@ export function NotifySendFields({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Box>
       {send?.mode === "gather" ? (
-        <div className="grid gap-1.5">
+        <Box display="grid" spacing="0.75u">
           <Label htmlFor={`${idPrefix}-send-minutes`}>
             <FormattedMessage {...messages.gatherMinutesLabel} />
           </Label>
@@ -184,18 +187,18 @@ export function NotifySendFields({
               onChange({ mode: "gather", minutes: clampMinutes(Number(event.target.value)) });
             }}
           />
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.gatherHelp} values={{ minutes: send.minutes }} />
-          </p>
-        </div>
+          </Text>
+        </Box>
       ) : null}
       {send?.mode === "hourly" ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.hourlyHelp} />
-        </p>
+        </Text>
       ) : null}
       {send?.mode === "daily" ? (
-        <div className="grid gap-1.5">
+        <Box display="grid" spacing="0.75u">
           <Label htmlFor={`${idPrefix}-send-hour`}>
             <FormattedMessage {...messages.dailyTimeLabel} />
           </Label>
@@ -220,14 +223,14 @@ export function NotifySendFields({
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             {timeZone ? (
               <FormattedMessage {...messages.dailyHelp} values={{ timeZone }} />
             ) : (
               <FormattedMessage {...messages.dailyHelpNoZone} />
             )}
-          </p>
-        </div>
+          </Text>
+        </Box>
       ) : null}
     </div>
   );
@@ -249,8 +252,8 @@ export function NotifySlackSendFields({
   return (
     <>
       <NotifySendFields idPrefix="vw-slack" send={send} onChange={onChangeSend} />
-      <div className="grid gap-1">
-        <div className="flex items-center gap-2">
+      <Box display="grid" spacing="0.5u">
+        <Row spacing="1u" alignY="center" width="auto">
           <Checkbox
             id="vw-slack-reply-in-thread"
             checked={replyInThread === true}
@@ -261,11 +264,11 @@ export function NotifySlackSendFields({
           <Label htmlFor="vw-slack-reply-in-thread">
             <FormattedMessage {...messages.replyInThread} />
           </Label>
-        </div>
+        </Row>
         <p className="ps-6 text-xs text-muted-foreground">
           <FormattedMessage {...messages.replyInThreadHelp} />
         </p>
-      </div>
+      </Box>
     </>
   );
 }

@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -29,6 +30,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
@@ -237,281 +241,285 @@ export function ProjectFileImportSettingsDialog({
         </DialogHeader>
 
         {settingsQuery.isError ? (
-          <p className="text-sm text-destructive" role="alert">
+          <Text size="small" tone="critical" role="alert">
             {loadErrorMessage}
-          </p>
+          </Text>
         ) : settingsQuery.data == null && draft == null ? (
-          <div className="flex justify-center py-8">
+          <Box display="flex" alignX="center" paddingY="4u">
             <Spinner />
-          </div>
+          </Box>
         ) : kind === null ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.unsupported} />
-          </p>
+          </Text>
         ) : (
-          <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto pr-1">
-            {kind === "html" ? (
-              <>
-                <Label htmlFor={excludedId}>
-                  <FormattedMessage {...messages.htmlExcludedLabel} />
-                </Label>
-                <Textarea
-                  id={excludedId}
-                  value={htmlExcludedText}
-                  onChange={(event) =>
-                    update({
-                      html: { ...settings.html, excludedElements: lines(event.target.value) },
-                    })
-                  }
-                  placeholder={intl.formatMessage(messages.htmlExcludedPlaceholder)}
-                  font="mono"
-                  className="max-h-36"
-                  spellCheck={false}
-                  rows={3}
-                />
-                <p className="text-sm text-muted-foreground">
-                  <FormattedMessage {...messages.htmlExcludedHint} />
-                </p>
-                <Label htmlFor={excludedAttributesId}>
-                  <FormattedMessage {...messages.htmlExcludedAttributesLabel} />
-                </Label>
-                <Textarea
-                  id={excludedAttributesId}
-                  value={htmlExcludedAttributesText}
-                  onChange={(event) =>
-                    update({
-                      html: { ...settings.html, excludedAttributes: lines(event.target.value) },
-                    })
-                  }
-                  placeholder={intl.formatMessage(messages.htmlExcludedAttributesPlaceholder)}
-                  font="mono"
-                  className="max-h-36"
-                  spellCheck={false}
-                  rows={2}
-                />
-                <p className="text-sm text-muted-foreground">
-                  <FormattedMessage {...messages.htmlExcludedAttributesHint} />
-                </p>
-                <Label htmlFor={metaNamesId}>
-                  <FormattedMessage {...messages.htmlMetaNamesLabel} />
-                </Label>
-                <Textarea
-                  id={metaNamesId}
-                  value={htmlMetaNamesText}
-                  onChange={(event) =>
-                    update({ html: { ...settings.html, metaNames: lines(event.target.value) } })
-                  }
-                  placeholder={intl.formatMessage(messages.htmlMetaNamesPlaceholder)}
-                  font="mono"
-                  className="max-h-36"
-                  spellCheck={false}
-                  rows={2}
-                />
-                <p className="text-sm text-muted-foreground">
-                  <FormattedMessage {...messages.htmlMetaNamesHint} />
-                </p>
-                <label className="flex items-start gap-2 text-sm">
-                  <Checkbox
-                    checked={settings.html.icuSubfilter}
-                    onCheckedChange={(checked) =>
-                      update({ html: { ...settings.html, icuSubfilter: checked === true } })
-                    }
-                  />
-                  <span>
-                    <FormattedMessage {...messages.icuSubfilterLabel} />
-                    <span className="mt-1 block text-muted-foreground">
-                      <FormattedMessage {...messages.icuSubfilterHint} />
-                    </span>
-                  </span>
-                </label>
-              </>
-            ) : null}
-
-            {kind === "json" ? (
-              <>
-                <Label htmlFor={keyPathsId}>
-                  <FormattedMessage {...messages.keyPathsLabel} />
-                </Label>
-                <Textarea
-                  id={keyPathsId}
-                  value={keyPathsText}
-                  onChange={(event) =>
-                    update({ json: { ...settings.json, keyPaths: lines(event.target.value) } })
-                  }
-                  placeholder={intl.formatMessage(messages.keyPathsPlaceholder)}
-                  font="mono"
-                  className="max-h-36"
-                  spellCheck={false}
-                  rows={3}
-                />
-                <p className="text-sm text-muted-foreground">
-                  <FormattedMessage {...messages.keyPathsHint} />
-                </p>
-                <Label htmlFor={excludePathsId}>
-                  <FormattedMessage {...messages.excludeKeyPathsLabel} />
-                </Label>
-                <Textarea
-                  id={excludePathsId}
-                  value={excludePathsText}
-                  onChange={(event) =>
-                    update({
-                      json: { ...settings.json, excludeKeyPaths: lines(event.target.value) },
-                    })
-                  }
-                  font="mono"
-                  className="max-h-28"
-                  spellCheck={false}
-                  rows={2}
-                />
-                <Label htmlFor={contextId}>
-                  <FormattedMessage {...messages.contextFieldsLabel} />
-                </Label>
-                <Textarea
-                  id={contextId}
-                  value={contextFieldsText}
-                  onChange={(event) =>
-                    update({ json: { ...settings.json, contextFields: lines(event.target.value) } })
-                  }
-                  placeholder={intl.formatMessage(messages.contextFieldsPlaceholder)}
-                  font="mono"
-                  className="max-h-28"
-                  spellCheck={false}
-                  rows={2}
-                />
-                <p className="text-sm text-muted-foreground">
-                  <FormattedMessage {...messages.contextFieldsHint} />
-                </p>
-                <Label htmlFor={limitId}>
-                  <FormattedMessage {...messages.limitFieldsLabel} />
-                </Label>
-                <Textarea
-                  id={limitId}
-                  value={limitFieldsText}
-                  onChange={(event) =>
-                    update({
-                      json: { ...settings.json, characterLimitFields: lines(event.target.value) },
-                    })
-                  }
-                  placeholder={intl.formatMessage(messages.limitFieldsPlaceholder)}
-                  font="mono"
-                  className="max-h-28"
-                  spellCheck={false}
-                  rows={2}
-                />
-                <label className="flex items-start gap-2 text-sm">
-                  <Checkbox
-                    checked={settings.json.htmlSubfilter}
-                    onCheckedChange={(checked) =>
-                      update({ json: { ...settings.json, htmlSubfilter: checked === true } })
-                    }
-                  />
-                  <span>
-                    <FormattedMessage {...messages.htmlSubfilterLabel} />
-                    <span className="mt-1 block text-muted-foreground">
-                      <FormattedMessage {...messages.htmlSubfilterHint} />
-                    </span>
-                  </span>
-                </label>
-                <label className="flex items-start gap-2 text-sm">
-                  <Checkbox
-                    checked={settings.json.icuSubfilter}
-                    onCheckedChange={(checked) =>
-                      update({ json: { ...settings.json, icuSubfilter: checked === true } })
-                    }
-                  />
-                  <span>
-                    <FormattedMessage {...messages.icuSubfilterLabel} />
-                    <span className="mt-1 block text-muted-foreground">
-                      <FormattedMessage {...messages.icuSubfilterHint} />
-                    </span>
-                  </span>
-                </label>
-              </>
-            ) : null}
-
-            {kind === "excel" ? (
-              <>
-                <label className="flex items-start gap-2 text-sm">
-                  <Checkbox
-                    checked={settings.excel.firstLineContainsHeader !== false}
-                    onCheckedChange={(checked) =>
+          <ScrollArea overscroll="contain" className="max-h-[60vh]">
+            <div className="flex flex-col gap-3 pe-1">
+              {kind === "html" ? (
+                <>
+                  <Label htmlFor={excludedId}>
+                    <FormattedMessage {...messages.htmlExcludedLabel} />
+                  </Label>
+                  <Textarea
+                    id={excludedId}
+                    value={htmlExcludedText}
+                    onChange={(event) =>
                       update({
-                        excel: {
-                          ...settings.excel,
-                          firstLineContainsHeader: checked === true,
-                        },
+                        html: { ...settings.html, excludedElements: lines(event.target.value) },
                       })
                     }
+                    placeholder={intl.formatMessage(messages.htmlExcludedPlaceholder)}
+                    font="mono"
+                    className="max-h-36"
+                    spellCheck={false}
+                    rows={3}
                   />
-                  <span>
-                    <FormattedMessage {...messages.excelHeaderLabel} />
-                    <span className="mt-1 block text-muted-foreground">
-                      <FormattedMessage {...messages.excelHeaderHint} />
+                  <Text size="small" tone="subtle">
+                    <FormattedMessage {...messages.htmlExcludedHint} />
+                  </Text>
+                  <Label htmlFor={excludedAttributesId}>
+                    <FormattedMessage {...messages.htmlExcludedAttributesLabel} />
+                  </Label>
+                  <Textarea
+                    id={excludedAttributesId}
+                    value={htmlExcludedAttributesText}
+                    onChange={(event) =>
+                      update({
+                        html: { ...settings.html, excludedAttributes: lines(event.target.value) },
+                      })
+                    }
+                    placeholder={intl.formatMessage(messages.htmlExcludedAttributesPlaceholder)}
+                    font="mono"
+                    className="max-h-36"
+                    spellCheck={false}
+                    rows={2}
+                  />
+                  <Text size="small" tone="subtle">
+                    <FormattedMessage {...messages.htmlExcludedAttributesHint} />
+                  </Text>
+                  <Label htmlFor={metaNamesId}>
+                    <FormattedMessage {...messages.htmlMetaNamesLabel} />
+                  </Label>
+                  <Textarea
+                    id={metaNamesId}
+                    value={htmlMetaNamesText}
+                    onChange={(event) =>
+                      update({ html: { ...settings.html, metaNames: lines(event.target.value) } })
+                    }
+                    placeholder={intl.formatMessage(messages.htmlMetaNamesPlaceholder)}
+                    font="mono"
+                    className="max-h-36"
+                    spellCheck={false}
+                    rows={2}
+                  />
+                  <Text size="small" tone="subtle">
+                    <FormattedMessage {...messages.htmlMetaNamesHint} />
+                  </Text>
+                  <label className="flex items-start gap-2 text-sm">
+                    <Checkbox
+                      checked={settings.html.icuSubfilter}
+                      onCheckedChange={(checked) =>
+                        update({ html: { ...settings.html, icuSubfilter: checked === true } })
+                      }
+                    />
+                    <span>
+                      <FormattedMessage {...messages.icuSubfilterLabel} />
+                      <span className="mt-1 block text-muted-foreground">
+                        <FormattedMessage {...messages.icuSubfilterHint} />
+                      </span>
                     </span>
-                  </span>
-                </label>
-                {(
-                  [
-                    ["identifier", messages.excelIdentifierLabel],
-                    ["source", messages.excelSourceLabel],
-                    ["context", messages.excelContextLabel],
-                    ["maxLength", messages.excelMaxLengthLabel],
-                  ] as const
-                ).map(([field, label]) => (
-                  <div key={field} className="flex flex-col gap-1">
-                    <Label htmlFor={`excel-${field}`}>
-                      <FormattedMessage {...label} />
-                    </Label>
-                    <Input
-                      id={`excel-${field}`}
-                      inputMode="numeric"
-                      value={columnDraft(settings.excel.columns[field])}
-                      onChange={(event) =>
+                  </label>
+                </>
+              ) : null}
+
+              {kind === "json" ? (
+                <>
+                  <Label htmlFor={keyPathsId}>
+                    <FormattedMessage {...messages.keyPathsLabel} />
+                  </Label>
+                  <Textarea
+                    id={keyPathsId}
+                    value={keyPathsText}
+                    onChange={(event) =>
+                      update({ json: { ...settings.json, keyPaths: lines(event.target.value) } })
+                    }
+                    placeholder={intl.formatMessage(messages.keyPathsPlaceholder)}
+                    font="mono"
+                    className="max-h-36"
+                    spellCheck={false}
+                    rows={3}
+                  />
+                  <Text size="small" tone="subtle">
+                    <FormattedMessage {...messages.keyPathsHint} />
+                  </Text>
+                  <Label htmlFor={excludePathsId}>
+                    <FormattedMessage {...messages.excludeKeyPathsLabel} />
+                  </Label>
+                  <Textarea
+                    id={excludePathsId}
+                    value={excludePathsText}
+                    onChange={(event) =>
+                      update({
+                        json: { ...settings.json, excludeKeyPaths: lines(event.target.value) },
+                      })
+                    }
+                    font="mono"
+                    className="max-h-28"
+                    spellCheck={false}
+                    rows={2}
+                  />
+                  <Label htmlFor={contextId}>
+                    <FormattedMessage {...messages.contextFieldsLabel} />
+                  </Label>
+                  <Textarea
+                    id={contextId}
+                    value={contextFieldsText}
+                    onChange={(event) =>
+                      update({
+                        json: { ...settings.json, contextFields: lines(event.target.value) },
+                      })
+                    }
+                    placeholder={intl.formatMessage(messages.contextFieldsPlaceholder)}
+                    font="mono"
+                    className="max-h-28"
+                    spellCheck={false}
+                    rows={2}
+                  />
+                  <Text size="small" tone="subtle">
+                    <FormattedMessage {...messages.contextFieldsHint} />
+                  </Text>
+                  <Label htmlFor={limitId}>
+                    <FormattedMessage {...messages.limitFieldsLabel} />
+                  </Label>
+                  <Textarea
+                    id={limitId}
+                    value={limitFieldsText}
+                    onChange={(event) =>
+                      update({
+                        json: { ...settings.json, characterLimitFields: lines(event.target.value) },
+                      })
+                    }
+                    placeholder={intl.formatMessage(messages.limitFieldsPlaceholder)}
+                    font="mono"
+                    className="max-h-28"
+                    spellCheck={false}
+                    rows={2}
+                  />
+                  <label className="flex items-start gap-2 text-sm">
+                    <Checkbox
+                      checked={settings.json.htmlSubfilter}
+                      onCheckedChange={(checked) =>
+                        update({ json: { ...settings.json, htmlSubfilter: checked === true } })
+                      }
+                    />
+                    <span>
+                      <FormattedMessage {...messages.htmlSubfilterLabel} />
+                      <span className="mt-1 block text-muted-foreground">
+                        <FormattedMessage {...messages.htmlSubfilterHint} />
+                      </span>
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2 text-sm">
+                    <Checkbox
+                      checked={settings.json.icuSubfilter}
+                      onCheckedChange={(checked) =>
+                        update({ json: { ...settings.json, icuSubfilter: checked === true } })
+                      }
+                    />
+                    <span>
+                      <FormattedMessage {...messages.icuSubfilterLabel} />
+                      <span className="mt-1 block text-muted-foreground">
+                        <FormattedMessage {...messages.icuSubfilterHint} />
+                      </span>
+                    </span>
+                  </label>
+                </>
+              ) : null}
+
+              {kind === "excel" ? (
+                <>
+                  <label className="flex items-start gap-2 text-sm">
+                    <Checkbox
+                      checked={settings.excel.firstLineContainsHeader !== false}
+                      onCheckedChange={(checked) =>
                         update({
                           excel: {
                             ...settings.excel,
-                            columns: {
-                              ...settings.excel.columns,
-                              [field]: parseColumn(event.target.value),
-                            },
+                            firstLineContainsHeader: checked === true,
                           },
                         })
                       }
-                      placeholder={intl.formatMessage(messages.excelColumnPlaceholder)}
                     />
-                  </div>
-                ))}
-                <Label htmlFor={targetsId}>
-                  <FormattedMessage {...messages.excelTargetsLabel} />
-                </Label>
-                <Textarea
-                  id={targetsId}
-                  value={targetsDraft ?? targetsText(settings.excel.columns.targets)}
-                  onChange={(event) => {
-                    setTargetsDraft(event.target.value);
-                    const targets = parseTargets(event.target.value);
-                    update({
-                      excel: {
-                        ...settings.excel,
-                        columns: {
-                          ...settings.excel.columns,
-                          targets: Object.keys(targets).length > 0 ? targets : undefined,
+                    <span>
+                      <FormattedMessage {...messages.excelHeaderLabel} />
+                      <span className="mt-1 block text-muted-foreground">
+                        <FormattedMessage {...messages.excelHeaderHint} />
+                      </span>
+                    </span>
+                  </label>
+                  {(
+                    [
+                      ["identifier", messages.excelIdentifierLabel],
+                      ["source", messages.excelSourceLabel],
+                      ["context", messages.excelContextLabel],
+                      ["maxLength", messages.excelMaxLengthLabel],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <Rows key={field} spacing="0.5u">
+                      <Label htmlFor={`excel-${field}`}>
+                        <FormattedMessage {...label} />
+                      </Label>
+                      <Input
+                        id={`excel-${field}`}
+                        inputMode="numeric"
+                        value={columnDraft(settings.excel.columns[field])}
+                        onChange={(event) =>
+                          update({
+                            excel: {
+                              ...settings.excel,
+                              columns: {
+                                ...settings.excel.columns,
+                                [field]: parseColumn(event.target.value),
+                              },
+                            },
+                          })
+                        }
+                        placeholder={intl.formatMessage(messages.excelColumnPlaceholder)}
+                      />
+                    </Rows>
+                  ))}
+                  <Label htmlFor={targetsId}>
+                    <FormattedMessage {...messages.excelTargetsLabel} />
+                  </Label>
+                  <Textarea
+                    id={targetsId}
+                    value={targetsDraft ?? targetsText(settings.excel.columns.targets)}
+                    onChange={(event) => {
+                      setTargetsDraft(event.target.value);
+                      const targets = parseTargets(event.target.value);
+                      update({
+                        excel: {
+                          ...settings.excel,
+                          columns: {
+                            ...settings.excel.columns,
+                            targets: Object.keys(targets).length > 0 ? targets : undefined,
+                          },
                         },
-                      },
-                    });
-                  }}
-                  placeholder={intl.formatMessage(messages.excelTargetsPlaceholder)}
-                  font="mono"
-                  className="max-h-28"
-                  spellCheck={false}
-                  rows={3}
-                />
-                <p className="text-sm text-muted-foreground">
-                  <FormattedMessage {...messages.excelTargetsHint} />
-                </p>
-              </>
-            ) : null}
-          </div>
+                      });
+                    }}
+                    placeholder={intl.formatMessage(messages.excelTargetsPlaceholder)}
+                    font="mono"
+                    className="max-h-28"
+                    spellCheck={false}
+                    rows={3}
+                  />
+                  <Text size="small" tone="subtle">
+                    <FormattedMessage {...messages.excelTargetsHint} />
+                  </Text>
+                </>
+              ) : null}
+            </div>
+          </ScrollArea>
         )}
 
         <DialogFooter>
@@ -521,29 +529,22 @@ export function ProjectFileImportSettingsDialog({
           {settingsQuery.isError ? (
             <Button
               type="button"
-              disabled={settingsQuery.isFetching}
+              pending={settingsQuery.isFetching}
               onClick={() => {
                 void settingsQuery.refetch();
               }}
             >
-              {settingsQuery.isFetching ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <ArrowClockwiseIcon data-icon="inline-start" />
-              )}
+              <ArrowClockwiseIcon data-icon="inline-start" />
               <FormattedMessage {...messages.retry} />
             </Button>
           ) : (
             <Button
               type="button"
-              disabled={kind === null || settingsQuery.data == null || saveMutation.isPending}
+              pending={saveMutation.isPending}
+              disabled={kind === null || settingsQuery.data == null}
               onClick={() => saveMutation.mutate(settings)}
             >
-              {saveMutation.isPending ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <FloppyDiskIcon data-icon="inline-start" />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
               <FormattedMessage {...messages.save} />
             </Button>
           )}

@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
 import { cn } from "@/lib/primitives/cn";
@@ -65,7 +66,7 @@ function ProjectFilesPanelFallback({
 
   return (
     <div className={cn("flex min-h-48 flex-col justify-center gap-3 p-4", className)} role="alert">
-      <div className="flex items-start gap-2">
+      <Row spacing="1u" alignY="start" width="auto">
         <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
         <div className="space-y-1">
           <TypographyP tone="critical" size="small" weight="medium">
@@ -79,7 +80,7 @@ function ProjectFilesPanelFallback({
             {errorMessage}
           </TypographyP>
         </div>
-      </div>
+      </Row>
       <Button
         type="button"
         variant="outline"

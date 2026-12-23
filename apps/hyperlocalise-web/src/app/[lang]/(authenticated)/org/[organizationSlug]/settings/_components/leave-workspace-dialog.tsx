@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { clearSavedRowsForSignOut } from "@/lib/harmonia/saved-rows";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
@@ -96,6 +97,7 @@ export function LeaveWorkspaceDialog({
         // The dashboard finds the person's next workspace on its own.
       }
       // A full load: memberships and the session cookie have changed under this page.
+      if (redirectTo.startsWith("/auth/sign-out")) await clearSavedRowsForSignOut();
       window.location.assign(redirectTo);
     },
   });
@@ -247,17 +249,13 @@ export function LeaveWorkspaceDialog({
             <Button
               type="button"
               variant="destructive"
-              disabled={!canLeave || isLeaving}
+              pending={isLeaving}
+              pendingLabel={<FormattedMessage {...messages.leaving} />}
+              disabled={!canLeave}
               onClick={() => leave.mutate()}
             >
               <SignOutIcon data-icon="inline-start" />
-              <FormattedMessage
-                {...(isLeaving
-                  ? messages.leaving
-                  : isNoLongerMember
-                    ? messages.continue
-                    : messages.leave)}
-              />
+              <FormattedMessage {...(isNoLongerMember ? messages.continue : messages.leave)} />
             </Button>
           )}
         </DialogFooter>

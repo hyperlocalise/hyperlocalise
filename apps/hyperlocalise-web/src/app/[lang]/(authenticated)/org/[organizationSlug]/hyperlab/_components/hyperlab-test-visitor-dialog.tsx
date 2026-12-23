@@ -30,8 +30,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 import {
   readHyperlabJson,
@@ -195,7 +195,7 @@ function VisitorForm({
           <FormattedMessage {...messages.visitorDetailsLabel} />
         </legend>
         {details.map((detail) => (
-          <div key={detail.id} className="flex items-center gap-2">
+          <Row key={detail.id} spacing="1u" alignY="center" width="auto">
             <Input
               value={detail.name}
               onChange={(event) => patchDetail(detail.id, { name: event.target.value })}
@@ -216,7 +216,7 @@ function VisitorForm({
             >
               <XIcon aria-hidden />
             </Button>
-          </div>
+          </Row>
         ))}
         <Button
           type="button"
@@ -234,11 +234,10 @@ function VisitorForm({
           <FormattedMessage {...messages.addDetail} />
         </Button>
       </fieldset>
-      {check.isError ? <HyperlabLoadError error={check.error} /> : null}
+      {check.isError ? <HyperlabLoadError size="compact" error={check.error} /> : null}
       {check.data ? <VisitorResult {...check.data} /> : null}
       <DialogFooter>
-        <Button type="submit" disabled={!visitorId.trim() || check.isPending}>
-          {check.isPending ? <Spinner data-icon="inline-start" /> : null}
+        <Button type="submit" pending={check.isPending} disabled={!visitorId.trim()}>
           <FormattedMessage {...messages.runTest} />
         </Button>
       </DialogFooter>
@@ -329,9 +328,9 @@ function PackResult({
         />
       </span>
       {pack.status === "served" && pack.baseUrl ? (
-        <span className="break-all">
+        <Text tagName="span" breakBehavior="all" size="inherit">
           <FormattedMessage {...messages.packLocation} values={{ url: pack.baseUrl }} />
-        </span>
+        </Text>
       ) : null}
     </>
   );

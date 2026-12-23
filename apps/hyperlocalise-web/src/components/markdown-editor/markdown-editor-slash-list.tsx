@@ -24,12 +24,15 @@ import { createRoot, type Root } from "react-dom/client";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
 import { useIsMac } from "@/hooks/use-is-mac";
+import { Box } from "@/components/ui/layout/box";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 
 import {
   formatMarkdownSlashShortcut,
   type MarkdownSlashCommandItem,
 } from "./markdown-editor-slash-items";
+import { markdownEditorFloatingHost } from "./markdown-editor-floating-host";
 
 export type MarkdownSlashCommandListHandle = {
   onKeyDown: (event: globalThis.KeyboardEvent) => boolean;
@@ -86,59 +89,64 @@ export const MarkdownSlashCommandList = forwardRef<
   }));
 
   return (
-    <div
-      className="max-h-80 w-72 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-floating"
-      role="listbox"
+    <ScrollArea
+      overscroll="contain"
+      tabStop={false}
+      className="max-h-80 w-72 rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
     >
-      {items.length === 0 ? (
-        <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
-      ) : (
-        items.map((item, index) => {
-          const shortcutLabel = item.shortcut
-            ? formatMarkdownSlashShortcut(isMac, item.shortcut)
-            : null;
-          const groupHeading =
-            item.group && item.group !== items[index - 1]?.group ? item.group : null;
+      <Box padding="0.75u" role="listbox">
+        {items.length === 0 ? (
+          <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
+        ) : (
+          items.map((item, index) => {
+            const shortcutLabel = item.shortcut
+              ? formatMarkdownSlashShortcut(isMac, item.shortcut)
+              : null;
+            const groupHeading =
+              item.group && item.group !== items[index - 1]?.group ? item.group : null;
 
-          return (
-            <Fragment key={item.id}>
-              {groupHeading ? (
-                <p
-                  role="presentation"
-                  className="px-2 pt-2 pb-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase first:pt-0.5"
-                >
-                  {groupHeading}
-                </p>
-              ) : null}
-              <button
-                type="button"
-                role="option"
-                aria-selected={index === selectedIndex}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm transition-colors",
-                  index === selectedIndex
-                    ? "bg-muted text-foreground"
-                    : "text-foreground hover:bg-muted/70",
-                )}
-                onMouseEnter={() => setSelectedIndex(index)}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => command(item)}
-              >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background text-muted-foreground">
-                  {createElement(item.icon, { className: "size-3.5" })}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-medium leading-5">{item.title}</span>
-                {shortcutLabel ? (
-                  <span className="shrink-0 font-mono text-2xs tracking-wide text-muted-foreground">
-                    {shortcutLabel}
-                  </span>
+            return (
+              <Fragment key={item.id}>
+                {groupHeading ? (
+                  <p
+                    role="presentation"
+                    className="px-2 pt-2 pb-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase first:pt-0.5"
+                  >
+                    {groupHeading}
+                  </p>
                 ) : null}
-              </button>
-            </Fragment>
-          );
-        })
-      )}
-    </div>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={index === selectedIndex}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm transition-colors",
+                    index === selectedIndex
+                      ? "bg-muted text-foreground"
+                      : "text-foreground hover:bg-muted/70",
+                  )}
+                  onMouseEnter={() => setSelectedIndex(index)}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => command(item)}
+                >
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background text-muted-foreground">
+                    {createElement(item.icon, { className: "size-3.5" })}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-medium leading-5">
+                    {item.title}
+                  </span>
+                  {shortcutLabel ? (
+                    <span className="shrink-0 font-mono text-2xs tracking-wide text-muted-foreground">
+                      {shortcutLabel}
+                    </span>
+                  ) : null}
+                </button>
+              </Fragment>
+            );
+          })
+        )}
+      </Box>
+    </ScrollArea>
   );
 });
 
@@ -172,7 +180,6 @@ export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => 
     onStart: (props: SuggestionProps<MarkdownSlashCommandItem, MarkdownSlashCommandItem>) => {
       const element = document.createElement("div");
       element.dataset.markdownSlashMenu = "true";
-      // Sheet/Dialog use z-50; keep the menu above those surfaces.
       element.style.zIndex = "100";
       popupElement = element;
       root = createRoot(element);
@@ -180,6 +187,7 @@ export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => 
         items: props.items,
         command: (item) => props.command(item),
       });
+      markdownEditorFloatingHost(props.editor).append(element);
       unmountFloating = props.mount(element);
     },
     onUpdate: (props: SuggestionProps<MarkdownSlashCommandItem, MarkdownSlashCommandItem>) => {

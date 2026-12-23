@@ -66,11 +66,6 @@ export const tmImportHistoryMessages = defineMessages({
     id: "MM0m7VaEfu",
     description: "Import and export history unauthorized state description",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "DgJo9wiGFd",
-    description: "Retry loading import history",
-  },
   loadMore: {
     defaultMessage: "Load more",
     id: "ELUkide5r6",

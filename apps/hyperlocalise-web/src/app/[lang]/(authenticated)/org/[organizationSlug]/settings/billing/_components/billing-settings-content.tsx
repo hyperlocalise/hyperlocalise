@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -381,17 +382,15 @@ function ConfiguredBillingSettingsPanel({
           <Button
             variant="outline"
             size="sm"
+            pending={actionPending === "portal"}
+            pendingLabel={<FormattedMessage {...billingSettingsContentMessages.openingPortal} />}
             disabled={!canManageBilling || actionPending !== null}
             onClick={() => void handleOpenPortal()}
           >
-            {actionPending === "portal" ? (
-              <FormattedMessage {...billingSettingsContentMessages.openingPortal} />
-            ) : (
-              <>
-                <FormattedMessage {...billingSettingsContentMessages.manageBilling} />
-                <ArrowUpRightIcon data-icon="inline-end" />
-              </>
-            )}
+            <>
+              <FormattedMessage {...billingSettingsContentMessages.manageBilling} />
+              <ArrowUpRightIcon data-icon="inline-end" />
+            </>
           </Button>
         }
       />
@@ -438,14 +437,14 @@ function ConfiguredBillingSettingsPanel({
                 variant="quiet"
                 size="sm"
 
+                pending={actionPending === "uncancel"}
+                pendingLabel={
+                  <FormattedMessage {...billingSettingsContentMessages.restoringSubscription} />
+                }
                 disabled={actionPending !== null}
                 onClick={() => void handleUncancelSubscription()}
               >
-                {actionPending === "uncancel" ? (
-                  <FormattedMessage {...billingSettingsContentMessages.restoringSubscription} />
-                ) : (
-                  <FormattedMessage {...billingSettingsContentMessages.restoreSubscription} />
-                )}
+                <FormattedMessage {...billingSettingsContentMessages.restoreSubscription} />
               </Button>
             ) : null}
             {canManageBilling && activeSubscription && !isScheduledForCancel ? (
@@ -453,14 +452,14 @@ function ConfiguredBillingSettingsPanel({
                 variant="quiet"
                 size="sm"
 
+                pending={actionPending === "cancel"}
+                pendingLabel={
+                  <FormattedMessage {...billingSettingsContentMessages.schedulingCancel} />
+                }
                 disabled={actionPending !== null}
                 onClick={() => void handleCancelSubscription()}
               >
-                {actionPending === "cancel" ? (
-                  <FormattedMessage {...billingSettingsContentMessages.schedulingCancel} />
-                ) : (
-                  <FormattedMessage {...billingSettingsContentMessages.cancelAtPeriodEnd} />
-                )}
+                <FormattedMessage {...billingSettingsContentMessages.cancelAtPeriodEnd} />
               </Button>
             ) : null}
           </Box>
@@ -753,24 +752,12 @@ function BillingAiCreditCard({
 
 function BillingPageHeading({ action }: { action?: ReactNode }) {
   return (
-    <Row
-      spacing="2u"
-      alignX="spaceBetween"
-      alignY="center"
-      wrap="wrap"
-      constrainChildren={false}
-      width="auto"
-    >
-      <Rows spacing="0.5u">
-        <h1 className="font-heading text-3xl leading-9 font-semibold tracking-tight text-foreground">
-          <FormattedMessage {...billingSettingsContentMessages.pageTitle} />
-        </h1>
-        <p className="text-sm leading-5 text-muted-foreground">
-          <FormattedMessage {...billingSettingsContentMessages.pageDescription} />
-        </p>
-      </Rows>
-      {action}
-    </Row>
+    <PageHeader
+      titleVisibility="visible"
+      title={<FormattedMessage {...billingSettingsContentMessages.pageTitle} />}
+      description={<FormattedMessage {...billingSettingsContentMessages.pageDescription} />}
+      actions={action}
+    />
   );
 }
 

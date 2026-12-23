@@ -51,11 +51,6 @@ export const providerLiveJobDetailContentMessages = defineMessages({
     id: "mf6hFW145B",
     description: "Dismiss button in the delete Crowdin task confirmation dialog",
   },
-  deleting: {
-    defaultMessage: "Deleting…",
-    id: "OpaDn2OQOK",
-    description: "Confirm button label while deleting a Crowdin task",
-  },
   deleteTask: {
     defaultMessage: "Delete task",
     id: "vrYsk4CDa0",

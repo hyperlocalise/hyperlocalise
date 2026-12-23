@@ -24,6 +24,7 @@ import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
+import { Box } from "@/components/ui/layout/box";
 
 import { updateAnnouncerMessages } from "./update-announcer.messages";
 import {
@@ -172,7 +173,7 @@ export function UpdateAnnouncer({
           <XIcon />
         </Button>
       </div>
-      <div className="px-5 pt-4 pb-5">
+      <Box paddingX="2.5u" paddingTop="2u" paddingBottom="2.5u">
         <h2 id={titleId} className="text-base leading-snug font-semibold text-balance">
           <FormattedMessage {...announcement.title} />
         </h2>
@@ -189,7 +190,7 @@ export function UpdateAnnouncer({
             onClick={dismiss}
           />
         </div>
-      </div>
+      </Box>
     </aside>
   );
 }

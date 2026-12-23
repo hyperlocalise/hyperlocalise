@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -26,37 +26,38 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { Text } from "@/components/ui/typography";
 
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
 import { SkippedLineRow } from "./dictionary-import-result";
+import {
+  DictionaryImportProgress,
+  useDictionaryImportRun,
+  type DictionaryImportRunner,
+} from "./dictionary-import-run";
 import {
   DICTIONARY_ADD_MANY_MAX,
   buildImportChunks,
   mergeImportResults,
   splitPastedWords,
   type DictionaryImportChunk,
-  type DictionaryImportChunkResult,
   type DictionaryImportSummary,
 } from "./dictionary-word-input";
 
 const PREVIEW_DELAY_MS = 350;
 const SHOWN_INVALID_LINES = 5;
 
-export type DictionaryImportRunner = (
-  chunk: DictionaryImportChunk,
-  options: { dryRun: boolean },
-) => Promise<DictionaryImportChunkResult>;
-
-async function runChunks(
+async function previewChunks(
   chunks: readonly DictionaryImportChunk[],
   run: DictionaryImportRunner,
-  dryRun: boolean,
 ): Promise<DictionaryImportSummary> {
   const results = [];
   for (const chunk of chunks) {
-    results.push({ chunk, result: await run(chunk, { dryRun }) });
+    results.push({ chunk, result: await run(chunk, { dryRun: true }) });
   }
   return mergeImportResults(results);
 }
@@ -68,6 +69,7 @@ export function DictionaryAddManyDialog({
   locale,
   run,
   onDone,
+  onPartlySaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -76,6 +78,8 @@ export function DictionaryAddManyDialog({
   /** Sends one request with origin "paste". */
   run: DictionaryImportRunner;
   onDone: (summary: DictionaryImportSummary) => void;
+  /** Some words were saved before a failure or a stop. The dialog stays open. */
+  onPartlySaved: () => void;
 }) {
   const [submitting, setSubmitting] = useState(false);
   return (
@@ -90,6 +94,7 @@ export function DictionaryAddManyDialog({
             setSubmitting={setSubmitting}
             onCancel={() => onOpenChange(false)}
             onDone={onDone}
+            onPartlySaved={onPartlySaved}
           />
         ) : null}
       </DialogContent>
@@ -105,6 +110,7 @@ function AddManyForm({
   setSubmitting,
   onCancel,
   onDone,
+  onPartlySaved,
 }: {
   dictionaryId: string;
   locale: string;
@@ -113,13 +119,18 @@ function AddManyForm({
   setSubmitting: (value: boolean) => void;
   onCancel: () => void;
   onDone: (summary: DictionaryImportSummary) => void;
+  /** Some words were saved before a failure or a stop. The dialog stays open. */
+  onPartlySaved: () => void;
 }) {
   const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { save, importRun } = useDictionaryImportRun();
   const textareaId = useId();
   const helpId = useId();
   const [text, setText] = useState("");
   const [debounced, setDebounced] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [stoppedMessage, setStoppedMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(text), PREVIEW_DELAY_MS);
@@ -137,7 +148,7 @@ function AddManyForm({
     queryKey: ["dictionary-add-many-preview", dictionaryId, locale, contentKey],
     enabled: chunks.length > 0,
     staleTime: 30_000,
-    queryFn: () => runChunks(chunks, run, true),
+    queryFn: () => previewChunks(chunks, run),
   });
 
   const summary = chunks.length > 0 ? preview.data : undefined;
@@ -152,12 +163,25 @@ function AddManyForm({
   async function submit() {
     setSubmitting(true);
     setError(null);
-    try {
-      onDone(await runChunks(chunks, run, false));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : intl.formatMessage(messages.addManyFailed));
-    } finally {
-      setSubmitting(false);
+    setStoppedMessage(null);
+    const { summary: saved, unfinished } = await save(
+      chunks,
+      run,
+      intl.formatMessage(messages.addManyFailed),
+    );
+    setSubmitting(false);
+    if (unfinished === null) {
+      onDone(saved);
+      return;
+    }
+    if (unfinished.isError) setError(unfinished.message);
+    else setStoppedMessage(unfinished.message);
+    if (saved.imported > 0) {
+      onPartlySaved();
+      // The words just saved are no longer new.
+      void queryClient.invalidateQueries({
+        queryKey: ["dictionary-add-many-preview", dictionaryId],
+      });
     }
   }
 
@@ -177,7 +201,7 @@ function AddManyForm({
           <FormattedMessage {...messages.addManyDescription} values={{ locale }} />
         </DialogDescription>
       </DialogHeader>
-      <div className="grid gap-1.5">
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor={textareaId}>
           <FormattedMessage {...messages.wordsLabel} />
         </Label>
@@ -186,11 +210,12 @@ function AddManyForm({
           value={text}
           autoFocus
           rows={7}
+          readOnly={submitting}
           aria-describedby={helpId}
           onChange={(event) => setText(event.target.value)}
           font="mono"
         />
-        <p id={helpId} className="text-xs text-muted-foreground">
+        <Text id={helpId} size="xsmall" tone="subtle">
           {allEntries.length > DICTIONARY_ADD_MANY_MAX
             ? intl.formatMessage(messages.tooManyWords, {
                 max: intl.formatNumber(DICTIONARY_ADD_MANY_MAX),
@@ -198,11 +223,11 @@ function AddManyForm({
             : intl.formatMessage(messages.addManyHelp, {
                 max: intl.formatNumber(DICTIONARY_ADD_MANY_MAX),
               })}
-        </p>
-      </div>
+        </Text>
+      </Box>
 
       {chunks.length > 0 ? (
-        <div className="overflow-hidden rounded-lg border border-border" aria-live="polite">
+        <Box overflow="hidden" borderRadius="medium" border="standard" aria-live="polite">
           <div className="flex flex-wrap items-center gap-4 bg-muted px-4 py-2 text-xs font-semibold">
             {summary && !pending ? (
               <>
@@ -239,23 +264,32 @@ function AddManyForm({
               ))}
             </ul>
           ) : null}
-        </div>
+        </Box>
       ) : null}
 
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {submitting ? <DictionaryImportProgress chunks={chunks} importRun={importRun} /> : null}
+      {stoppedMessage ? (
+        <Text role="status" size="small">
+          {stoppedMessage}
+        </Text>
+      ) : null}
+      {error ? (
+        <Text role="alert" size="small" tone="critical">
+          {error}
+        </Text>
+      ) : null}
       <DialogFooter align="spaceBetween">
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.invalidSkipped} />
-        </p>
-        <div className="flex gap-2">
+        </Text>
+        <Row spacing="1u" width="auto">
           <Button type="button" variant="outline" disabled={submitting} onClick={onCancel}>
             <FormattedMessage {...messages.cancel} />
           </Button>
-          <Button type="submit" disabled={submitting || pending || addCount === 0}>
-            {submitting ? <Spinner data-icon="inline-start" /> : null}
+          <Button type="submit" pending={submitting} disabled={pending || addCount === 0}>
             <FormattedMessage {...messages.addCount} values={{ count: addCount }} />
           </Button>
-        </div>
+        </Row>
       </DialogFooter>
     </form>
   );

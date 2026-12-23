@@ -11,6 +11,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -26,10 +27,8 @@ import {
 } from "@/components/ui/sheet";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
-import {
-  fetchProjectFileContentEditorSegmentTarget,
-  projectFileCatSegmentTargetQueryKey,
-} from "../project-file/use-content-editor-segment-target";
+import { fetchProjectFileContentEditorSegmentTarget } from "../project-file/use-content-editor-segment-target";
+import { projectFileCatSegmentTargetQueryKey } from "../project-file/content-editor-segment-target-key";
 import {
   ActivityFilterBar,
   activityFilterQuery,
@@ -79,7 +78,7 @@ export function SegmentActivityProvider({ children, ...scope }: Scope & { childr
           if (!open) setSelection(null);
         }}
       >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetContent className="w-full sm:max-w-lg" scroll="content">
           {selection ? (
             <ActivityPanel key={JSON.stringify(selection)} scope={scope} selection={selection} />
           ) : null}
@@ -262,22 +261,17 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
             />
           </p>
         ) : logs.isError ? (
-          <div role="alert">
-            <p>
+          <LoadError
+            size="compact"
+            title={
               <FormattedMessage
                 defaultMessage="Activity could not be loaded."
                 id="cqaNRGucU0"
                 description="Activity load error"
               />
-            </p>
-            <Button onClick={() => void logs.refetch()}>
-              <FormattedMessage
-                defaultMessage="Retry"
-                id="v5Pi713RSS"
-                description="Retry activity"
-              />
-            </Button>
-          </div>
+            }
+            onRetry={() => void logs.refetch()}
+          />
         ) : events.length === 0 ? (
           <p>
             <FormattedMessage

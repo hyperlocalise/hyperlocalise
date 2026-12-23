@@ -254,7 +254,7 @@ export const ColumnsLoadError: Story = {
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Custom fields could not be loaded.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     await expect(canvas.queryByText("Sprint")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Context")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Acceptance criteria")).not.toBeInTheDocument();

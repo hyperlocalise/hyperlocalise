@@ -31,11 +31,6 @@ export const projectNativeConnectCliPanelMessages = defineMessages({
     id: "sCRcGCSbrv",
     description: "Label above the copyable native project ID",
   },
-  copied: {
-    defaultMessage: "Copied",
-    id: "nzwZ/Y5WaF",
-    description: "Button label after a value was copied to the clipboard",
-  },
   copy: {
     defaultMessage: "Copy",
     id: "Q/9NNd2AHJ",

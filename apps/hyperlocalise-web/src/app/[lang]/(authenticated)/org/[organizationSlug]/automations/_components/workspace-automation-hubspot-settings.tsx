@@ -14,6 +14,7 @@
  */
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -48,7 +49,9 @@ export function WorkspaceAutomationHubspotSettings({
 }) {
   return (
     <div className="space-y-2">
-      <span className="text-sm font-medium">Content to translate (optional)</span>
+      <Text tagName="span" size="small" weight="medium">
+        Content to translate (optional)
+      </Text>
       <HubspotResourceTree
         organizationSlug={organizationSlug}
         enabled={form.hubspotEnabled && hubspotConnected}
@@ -64,10 +67,10 @@ export function WorkspaceAutomationHubspotSettings({
         }}
         onToggle={(kind, id) => onChange(toggleHubspotTreeSelection(form, kind, id))}
       />
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         Tick the blog posts to translate. Nothing is imported until at least one post is ticked.
         Push writes unpublished drafts — it never publishes.
-      </p>
+      </Text>
 
       <div className="space-y-2">
         <Label htmlFor="hubspot-existing-translation-policy">Existing HubSpot translations</Label>
@@ -101,10 +104,10 @@ export function WorkspaceAutomationHubspotSettings({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           When a HubSpot locale copy already exists, import it into the project. The default never
           overwrites work already in Hyperlocalise.
-        </p>
+        </Text>
       </div>
 
       <label className="flex items-center gap-2 text-sm">

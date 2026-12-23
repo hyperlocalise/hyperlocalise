@@ -18,7 +18,6 @@ import {
   ArrowRightIcon,
   CheckCircleIcon,
   CheckIcon,
-  CopyIcon,
   InfoIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -27,6 +26,7 @@ import { useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   Dialog,
   DialogContent,
@@ -141,7 +141,6 @@ export const AddDomainDialog = observer(function AddDomainDialog({
   const selectedMarketIds = store.addDomainSelectedMarketIds;
   const pending = store.addDomainPending;
   const error = store.addDomainError;
-  const [copied, setCopied] = useState(false);
   const allowsEmptyMarkets = Boolean(claimDomainSlug || linkedDomain?.localisationAuditId);
 
   useLayoutEffect(() => {
@@ -160,7 +159,6 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           ? initialSelectedMarketIds
           : initialLinkedDomain.marketIds,
     });
-    setCopied(false);
     if (mode !== "edit" && initialDomainSlug) {
       void startClaimRequest({ domainSlug: initialDomainSlug });
     }
@@ -218,23 +216,6 @@ export const AddDomainDialog = observer(function AddDomainDialog({
   async function startClaim(event: FormEvent) {
     event.preventDefault();
     await startClaimRequest(claimDomainSlug ? { domainSlug: claimDomainSlug } : { domain });
-  }
-
-  async function copyRecord() {
-    if (!linkedDomain) return;
-    const value =
-      method === "dns_txt"
-        ? linkedDomain.challenges.dnsTxt.value
-        : method === "html_file"
-          ? linkedDomain.challenges.htmlFile.body
-          : linkedDomain.challenges.metaTag.html;
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      /* best effort */
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
   }
 
   async function loadRecommendations() {
@@ -394,7 +375,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           ) : null}
           {step === "details" ? (
             <>
-              <Field data-invalid={Boolean(error)}>
+              <Field invalid={Boolean(error)}>
                 <FieldLabel htmlFor={domainId}>
                   {intl.formatMessage(messages.domainLabel)}
                 </FieldLabel>
@@ -415,10 +396,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 {error ? <FieldError>{error}</FieldError> : null}
               </Field>
               <DialogFooter>
-                <Button type="submit" disabled={pending || !domain.trim()}>
-                  {pending
-                    ? intl.formatMessage(messages.preparing)
-                    : intl.formatMessage(messages.continue)}
+                <Button
+                  type="submit"
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.preparing)}
+                  disabled={!domain.trim()}
+                >
+                  {intl.formatMessage(messages.continue)}
                   <ArrowRightIcon data-icon="inline-end" />
                 </Button>
               </DialogFooter>
@@ -458,7 +442,6 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       className="h-auto min-h-16 whitespace-normal py-2"
                       onClick={() => {
                         store.setAddDomainMethod(value);
-                        setCopied(false);
                         store.setAddDomainError(null);
                       }}
                     >
@@ -493,15 +476,11 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     <dt className="text-muted-foreground">{intl.formatMessage(messages.value)}</dt>
                     <dd className="flex min-w-0 items-center gap-2">
                       <code className="truncate font-mono">{record.value}</code>
-                      <Button
-                        type="button"
-                        size="icon-sm"
+                      <CopyButton
+                        value={linkedDomain.challenges.dnsTxt.value}
+                        label={intl.formatMessage(messages.copyTxt)}
                         variant="outline"
-                        aria-label={intl.formatMessage(messages.copyTxt)}
-                        onClick={() => void copyRecord()}
-                      >
-                        <CopyIcon />
-                      </Button>
+                      />
                     </dd>
                   </div>
                 </dl>
@@ -519,15 +498,11 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       <code className="truncate font-mono">
                         {linkedDomain.challenges.htmlFile.body}
                       </code>
-                      <Button
-                        type="button"
-                        size="icon-sm"
+                      <CopyButton
+                        value={linkedDomain.challenges.htmlFile.body}
+                        label={intl.formatMessage(messages.copyFile)}
                         variant="outline"
-                        aria-label={intl.formatMessage(messages.copyFile)}
-                        onClick={() => void copyRecord()}
-                      >
-                        <CopyIcon />
-                      </Button>
+                      />
                     </dd>
                   </div>
                 </dl>
@@ -538,26 +513,20 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     <code className="min-w-0 flex-1 truncate font-mono">
                       {linkedDomain.challenges.metaTag.html}
                     </code>
-                    <Button
-                      type="button"
-                      size="icon-sm"
+                    <CopyButton
+                      value={linkedDomain.challenges.metaTag.html}
+                      label={intl.formatMessage(messages.copyMeta)}
                       variant="outline"
-                      aria-label={intl.formatMessage(messages.copyMeta)}
-                      onClick={() => void copyRecord()}
-                    >
-                      <CopyIcon />
-                    </Button>
+                    />
                   </div>
                 </div>
               )}
               <p role="status" className="text-sm text-muted-foreground">
-                {copied
-                  ? intl.formatMessage(messages.copied)
-                  : method === "dns_txt"
-                    ? intl.formatMessage(messages.dnsPropagation)
-                    : method === "html_file"
-                      ? intl.formatMessage(messages.fileReachable)
-                      : intl.formatMessage(messages.homepageReachable)}
+                {method === "dns_txt"
+                  ? intl.formatMessage(messages.dnsPropagation)
+                  : method === "html_file"
+                    ? intl.formatMessage(messages.fileReachable)
+                    : intl.formatMessage(messages.homepageReachable)}
               </p>
               <DialogFooter>
                 <Button
@@ -568,10 +537,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   <ArrowLeftIcon data-icon="inline-start" />
                   {intl.formatMessage(messages.back)}
                 </Button>
-                <Button type="button" disabled={pending} onClick={() => void loadRecommendations()}>
-                  {pending
-                    ? intl.formatMessage(messages.findingMarkets)
-                    : intl.formatMessage(messages.continue)}
+                <Button
+                  type="button"
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.findingMarkets)}
+                  onClick={() => void loadRecommendations()}
+                >
+                  {intl.formatMessage(messages.continue)}
                   <ArrowRightIcon data-icon="inline-end" />
                 </Button>
               </DialogFooter>
@@ -684,13 +656,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     </Button>
                     <Button
                       type="button"
-                      disabled={pending || (selectedMarketIds.length === 0 && !allowsEmptyMarkets)}
+                      pending={pending}
+                      pendingLabel={intl.formatMessage(messages.finishing)}
+                      disabled={selectedMarketIds.length === 0 && !allowsEmptyMarkets}
                       onClick={() => void saveMarkets()}
                     >
                       <CheckIcon data-icon="inline-start" />
-                      {pending
-                        ? intl.formatMessage(messages.finishing)
-                        : intl.formatMessage(messages.saveSelectedMarkets)}
+                      {intl.formatMessage(messages.saveSelectedMarkets)}
                     </Button>
                   </>
                 ) : (
@@ -795,7 +767,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   </Button>
                 </div>
                 {projectMode === "existing" ? (
-                  <Field data-invalid={Boolean(error)}>
+                  <Field invalid={Boolean(error)}>
                     <FieldLabel htmlFor={`${domainId}-project`}>
                       {intl.formatMessage(messages.existingProject)}
                     </FieldLabel>
@@ -831,13 +803,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 </Button>
                 <Button
                   type="button"
-                  disabled={pending || (selectedMarketIds.length === 0 && !allowsEmptyMarkets)}
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.finishing)}
+                  disabled={selectedMarketIds.length === 0 && !allowsEmptyMarkets}
                   onClick={() => void saveMarkets()}
                 >
                   <CheckIcon data-icon="inline-start" />
-                  {pending
-                    ? intl.formatMessage(messages.finishing)
-                    : intl.formatMessage(messages.addSelectedMarkets)}
+                  {intl.formatMessage(messages.addSelectedMarkets)}
                 </Button>
               </DialogFooter>
             </>

@@ -21,6 +21,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Table,
   TableBody,
@@ -44,7 +46,8 @@ import {
 } from "./report-format";
 import { chartDayLabel, spansYears } from "./report-chart";
 import { ReportSection, ReportSectionState, DownloadCsvButton } from "./report-section";
-import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
+import { Sparkline } from "@/components/ui/sparkline";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import {
   useReportCsv,
@@ -69,7 +72,7 @@ export function ActivityTab({
   return (
     <div className="flex flex-col gap-10">
       {activity.isPending && !activity.data ? (
-        <ReportStatCardsSkeleton count={5} />
+        <StatGroupSkeleton count={5} />
       ) : (
         <ReportSectionState query={activity}>
           {(data) => <ActivityCards data={data} />}
@@ -108,9 +111,9 @@ function ActivityCards({ data }: { data: ActivityData }) {
     shareOf(totals.arrivedDone, totals.arrived - totals.abandoned);
   const progress = progressOf(current);
   return (
-    <div className="flex flex-col gap-2">
-      <ReportStatCards>
-        <ReportStatCard
+    <Rows spacing="1u">
+      <StatGroup>
+        <Stat
           featured
           label={intl.formatMessage(messages.wordsFinished)}
           value={formatCount(intl, current.finished)}
@@ -118,47 +121,50 @@ function ActivityCards({ data }: { data: ActivityData }) {
           goodWhen="up"
           hint={intl.formatMessage(messages.wordsFinishedDetail)}
           // The series follows the chart's step; the cards are about translation.
-          sparkline={
-            data.step === "translation"
-              ? data.series.map((point) =>
+          chart={
+            data.step === "translation" ? (
+              <Sparkline
+                size="small"
+                values={data.series.map((point) =>
                   SUMMARY_SOURCES.reduce((sum, key) => sum + point[key], 0),
-                )
-              : undefined
+                )}
+              />
+            ) : undefined
           }
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.progress)}
           value={formatShare(intl, progress)}
           {...change(progress, progressOf(previous), true)}
           goodWhen="up"
           hint={intl.formatMessage(messages.progressDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.wordsToTranslate)}
           value={formatCount(intl, current.arrived)}
           {...change(current.arrived, previous.arrived)}
           hint={intl.formatMessage(messages.wordsToTranslateDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.wordsReviewed)}
           value={formatCount(intl, current.reviewed)}
           {...change(current.reviewed, previous.reviewed)}
           goodWhen="up"
           hint={intl.formatMessage(messages.wordsReviewedDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.sourceWords)}
           value={formatCount(intl, current.source)}
           {...change(current.source, previous.source)}
           hint={intl.formatMessage(messages.sourceWordsDetail)}
         />
-      </ReportStatCards>
+      </StatGroup>
       {current.uncounted > 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           {intl.formatMessage(pageMessages.notCounted, { count: current.uncounted })}
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 
@@ -266,13 +272,13 @@ function FinishedWordsChart({
       </ChartContainer>
       {/* How much of what people finished at this step was the text they were given, kept as it was. */}
       {data.current.finishedByPerson > 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           {intl.formatMessage(messages.unchangedNote, {
             people: formatCount(intl, data.current.finishedByPerson),
             step: stepLabel(intl, data.step),
             share: formatShare(intl, unchangedShare),
           })}
-        </p>
+        </Text>
       ) : null}
     </ReportSection>
   );
@@ -289,7 +295,9 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
       })}
     >
       {data.byLanguage.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{intl.formatMessage(pageMessages.noData)}</p>
+        <Text size="small" tone="subtle">
+          {intl.formatMessage(pageMessages.noData)}
+        </Text>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {data.byLanguage.map((row) => (
@@ -297,14 +305,18 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
               key={row.targetLocale}
               className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm"
             >
-              <span className="text-muted-foreground">{row.targetLocale}</span>
+              <Text tagName="span" tone="subtle" size="inherit">
+                {row.targetLocale}
+              </Text>
               <span aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
                 <span
                   className="block h-full rounded-full bg-[var(--chart-1)]"
                   style={{ width: `${largest ? Math.max(2, (row.units / largest) * 100) : 0}%` }}
                 />
               </span>
-              <span className="tabular-nums">{formatCount(intl, row.units)}</span>
+              <Text tagName="span" numeric="tabular" size="inherit">
+                {formatCount(intl, row.units)}
+              </Text>
             </li>
           ))}
         </ul>

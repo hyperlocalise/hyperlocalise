@@ -45,6 +45,7 @@ import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 import { cn } from "@/lib/primitives/cn";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorSegment,
@@ -440,14 +441,11 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               type="button"
               variant="ghost"
               size="xs"
+              pending={group.isApplyingToAll}
               disabled={ai.isLoading || !group.canApplyTextToAll}
               onClick={() => void group.applyTextToAll(suggestion)}
             >
-              {group.isApplyingToAll ? (
-                <Spinner className="size-3" />
-              ) : (
-                <CheckIcon className="size-3" aria-hidden />
-              )}
+              <CheckIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...m.applySuggestionToAll} />
             </Button>
             <DropdownMenu>
@@ -618,20 +616,25 @@ const VariantEditor = observer(function VariantEditor({
           ) : null}
         </ul>
       )}
-      <ContentEditorTargetEditor
-        sourceText={segment.sourceText}
-        value={text}
-        maxLength={variant.editorMaxLength}
-        messageFormat={segment.messageFormat}
-        placeholderPatterns={segment.placeholderPatterns}
-        compact
-        disabled={!variant.canEdit || variant.pending}
-        ariaLabel={occurrencesLabel}
-        highlightTokens={highlightTokens}
-        highlightStatus={firstIssue?.status === "fail" ? "fail" : "warn"}
-        highlightWholeTerm={replacesQaTermAsWholeWord(firstIssue)}
-        onChange={(value) => variant.change(value)}
-      />
+      <ContentEditorPresenceField
+        segmentIds={occurrences.map((occurrence) => occurrence.id)}
+        targetLocale={group.locale}
+      >
+        <ContentEditorTargetEditor
+          sourceText={segment.sourceText}
+          value={text}
+          maxLength={variant.editorMaxLength}
+          messageFormat={segment.messageFormat}
+          placeholderPatterns={segment.placeholderPatterns}
+          compact
+          disabled={!variant.canEdit || variant.pending}
+          ariaLabel={occurrencesLabel}
+          highlightTokens={highlightTokens}
+          highlightStatus={firstIssue?.status === "fail" ? "fail" : "warn"}
+          highlightWholeTerm={replacesQaTermAsWholeWord(firstIssue)}
+          onChange={(value) => variant.change(value)}
+        />
+      </ContentEditorPresenceField>
       {showInlineQa ? (
         <ContentEditorSideBySideInlineQa
           formatChecks={variant.formatChecks}
@@ -655,12 +658,10 @@ const VariantEditor = observer(function VariantEditor({
             <Button
               type="button"
               size={compact ? "xs" : "sm"}
+              pending={variant.pendingAction === "approve"}
               disabled={!variant.canApprove}
               onClick={() => void variant.approve()}
             >
-              {variant.pendingAction === "approve" ? (
-                <Spinner className="size-3.5 text-primary-foreground" />
-              ) : null}
               <FormattedMessage {...m.approve} />
               {compact ? null : (
                 <ContentEditorEditorShortcutKbd
@@ -675,10 +676,10 @@ const VariantEditor = observer(function VariantEditor({
             type="button"
             variant="outline"
             size={compact ? "xs" : "sm"}
+            pending={variant.pendingAction === "save"}
             disabled={!variant.canSave}
             onClick={() => void variant.saveDraft()}
           >
-            {variant.pendingAction === "save" ? <Spinner className="size-3" /> : null}
             <FormattedMessage {...m.saveDraft} />
           </Button>
           <Button
@@ -686,10 +687,10 @@ const VariantEditor = observer(function VariantEditor({
             variant="ghost"
             size={compact ? "xs" : "sm"}
             className="ms-auto"
+            pending={variant.pendingAction === "all"}
             disabled={!variant.canApplyToAll}
             onClick={() => void variant.applyToAll()}
           >
-            {variant.pendingAction === "all" ? <Spinner className="size-3" /> : null}
             <FormattedMessage {...m.applyToAll} />
           </Button>
         </div>

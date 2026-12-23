@@ -17,6 +17,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { PageHeaderTitle } from "@/components/ui/page-header";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 
 import { Button } from "@/components/ui/button";
@@ -84,21 +89,21 @@ export function ReportsPage({
 
   if (settings.isPending)
     return (
-      <div className="flex w-full flex-col gap-6">
-        <h1 className="sr-only">{intl.formatMessage(messages.title)}</h1>
+      <Box display="flex" width="full" flexDirection="column" spacing="3u">
+        <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
         <Skeleton shape="control" height={9} width="full" maxWidth={112} />
         <Skeleton shape="round" height={7} width="full" maxWidth={168} />
         <Skeleton shape="control" height={21} width="full" />
         <Skeleton shape="control" height={80} width="full" />
-      </div>
+      </Box>
     );
   // Settings that fail to reload keep the page and any open sheet, unless go-svc refused them.
   if (!settings.data || (settings.isError && isRefusedRead(settings.error)))
     return (
-      <div className="flex w-full flex-col gap-4">
-        <h1 className="sr-only">{intl.formatMessage(messages.title)}</h1>
+      <Box display="flex" width="full" flexDirection="column" spacing="2u">
+        <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
         <ReportLoadFailed error={settings.error} retry={settings.refetch} />
-      </div>
+      </Box>
     );
 
   const data = settings.data;
@@ -145,8 +150,8 @@ export function ReportsPage({
   };
 
   return (
-    <div className="flex w-full flex-col gap-6" data-testid="page-reports">
-      <h1 className="sr-only">{intl.formatMessage(messages.title)}</h1>
+    <Box display="flex" width="full" flexDirection="column" spacing="3u" data-testid="page-reports">
+      <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
       {settings.isError ? <ReportLoadFailed kept retry={settings.refetch} /> : null}
       <Tabs
         value={group}
@@ -156,7 +161,7 @@ export function ReportsPage({
         }}
         className="gap-6"
       >
-        <div className="flex flex-col gap-2">
+        <Rows spacing="1u">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             {/* One group needs no tabs of its own: its reports' tabs below are enough. */}
             {groups.length > 1 ? (
@@ -175,16 +180,16 @@ export function ReportsPage({
             />
           </div>
           {data.summary.pendingDays > 0 ? (
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               {intl.formatMessage(messages.summaryPending)}
-            </p>
+            </Text>
           ) : null}
           {!data.financial ? (
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               {intl.formatMessage(messages.ownTimeOnly)}
-            </p>
+            </Text>
           ) : null}
-        </div>
+        </Rows>
         <TabsContent value={group} className="flex flex-col gap-6">
           <ReportsFilterBar
             organizationSlug={organizationSlug}
@@ -220,7 +225,7 @@ export function ReportsPage({
           onClose={() => setRatesOpen(false)}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -237,24 +242,19 @@ function ReportViewPills({
   onChange: (value: ReportsTab) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-1.5">
-      {options.map((option) => {
-        const on = option.value === value;
-        return (
-          <Button
-            key={option.value}
-            variant="pill"
-            size="compact"
-            role="radio"
-            aria-checked={on}
-            data-pressed={on ? "" : undefined}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </Button>
-        );
-      })}
-    </div>
+    <SegmentedControl
+      aria-label={label}
+      variant="pill"
+      size="compact"
+      value={value}
+      onValueChange={onChange}
+    >
+      {options.map((option) => (
+        <SegmentedControlItem key={option.value} value={option.value}>
+          {option.label}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   );
 }
 

@@ -14,6 +14,7 @@ import { useEffect, useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { parseTagInput } from "@/components/content-editor/intelligence/content-editor-key-details";
+import type { ContentEditorBulkProgressListener } from "@/components/content-editor/shared/dependencies";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,7 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { contentEditorKeyTagsDialogMessages as messages } from "./content-editor-key-tags-dialog.messages";
@@ -44,7 +45,10 @@ export function ContentEditorKeyTagsDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   stringCount: number;
-  onSave: (input: { addTags: string[]; removeTags: string[] }) => Promise<void>;
+  onSave: (
+    input: { addTags: string[]; removeTags: string[] },
+    onProgress: ContentEditorBulkProgressListener,
+  ) => Promise<void>;
 }) {
   const intl = useIntl();
   const addId = useId();
@@ -53,6 +57,8 @@ export function ContentEditorKeyTagsDialog({
   const [remove, setRemove] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  /** Set while the strings take more than one request. */
+  const [progress, setProgress] = useState<{ completed: number; total: number } | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -78,7 +84,9 @@ export function ContentEditorKeyTagsDialog({
     setError(null);
     setIsSaving(true);
     try {
-      await onSave({ addTags, removeTags });
+      await onSave({ addTags, removeTags }, (completed, total) =>
+        setProgress({ completed, total }),
+      );
       onOpenChange(false);
     } catch (saveError) {
       setError(
@@ -88,11 +96,17 @@ export function ContentEditorKeyTagsDialog({
       );
     } finally {
       setIsSaving(false);
+      setProgress(null);
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !isSaving) onOpenChange(next);
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -140,6 +154,9 @@ export function ContentEditorKeyTagsDialog({
               }}
             />
           </div>
+          {progress ? (
+            <OperationProgress label={<FormattedMessage {...messages.saving} />} {...progress} />
+          ) : null}
           {error ? (
             <p className="text-sm text-destructive" role="alert">
               {error}
@@ -158,13 +175,10 @@ export function ContentEditorKeyTagsDialog({
           <Button
             type="submit"
             form={`${addId}-form`}
-            disabled={isSaving || addTags.length + removeTags.length === 0}
+            pending={isSaving}
+            disabled={addTags.length + removeTags.length === 0}
           >
-            {isSaving ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
-            )}
+            <FloppyDiskIcon data-icon="inline-start" />
             <FormattedMessage {...messages.save} />
           </Button>
         </DialogFooter>

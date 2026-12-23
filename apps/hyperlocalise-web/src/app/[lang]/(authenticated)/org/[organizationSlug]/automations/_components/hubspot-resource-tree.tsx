@@ -16,8 +16,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
@@ -96,7 +98,7 @@ function HubspotTreeGroup({
 
   return (
     <div>
-      <div className="flex items-center gap-2 py-1">
+      <Box display="flex" alignY="center" spacing="1u" paddingY="0.5u">
         <Button
           type="button"
           variant="ghost"
@@ -112,18 +114,18 @@ function HubspotTreeGroup({
         <span className="shrink-0 text-xs text-muted-foreground">
           {selectedCount > 0 ? `${selectedCount} selected` : `${resources.length}`}
         </span>
-      </div>
+      </Box>
       {expanded ? (
-        <div className="pl-4">
+        <div className="ps-4">
           {resources.length === 0 ? (
-            <TypographyP size="small" tone="subtle" className="py-1 pl-8">
+            <TypographyP size="small" tone="subtle" className="py-1 ps-8">
               None yet.
             </TypographyP>
           ) : (
             resources.map((resource) => {
               const checked = selectedIds.includes(resource.id);
               return (
-                <div key={resource.id} className="flex items-center gap-2 py-1 pl-8">
+                <div key={resource.id} className="flex items-center gap-2 py-1 ps-8">
                   <Checkbox
                     checked={checked}
                     disabled={disabled || !connected}
@@ -190,19 +192,21 @@ export function HubspotResourceTree({
   const library = libraryQuery.data;
 
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-      {GROUPS.map((group) => (
-        <div key={group.kind} className="pl-4">
-          <HubspotTreeGroup
-            group={group}
-            items={library[group.itemsKey]}
-            connected={connected}
-            selectedIds={selection[group.kind]}
-            disabled={disabled}
-            onToggle={(id) => onToggle(group.kind, id)}
-          />
-        </div>
-      ))}
-    </div>
+    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+      <div className="py-1">
+        {GROUPS.map((group) => (
+          <div key={group.kind} className="ps-4">
+            <HubspotTreeGroup
+              group={group}
+              items={library[group.itemsKey]}
+              connected={connected}
+              selectedIds={selection[group.kind]}
+              disabled={disabled}
+              onToggle={(id) => onToggle(group.kind, id)}
+            />
+          </div>
+        ))}
+      </div>
+    </ScrollArea>
   );
 }

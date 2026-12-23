@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DateRangeInput } from "@/components/ui/date-input";
 import { useEffect, useState } from "react";
 import {
   CaretDownIcon,
@@ -22,6 +23,10 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
@@ -223,34 +228,23 @@ export function TmEntryListToolbar({
   }));
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <div
-          role="radiogroup"
+    <Rows spacing="1u">
+      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <SegmentedControl
           aria-label={intl.formatMessage(messages.reviewTabsLabel)}
-          className="flex flex-wrap items-center gap-1.5"
+          variant="pill"
+          size="compact"
+          value={activeView}
+          onValueChange={(view) =>
+            onStateChange({ reviewStatus: view === "all" ? undefined : view })
+          }
         >
-          {REVIEW_VIEWS.map((view) => {
-            const on = activeView === view;
-            return (
-              <Button
-                key={view}
-                type="button"
-                variant="pill"
-                size="compact"
-                role="radio"
-                aria-checked={on}
-                data-pressed={on ? "" : undefined}
-                onClick={() => {
-                  if (!on) onStateChange({ reviewStatus: view === "all" ? undefined : view });
-                }}
-                className="text-sm"
-              >
-                {reviewViewLabel(intl, view, reviewCounts)}
-              </Button>
-            );
-          })}
-        </div>
+          {REVIEW_VIEWS.map((view) => (
+            <SegmentedControlItem key={view} value={view}>
+              {reviewViewLabel(intl, view, reviewCounts)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
 
         <div className="ms-auto flex items-center gap-1.5">
           {searchVisible ? (
@@ -426,30 +420,20 @@ export function TmEntryListToolbar({
                         aria-label={intl.formatMessage(messages.creatorLabel)}
                       />
                     </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.modifiedFromLabel)}>
-                      <Input
-                        type="date"
-                        value={state.modifiedFrom ?? ""}
-                        onChange={(event) =>
+                    <div className="sm:col-span-2">
+                      <DateRangeInput
+                        labels="visible"
+                        fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
+                        toLabel={intl.formatMessage(messages.modifiedToLabel)}
+                        value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
+                        onValueChange={(range) =>
                           onStateChange({
-                            modifiedFrom: event.currentTarget.value || undefined,
+                            modifiedFrom: range.from || undefined,
+                            modifiedTo: range.to || undefined,
                           })
                         }
-                        aria-label={intl.formatMessage(messages.modifiedFromLabel)}
                       />
-                    </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.modifiedToLabel)}>
-                      <Input
-                        type="date"
-                        value={state.modifiedTo ?? ""}
-                        onChange={(event) =>
-                          onStateChange({
-                            modifiedTo: event.currentTarget.value || undefined,
-                          })
-                        }
-                        aria-label={intl.formatMessage(messages.modifiedToLabel)}
-                      />
-                    </WorkspaceFilterField>
+                    </div>
                     <WorkspaceFilterField
                       className="sm:col-span-2"
                       label={intl.formatMessage(messages.importBatchLabel)}
@@ -541,10 +525,10 @@ export function TmEntryListToolbar({
             </PopoverContent>
           </Popover>
         </div>
-      </div>
+      </Row>
 
       {chips.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => {
             const label = formatChipLabel(intl, chip);
             return (
@@ -552,7 +536,9 @@ export function TmEntryListToolbar({
                 key={chip.key}
                 className="inline-flex h-6 max-w-72 items-center gap-1.5 rounded-md bg-muted ps-2 pe-0.5 text-xs text-foreground"
               >
-                <span className="truncate">{label}</span>
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {label}
+                </Text>
                 <Button
                   type="button"
                   variant="quiet"
@@ -583,8 +569,8 @@ export function TmEntryListToolbar({
           >
             <FormattedMessage {...messages.clearFilters} />
           </Button>
-        </div>
+        </Row>
       ) : null}
-    </div>
+    </Rows>
   );
 }

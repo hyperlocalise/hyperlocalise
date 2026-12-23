@@ -22,6 +22,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { SelectTrigger } from "@/components/ui/select";
@@ -79,7 +80,7 @@ export function WorkspaceResourceIdentity({
       >
         <ResourceIcon className="size-4" />
       </span>
-      <div className="min-w-0">
+      <Box minWidth="0">
         <Rows spacing="0">
           <div className="truncate font-medium text-foreground [&_a]:underline-offset-2 [&_a:hover]:underline">
             {name}
@@ -91,7 +92,7 @@ export function WorkspaceResourceIdentity({
           ) : null}
           {children}
         </Rows>
-      </div>
+      </Box>
     </Row>
   );
 }
@@ -118,18 +119,18 @@ export function WorkspaceResourceSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-sm font-medium text-foreground">
+    <Rows tagName="section" aria-label={title} spacing="1u" minWidth="0">
+      <Row spacing="1u" alignY="center" alignX="spaceBetween" collapseBelow="small">
+        <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
           {title}
           {count === undefined ? null : (
-            <span className="ml-2 font-normal tabular-nums text-muted-foreground">{count}</span>
+            <span className="ms-2 font-normal tabular-nums text-muted-foreground">{count}</span>
           )}
-        </h2>
+        </Title>
         {headerActions ? <div className="min-w-0 sm:max-w-sm">{headerActions}</div> : null}
-      </div>
+      </Row>
       {children}
-    </section>
+    </Rows>
   );
 }
 
@@ -141,32 +142,6 @@ export function WorkspaceResourceListFrame({
   return (
     <div className={cn("overflow-hidden rounded-lg border border-border", className)} {...props}>
       {children}
-    </div>
-  );
-}
-
-export function WorkspaceResourceEmpty({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-start gap-3 px-4 py-8">
-      <div className="space-y-1">
-        <TypographyP size="small" weight="medium" tone="content">
-          {title}
-        </TypographyP>
-        {description ? (
-          <TypographyP wrapStyle="pretty" className="max-w-lg" size="small" tone="subtle">
-            {description}
-          </TypographyP>
-        ) : null}
-      </div>
-      {action}
     </div>
   );
 }
@@ -247,160 +222,6 @@ export function toneClass(tone: Tone) {
   }
 }
 
-/**
- * Who shows the page's title.
- *
- * - `shell`: the app shell breadcrumb already names the page (Projects, Glossaries, …). The
- *   header keeps a screen-reader-only `h1` so the document still has one.
- * - `visible`: the shell does not name what is on screen (a HyperLab experiment, a team), so
- *   the header shows the `h1`, with an optional decorative icon and description.
- */
-export type PageHeaderTitleVisibility = "shell" | "visible";
-
-type PageHeaderBaseProps = {
-  title: string;
-  /** A short state label shown before the actions, such as "Read only". */
-  statusLabel?: string;
-  /** Page-level actions. The primary action goes last so it sits at the end of the row. */
-  actions?: ReactNode;
-  /** Toolbar content, such as search and filters, shown at the start of the controls row. */
-  children?: ReactNode;
-};
-
-type ShellTitlePageHeaderProps = PageHeaderBaseProps & {
-  titleVisibility?: "shell";
-  icon?: never;
-  description?: never;
-};
-
-type VisibleTitlePageHeaderProps = PageHeaderBaseProps & {
-  titleVisibility: "visible";
-  /** Decorative; hidden from assistive technology so it never joins the title's name. */
-  icon?: Icon;
-  description?: ReactNode;
-};
-
-export type PageHeaderProps = ShellTitlePageHeaderProps | VisibleTitlePageHeaderProps;
-
-export function PageHeader(props: PageHeaderProps) {
-  const { title, statusLabel, actions, children } = props;
-  const visible = props.titleVisibility === "visible";
-  const hasControls = Boolean(children || statusLabel || actions);
-
-  if (!visible) {
-    return (
-      <>
-        <PageHeaderTitle visibility="shell">{title}</PageHeaderTitle>
-        {hasControls ? (
-          <div
-            data-slot="page-header"
-            className={cn(
-              "flex flex-col gap-3 sm:flex-row sm:items-center",
-              children ? "sm:justify-between" : "sm:justify-end",
-            )}
-          >
-            {children ? <div className="min-w-0 flex-1">{children}</div> : null}
-            <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
-          </div>
-        ) : null}
-      </>
-    );
-  }
-
-  return (
-    <header data-slot="page-header" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-1 items-start gap-2">
-          {props.icon
-            ? createElement(props.icon, {
-                "aria-hidden": true,
-                className: "mt-1 size-5 shrink-0 text-muted-foreground",
-              })
-            : null}
-          <div className="flex min-w-0 flex-col gap-1">
-            <PageHeaderTitle visibility="visible">{title}</PageHeaderTitle>
-            {props.description ? (
-              <PageHeaderDescription>{props.description}</PageHeaderDescription>
-            ) : null}
-          </div>
-        </div>
-        <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
-      </div>
-      {children ? <div className="min-w-0">{children}</div> : null}
-    </header>
-  );
-}
-
-/** The page's single `h1`. Shell-owned titles stay in the accessibility tree only. */
-export function PageHeaderTitle({
-  visibility,
-  children,
-}: {
-  visibility: PageHeaderTitleVisibility;
-  children: ReactNode;
-}) {
-  return (
-    <Title
-      tagName="h1"
-      typographyRole="page-title"
-      data-slot="page-header-title"
-      wrapStyle="balance"
-      className={cn(visibility === "shell" ? "sr-only" : "break-words")}
-    >
-      {children}
-    </Title>
-  );
-}
-
-export function PageHeaderDescription({ children }: { children: ReactNode }) {
-  return (
-    <TypographyP
-      data-slot="page-header-description"
-      size="small"
-      tone="subtle"
-      wrapStyle="pretty"
-      className="max-w-prose"
-    >
-      {children}
-    </TypographyP>
-  );
-}
-
-export function PageHeaderStatus({ children }: { children: ReactNode }) {
-  return (
-    <Badge
-      data-slot="page-header-status"
-      variant="outline"
-      className="h-8 rounded-lg border-border bg-muted text-subtle-foreground"
-    >
-      {children}
-    </Badge>
-  );
-}
-
-/** Status first, then actions; the primary action should be the last child. */
-export function PageHeaderActions({
-  statusLabel,
-  children,
-}: {
-  statusLabel?: string;
-  children?: ReactNode;
-}) {
-  if (!statusLabel && !children) {
-    return null;
-  }
-
-  return (
-    <div
-      data-slot="page-header-actions"
-      className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end"
-    >
-      {statusLabel ? <PageHeaderStatus>{statusLabel}</PageHeaderStatus> : null}
-      {children}
-    </div>
-  );
-}
-
 export function MetricsGrid({
   metrics,
 }: {
@@ -468,13 +289,13 @@ export function ResourceCard({
   return (
     <Card className="rounded-lg border border-border bg-muted py-0 text-foreground ring-0">
       <CardHeader className="px-5 py-5">
-        <div className="flex items-start justify-between gap-4">
+        <Row spacing="2u" alignX="spaceBetween" alignY="start" width="auto">
           <div>
             <CardTitle className="text-xl text-foreground">{title}</CardTitle>
             <CardDescription className="mt-1 text-muted-foreground">{description}</CardDescription>
           </div>
           {createElement(icon, { className: "mt-1 size-5 text-muted-foreground" })}
-        </div>
+        </Row>
       </CardHeader>
       <Separator className="bg-skeleton" />
       <CardContent className="px-0 pb-3">{children}</CardContent>

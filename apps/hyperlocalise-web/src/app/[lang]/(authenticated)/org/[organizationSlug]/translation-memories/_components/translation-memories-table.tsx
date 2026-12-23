@@ -151,7 +151,6 @@ export function TranslationMemoriesEmptyAction({
 }) {
   return (
     <Button
-      nativeButton={false}
       render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
       variant="outline"
       size="sm"

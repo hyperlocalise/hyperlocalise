@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import {
   createEmptyMemoryFormFixture,
@@ -197,11 +197,13 @@ export const CreateDialogOpen: Story = {
   args: {
     createDialogOpen: true,
   },
-  play: async ({ canvas }) => {
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: "Create translation memory",
+    });
     await expect(
-      canvas.getByRole("dialog", { name: "Create translation memory" }),
+      within(dialog).getByRole("button", { name: "TMX, XLIFF, XLSX, or CSV file" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Choose a TMX, XLIFF, XLSX, or CSV file")).toBeInTheDocument();
   },
 };
 

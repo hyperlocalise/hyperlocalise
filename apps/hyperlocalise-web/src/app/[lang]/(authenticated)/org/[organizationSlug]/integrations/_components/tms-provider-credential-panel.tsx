@@ -12,19 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   CaretDownIcon,
-  CopyIcon,
   TrashIcon,
   KeyIcon,
   FloppyDiskIcon,
-  CheckIcon,
   EyeIcon,
   EyeSlashIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { tmsProviderCredentialPanelMessages } from "./tms-provider-credential-panel.messages";
 import type { ExternalTmsProviderCredentialListItem } from "@/lib/providers/contracts/external-tms-provider-credential";
@@ -36,6 +33,7 @@ import {
 import { CROWDIN_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/crowdin/crowdin-oauth-scopes";
 import { PHRASE_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -46,13 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
@@ -83,8 +75,6 @@ function CrowdinOAuthSetupFields({
   providerName,
   crowdinRedirectUri,
   redirectUriFieldId,
-  redirectUriCopied,
-  onCopyRedirectUri,
   oauthClientIdFieldId,
   oauthClientId,
   onOauthClientIdChange,
@@ -99,8 +89,6 @@ function CrowdinOAuthSetupFields({
   providerName: string;
   crowdinRedirectUri: string;
   redirectUriFieldId: string;
-  redirectUriCopied: boolean;
-  onCopyRedirectUri: () => void;
   oauthClientIdFieldId: string;
   oauthClientId: string;
   onOauthClientIdChange: (value: string) => void;
@@ -131,32 +119,13 @@ function CrowdinOAuthSetupFields({
             className="truncate text-sm cursor-default"
           />
           <InputGroupAddon align="inline-end">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <InputGroupButton
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={onCopyRedirectUri}
-                    disabled={!crowdinRedirectUri}
-                    aria-label={intl.formatMessage(
-                      redirectUriCopied
-                        ? tmsProviderCredentialPanelMessages.copiedOAuthCallbackUrlAriaLabel
-                        : tmsProviderCredentialPanelMessages.copyOAuthCallbackUrlAriaLabel,
-                    )}
-                  >
-                    {createElement(redirectUriCopied ? CheckIcon : CopyIcon, {})}
-                  </InputGroupButton>
-                }
-              />
-              <TooltipContent>
-                {intl.formatMessage(
-                  redirectUriCopied
-                    ? tmsProviderCredentialPanelMessages.copiedTooltip
-                    : tmsProviderCredentialPanelMessages.copyOAuthCallbackUrlTooltip,
-                )}
-              </TooltipContent>
-            </Tooltip>
+            <CopyButton
+              value={crowdinRedirectUri}
+              label={intl.formatMessage(
+                tmsProviderCredentialPanelMessages.copyOAuthCallbackUrlAriaLabel,
+              )}
+              disabled={!crowdinRedirectUri}
+            />
           </InputGroupAddon>
         </InputGroup>
       </Field>
@@ -325,37 +294,7 @@ export function TmsProviderCredentialPanel({
     typeof window === "undefined"
       ? ""
       : `${window.location.origin}/api/orgs/${encodeURIComponent(organizationSlug)}/external-tms-provider-credential/${providerKind}/oauth/callback`;
-  const [redirectUriCopied, setRedirectUriCopied] = useState(false);
   const [advancedSettingsOpen, setAdvancedSettingsOpen] = useState(false);
-  const redirectUriCopyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (redirectUriCopyTimeoutRef.current) {
-        clearTimeout(redirectUriCopyTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  const copyCrowdinRedirectUri = async () => {
-    if (!oauthRedirectUri) {
-      return;
-    }
-
-    await navigator.clipboard.writeText(oauthRedirectUri);
-    setRedirectUriCopied(true);
-    toast.success(
-      intl.formatMessage(tmsProviderCredentialPanelMessages.oauthCallbackUrlCopiedToast),
-    );
-
-    if (redirectUriCopyTimeoutRef.current) {
-      clearTimeout(redirectUriCopyTimeoutRef.current);
-    }
-
-    redirectUriCopyTimeoutRef.current = setTimeout(() => {
-      setRedirectUriCopied(false);
-    }, 2000);
-  };
 
   const isOAuthConnected =
     isOAuthProvider &&
@@ -535,10 +474,6 @@ export function TmsProviderCredentialPanel({
               providerName={providerName}
               crowdinRedirectUri={oauthRedirectUri}
               redirectUriFieldId={redirectUriFieldId}
-              redirectUriCopied={redirectUriCopied}
-              onCopyRedirectUri={() => {
-                void copyCrowdinRedirectUri();
-              }}
               oauthClientIdFieldId={oauthClientIdFieldId}
               oauthClientId={oauthClientId}
               onOauthClientIdChange={onOauthClientIdChange}
@@ -559,10 +494,6 @@ export function TmsProviderCredentialPanel({
           providerName={providerName}
           crowdinRedirectUri={oauthRedirectUri}
           redirectUriFieldId={redirectUriFieldId}
-          redirectUriCopied={redirectUriCopied}
-          onCopyRedirectUri={() => {
-            void copyCrowdinRedirectUri();
-          }}
           oauthClientIdFieldId={oauthClientIdFieldId}
           oauthClientId={oauthClientId}
           onOauthClientIdChange={onOauthClientIdChange}
@@ -657,31 +588,35 @@ export function TmsProviderCredentialPanel({
         ) : (
           <div />
         )}
-        <Button type="submit" disabled={!canSubmit || isSaving} className="sm:ms-auto">
-          <FloppyDiskIcon />
-          {isSaving
-            ? intl.formatMessage(tmsProviderCredentialPanelMessages.saving)
-            : isCrowdinPatMode
-              ? isPatConnected
+        <Button
+          type="submit"
+          pending={isSaving}
+          pendingLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.saving)}
+          disabled={!canSubmit}
+          className="sm:ms-auto"
+        >
+          <FloppyDiskIcon data-icon="inline-start" />
+          {isCrowdinPatMode
+            ? isPatConnected
+              ? intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderSettings, {
+                  providerName,
+                })
+              : intl.formatMessage(tmsProviderCredentialPanelMessages.enableProviderTokens, {
+                  providerName,
+                })
+            : isOAuthProvider
+              ? isOAuthConnected && !oauthReconnectOpen
                 ? intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderSettings, {
                     providerName,
                   })
-                : intl.formatMessage(tmsProviderCredentialPanelMessages.enableProviderTokens, {
-                    providerName,
-                  })
-              : isOAuthProvider
-                ? isOAuthConnected && !oauthReconnectOpen
-                  ? intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderSettings, {
+                : isOAuthConnected
+                  ? intl.formatMessage(tmsProviderCredentialPanelMessages.updateProvider, {
                       providerName,
                     })
-                  : isOAuthConnected
-                    ? intl.formatMessage(tmsProviderCredentialPanelMessages.updateProvider, {
-                        providerName,
-                      })
-                    : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProvider, {
-                        providerName,
-                      })
-                : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderGeneric)}
+                  : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProvider, {
+                      providerName,
+                    })
+              : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderGeneric)}
         </Button>
       </div>
     </form>

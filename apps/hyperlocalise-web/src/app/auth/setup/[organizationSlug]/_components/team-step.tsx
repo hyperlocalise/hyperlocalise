@@ -133,27 +133,29 @@ export const TeamStep = observer(function TeamStep() {
                   disabled={busy}
                   autoFocus
                 />
-                <Select
-                  value={store.inviteRole}
-                  onValueChange={(value) =>
-                    store.setInviteRole(value as OrganizationMembershipRole)
-                  }
-                  disabled={busy}
-                >
-                  <SelectTrigger
-                    className="w-40 shrink-0"
-                    aria-label={intl.formatMessage(messages.inviteRoleLabel)}
+                <Field className="w-40 shrink-0">
+                  <Select
+                    value={store.inviteRole}
+                    onValueChange={(value) =>
+                      store.setInviteRole(value as OrganizationMembershipRole)
+                    }
+                    disabled={busy}
                   >
-                    <SelectValue>{getRoleLabel(store.inviteRole, intl)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SETUP_INVITE_ROLES.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {getRoleLabel(role, intl)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger
+                      width="full"
+                      aria-label={intl.formatMessage(messages.inviteRoleLabel)}
+                    >
+                      <SelectValue>{getRoleLabel(store.inviteRole, intl)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SETUP_INVITE_ROLES.map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {getRoleLabel(role, intl)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <Button type="submit" variant="secondary" disabled={busy}>
                   <FormattedMessage {...messages.addInvite} />
                 </Button>
@@ -199,15 +201,12 @@ export const TeamStep = observer(function TeamStep() {
         <Button
           type="button"
           size="lg"
-          disabled={busy || unsentCount === 0}
+          pending={busy}
+          pendingLabel={<FormattedMessage {...messages.sendingInvites} />}
+          disabled={unsentCount === 0}
           onClick={() => void controller.sendInvites()}
         >
-          {busy ? <Spinner className="size-4" /> : null}
-          {busy ? (
-            <FormattedMessage {...messages.sendingInvites} />
-          ) : (
-            <FormattedMessage {...messages.sendInvites} values={{ count: unsentCount }} />
-          )}
+          <FormattedMessage {...messages.sendInvites} values={{ count: unsentCount }} />
         </Button>
         <Button
           type="button"

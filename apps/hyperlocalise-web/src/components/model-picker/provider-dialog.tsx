@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, useId } from "react";
 import { useIntl } from "react-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,8 +25,9 @@ import {
 import { capabilities } from "@/lib/providers/shared/model-preferences";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Dialog,
   DialogContent,
@@ -34,14 +36,6 @@ import {
   DialogHeader,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogFooter,
-} from "@/components/ui/alert-dialog";
 import { ProviderLogo } from "./provider-logo";
 import { modelMessages as m } from "./model-picker.messages";
 import type { ModelSettings } from "./model-picker";
@@ -104,36 +98,20 @@ export function ProviderDialog({
   };
   if (confirm)
     return (
-      <AlertDialog
+      <ConfirmDialog
         open
         onOpenChange={(open) => {
-          if (!open && !saving) setConfirm(false);
+          if (!open) setConfirm(false);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t(m.removeTitle, { provider: name })}</AlertDialogTitle>
-            <AlertDialogDescription>{t(m.removeInfo)}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {mutation.isError && (
-            <p role="alert" className="text-sm text-destructive">
-              {t(m.deleteFailed)}
-            </p>
-          )}
-          <AlertDialogFooter>
-            <Button variant="outline" disabled={saving} onClick={() => setConfirm(false)}>
-              {t(m.cancel)}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={saving}
-              onClick={() => mutation.mutate("remove")}
-            >
-              {t(m.remove)}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={t(m.removeTitle, { provider: name })}
+        description={t(m.removeInfo)}
+        cancelLabel={t(m.cancel)}
+        confirmLabel={t(m.remove)}
+        destructive
+        pending={saving}
+        error={mutation.isError ? t(m.deleteFailed) : null}
+        onConfirm={() => mutation.mutate("remove")}
+      />
     );
   return (
     <Dialog
@@ -169,14 +147,14 @@ export function ProviderDialog({
           </DialogDescription>
         </DialogHeader>
         {!provider ? (
-          <div className="flex flex-col gap-1">
+          <Rows spacing="0.5u">
             {visibleProviders.map((p) => (
               <Button key={p} variant="ghost" align="start" onClick={() => setProvider(p)}>
                 <ProviderLogo provider={p} />
                 {catalog[p].label}
               </Button>
             ))}
-          </div>
+          </Rows>
         ) : manage || saved ? (
           <>
             <div className="rounded-lg border bg-muted px-3 py-2 text-sm">
@@ -224,8 +202,6 @@ export function ProviderDialog({
                 size="lg"
                 value={key}
                 disabled={saving}
-                aria-invalid={mutation.isError}
-                aria-describedby={id + "-hint"}
                 onChange={(e) => {
                   setKey(e.target.value);
                   if (mutation.isError) mutation.reset();
@@ -234,26 +210,27 @@ export function ProviderDialog({
                 showLabel={t(m.showKey)}
                 hideLabel={t(m.hideKey)}
               />
-              <p
-                id={id + "-hint"}
-                role={mutation.isError ? "alert" : undefined}
-                className={
-                  mutation.isError ? "text-sm text-destructive" : "text-sm text-muted-foreground"
-                }
-              >
-                {mutation.isError
-                  ? t(m.keyError)
-                  : t(m.validationHint, {
-                      model: formatModelName(defaultModelByProvider[provider]),
-                    })}
-              </p>
+              {mutation.isError ? (
+                <FieldError>{t(m.keyError)}</FieldError>
+              ) : (
+                <FieldDescription>
+                  {t(m.validationHint, {
+                    model: formatModelName(defaultModelByProvider[provider]),
+                  })}
+                </FieldDescription>
+              )}
             </Field>
             <DialogFooter>
               <Button type="button" variant="outline" disabled={saving} onClick={close}>
                 {t(m.cancel)}
               </Button>
-              <Button type="submit" disabled={!key.trim() || saving}>
-                {t(saving ? m.validating : m.validate)}
+              <Button
+                type="submit"
+                pending={saving}
+                pendingLabel={t(m.validating)}
+                disabled={!key.trim()}
+              >
+                {t(m.validate)}
               </Button>
             </DialogFooter>
           </form>

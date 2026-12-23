@@ -23,7 +23,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { readApiResponseError } from "@/lib/api-error";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
@@ -362,7 +361,7 @@ export function ContentEditorVideoWorkspace(props: {
     );
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-3 sm:p-6">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both p-3 sm:p-6">
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-5">
         <div className="grid items-start gap-5 @6xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-4">
@@ -509,21 +508,13 @@ export function ContentEditorVideoWorkspace(props: {
               ) : null}
               {props.onRegenerate ? (
                 <Button
+                  pending={generating || props.isBusy}
+                  pendingLabel={intl.formatMessage(messages.generating)}
                   disabled={!editable || !props.sourceSrc || props.isLoading || tooLong}
                   onClick={() => void generate()}
                 >
-                  {generating || props.isBusy ? (
-                    <Spinner />
-                  ) : (
-                    <UnicornIcon data-icon="inline-start" aria-hidden />
-                  )}
-                  {intl.formatMessage(
-                    generating || props.isBusy
-                      ? messages.generating
-                      : props.targetSrc
-                        ? messages.regenerate
-                        : messages.generate,
-                  )}
+                  <UnicornIcon data-icon="inline-start" aria-hidden />
+                  {intl.formatMessage(props.targetSrc ? messages.regenerate : messages.generate)}
                 </Button>
               ) : null}
               <p className="text-pretty text-xs leading-relaxed text-muted-foreground">

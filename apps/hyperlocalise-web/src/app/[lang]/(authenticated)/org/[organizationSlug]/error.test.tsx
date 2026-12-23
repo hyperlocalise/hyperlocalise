@@ -55,7 +55,7 @@ describe("OrganizationError", () => {
     await waitFor(() => {
       expect(consoleError).toHaveBeenCalledWith(error);
     });
-    expect(screen.getByRole("button", { name: "Go to dashboard" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to dashboard" })).toHaveAttribute(
       "href",
       "/ja-JP/org/acme-team/dashboard",
     );

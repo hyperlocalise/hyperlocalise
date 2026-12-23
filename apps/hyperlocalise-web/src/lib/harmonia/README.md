@@ -1,4 +1,11 @@
-# Harmonia translation client
+# Harmonia client
+
+The web editor reads through `HarmoniaProvider`, which owns one client for the signed-in person
+and workspace. It is on for workspaces with the `workspace-harmonia-reads` flag. The provider opens
+the connection on first use, and `ContentEditorLiveSync` writes what arrives into the editor's
+TanStack Query caches. Saves, approvals, comments, replies and resolves of the strings it follows go
+back through the same client. Everything else, such as issues, locks, tags, images, undo and restoring
+a revision, goes over REST, and its result arrives through the feed.
 
 Create one `HarmoniaClient` per signed-in user and active organization. Pass the
 internal user and organization IDs used by go-svc, the build's semantic version,
@@ -21,14 +28,25 @@ over HTTP, and tries a WebSocket again within five minutes.
 
 ```ts
 const scope = create(ScopeSchema, { organizationId, projectId, branch, fileId, locale });
-const unsubscribe = client.subscribe(scope, ({ rows, pending }) => {
-  editor.replaceTranslations(rows, pending);
+const unsubscribe = client.subscribe(scope, ({ status, rows, keys, comments, locks, pending }) => {
+  editor.replace({ rows, keys, comments, locks, pending });
+  if (status === "unavailable" || status === "denied") editor.readOverRest();
 });
 await client.start();
 ```
 
-Subscriptions return cached and optimistic rows keyed by key ID. Treat the
-returned values as read-only. Unsubscribe on view disposal. Use the version
+Subscriptions return cached and optimistic translations (`rows`), strings (`keys`)
+and segment locks keyed by key ID, and comments keyed by comment ID. Treat the
+returned values as read-only. `status` says how far to trust them:
+
+| Status        | Meaning                                                               |
+| ------------- | --------------------------------------------------------------------- |
+| `connecting`  | What an earlier visit left in the browser, or nothing. It may be old. |
+| `live`        | The rows follow the server.                                           |
+| `unavailable` | The feed cannot be reached. The client keeps trying.                  |
+| `denied`      | The person may not read this file. The client does not try again.     |
+
+Unsubscribe on view disposal. Use the version
 the editor saw when editing began, or zero for a new translation.
 
 ```ts
@@ -40,6 +58,86 @@ The promise resolves after the queue transaction commits. Track the ID in
 rejection)`. For a conflict, use the original intent and `rejection.current` to
 offer a choice. Keeping the local text requires a new save based on the current
 server version. Connection failures go to `onError`.
+
+## Edits
+
+`saveTranslation` is short for `edit`, which takes any intent of `mutation.proto`:
+
+```ts
+const intent = { case: "saveTranslation", value: { keyId, locale, text, approve: true } } as const;
+await client.edit(scope, intent, { baseVersion, baseText });
+```
+
+Pass `baseText`, the translation the person saw, so that approving a text is not mistaken for writing
+it. Edits are sent one at a time in the order they were made, also after a reload, and the server
+keeps a receipt for each: sending one again never writes a second revision. A group save changes all
+of its strings under one operation id, which the activity log undoes together.
+
+`onEdits` reports every edit that waits, whether the server can be reached, and the refused edits.
+A refused edit with text of its own stays in the browser until the person saves that string again or
+calls `dismiss`. In the editor:
+
+- `ContentEditorLiveSync.editRoute` picks the way for each edit. While the feed is down, REST is tried
+  first and the queue takes over when REST cannot be reached either.
+- A save resolves once the browser has stored it. Group saves and bulk approvals wait for the
+  server's answer, since they show what came of it, until the connection is reported down.
+- Refused text goes back into its input as unsaved text, and the header lists it with the reason.
+
+### When someone else was first
+
+`ContentEditorConflictsStore` holds what others did to the strings the person works on, and every
+translation input shows it through `ContentEditorPresenceField`:
+
+| What happened                                    | What the person sees                                                                                                  |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Their save was refused as out of date            | Both texts, who wrote the other one (`Rejected.changed_by_name`), "Keep mine" and "Take theirs"                       |
+| A change landed on a string with unsaved text    | The text stays, with a notice that opens the new text                                                                 |
+| A change landed on a string without unsaved text | The new text, tinted for a moment                                                                                     |
+| The string was deleted                           | A notice, and a button that copies the unsaved text. The header lists that text too, since the string leaves the list |
+
+"Keep mine" saves over the version shown in the notice, so a third change in between is refused again
+instead of being overwritten.
+
+Deploy Harmonia (`apps/harmonia`) before the web app when `mutation.proto` gains a field: an older server ignores it, and
+would save an approval as a draft.
+
+## Lists, files and progress
+
+- A connection follows at most 16 files. A longer All Files list follows those with rows on screen,
+  then the ones it followed last. Files with unsaved text, waiting edits or the caret stay followed.
+- A filtered or grouped list keeps its rows in place. When it has gained strings, it says so and
+  offers to reload.
+- File and language percentages are read again over REST after a change that counts in them, at most
+  every 10 seconds.
+
+## What stays in the browser
+
+Rows, and the first page of each opened list, are saved for a quick start. They are dropped on sign-out, in every tab, and when another
+person or workspace opens. Use `SignOutLink` for every link that signs out: it asks about unsaved
+work before it ends live sync. Edits that were not sent
+stay until the same person is back in that workspace.
+
+## Who else is here
+
+Pass a third argument to `subscribe` to get the other people in the scope, each with the string
+they are on and whether they have typed in it. The list is empty whenever the scope is not live.
+The person's own tabs are left out. `userName` can be empty and is never an email address.
+
+```ts
+client.subscribe(scope, onView, (peers) => editor.showPeople(peers));
+client.setFocus({ scope, keyId, editing: false }); // null when they leave the string
+```
+
+The client repeats the focus every 3 seconds while the page is in view. The gateway takes someone
+off the list after 8 seconds without it, so a lost connection, a sleeping laptop or a hidden tab
+clears within about 10 seconds. Closing the page clears at once. Presence needs the socket: over
+the HTTP fallback nobody is shown.
+
+Vendors see only the people in their own vendor team. Everyone else sees all the file's readers.
+
+In the editor, put `ContentEditorPresenceField` around every input that saves a translation, with
+`isOpen` for an image or video, which counts as being worked on while it is open, and
+`ContentEditorPresenceMarker` on a cell that shows one without an input.
 
 A replacement `Replica` must persist rows and their opaque cursor together.
 Keep the queue, client ID and consecutive counter separate from evictable rows.

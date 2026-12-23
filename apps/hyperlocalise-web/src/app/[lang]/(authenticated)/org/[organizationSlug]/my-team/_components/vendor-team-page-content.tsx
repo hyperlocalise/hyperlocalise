@@ -12,21 +12,13 @@
  */
 "use client";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useId, useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +31,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -47,12 +41,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { VendorTeamMember, VendorTeamRole } from "@/lib/go-svc/go-svc-member-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { vendorTeamPageContentMessages as messages } from "./vendor-team-page-content.messages";
 
 const VENDOR_TEAM_ROLES: VendorTeamRole[] = ["translator", "reviewer"];
@@ -151,9 +146,17 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
         <ul className="divide-y divide-border rounded-lg border border-border">
           {data.members.map((member) => (
             <li key={member.workosUserId} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="grid min-w-0 flex-1 gap-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-sm font-medium">{member.displayName}</span>
+              <Box display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
+                <Row
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
+                  <Text tagName="span" lineClamp={1} size="small" weight="medium">
+                    {member.displayName}
+                  </Text>
                   {member.isCurrentUser ? (
                     <Badge variant="secondary">
                       <FormattedMessage {...messages.you} />
@@ -169,11 +172,11 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
                       <FormattedMessage {...messages.invited} />
                     </Badge>
                   ) : null}
-                </div>
-                <span className="truncate text-xs text-muted-foreground">
+                </Row>
+                <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
                   {member.email} · {intl.formatMessage(roleLabel(member.role))}
-                </span>
-              </div>
+                </Text>
+              </Box>
               {member.canRemove ? (
                 <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving(member)}>
                   <TrashIcon />
@@ -198,42 +201,26 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
         />
       ) : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => {
-          if (!open && !remove.isPending) setRemoving(null);
+          if (!open) setRemoving(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage
-                {...messages.removeTitle}
-                values={{ name: removing?.displayName ?? "" }}
-              />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.removeDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (removing) remove.mutate(removing);
-              }}
-            >
-              {remove.isPending ? <Spinner /> : null}
-              <FormattedMessage {...messages.remove} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={
+          <FormattedMessage
+            {...messages.removeTitle}
+            values={{ name: removing?.displayName ?? "" }}
+          />
+        }
+        description={<FormattedMessage {...messages.removeDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.remove} />}
+        destructive
+        pending={remove.isPending}
+        onConfirm={() => {
+          if (removing) remove.mutate(removing);
+        }}
+      />
     </WorkspacePageShell>
   );
 }
@@ -332,8 +319,7 @@ function VendorTeamInviteDialog({
             >
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || !email.trim()}>
-              {isSaving ? <Spinner /> : null}
+            <Button type="submit" pending={isSaving} disabled={!email.trim()}>
               <FormattedMessage {...messages.send} />
             </Button>
           </DialogFooter>

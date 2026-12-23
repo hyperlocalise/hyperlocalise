@@ -18,6 +18,8 @@ import type { Icon } from "@phosphor-icons/react";
 
 import { AgentPulse } from "@/components/ai-elements/agent-pulse";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { workspaceEmptyStateMessages as messages } from "./workspace-empty-state.messages";
 
@@ -64,10 +66,10 @@ export function WorkspaceEmptyState({
       )}
     >
       <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
-        <div className="flex flex-col items-start">
-          <p className="text-xs font-medium text-muted-foreground">
+        <Rows spacing="0" alignX="start">
+          <Text size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...messages.eyebrow} />
-          </p>
+          </Text>
           <h2
             id={titleId}
             className="mt-2 text-2xl leading-tight font-semibold tracking-tight text-balance text-foreground"
@@ -81,7 +83,7 @@ export function WorkspaceEmptyState({
             {action}
             {secondaryAction}
           </div>
-        </div>
+        </Rows>
         <div
           aria-hidden="true"
           className="relative flex aspect-[5/3] items-center justify-center overflow-hidden rounded-2xl bg-linear-to-br from-primary/20 via-accent/60 to-transparent"
@@ -97,7 +99,9 @@ export function WorkspaceEmptyState({
                 <FeatureIcon className="size-4" />
               </span>
               <div>
-                <p className="text-sm font-medium text-foreground">{featureTitle}</p>
+                <Text size="small" weight="medium" tone="content">
+                  {featureTitle}
+                </Text>
                 <p className="mt-1 text-sm leading-6 text-pretty text-muted-foreground">
                   {featureDescription}
                 </p>

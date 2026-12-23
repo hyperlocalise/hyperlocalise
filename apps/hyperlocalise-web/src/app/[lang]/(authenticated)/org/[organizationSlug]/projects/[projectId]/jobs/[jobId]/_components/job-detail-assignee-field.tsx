@@ -27,9 +27,11 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiError } from "@/lib/api-error";
@@ -408,7 +410,7 @@ export function CrowdinJobAssigneesField({
           />
         }
       >
-        <span className="min-w-0 flex-1 text-left text-sm">
+        <span className="min-w-0 flex-1 text-start text-sm">
           <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
         </span>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -417,13 +419,6 @@ export function CrowdinJobAssigneesField({
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {membersQuery.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               <CommandItem
                 value="clear-all"
@@ -437,43 +432,75 @@ export function CrowdinJobAssigneesField({
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup>
-              {members.map((member) => {
-                const label = member.displayName || member.username;
-                const checked = selectedSet.has(member.externalUserId);
-                return (
-                  <CommandItem
-                    key={member.externalUserId}
-                    value={`${member.externalUserId} ${label} ${member.username}`}
-                    data-checked={checked || undefined}
-                    onSelect={() => {
-                      const next = toggleValue(draftSelectedIdsRef.current, member.externalUserId);
-                      persistAssignees(next);
-                    }}
-                  >
-                    <span
-                      className={cn(
-                        "size-3.5 shrink-0 rounded-sm border border-border",
-                        checked && "bg-primary-solid border-primary",
-                      )}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{label}</span>
-                      {member.role ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {member.username} · {member.role}
-                        </span>
-                      ) : (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {member.username}
-                        </span>
-                      )}
-                    </span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={members}
+                search={(member) => ({
+                  label: member.displayName || member.username,
+                  keywords: member.role ? [member.username, member.role] : [member.username],
+                })}
+              >
+                {(member) => {
+                  const label = member.displayName || member.username;
+                  const checked = selectedSet.has(member.externalUserId);
+                  return (
+                    <CommandItem
+                      key={member.externalUserId}
+                      value={member.externalUserId}
+                      checked={checked}
+                      onSelect={() => {
+                        const next = toggleValue(
+                          draftSelectedIdsRef.current,
+                          member.externalUserId,
+                        );
+                        persistAssignees(next);
+                      }}
+                    >
+                      <span
+                        className={cn(
+                          "size-3.5 shrink-0 rounded-sm border border-border",
+                          checked && "bg-primary-solid border-primary",
+                        )}
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-1 truncate">
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {label}
+                        </Text>
+                        {member.role ? (
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
+                            {member.username} · {member.role}
+                          </Text>
+                        ) : (
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
+                            {member.username}
+                          </Text>
+                        )}
+                      </span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {membersQuery.isLoading ? (
+              <FormattedMessage {...messages.loading} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

@@ -288,7 +288,7 @@ describe("GuidelineDocumentsSection", () => {
 
     expect(await screen.findByText("No guidelines assigned to this project")).toBeTruthy();
     expect(screen.getByRole("combobox")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Create Guideline" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Create Guideline" })).toBeNull();
   });
 
   it("assigns an org guideline from the project page", async () => {
@@ -338,7 +338,7 @@ describe("GuidelineDocumentsSection", () => {
     expect(
       await screen.findByRole("heading", { name: "Check copy against your brand guidelines" }),
     ).toBeTruthy();
-    const upload = screen.getByRole("button", { name: "Upload guideline" });
+    const upload = screen.getByRole("link", { name: "Upload guideline" });
     expect(upload).toHaveAttribute("href", "/org/acme/knowledge/upload");
   });
 

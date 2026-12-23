@@ -18,6 +18,7 @@ import { useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -127,9 +128,9 @@ export function WorkspaceAutomationStoryblokSettings({
       <div className="space-y-2">
         <Label htmlFor="storyblok-connection">Connection</Label>
         {connections.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             Connect Storyblok in Integrations first, then pick the space to import from.
-          </p>
+          </Text>
         ) : (
           <Select
             value={form.storyblokConnectionId || undefined}
@@ -173,18 +174,22 @@ export function WorkspaceAutomationStoryblokSettings({
       <div className="space-y-2">
         <Label>Folders</Label>
         {!selectedConnection ? (
-          <p className="text-sm text-muted-foreground">Select a connection first.</p>
+          <Text size="small" tone="subtle">
+            Select a connection first.
+          </Text>
         ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading folders…
           </div>
         ) : discoverQuery.isError ? (
-          <p className="text-sm text-destructive">Failed to load the Storyblok space.</p>
+          <Text size="small" tone="critical">
+            Failed to load the Storyblok space.
+          </Text>
         ) : folders.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             This space has no folders. Every story is imported.
-          </p>
+          </Text>
         ) : (
           <ul className="space-y-1.5">
             {folders.map((folder) => (
@@ -195,34 +200,39 @@ export function WorkspaceAutomationStoryblokSettings({
                     disabled={!storyblokConnected}
                     onCheckedChange={() => toggleFolder(folder.fullSlug)}
                   />
-                  <span className="truncate">
-                    {folder.name} <span className="text-muted-foreground">({folder.fullSlug})</span>
-                  </span>
+                  <Text tagName="span" lineClamp={1} size="inherit">
+                    {folder.name}{" "}
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      ({folder.fullSlug})
+                    </Text>
+                  </Text>
                 </label>
               </li>
             ))}
           </ul>
         )}
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           Leave all unticked to use the connection's folders, or every story when the connection has
           none. Only fields marked Translatable in Storyblok are imported.
-        </p>
+        </Text>
       </div>
 
       <div className="space-y-2">
         <Label>Languages</Label>
         {!selectedConnection ? (
-          <p className="text-sm text-muted-foreground">Select a connection first.</p>
+          <Text size="small" tone="subtle">
+            Select a connection first.
+          </Text>
         ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading languages…
           </div>
         ) : languages.length === 0 ? (
-          <p className="text-sm text-destructive">
+          <Text size="small" tone="critical">
             This space has no translation languages. Add them in Storyblok under Settings →
             Internationalization.
-          </p>
+          </Text>
         ) : localeMappingRows.length > 0 ? (
           <ul className="space-y-1 text-xs text-muted-foreground">
             {localeMappingRows.map((row) => (
@@ -236,13 +246,13 @@ export function WorkspaceAutomationStoryblokSettings({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             Pick a project with target languages to see how they map.
-          </p>
+          </Text>
         )}
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           The space's default language is the source. It should be the project's source language.
-        </p>
+        </Text>
       </div>
 
       <div className="space-y-2">
@@ -280,16 +290,16 @@ export function WorkspaceAutomationStoryblokSettings({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           When a language already has translations in Storyblok, import them into the project. The
           default never overwrites work already in Hyperlocalise.
-        </p>
+        </Text>
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         Push writes approved translations onto each story as field-level translations. It doesn't
         publish the story.
-      </p>
+      </Text>
     </div>
   );
 }

@@ -18,11 +18,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -231,12 +235,14 @@ export function WebflowConnectionPanel({
       isLoading={connectionsQuery.isPending}
       isLast={isLast}
     >
-      <div className="flex flex-col gap-4 p-4 pt-0">
+      <Box display="flex" flexDirection="column" spacing="2u" padding="2u" paddingTop="0">
         {connection?.validationStatus === "invalid" && connection.validationMessage ? (
           <Badge variant="destructive">{connection.validationMessage}</Badge>
         ) : null}
         {connection?.maskedTokenSuffix ? (
-          <p className="text-muted-foreground text-sm">Token {connection.maskedTokenSuffix}</p>
+          <Text tone="subtle" size="small">
+            Token {connection.maskedTokenSuffix}
+          </Text>
         ) : null}
 
         <Field>
@@ -258,7 +264,7 @@ export function WebflowConnectionPanel({
           <FieldDescription>
             <FormattedMessage {...webflowConnectionPanelMessages.siteTokenDescription} />
           </FieldDescription>
-          <div className="flex gap-2">
+          <Row spacing="1u" width="auto">
             <Input
               id={siteTokenId}
               type={showSiteToken ? "text" : "password"}
@@ -280,10 +286,10 @@ export function WebflowConnectionPanel({
             >
               {showSiteToken ? <EyeSlashIcon /> : <EyeIcon />}
             </Button>
-          </div>
+          </Row>
         </Field>
 
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           <Button
             type="button"
             variant="secondary"
@@ -292,7 +298,7 @@ export function WebflowConnectionPanel({
           >
             <FormattedMessage {...webflowConnectionPanelMessages.testDiscover} />
           </Button>
-        </div>
+        </Row>
 
         {sites.length > 0 ? (
           <Field>
@@ -333,38 +339,42 @@ export function WebflowConnectionPanel({
         ) : null}
 
         {collections.length > 0 ? (
-          <Field>
-            <FieldLabel>
+          <FieldSet className="gap-3">
+            <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...webflowConnectionPanelMessages.collectionsLabel} />
-            </FieldLabel>
-            <div className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-md border p-3">
-              {collections.map((collection) => {
-                const checked = collectionIds.includes(collection.id);
-                return (
-                  <label key={collection.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={checked}
-                      disabled={disabled}
-                      onCheckedChange={(next) => {
-                        setCollectionIds((current) =>
-                          next === true
-                            ? [...current, collection.id]
-                            : current.filter((id) => id !== collection.id),
-                        );
-                      }}
-                    />
-                    <span>
-                      {collection.displayName}{" "}
-                      <span className="text-muted-foreground">({collection.slug})</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </Field>
+            </FieldLegend>
+            <ScrollArea overscroll="contain" className="max-h-48 rounded-md border">
+              <div className="flex flex-col gap-2 p-3">
+                {collections.map((collection) => {
+                  const checked = collectionIds.includes(collection.id);
+                  return (
+                    <label key={collection.id} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={checked}
+                        disabled={disabled}
+                        onCheckedChange={(next) => {
+                          setCollectionIds((current) =>
+                            next === true
+                              ? [...current, collection.id]
+                              : current.filter((id) => id !== collection.id),
+                          );
+                        }}
+                      />
+                      <span>
+                        {collection.displayName}{" "}
+                        <Text tagName="span" tone="subtle" size="inherit">
+                          ({collection.slug})
+                        </Text>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          </FieldSet>
         ) : null}
 
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           {canSave ? (
             <Button
               type="button"
@@ -385,8 +395,8 @@ export function WebflowConnectionPanel({
               <FormattedMessage {...webflowConnectionPanelMessages.disconnect} />
             </Button>
           ) : null}
-        </div>
-      </div>
+        </Row>
+      </Box>
     </CollapsibleIntegrationRow>
   );
 }

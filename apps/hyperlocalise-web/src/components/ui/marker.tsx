@@ -10,8 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
+import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 
@@ -36,13 +35,17 @@ export function Marker({
   variant = "default",
   render,
   ...props
-}: useRender.ComponentProps<"div"> & VariantProps<typeof markerVariants>) {
-  return useRender({
-    defaultTagName: "div",
-    props: mergeProps<"div">({ className: cn(markerVariants({ variant, className })) }, props),
+}: ComponentProps<"div"> & { render?: RenderProp } & VariantProps<typeof markerVariants>) {
+  return renderElement(
+    "div",
+    {
+      "data-slot": "marker",
+      "data-variant": variant,
+      className: cn(markerVariants({ variant, className })),
+      ...props,
+    },
     render,
-    state: { slot: "marker", variant },
-  });
+  );
 }
 
 export function MarkerIcon({ className, ...props }: ComponentProps<"span">) {

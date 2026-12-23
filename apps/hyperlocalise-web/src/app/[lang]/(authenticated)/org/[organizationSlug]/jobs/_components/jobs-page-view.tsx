@@ -19,8 +19,9 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -49,7 +50,8 @@ import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { MyJobsView } from "./my-jobs-view";
 import { formatLocaleList, getCrowdinTargetLocales } from "./provider-crowdin-job-display";
 
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
@@ -386,7 +388,6 @@ function defaultRenderJobLink({
   if (kind === "title") {
     return (
       <Button
-        nativeButton={false}
         render={<a href={href} />}
         variant="ghost"
         align="start"
@@ -400,7 +401,6 @@ function defaultRenderJobLink({
   if (kind === "content-editor") {
     return (
       <Button
-        nativeButton={false}
         render={<a href={href} aria-label={ariaLabel} />}
         size="sm"
         className={cn("w-fit", className)}
@@ -414,7 +414,6 @@ function defaultRenderJobLink({
   if (kind === "quiet") {
     return (
       <Button
-        nativeButton={false}
         render={<a href={href} aria-label={ariaLabel} />}
         variant="ghost"
         size="sm"
@@ -427,13 +426,7 @@ function defaultRenderJobLink({
   }
 
   return (
-    <Button
-      nativeButton={false}
-      render={<a href={href} />}
-      variant="outline"
-      size="sm"
-      width="content"
-    >
+    <Button render={<a href={href} />} variant="outline" size="sm" width="content">
       {children}
     </Button>
   );
@@ -598,15 +591,15 @@ function JobsResourceSection({
       {viewMode === "kanban" ? (
         <JobsSectionHeader title={title} description={description} />
       ) : (
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">
+        <Row spacing="0" alignX="spaceBetween" alignY="center">
+          <Title tagName="h2" typographyRole="card-title">
             <FormattedMessage {...listMessages.allJobs} />
-          </h2>
+          </Title>
           <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <ArrowDownIcon aria-hidden className="size-4" />
             <FormattedMessage {...listMessages.lastUpdated} />
           </span>
-        </div>
+        </Row>
       )}
       {toolbar}
       {error ? (

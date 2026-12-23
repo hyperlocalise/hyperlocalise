@@ -16,7 +16,6 @@ import { expect } from "storybook/test";
 import {
   NavigationMenu,
   NavigationMenuContent,
-  NavigationMenuIndicator,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
@@ -37,7 +36,6 @@ export const Overview: Story = {
       <NavigationMenuList>
         <NavigationMenuItem>
           <NavigationMenuTrigger>Projects</NavigationMenuTrigger>
-          <NavigationMenuIndicator />
           <NavigationMenuContent>
             <div className="grid w-72 gap-1">
               <NavigationMenuLink href="#">Mobile checkout</NavigationMenuLink>
@@ -46,7 +44,7 @@ export const Overview: Story = {
           </NavigationMenuContent>
         </NavigationMenuItem>
         <NavigationMenuItem>
-          <NavigationMenuLink href="#" data-active="true">
+          <NavigationMenuLink href="#" current>
             Review queue
           </NavigationMenuLink>
         </NavigationMenuItem>

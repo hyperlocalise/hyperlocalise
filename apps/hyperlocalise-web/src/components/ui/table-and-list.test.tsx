@@ -70,6 +70,41 @@ describe("Table", () => {
     expect(screen.getByRole("cell", { name: "12" })).toHaveClass("text-end", "tabular-nums");
   });
 
+  // Browsers drop these roles from table elements whose `display` changes, so they must be explicit.
+  it("states its roles and labels its cells when its rows can stack", () => {
+    render(
+      <Table aria-label="Languages" stackBelow="medium">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Language</TableHead>
+            <TableHead>Strings</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableRowHeader>French</TableRowHeader>
+            <TableCell label="Strings">12</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+
+    expect(screen.getByRole("table")).toHaveAttribute("role", "table");
+    for (const role of ["rowgroup", "row", "columnheader", "rowheader", "cell"]) {
+      for (const element of screen.getAllByRole(role)) {
+        expect(element).toHaveAttribute("role", role);
+      }
+    }
+    expect(screen.getByRole("cell")).toHaveTextContent("Strings12");
+  });
+
+  it("leaves native roles alone when its rows cannot stack", () => {
+    renderHead(<TableHead>Volume</TableHead>);
+
+    expect(screen.getByRole("table")).not.toHaveAttribute("role");
+    expect(screen.getByRole("columnheader")).not.toHaveAttribute("role");
+  });
+
   it("sorts from a button in the header and reports the direction", () => {
     const onSort = vi.fn();
     const { rerender } = renderHead(

@@ -30,13 +30,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isEncodedProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 import {
@@ -160,13 +162,13 @@ function focusFirstProjectFormError(errors: ProjectFormErrors) {
       const element = document.getElementById(fieldId);
       if (element) {
         element.focus({ preventScroll: true });
-        element.scrollIntoView({ behavior: "smooth", block: "center" });
+        element.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
         return;
       }
     }
 
     const alert = document.querySelector<HTMLElement>("[data-slot=field-error]");
-    alert?.scrollIntoView({ behavior: "smooth", block: "center" });
+    alert?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
     return;
   }
 }
@@ -175,7 +177,7 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
   const intl = useIntl();
 
   return (
-    <div className="min-w-0">
+    <Box minWidth="0">
       <TypographyP
         className="tracking-[0.08em]"
         size="xsmall"
@@ -188,7 +190,7 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
       <TypographyP className="mt-1" lineClamp={1} size="small" tone="subtlest">
         {value ?? intl.formatMessage(projectSettingsPageContentMessages.emptyValue)}
       </TypographyP>
-    </div>
+    </Box>
   );
 }
 
@@ -202,16 +204,19 @@ function ProjectSettingsSectionSave({
   ariaLabel: string;
 }) {
   return (
-    <div className="flex justify-end border-t border-border pt-4">
-      <Button type="submit" size="sm" disabled={disabled || isSaving} aria-label={ariaLabel}>
-        {isSaving ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
-        {isSaving ? (
-          <FormattedMessage {...projectSettingsPageContentMessages.saving} />
-        ) : (
-          <FormattedMessage {...projectSettingsPageContentMessages.saveSettings} />
-        )}
+    <Box display="flex" alignX="end" border="top" paddingTop="2u">
+      <Button
+        type="submit"
+        size="sm"
+        pending={isSaving}
+        pendingLabel={<FormattedMessage {...projectSettingsPageContentMessages.saving} />}
+        disabled={disabled}
+        aria-label={ariaLabel}
+      >
+        <FloppyDiskIcon className="size-4" data-icon="inline-start" />
+        <FormattedMessage {...projectSettingsPageContentMessages.saveSettings} />
       </Button>
-    </div>
+    </Box>
   );
 }
 
@@ -223,7 +228,7 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
   const providerUrl = sanitizeExternalUrl(project.externalProjectUrl);
 
   return (
-    <section className="rounded-lg border border-border bg-muted p-4">
+    <Box tagName="section" borderRadius="medium" border="standard" background="muted" padding="2u">
       <ProjectSettingsSectionHeading
         icon={LinkIcon}
         tone="beam"
@@ -247,13 +252,12 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
           variant="outline"
           size="sm"
           className="mt-4"
-          nativeButton={false}
           render={<a href={providerUrl} target="_blank" rel="noopener noreferrer" />}
         >
           <FormattedMessage {...projectSettingsPageContentMessages.openInProvider} />
         </Button>
       ) : null}
-    </section>
+    </Box>
   );
 }
 
@@ -571,10 +575,18 @@ export function ProjectSettingsPageContent({
           onSelect={selectNavItem}
         />
 
-        <div className="grid min-w-0 max-w-3xl flex-1 gap-5">
+        <Box display="grid" maxWidth="article" flexSize="grow" spacing="2.5u">
           {activeNavItem === "general" ? (
             <>
-              <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+              <Box
+                tagName="section"
+                display="grid"
+                spacing="2u"
+                borderRadius="medium"
+                border="standard"
+                background="muted"
+                padding="2u"
+              >
                 <form onSubmit={handleSectionSubmit("general")} className="grid gap-4">
                   <ProjectSettingsSectionHeading
                     icon={GearIcon}
@@ -599,7 +611,7 @@ export function ProjectSettingsPageContent({
                     <FieldLabel htmlFor="project-name">
                       <FormattedMessage {...projectSettingsPageContentMessages.nameLabel} />
                     </FieldLabel>
-                    <div className="flex items-center gap-2">
+                    <Row spacing="1u" alignY="center" width="auto">
                       {metadataEditable ? (
                         <ProjectIconSetting organizationSlug={organizationSlug} project={project} />
                       ) : (
@@ -612,7 +624,7 @@ export function ProjectSettingsPageContent({
                         onChange={(event) => updateField("name", event.target.value)}
                         aria-invalid={Boolean(errors.name)}
                       />
-                    </div>
+                    </Row>
                     <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
                   </Field>
                   <Field className="gap-1.5">
@@ -664,7 +676,7 @@ export function ProjectSettingsPageContent({
                     )}
                   />
                 </form>
-              </section>
+              </Box>
               {metadataEditable ? (
                 <ProjectDefaultJobTemplateSettings
                   organizationSlug={organizationSlug}
@@ -677,7 +689,15 @@ export function ProjectSettingsPageContent({
           ) : null}
 
           {activeNavItem === "style-guide" ? (
-            <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+            <Box
+              tagName="section"
+              display="grid"
+              spacing="2u"
+              borderRadius="medium"
+              border="standard"
+              background="muted"
+              padding="2u"
+            >
               <form onSubmit={handleSectionSubmit("styleGuide")} className="grid gap-4">
                 <ProjectSettingsSectionHeading
                   icon={PenNibIcon}
@@ -691,7 +711,7 @@ export function ProjectSettingsPageContent({
                     />
                   }
                 />
-                <Field className="gap-1.5" data-invalid={Boolean(errors.translationContext)}>
+                <Field className="gap-1.5" invalid={Boolean(errors.translationContext)}>
                   <MarkdownEditor
                     id="translation-context"
                     value={values.translationContext}
@@ -723,11 +743,19 @@ export function ProjectSettingsPageContent({
                   )}
                 />
               </form>
-            </section>
+            </Box>
           ) : null}
 
           {activeNavItem === "locales" ? (
-            <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+            <Box
+              tagName="section"
+              display="grid"
+              spacing="2u"
+              borderRadius="medium"
+              border="standard"
+              background="muted"
+              padding="2u"
+            >
               <form onSubmit={handleSectionSubmit("locales")} className="grid gap-4">
                 <ProjectSettingsSectionHeading
                   icon={TranslateIcon}
@@ -799,7 +827,7 @@ export function ProjectSettingsPageContent({
                   </div>
                 )}
               </form>
-            </section>
+            </Box>
           ) : null}
 
           {hasPersistedProjectRow ? (
@@ -820,7 +848,7 @@ export function ProjectSettingsPageContent({
           ) : null}
 
           {activeNavItem === "content-editor" ? (
-            <div className="grid gap-6">
+            <Box display="grid" spacing="3u">
               <ProjectContentEditorBehaviorSettings
                 organizationSlug={organizationSlug}
                 projectId={projectId}
@@ -838,7 +866,7 @@ export function ProjectSettingsPageContent({
                   canManage={canManageCatBehavior}
                 />
               ) : null}
-            </div>
+            </Box>
           ) : null}
 
           {metadataEditable ? (
@@ -882,7 +910,7 @@ export function ProjectSettingsPageContent({
           {activeNavItem === "people" ? (
             <ProjectPeoplePanel organizationSlug={organizationSlug} projectId={projectId} />
           ) : null}
-        </div>
+        </Box>
       </div>
 
       {leaveGuardDialog}

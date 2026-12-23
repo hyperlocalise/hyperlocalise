@@ -1,0 +1,108 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useEffect, useState } from "react";
+import { expect } from "storybook/test";
+
+import { Button } from "./button";
+import { OperationProgress } from "./operation-progress";
+
+const meta = {
+  title: "UI/OperationProgress",
+  component: OperationProgress,
+  args: { label: "Deleting screenshots" },
+  decorators: [
+    (Story) => (
+      <div className="max-w-xl p-6">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof OperationProgress>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Each item or batch reports back, so the count and the bar are real. */
+export const RealCount: Story = {
+  args: { completed: 12, total: 50, onStop: () => undefined },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("progressbar", { name: "Deleting screenshots" }),
+    ).toHaveAttribute("aria-valuenow", "24");
+    await expect(canvas.getByText("12 of 50")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Stop" })).toBeEnabled();
+  },
+};
+
+export const SomeFailed: Story = {
+  args: { completed: 41, total: 50, failed: 2, onStop: () => undefined },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("2 failed")).toBeVisible();
+  },
+};
+
+export const Stopping: Story = {
+  args: { completed: 30, total: 50, onStop: () => undefined, isStopping: true },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("button", { name: "Stopping…" })).toBeDisabled();
+  },
+};
+
+/** One request for every item. The size goes in the label; there is no bar to invent. */
+export const OneRequest: Story = {
+  args: { label: "Updating 40 jobs" },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("progressbar")).toBeNull();
+  },
+};
+
+/** Batches report back, but nothing knows how many are left. */
+export const CountWithoutTotal: Story = {
+  args: { label: "Approving entries", completed: 4000 },
+};
+
+/** Wait ten seconds for the second line. */
+export const SlowOperation: Story = {
+  args: {
+    label: "Working out what would change…",
+    slowHint: "Still comparing. A large glossary can take a few minutes.",
+  },
+};
+
+export const InToolbar: Story = {
+  args: { layout: "inline", label: "Ignoring findings", completed: 300, total: 840, failed: 100 },
+  render: (args) => (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
+      <OperationProgress {...args} />
+      <div className="ms-auto">
+        <Button size="sm" variant="outline" disabled>
+          Ignore selected
+        </Button>
+      </div>
+    </div>
+  ),
+};
+
+function RunningProgress() {
+  const [completed, setCompleted] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setCompleted((count) => (count >= 50 ? 0 : count + 1)), 150);
+    return () => clearInterval(timer);
+  }, []);
+  return <OperationProgress label="Deleting screenshots" completed={completed} total={50} />;
+}
+
+export const Running: Story = {
+  render: () => <RunningProgress />,
+};

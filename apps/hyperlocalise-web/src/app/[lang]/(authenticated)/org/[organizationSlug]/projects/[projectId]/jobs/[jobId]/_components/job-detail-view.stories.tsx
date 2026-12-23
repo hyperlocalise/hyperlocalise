@@ -170,7 +170,6 @@ function liveCrowdinHeaderActions() {
   return (
     <>
       <Button
-        nativeButton={false}
         render={
           <a href={liveJob.externalUrl!} target="_blank" rel="noreferrer noopener">
             <ArrowSquareOutIcon />

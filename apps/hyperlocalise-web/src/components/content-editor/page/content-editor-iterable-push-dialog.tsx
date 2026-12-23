@@ -17,6 +17,8 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -228,16 +230,18 @@ export function ContentEditorIterablePushDialog({
             />
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border">
+        <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
           {itemsQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
               <Spinner />
               <FormattedMessage {...messages.loadingItems} />
             </div>
           ) : itemsQuery.isError ? (
-            <p className="p-6 text-center text-sm text-destructive">
-              <FormattedMessage {...messages.loadItemsError} />
-            </p>
+            <LoadError
+              title={<FormattedMessage {...messages.loadItemsError} />}
+              onRetry={() => void itemsQuery.refetch()}
+              frame="none"
+            />
           ) : visibleItems.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               <FormattedMessage
@@ -257,7 +261,7 @@ export function ContentEditorIterablePushDialog({
               ))}
             </div>
           )}
-        </div>
+        </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             <FormattedMessage {...messages.cancelItemSelection} />
@@ -276,13 +280,10 @@ export function ContentEditorIterablePushDialog({
                 sourcePaths: selectedSourcePaths,
               });
             }}
-            disabled={!canConfirmPush || pending || itemsQuery.isLoading}
+            pending={pending}
+            disabled={!canConfirmPush || itemsQuery.isLoading}
           >
-            {pending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <FormattedMessage
               {...messages.pushSelectedItems}
               values={{ count: selectedSourcePaths.length }}

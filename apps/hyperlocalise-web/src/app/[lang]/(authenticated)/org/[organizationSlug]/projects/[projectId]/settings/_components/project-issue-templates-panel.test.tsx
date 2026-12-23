@@ -124,6 +124,28 @@ describe("ProjectIssueTemplatesPanel", () => {
     vi.unstubAllGlobals();
   });
 
+  it("keeps the section and offers to try again when its settings fail to load", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({}), { status: 500 })),
+    );
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <IntlProvider locale="en" messages={{}}>
+          <ProjectIssueTemplatesPanel organizationSlug={organizationSlug} projectId={projectId} />
+        </IntlProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText("Issue template settings couldn’t be loaded.", {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Issue templates")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
   it("reports dirty state when the default template changes", async () => {
     const onDirtyChange = vi.fn();
     const user = userEvent.setup();

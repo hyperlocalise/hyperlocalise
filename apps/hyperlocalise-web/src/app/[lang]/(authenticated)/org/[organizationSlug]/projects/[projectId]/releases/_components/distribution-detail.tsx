@@ -12,36 +12,30 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, GearSixIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, GearSixIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyField } from "@/components/ui/copy-button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 
-import { CopyableValue } from "./copyable-value";
 import {
   MoveDistributionDialog,
   RevokeDistributionDialog,
@@ -96,17 +90,19 @@ function Section({
   const intl = useIntl();
   const titleText = intl.formatMessage(title);
   return (
-    <section className="grid gap-3" aria-label={titleText}>
-      <div className="grid gap-1">
-        <h3 className="text-sm font-medium">{titleText}</h3>
+    <Box tagName="section" display="grid" spacing="1.5u" aria-label={titleText}>
+      <Box display="grid" spacing="0.5u">
+        <Title tagName="h3" size="xxsmall" weight="medium">
+          {titleText}
+        </Title>
         {description ? (
           <TypographyP size="small" tone="subtle">
             {description}
           </TypographyP>
         ) : null}
-      </div>
+      </Box>
       {children}
-    </section>
+    </Box>
   );
 }
 
@@ -169,19 +165,32 @@ export function DistributionDetail({
   }
 
   return (
-    <article className="flex flex-col gap-6" data-testid="distribution-detail">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col items-start gap-2">
+    <Rows tagName="article" spacing="3u" data-testid="distribution-detail">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+      >
+        <Rows spacing="1u" alignX="start" minWidth="0">
           <Button type="button" size="sm" variant="ghost" onClick={onBack}>
             <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
             <FormattedMessage {...messages.back} />
           </Button>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Row
+            spacing="1u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+            minWidth="0"
+          >
             <h2 className="min-w-0 text-lg font-medium break-words">{distribution.name}</h2>
             <DistributionStatusBadge status={status} />
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
+          </Row>
+        </Rows>
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Button type="button" size="sm" variant="outline" onClick={onOpenSettings}>
             <GearSixIcon data-icon="inline-start" />
             <FormattedMessage {...messages.settings} />
@@ -197,8 +206,8 @@ export function DistributionDetail({
               />
             </Button>
           )}
-        </div>
-      </div>
+        </Row>
+      </Row>
 
       <Tabs
         value={view === "mapping" ? "delivery" : view}
@@ -212,7 +221,14 @@ export function DistributionDetail({
           })
         }
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <TabsList variant="line" aria-label={intl.formatMessage(historyMessages.viewsLabel)}>
             <TabsTrigger value="overview">
               <FormattedMessage {...historyMessages.overviewTab} />
@@ -238,7 +254,7 @@ export function DistributionDetail({
           >
             <FormattedMessage {...historyMessages.viewActivity} />
           </Link>
-        </div>
+        </Row>
         <TabsContent value="history" className="pt-4">
           <DistributionHistory
             scope={scope}
@@ -307,8 +323,14 @@ export function DistributionDetail({
 
           {distribution.manifestUrl ? (
             <Section title={messages.publicAccess}>
-              <CopyableValue label={messages.manifestUrl} value={distribution.manifestUrl} />
-              <CopyableValue label={messages.publicHash} value={distribution.publicHash} />
+              <CopyField
+                label={intl.formatMessage(messages.manifestUrl)}
+                value={distribution.manifestUrl}
+              />
+              <CopyField
+                label={intl.formatMessage(messages.publicHash)}
+                value={distribution.publicHash}
+              />
             </Section>
           ) : null}
 
@@ -360,7 +382,7 @@ export function DistributionDetail({
               title={messages.dangerZone}
               description={<FormattedMessage {...messages.dangerDescription} />}
             >
-              <div className="flex flex-wrap gap-2">
+              <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                 <Button
                   type="button"
                   size="sm"
@@ -377,7 +399,7 @@ export function DistributionDetail({
                 >
                   <FormattedMessage {...tabMessages.revoke} />
                 </Button>
-              </div>
+              </Row>
             </Section>
           ) : null}
         </TabsContent>
@@ -394,7 +416,7 @@ export function DistributionDetail({
       ) : dialog === "revoke" ? (
         <RevokeDistributionDialog {...dialogProps} />
       ) : null}
-    </article>
+    </Rows>
   );
 }
 
@@ -409,16 +431,11 @@ function LinkedExperiments({
   if (impact.isError) {
     return (
       <Section title={messages.experiments}>
-        <Alert announce="polite" intent="destructive">
-          <AlertTitle>
-            <FormattedMessage {...changeMessages.impactFailed} />
-          </AlertTitle>
-          <AlertDescription>
-            <Button type="button" size="sm" variant="outline" onClick={() => void impact.refetch()}>
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...changeMessages.impactFailed} />}
+          onRetry={() => void impact.refetch()}
+        />
       </Section>
     );
   }
@@ -481,22 +498,12 @@ function TranslationReadiness({
     );
   } else if (reviewQuery.isError) {
     body = (
-      <Alert announce="urgent" intent="destructive">
-        <AlertTitle>
-          <FormattedMessage {...messages.readinessFailed} />
-        </AlertTitle>
-        <AlertDescription className="flex flex-col items-start gap-2">
-          {reviewQuery.error.message}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void reviewQuery.refetch()}
-          >
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.readinessFailed} />}
+        description={reviewQuery.error.message}
+        onRetry={() => void reviewQuery.refetch()}
+      />
     );
   } else {
     body = (
@@ -507,7 +514,9 @@ function TranslationReadiness({
           return (
             <ListItem key={locale.locale}>
               <Row spacing="1u" wrap="wrap" alignX="spaceBetween" alignY="center">
-                <span className="font-medium">{locale.locale}</span>
+                <Text tagName="span" weight="medium" size="inherit">
+                  {locale.locale}
+                </Text>
                 <span className="flex flex-wrap items-center gap-2">
                   <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
                     <FormattedMessage
@@ -532,7 +541,6 @@ function TranslationReadiness({
                     <Button
                       size="sm"
                       variant="outline"
-                      nativeButton={false}
                       aria-label={intl.formatMessage(messages.openEditorLabel, {
                         locale: locale.locale,
                       })}
@@ -641,7 +649,9 @@ function PreviousAddresses({
         {locations.map((location) => (
           <ListItem key={location.id}>
             <Rows spacing="0.5u">
-              <span className="font-mono text-xs break-all">{location.manifestUrl}</span>
+              <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
+                {location.manifestUrl}
+              </Text>
               <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <FormattedMessage
                   {...LOCATION_REASON_MESSAGES[location.reason]}
@@ -702,48 +712,26 @@ function PreviousAddresses({
         </Button>
       ) : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => {
-          if (!open && !deleteFiles.isPending) {
+          if (!open) {
             setDeleting(null);
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteFilesTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.deleteFilesDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {deleteFiles.isError ? (
-            <Alert announce="urgent" intent="destructive">
-              <WarningIcon />
-              <AlertDescription>{deleteFiles.error.message}</AlertDescription>
-            </Alert>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteFiles.isPending}>
-              <FormattedMessage {...tabMessages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={deleteFiles.isPending}
-              onClick={() => {
-                if (deleting) {
-                  deleteFiles.mutate(deleting.id);
-                }
-              }}
-            >
-              <FormattedMessage {...messages.deleteFiles} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.deleteFilesTitle} />}
+        description={<FormattedMessage {...messages.deleteFilesDescription} />}
+        cancelLabel={<FormattedMessage {...tabMessages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.deleteFiles} />}
+        destructive
+        pending={deleteFiles.isPending}
+        error={deleteFiles.error?.message}
+        onConfirm={() => {
+          if (deleting) {
+            deleteFiles.mutate(deleting.id);
+          }
+        }}
+      />
     </Section>
   );
 }

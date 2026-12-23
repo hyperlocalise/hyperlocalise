@@ -14,6 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GuidelinePassage } from "@/components/qa/guideline-passage";
@@ -62,9 +63,13 @@ export function ContentEditorFormatChecks({
 
   if (checks.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-subtle-foreground">
-        <FormattedMessage {...contentEditorFormatChecksMessages.emptyChecks} />
-      </div>
+      <Empty size="compact" frame="dashed">
+        <EmptyHeader>
+          <EmptyDescription>
+            <FormattedMessage {...contentEditorFormatChecksMessages.emptyChecks} />
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 

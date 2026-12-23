@@ -274,7 +274,7 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
                 <div className="flex flex-col items-center">
                   <span
                     className={cn(
-                      "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold transition-all duration-300",
+                      "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold transition-colors duration-300",
                       isActive
                         ? "border-primary-border bg-primary-muted text-primary"
                         : "border-border/60 bg-muted/30 text-muted-foreground dark:border-foreground/30 dark:bg-background/40 dark:text-foreground/60",
@@ -314,7 +314,6 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
       <div className="mt-4 flex items-center">
         <Button
           size="lg"
-          nativeButton={false}
           render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
           className="cursor-pointer rounded-sm"
         >

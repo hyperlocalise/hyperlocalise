@@ -48,6 +48,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 
 import {
   chatRepositorySelectionKey,
@@ -261,7 +262,7 @@ export function ReplyComposerView({
         >
           <PromptInputBody>
             {attachments.files.length > 0 && (
-              <div className="px-3 pt-3">
+              <Box paddingX="1.5u" paddingTop="1.5u">
                 <Attachments variant="inline">
                   {attachments.files.map((file) => (
                     <Attachment
@@ -275,7 +276,7 @@ export function ReplyComposerView({
                     </Attachment>
                   ))}
                 </Attachments>
-              </div>
+              </Box>
             )}
             <PromptInputTextarea
               disabled={disabled}
@@ -342,15 +343,12 @@ export function ReplyComposerView({
                   size="sm"
                   variant="outline"
                   shape="pill"
-                  disabled={turnControls.isStopping}
+                  pending={turnControls.isStopping}
+                  pendingLabel={<FormattedMessage {...replyComposerMessages.stopping} />}
                   onClick={turnControls.onStop}
                 >
                   <StopIcon data-icon="inline-start" weight="fill" />
-                  {turnControls.isStopping ? (
-                    <FormattedMessage {...replyComposerMessages.stopping} />
-                  ) : (
-                    <FormattedMessage {...replyComposerMessages.stop} />
-                  )}
+                  <FormattedMessage {...replyComposerMessages.stop} />
                 </Button>
               ) : null}
               <PromptInputSubmit

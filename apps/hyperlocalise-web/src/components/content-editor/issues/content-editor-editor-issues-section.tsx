@@ -29,6 +29,7 @@ import {
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -247,26 +248,28 @@ export function ContentEditorEditorIssuesSection({
       onCreate={() => setCreateOpen(true)}
       onClose={() => onOpenChange?.(false)}
     >
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <IssueGroupedList
-          organizationSlug={organizationSlug}
-          issues={listIssues}
-          showProject={false}
-          isLoading={issuesQuery.isLoading}
-          isError={issuesQuery.isError}
-          onIssueActivate={(issue) => {
-            router.push(
-              buildIssueDetailHref({
-                organizationSlug,
-                projectId,
-                issueId: issue.id,
-              }),
-            );
-          }}
-          empty={<IssuesEmptyState sourceText={stringLink?.defaultTitle} />}
-          error={<FormattedMessage {...messages.loadError} />}
-        />
-      </div>
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="p-4">
+          <IssueGroupedList
+            organizationSlug={organizationSlug}
+            issues={listIssues}
+            showProject={false}
+            isLoading={issuesQuery.isLoading}
+            isError={issuesQuery.isError}
+            onIssueActivate={(issue) => {
+              router.push(
+                buildIssueDetailHref({
+                  organizationSlug,
+                  projectId,
+                  issueId: issue.id,
+                }),
+              );
+            }}
+            empty={<IssuesEmptyState sourceText={stringLink?.defaultTitle} />}
+            error={<FormattedMessage {...messages.loadError} />}
+          />
+        </div>
+      </ScrollArea>
 
       {stringLink ? (
         <IssueSheetCreateIssueDialog

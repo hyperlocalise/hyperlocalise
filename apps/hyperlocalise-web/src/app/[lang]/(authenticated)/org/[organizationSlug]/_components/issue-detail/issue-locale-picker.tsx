@@ -15,6 +15,7 @@
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -223,8 +224,12 @@ export function IssueLocalePicker({
         ) : null}
         {options.map((locale) => (
           <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>
-            <span className="truncate">{formatLocaleDisplayName(intl, locale)}</span>
-            <span className="font-mono text-muted-foreground">{locale}</span>
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {formatLocaleDisplayName(intl, locale)}
+            </Text>
+            <Text tagName="span" font="mono" tone="subtle" size="inherit">
+              {locale}
+            </Text>
           </SelectItem>
         ))}
       </SelectContent>

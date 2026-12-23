@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useRef, useState } from "react";
+import { FileDropArea } from "@/components/ui/file-drop-area";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DownloadSimpleIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
@@ -52,6 +53,9 @@ import {
   type MemoryExportMetadataField,
   type MemoryInterchangeFormat,
 } from "@/lib/memory/interchange-formats";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { tmImportAttemptsQueryKey } from "./tm-import-history";
@@ -103,9 +107,11 @@ function OptionToggle<Value extends string>({
   onValueChange: (value: Value) => void;
 }) {
   return (
-    <div className="grid gap-2" role="group" aria-label={label}>
-      <span className="text-sm font-medium text-foreground">{label}</span>
-      <div className="flex flex-wrap gap-2">
+    <Box display="grid" spacing="1u" role="group" aria-label={label}>
+      <Text tagName="span" size="small" weight="medium" tone="content">
+        {label}
+      </Text>
+      <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
         {options.map((option) => (
           <Button
             key={option.value}
@@ -119,8 +125,8 @@ function OptionToggle<Value extends string>({
             {option.label}
           </Button>
         ))}
-      </div>
-    </div>
+      </Row>
+    </Box>
   );
 }
 
@@ -214,7 +220,6 @@ export function TmImportExportPanel({
   const queryClient = useQueryClient();
   const router = useRouter();
   const { client: goSvcClient } = useGoSvcClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<MemoryInterchangeFormat>("tmx");
@@ -336,7 +341,6 @@ export function TmImportExportPanel({
     },
     onSuccess: (queued) => {
       setImportOpen(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
       void queryClient.invalidateQueries({
         queryKey: tmImportAttemptsQueryKey(organizationSlug, memoryId),
       });
@@ -374,7 +378,7 @@ export function TmImportExportPanel({
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       {renderActions ? (
         renderActions({
           openImport: () => setImportOpen(true),
@@ -397,7 +401,6 @@ export function TmImportExportPanel({
         onOpenChange={(open) => {
           if (startImport.isPending) return;
           setImportOpen(open);
-          if (!open && fileInputRef.current) fileInputRef.current.value = "";
         }}
       >
         <DialogContent size="lg">
@@ -409,7 +412,7 @@ export function TmImportExportPanel({
               <FormattedMessage {...messages.importDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <OptionToggle
               label={intl.formatMessage(messages.importReviewStatusLabel)}
               value={importReviewStatus}
@@ -439,44 +442,26 @@ export function TmImportExportPanel({
                 },
               ]}
             />
-            <input
-              ref={fileInputRef}
-              id="translation-memory-file-import"
-              type="file"
+            <FileDropArea
               accept={MEMORY_IMPORT_ACCEPT}
-              className="sr-only"
-              aria-label={intl.formatMessage(messages.importLabel)}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file && !startImport.isPending) startImport.mutate(file);
-                event.currentTarget.value = "";
-              }}
-            />
-            <label
-              htmlFor="translation-memory-file-import"
-              className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-6 py-8 text-center transition-colors hover:bg-muted/40 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
-              aria-busy={startImport.isPending}
-            >
-              {startImport.isPending ? (
-                <span className="size-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-              ) : (
-                <UploadSimpleIcon className="size-5" />
-              )}
-              <span className="text-sm font-medium text-foreground">
-                {startImport.isPending ? (
+              maxSize={MEMORY_IMPORT_MAX_BYTES}
+              busy={startImport.isPending}
+              title={
+                startImport.isPending ? (
                   <FormattedMessage {...messages.preparingImport} />
-                ) : (
-                  <FormattedMessage {...messages.selectImportFile} />
-                )}
-              </span>
-              <span className="text-xs text-muted-foreground">
+                ) : undefined
+              }
+              hint={
                 <FormattedMessage
                   {...messages.importFormats}
                   values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
                 />
-              </span>
-            </label>
-          </div>
+              }
+              onFiles={([file]) => {
+                if (file) startImport.mutate(file);
+              }}
+            />
+          </Box>
         </DialogContent>
       </Dialog>
       {!renderActions ? (
@@ -495,7 +480,7 @@ export function TmImportExportPanel({
               <FormattedMessage {...messages.exportDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-2">
+          <Box display="grid" spacing="1u">
             <OptionToggle
               label={intl.formatMessage(messages.exportFormatLabel)}
               value={exportFormat}
@@ -506,10 +491,10 @@ export function TmImportExportPanel({
                 label: intl.formatMessage(exportFormatMessages[format]),
               }))}
             />
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...exportFormatNoteMessages[exportFormat]} />
-            </p>
-          </div>
+            </Text>
+          </Box>
           <OptionToggle
             label={intl.formatMessage(messages.exportReviewStatusLabel)}
             value={exportReviewStatus}
@@ -549,7 +534,7 @@ export function TmImportExportPanel({
             </legend>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {MEMORY_EXPORT_METADATA_FIELDS.map((field) => (
-                <div key={field} className="flex items-center gap-2">
+                <Row key={field} spacing="1u" alignY="center" width="auto">
                   <Checkbox
                     id={`tm-export-metadata-${field}`}
                     checked={exportMetadata.has(field)}
@@ -566,13 +551,13 @@ export function TmImportExportPanel({
                   <Label htmlFor={`tm-export-metadata-${field}`} className="text-sm font-normal">
                     <FormattedMessage {...exportMetadataMessages[field]} />
                   </Label>
-                </div>
+                </Row>
               ))}
             </div>
             {!exportMetadata.has("keys") || !exportMetadata.has("context") ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.exportMetadataIdentityNote} />
-              </p>
+              </Text>
             ) : null}
           </fieldset>
           <div className="grid gap-1 text-sm text-muted-foreground" role="status">
@@ -610,6 +595,6 @@ export function TmImportExportPanel({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Row>
   );
 }

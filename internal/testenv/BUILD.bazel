@@ -9,6 +9,7 @@ go_library(
     srcs = [
         "at-once.go",
         "quiet-logs.go",
+        "statement-hook.go",
         "statements.go",
         "sync-retention.go",
         "testenv.go",

@@ -12,19 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import {
   Table,
   TableBody,
@@ -34,7 +36,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
+import { Text, TypographyH2 } from "@/components/ui/typography";
 import type {
   GlossaryImportPreview,
   GlossaryImportPreviewRow,
@@ -92,41 +94,26 @@ export function GlossaryImportReview({
   const conceptCount = glossaryImportConceptCount(run);
   const busy = commit.isPending || commit.isSuccess;
   const chooseAnotherFile = (
-    <Button
-      variant="outline"
-      nativeButton={false}
-      render={<OrgNavLink href={`${importsHref}/new`} />}
-    >
+    <Button variant="outline" render={<OrgNavLink href={`${importsHref}/new`} />}>
       <FormattedMessage {...messages.chooseAnotherFile} />
     </Button>
   );
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="end"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <Box minWidth="0">
-          <TypographyH1>
-            <FormattedMessage {...messages.reviewTitle} />
-          </TypographyH1>
-          <Text tone="subtle" breakBehavior="anywhere">
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToGlossary} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />,
+        }}
+        title={<FormattedMessage {...messages.reviewTitle} />}
+        description={
+          <Text tagName="span" size="inherit" breakBehavior="anywhere">
             {[glossaryName, run.sourceFilename].filter(Boolean).join(" · ")}
           </Text>
-        </Box>
-        <Button
-          variant="outline"
-          nativeButton={false}
-          render={<OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />}
-        >
-          <FormattedMessage {...messages.backToGlossary} />
-        </Button>
-      </Row>
+        }
+      />
 
       {run.status === "failed" ? (
         <>
@@ -141,13 +128,19 @@ export function GlossaryImportReview({
           <div>{chooseAnotherFile}</div>
         </>
       ) : !preview ? (
-        <p
-          className="flex items-center justify-center gap-2 rounded-xl border border-border py-16 text-sm text-muted-foreground"
-          aria-live="polite"
+        <Box
+          display="flex"
+          alignX="center"
+          border="standard"
+          borderRadius="panel"
+          paddingX="2u"
+          paddingY="8u"
         >
-          <Spinner />
-          <FormattedMessage {...messages.reviewPreparing} />
-        </p>
+          <OperationProgress
+            label={<FormattedMessage {...messages.reviewPreparing} />}
+            slowHint={<FormattedMessage {...messages.reviewPreparingSlow} />}
+          />
+        </Box>
       ) : (
         <>
           <PreviewCounts run={run} />
@@ -219,10 +212,10 @@ export function GlossaryImportReview({
               <Button
                 type="button"
                 variant={isReplace(run) ? "destructive" : "default"}
-                disabled={busy || conceptCount === 0 || preview.replaceBlocked}
+                pending={busy}
+                disabled={conceptCount === 0 || preview.replaceBlocked}
                 onClick={() => commit.mutate()}
               >
-                {busy ? <Spinner data-icon="inline-start" /> : null}
                 <FormattedMessage {...messages.importConcepts} values={{ count: conceptCount }} />
               </Button>
             )}
@@ -297,14 +290,13 @@ function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
         <FormattedMessage {...messages.changesTitle} />
       </TypographyH2>
       {rows.length === 0 ? (
-        <Text
-          size="small"
-          tone="subtle"
-          alignment="center"
-          className="rounded-xl border border-dashed border-border px-5 py-10"
-        >
-          <FormattedMessage {...messages.changesEmpty} />
-        </Text>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...messages.changesEmpty} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <PreviewTable
           headers={[

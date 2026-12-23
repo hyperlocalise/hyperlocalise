@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -23,13 +24,15 @@ import type {
   MemoryInterchangeAttemptStatus,
   MemoryInterchangeDiagnostic,
 } from "@/lib/go-svc/go-svc-client.types";
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -192,7 +195,7 @@ export function TmImportDiagnosticList({
     <ul className="divide-y divide-border rounded-xl border border-border">
       {diagnostics.map((diagnostic, index) => (
         <li key={`${diagnostic.code}-${diagnostic.unitIndex ?? index}`} className="space-y-1 p-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Badge variant={diagnostic.severity === "error" ? "destructive" : "warning"}>
               {diagnostic.severity}
             </Badge>
@@ -208,7 +211,7 @@ export function TmImportDiagnosticList({
             {diagnostic.tuid ? (
               <code className="text-xs text-muted-foreground">TUID {diagnostic.tuid}</code>
             ) : null}
-          </div>
+          </Row>
           <TypographyP size="small">{diagnostic.message}</TypographyP>
         </li>
       ))}
@@ -311,23 +314,20 @@ export function TmImportAttemptDetail({
       [401, 403, 404].includes(attemptQuery.error.status);
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 py-12">
-        <Alert variant={unavailable ? "default" : "destructive"}>
-          <AlertTitle>
+        <LoadError
+          titleTagName="h1"
+          title={
             <FormattedMessage
               {...(unavailable ? messages.unavailableTitle : messages.errorTitle)}
             />
-          </AlertTitle>
-          <AlertDescription>
+          }
+          description={
             <FormattedMessage
               {...(unavailable ? messages.unavailableDescription : messages.errorDescription)}
             />
-          </AlertDescription>
-        </Alert>
-        {!unavailable ? (
-          <Button type="button" onClick={() => attemptQuery.refetch()}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        ) : null}
+          }
+          onRetry={unavailable ? undefined : () => void attemptQuery.refetch()}
+        />
       </main>
     );
   }
@@ -389,30 +389,25 @@ export function TmImportAttemptDetail({
       className="mx-auto flex w-full max-w-5xl flex-col gap-6"
       data-testid="page-translation-memory-import"
     >
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <OrgNavLink
-            href={`/org/${organizationSlug}/translation-memories/${memoryId}`}
-            className="text-sm text-muted-foreground hover:text-foreground"
-          >
-            <FormattedMessage {...messages.back} />
-          </OrgNavLink>
-          <div className="flex flex-wrap items-center gap-2">
-            <TypographyH1 className="text-2xl" weight="medium">
-              <FormattedMessage
-                {...(attempt.operation === "export" ? messages.exportTitle : messages.title)}
-              />
-            </TypographyH1>
-            <StatusBadge status={attempt.status} />
-          </div>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage
-              {...(attempt.operation === "export" ? messages.exportSubtitle : messages.subtitle)}
-            />
-          </TypographyP>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {attempt.operation === "import" ? (
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.back} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memoryId}`} />,
+        }}
+        title={
+          <FormattedMessage
+            {...(attempt.operation === "export" ? messages.exportTitle : messages.title)}
+          />
+        }
+        badge={<StatusBadge status={attempt.status} />}
+        description={
+          <FormattedMessage
+            {...(attempt.operation === "export" ? messages.exportSubtitle : messages.subtitle)}
+          />
+        }
+        actions={
+          attempt.operation === "import" ? (
             <>
               <Button
                 type="button"
@@ -432,9 +427,9 @@ export function TmImportAttemptDetail({
             <Button type="button" disabled={downloadPending} onClick={() => void downloadExport()}>
               <FormattedMessage {...messages.downloadExport} />
             </Button>
-          ) : null}
-        </div>
-      </header>
+          ) : null
+        }
+      />
 
       {attempt.operation === "import" &&
       (attempt.status === "failed" || attempt.status === "partially_successful") ? (
@@ -600,18 +595,22 @@ export function TmImportAttemptDetail({
                   key={`${sample.sourceLocale}-${sample.targetLocale}-${index}`}
                   className="space-y-1 p-3"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
+                  <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     {sample.sourceLocale ? (
                       <Badge variant="secondary">{sample.sourceLocale}</Badge>
                     ) : null}
-                    <span className="text-sm text-foreground">{sample.sourceText}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                    <Text tagName="span" size="small" tone="content">
+                      {sample.sourceText}
+                    </Text>
+                  </Row>
+                  <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     {sample.targetLocale ? (
                       <Badge variant="secondary">{sample.targetLocale}</Badge>
                     ) : null}
-                    <span className="text-sm text-muted-foreground">{sample.targetText}</span>
-                  </div>
+                    <Text tagName="span" size="small" tone="subtle">
+                      {sample.targetText}
+                    </Text>
+                  </Row>
                 </li>
               ))}
             </ul>

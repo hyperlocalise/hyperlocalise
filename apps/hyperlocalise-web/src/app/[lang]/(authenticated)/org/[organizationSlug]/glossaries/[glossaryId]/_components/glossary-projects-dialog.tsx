@@ -26,6 +26,7 @@ import { Reorder, useDragControls } from "motion/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,7 +43,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text, Title } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import type { GlossaryProject } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -126,90 +126,97 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
 
   return (
     <>
-      <div className="-mx-1 grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-1 py-0.5">
-        <Box display="grid" spacing="1u">
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor={searchId}>
-              <FormattedMessage {...messages.search} />
-            </FieldLabel>
-            <Input
-              id={searchId}
-              type="search"
-              value={store.search}
-              onChange={(event) => store.setSearch(event.currentTarget.value)}
-            />
-          </Field>
-          {shown.length > 0 ? (
-            <List spacing="0.25u">
-              {shown.map((project) => (
-                <ListItem key={project.id}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    width="full"
-                    align="start"
-                    className="font-normal"
-                    aria-label={intl.formatMessage(messages.add, { name: project.name })}
-                    onClick={() => store.add(project)}
-                  >
-                    <PlusIcon data-icon="inline-start" />
-                    <Text tagName="span" lineClamp={1} size="inherit">
-                      {project.name}
-                    </Text>
-                  </Button>
-                </ListItem>
-              ))}
-            </List>
-          ) : (
-            <Text size="small" tone="subtle">
-              <FormattedMessage
-                {...(store.search.trim() ? messages.noResults : messages.noAvailable)}
+      <ScrollArea overscroll="contain" className="-mx-1 min-h-0 flex-1">
+        <div className="grid content-start gap-5 px-1 py-0.5">
+          <Box display="grid" spacing="1u">
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={searchId}>
+                <FormattedMessage {...messages.search} />
+              </FieldLabel>
+              <Input
+                id={searchId}
+                type="search"
+                value={store.search}
+                onChange={(event) => store.setSearch(event.currentTarget.value)}
               />
-            </Text>
-          )}
-          {matches.length > shown.length ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage
-                {...messages.moreResults}
-                values={{ count: matches.length - shown.length }}
-              />
-            </Text>
-          ) : null}
-        </Box>
-
-        <Box tagName="section" display="grid" spacing="1u" aria-labelledby={`${searchId}-assigned`}>
-          <Title tagName="h3" id={`${searchId}-assigned`} size="xxsmall" weight="medium">
-            <FormattedMessage {...messages.assigned} />
-          </Title>
-          {store.projects.length > 0 ? (
-            <List variant="divided" density="compact" frame="outline">
-              {store.projects.map((project) => (
-                <ProjectRow
-                  key={project.projectId}
-                  store={store}
-                  project={project}
-                  glossaryId={glossaryId}
-                  glossaryLocales={glossaryLocales}
+            </Field>
+            {shown.length > 0 ? (
+              <List spacing="0.25u">
+                {shown.map((project) => (
+                  <ListItem key={project.id}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      width="full"
+                      align="start"
+                      className="font-normal"
+                      aria-label={intl.formatMessage(messages.add, { name: project.name })}
+                      onClick={() => store.add(project)}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      <Text tagName="span" lineClamp={1} size="inherit">
+                        {project.name}
+                      </Text>
+                    </Button>
+                  </ListItem>
+                ))}
+              </List>
+            ) : (
+              <Text size="small" tone="subtle">
+                <FormattedMessage
+                  {...(store.search.trim() ? messages.noResults : messages.noAvailable)}
                 />
-              ))}
-            </List>
-          ) : (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.empty} />
-            </Text>
-          )}
-        </Box>
-      </div>
+              </Text>
+            )}
+            {matches.length > shown.length ? (
+              <Text size="small" tone="subtle">
+                <FormattedMessage
+                  {...messages.moreResults}
+                  values={{ count: matches.length - shown.length }}
+                />
+              </Text>
+            ) : null}
+          </Box>
+
+          <Box
+            tagName="section"
+            display="grid"
+            spacing="1u"
+            aria-labelledby={`${searchId}-assigned`}
+          >
+            <Title tagName="h3" id={`${searchId}-assigned`} size="xxsmall" weight="medium">
+              <FormattedMessage {...messages.assigned} />
+            </Title>
+            {store.projects.length > 0 ? (
+              <List variant="divided" density="compact" frame="outline">
+                {store.projects.map((project) => (
+                  <ProjectRow
+                    key={project.projectId}
+                    store={store}
+                    project={project}
+                    glossaryId={glossaryId}
+                    glossaryLocales={glossaryLocales}
+                  />
+                ))}
+              </List>
+            ) : (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.empty} />
+              </Text>
+            )}
+          </Box>
+        </div>
+      </ScrollArea>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
           <FormattedMessage {...messages.cancel} />
         </Button>
         <Button
           type="button"
-          disabled={!store.isDirty || save.isPending}
+          pending={save.isPending}
+          disabled={!store.isDirty}
           onClick={() => save.mutate()}
         >
-          {save.isPending ? <Spinner data-icon="inline-start" /> : null}
           <FormattedMessage {...messages.save} />
         </Button>
       </DialogFooter>

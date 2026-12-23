@@ -259,7 +259,7 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
         </Box>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-5 sm:px-6">
           <ConversationThreadMessage
             role="user"

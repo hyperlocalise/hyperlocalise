@@ -22,9 +22,10 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
 } from "@/components/ui/command";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldControl, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -39,7 +40,6 @@ import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 
@@ -464,13 +464,16 @@ export function GlossariesPageView({
               <Popover open={projectPickerOpen} onOpenChange={setProjectPickerOpen}>
                 <PopoverTrigger
                   render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isCreating}
-                      align="between"
-                      className="font-normal"
-                      aria-label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
+                    <FieldControl
+                      render={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={isCreating}
+                          align="between"
+                          className="font-normal"
+                        />
+                      }
                     />
                   }
                 >
@@ -488,38 +491,42 @@ export function GlossariesPageView({
                       )}
                     />
                     <CommandList
-                      label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
+                      aria-label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
                       aria-multiselectable={true}
                     >
-                      <CommandEmpty>
-                        {intl.formatMessage(glossariesPageViewMessages.projectSelectionEmpty)}
-                      </CommandEmpty>
                       <CommandGroup>
-                        {selectableProjects.map((project) => {
-                          const checked = createForm.projectIds.includes(project.id);
-                          return (
-                            <CommandItem
-                              key={project.id}
-                              value={`${project.id} ${project.name}`}
-                              data-checked={checked || undefined}
-                              aria-checked={checked}
-                              onSelect={() =>
-                                onCreateFormChange({
-                                  ...createForm,
-                                  projectIds: checked
-                                    ? createForm.projectIds.filter((id) => id !== project.id)
-                                    : [...createForm.projectIds, project.id],
-                                })
-                              }
-                            >
-                              <Text tagName="span" lineClamp={1} size="inherit">
-                                {project.name}
-                              </Text>
-                            </CommandItem>
-                          );
-                        })}
+                        <CommandItems
+                          items={selectableProjects}
+                          search={(project) => ({ label: project.name })}
+                        >
+                          {(project) => {
+                            const checked = createForm.projectIds.includes(project.id);
+                            return (
+                              <CommandItem
+                                key={project.id}
+                                value={project.id}
+                                checked={checked}
+                                onSelect={() =>
+                                  onCreateFormChange({
+                                    ...createForm,
+                                    projectIds: checked
+                                      ? createForm.projectIds.filter((id) => id !== project.id)
+                                      : [...createForm.projectIds, project.id],
+                                  })
+                                }
+                              >
+                                <Text tagName="span" lineClamp={1} size="inherit">
+                                  {project.name}
+                                </Text>
+                              </CommandItem>
+                            );
+                          }}
+                        </CommandItems>
                       </CommandGroup>
                     </CommandList>
+                    <CommandEmpty>
+                      {intl.formatMessage(glossariesPageViewMessages.projectSelectionEmpty)}
+                    </CommandEmpty>
                   </Command>
                 </PopoverContent>
               </Popover>
@@ -554,12 +561,8 @@ export function GlossariesPageView({
             >
               <FormattedMessage {...glossariesPageViewMessages.cancel} />
             </Button>
-            <Button onClick={onSubmitCreateGlossary} disabled={isCreating}>
-              {isCreating ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button onClick={onSubmitCreateGlossary} pending={isCreating}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
             </Button>
           </DialogFooter>

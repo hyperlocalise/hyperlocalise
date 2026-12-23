@@ -22,8 +22,8 @@ import {
   ArrowUUpLeftIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import {
   useSegmentActivityOpener,
@@ -32,6 +32,7 @@ import {
 import { contentEditorSegmentActionsMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Button } from "@/components/ui/button";
+import { useCopy } from "@/components/ui/use-copy";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,7 +52,7 @@ import { useContentEditorSegmentSendBack } from "./content-editor-segment-send-b
 import { contentEditorSegmentSendBackMessages } from "./content-editor-segment-send-back.messages";
 import { contentEditorSegmentEditsMessages } from "./content-editor-segment-edits.messages";
 
-export function ContentEditorSegmentActionsMenu({
+export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSegmentActionsMenu({
   segmentShareUrl = null,
   onAddToIssueSheet,
   isAddToIssueSheetDisabled = false,
@@ -71,11 +72,15 @@ export function ContentEditorSegmentActionsMenu({
   className?: string;
 }) {
   const intl = useIntl();
+  const { copy: copyLink } = useCopy({ successToast: intl.formatMessage(messages.linkCopied) });
   const segmentEditing = useContentEditorSegmentEditing();
   const selectSegment = useContentEditorSegmentEditSelection();
   const canEditSegment = Boolean(segment && segmentEditing?.canEdit(segment));
   const sendBack = useContentEditorSegmentSendBack();
-  const canSendBack = Boolean(segment && sendBack?.canSendBack(segment));
+  // Read the live text and status first: the React Compiler caches on them, not on `segment`.
+  const targetText = segment?.targetText ?? "";
+  const status = segment?.status ?? "pending";
+  const canSendBack = Boolean(segment && sendBack?.canSendBack({ ...segment, targetText, status }));
   const openActivity = useSegmentActivityOpener();
   const canOpenActivity = Boolean(openActivity && activity);
   const hasShareOrIssue = Boolean(segmentShareUrl || onAddToIssueSheet);
@@ -83,18 +88,6 @@ export function ContentEditorSegmentActionsMenu({
   if (!leadingItems && !hasShareOrIssue && !canOpenActivity && !canEditSegment && !canSendBack) {
     return null;
   }
-
-  const copyLink = async () => {
-    if (!segmentShareUrl) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(segmentShareUrl);
-      toast.success(intl.formatMessage(messages.linkCopied));
-    } catch {
-      toast.error(intl.formatMessage(messages.linkCopyFailed));
-    }
-  };
 
   return (
     <DropdownMenu>
@@ -153,7 +146,7 @@ export function ContentEditorSegmentActionsMenu({
         {hasShareOrIssue ? (
           <DropdownMenuGroup>
             {segmentShareUrl ? (
-              <DropdownMenuItem onClick={() => void copyLink()}>
+              <DropdownMenuItem onClick={() => void copyLink(segmentShareUrl)}>
                 <LinkIcon className="size-4" aria-hidden />
                 <FormattedMessage {...messages.copyLink} />
               </DropdownMenuItem>
@@ -178,4 +171,4 @@ export function ContentEditorSegmentActionsMenu({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
+});

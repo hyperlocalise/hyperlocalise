@@ -19,7 +19,7 @@ import {
   CaretDownIcon,
   ShareNetworkIcon,
 } from "@phosphor-icons/react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -259,6 +259,7 @@ function SectionNav({
   isWorkspace: boolean;
 }) {
   const active = useActiveSection(links.map((link) => link.id));
+  const reduceMotion = useReducedMotion();
   return (
     <nav
       aria-label={label}
@@ -284,7 +285,9 @@ function SectionNav({
                 <motion.span
                   layoutId="audit-report-nav-active"
                   className="absolute inset-0 rounded-full bg-muted"
-                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                  transition={
+                    reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 32 }
+                  }
                 />
               ) : null}
               <span className="relative">{link.label}</span>
@@ -495,10 +498,11 @@ export function LocalisationAuditReportView({
                   variant="ghost"
                   size="sm"
                   onClick={actions.onRerun}
-                  disabled={actions.rerunPending}
+                  pending={actions.rerunPending}
+                  pendingLabel={copy.rerunning}
                 >
-                  <ArrowClockwiseIcon className="size-3.5" aria-hidden />
-                  {actions.rerunPending ? copy.rerunning : copy.rerun}
+                  <ArrowClockwiseIcon className="size-3.5" aria-hidden data-icon="inline-start" />
+                  {copy.rerun}
                 </Button>
               ) : null}
             </div>

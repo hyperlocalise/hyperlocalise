@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -55,7 +56,9 @@ export function WorkspaceAutomationMailchimpSettings({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <span className="text-sm font-medium">Content to translate (optional)</span>
+        <Text tagName="span" size="small" weight="medium">
+          Content to translate (optional)
+        </Text>
         <MailchimpResourceTree
           organizationSlug={organizationSlug}
           enabled={form.mailchimpEnabled && mailchimpConnected}
@@ -68,10 +71,10 @@ export function WorkspaceAutomationMailchimpSettings({
           onToggle={(kind, id) => onChange(toggleMailchimpTreeSelection(form, kind, id))}
           onPruneSelection={(kind, ids) => onChange(pruneMailchimpTreeSelection(form, kind, ids))}
         />
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           Leave all unchecked to import everything listed. Drag-and-drop templates are shown but not
           importable — use campaigns or HTML templates.
-        </p>
+        </Text>
       </div>
 
       <div className="space-y-2">
@@ -112,10 +115,10 @@ export function WorkspaceAutomationMailchimpSettings({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           On import, prefill target locales from Mailchimp draft copies named{" "}
           <code className="text-xs">{`{source} [locale]`}</code> when they exist.
-        </p>
+        </Text>
       </div>
     </div>
   );

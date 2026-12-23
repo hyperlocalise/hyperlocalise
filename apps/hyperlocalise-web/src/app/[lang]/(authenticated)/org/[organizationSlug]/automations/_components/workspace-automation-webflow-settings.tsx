@@ -19,6 +19,7 @@ import { useIntl } from "react-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -188,9 +189,9 @@ export function WorkspaceAutomationWebflowSettings({
       <div className="space-y-2">
         <Label htmlFor="webflow-connection">Connection</Label>
         {connections.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             Connect Webflow in Integrations first, then pick the site connection to import from.
-          </p>
+          </Text>
         ) : (
           <Select
             value={form.webflowConnectionId || undefined}
@@ -238,16 +239,22 @@ export function WorkspaceAutomationWebflowSettings({
       <div className="space-y-2">
         <Label>Collections</Label>
         {!form.webflowConnectionId ? (
-          <p className="text-sm text-muted-foreground">Select a connection first.</p>
+          <Text size="small" tone="subtle">
+            Select a connection first.
+          </Text>
         ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading collections…
           </div>
         ) : discoverQuery.isError ? (
-          <p className="text-sm text-destructive">Failed to load Webflow collections.</p>
+          <Text size="small" tone="critical">
+            Failed to load Webflow collections.
+          </Text>
         ) : collections.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No CMS collections on this site.</p>
+          <Text size="small" tone="subtle">
+            No CMS collections on this site.
+          </Text>
         ) : (
           <ul className="space-y-1.5">
             {collections.map((collection) => {
@@ -260,7 +267,9 @@ export function WorkspaceAutomationWebflowSettings({
                       disabled={!webflowConnected}
                       onCheckedChange={() => toggleCollection(collection.id)}
                     />
-                    <span className="truncate">{collection.displayName || collection.slug}</span>
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {collection.displayName || collection.slug}
+                    </Text>
                   </label>
                 </li>
               );
@@ -272,24 +281,28 @@ export function WorkspaceAutomationWebflowSettings({
             {errors.webflowCollectionIds}
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             Choose at least one collection. Only PlainText, RichText, and Option fields are
             imported.
-          </p>
+          </Text>
         )}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="webflow-source-locale">Webflow source locale</Label>
         {!form.webflowConnectionId ? (
-          <p className="text-sm text-muted-foreground">Select a connection first.</p>
+          <Text size="small" tone="subtle">
+            Select a connection first.
+          </Text>
         ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             Loading site locales…
           </div>
         ) : discoverQuery.isError || !primaryTag ? (
-          <p className="text-sm text-destructive">Failed to load the site primary locale.</p>
+          <Text size="small" tone="critical">
+            Failed to load the site primary locale.
+          </Text>
         ) : (
           <Input
             id="webflow-source-locale"
@@ -304,10 +317,10 @@ export function WorkspaceAutomationWebflowSettings({
             {errors.webflowSourceLocale}
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             Read live from the site primary locale. It must be the same language as the project
             source locale.
-          </p>
+          </Text>
         )}
         {localeMappingRows.length > 0 ? (
           <ul className="space-y-1 text-xs text-muted-foreground">
@@ -354,10 +367,10 @@ export function WorkspaceAutomationWebflowSettings({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           When a secondary locale already has content, import it into the project. The default never
           overwrites work already in Hyperlocalise.
-        </p>
+        </Text>
       </div>
 
       <div className="space-y-2">
@@ -371,10 +384,10 @@ export function WorkspaceAutomationWebflowSettings({
           />
           <span>Publish pushed locales live</span>
         </label>
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           When off, approved translations are written as staged secondary-locale drafts. When on,
           pushed locales go live immediately.
-        </p>
+        </Text>
       </div>
     </div>
   );

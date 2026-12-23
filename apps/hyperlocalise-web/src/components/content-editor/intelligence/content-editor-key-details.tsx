@@ -26,6 +26,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { FieldError } from "@/components/ui/field";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { cn } from "@/lib/primitives/cn";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
@@ -134,14 +135,6 @@ function PropertyRow({ label, children }: { label: ReactNode; children: ReactNod
       <dt className="flex h-6 items-center text-xs text-muted-foreground">{label}</dt>
       <dd className="min-w-0">{children}</dd>
     </>
-  );
-}
-
-function FieldError({ children }: { children: ReactNode }) {
-  return (
-    <p className="mt-1 text-xs text-destructive" role="alert">
-      {children}
-    </p>
   );
 }
 
@@ -308,7 +301,7 @@ function KeyTags({
         ) : null}
         {isPending ? <Spinner className="size-3 text-muted-foreground" /> : null}
       </div>
-      {error ? <FieldError>{error}</FieldError> : null}
+      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
     </div>
   );
 }
@@ -426,7 +419,7 @@ function DesignLink({
           ) : null}
         </div>
         {error ? (
-          <FieldError>{error}</FieldError>
+          <FieldError className="mt-1 text-xs">{error}</FieldError>
         ) : (
           <p id={hintId} className="mt-1 text-2xs text-subtle-foreground">
             <FormattedMessage {...messages.designUrlHint} />
@@ -504,15 +497,16 @@ function DesignLink({
               size="icon-xs"
               aria-label={intl.formatMessage(messages.removeDesignUrl)}
               title={intl.formatMessage(messages.removeDesignUrl)}
+              pending={isPending}
               disabled={isSaving}
               onClick={() => void save(null)}
             >
-              {isPending ? <Spinner className="size-3" /> : <XIcon className="size-3" />}
+              <XIcon className="size-3" />
             </Button>
           </span>
         ) : null}
       </div>
-      {error ? <FieldError>{error}</FieldError> : null}
+      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
     </div>
   );
 }

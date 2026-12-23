@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DateRangeInput } from "@/components/ui/date-input";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import { releaseHistoryMessages as messages } from "./release-history.messages";
@@ -62,24 +62,14 @@ export function DateRangeFilter({
         padding="1.5u"
         spacing="1.5u"
       >
-        <label className="grid gap-1 text-xs text-muted-foreground">
-          <FormattedMessage {...messages.dateFrom} />
-          <Input
-            type="date"
-            value={value.from}
-            max={value.to || undefined}
-            onChange={(event) => onChange({ ...value, from: event.target.value })}
-          />
-        </label>
-        <label className="grid gap-1 text-xs text-muted-foreground">
-          <FormattedMessage {...messages.dateTo} />
-          <Input
-            type="date"
-            value={value.to}
-            min={value.from || undefined}
-            onChange={(event) => onChange({ ...value, to: event.target.value })}
-          />
-        </label>
+        <DateRangeInput
+          labels="visible"
+          size="sm"
+          fromLabel={intl.formatMessage(messages.dateFrom)}
+          toLabel={intl.formatMessage(messages.dateTo)}
+          value={value}
+          onValueChange={onChange}
+        />
         {label ? (
           <Button
             type="button"

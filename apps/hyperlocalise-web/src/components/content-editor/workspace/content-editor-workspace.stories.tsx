@@ -144,7 +144,10 @@ export const MobileReview: Story = {
 
     await userEvent.click(canvas.getByRole("tab", { name: "Queue" }));
     await userEvent.click(canvas.getByText("dashboard.reviews.pending.card"));
-    await expect(canvas.getByRole("tab", { name: "Edit" })).toHaveAttribute("data-active");
+    await expect(canvas.getByRole("tab", { name: "Edit" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   },
 };
 

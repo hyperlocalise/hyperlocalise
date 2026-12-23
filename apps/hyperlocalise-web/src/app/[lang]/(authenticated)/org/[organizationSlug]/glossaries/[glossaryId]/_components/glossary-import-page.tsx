@@ -12,13 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { LoadError } from "@/components/ui/load-error";
+import { FileDropArea } from "@/components/ui/file-drop-area";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
-import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -28,12 +31,11 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
+import { Text, TypographyH2 } from "@/components/ui/typography";
 import type { GlossaryImportMode, TmsGlossariesResponse } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
-import { cn } from "@/lib/primitives/cn";
 
 import { GLOSSARY_IMPORT_MODES } from "../store/glossary-import-page-store";
 import {
@@ -43,7 +45,6 @@ import {
 import { glossaryDetailPageContentMessages as detailMessages } from "./glossary-detail-page-content.messages";
 import { GlossaryImportColumnMapping } from "./glossary-import-column-mapping";
 import { glossaryImportMessages as messages } from "./glossary-import.messages";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 
 /** go-svc refuses larger files. */
@@ -195,11 +196,11 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
   if (!glossary) {
     return (
       <main className="mx-auto w-full max-w-3xl py-8">
-        <GlossaryLoadError
-          title={detailMessages.loadGlossaryFailed}
-          error={glossaryQuery.error}
+        <LoadError
+          title={<FormattedMessage {...detailMessages.loadGlossaryFailed} />}
+          description={glossaryQuery.error?.message}
           onRetry={() => void glossaryQuery.refetch()}
-          isRetrying={glossaryQuery.isFetching}
+          retrying={glossaryQuery.isFetching}
         />
       </main>
     );
@@ -213,28 +214,15 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
       className="mx-auto grid w-full max-w-3xl gap-6 py-8"
       data-testid="page-glossary-import-new"
     >
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="end"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div>
-          <TypographyH1>
-            <FormattedMessage {...messages.title} />
-          </TypographyH1>
-          <Text tone="subtle">{glossary.name}</Text>
-        </div>
-        <Button
-          variant="outline"
-          nativeButton={false}
-          render={<OrgNavLink href={store.glossaryHref} />}
-        >
-          <FormattedMessage {...messages.backToGlossary} />
-        </Button>
-      </Row>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToGlossary} />,
+          link: <OrgNavLink href={store.glossaryHref} />,
+        }}
+        title={<FormattedMessage {...messages.title} />}
+        description={glossary.name}
+      />
 
       {!canManage ? (
         <Alert announce="polite">
@@ -245,7 +233,6 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
       ) : (
         <>
           <RadioCards
-            name="glossary-import-source"
             legend={<FormattedMessage {...messages.sourceLegend} />}
             disabled={busy}
             value={store.source}
@@ -290,7 +277,6 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
           )}
 
           <RadioCards
-            name="glossary-import-mode"
             legend={<FormattedMessage {...detailMessages.importModeLabel} />}
             disabled={busy}
             value={store.mode}
@@ -351,10 +337,10 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
             </Text>
             <Button
               type="button"
-              disabled={!store.canPreview || busy || uploadFile.isPending}
+              pending={busy}
+              disabled={!store.canPreview || uploadFile.isPending}
               onClick={() => startPreview.mutate()}
             >
-              {busy ? <Spinner data-icon="inline-start" /> : null}
               <FormattedMessage {...messages.previewImport} />
             </Button>
           </Box>
@@ -365,14 +351,12 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
 });
 
 function RadioCards<Value extends string>({
-  name,
   legend,
   value,
   options,
   disabled,
   onChange,
 }: {
-  name: string;
   legend: ReactNode;
   value: Value | null;
   options: Array<{
@@ -385,54 +369,30 @@ function RadioCards<Value extends string>({
   onChange: (value: Value) => void;
 }) {
   return (
-    <fieldset disabled={disabled}>
-      <legend className="mb-2 text-sm font-medium text-foreground">{legend}</legend>
-      <div className="max-h-96 divide-y divide-border overflow-y-auto rounded-lg border border-border">
-        {options.map((option) => {
-          const selected = option.value === value;
-          return (
-            <label
-              key={option.value}
-              className={cn(
-                "flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-sm transition-colors hover:bg-muted/50",
-                selected && "bg-primary-muted hover:bg-primary-muted",
-              )}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={option.value}
-                checked={selected}
-                onChange={() => onChange(option.value)}
-                className="mt-0.5 size-4 accent-primary"
-              />
-              <span className="grid min-w-0 gap-0.5">
-                <span
-                  className={cn(
-                    "font-medium wrap-anywhere text-foreground",
-                    option.destructive && "text-destructive",
-                  )}
-                >
-                  {option.label}
-                </span>
-                {option.description ? (
-                  <span
-                    className={cn(
-                      "text-xs text-muted-foreground",
-                      option.destructive && "text-destructive",
-                    )}
-                  >
-                    {option.description}
-                  </span>
-                ) : null}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
+    <RadioGroup
+      label={legend}
+      variant="list"
+      scroll
+      value={value}
+      disabled={disabled}
+      onValueChange={onChange}
+    >
+      {options.map((option) => (
+        <RadioGroupItem
+          key={option.value}
+          value={option.value}
+          description={option.description}
+          tone={option.destructive ? "critical" : "default"}
+        >
+          {option.label}
+        </RadioGroupItem>
+      ))}
+    </RadioGroup>
   );
 }
+
+const GLOSSARY_FILE_ACCEPT =
+  ".csv,.tbx,.xlsx,text/csv,application/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 const FileStep = observer(function FileStep({
   disabled,
@@ -449,73 +409,34 @@ const FileStep = observer(function FileStep({
   const intl = useIntl();
   const store = useGlossaryImportPageStore();
   const upload = store.upload;
-  const locked = disabled || uploading !== null;
 
   return (
     <Box tagName="section" display="grid" spacing="2u">
-      <div>
-        <input
-          id="glossary-file-import"
-          type="file"
-          accept=".csv,.tbx,.xlsx,text/csv,application/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          className="peer sr-only"
-          aria-label={intl.formatMessage(detailMessages.selectGlossaryFile)}
-          disabled={locked}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            // Lets the person choose the same file again after correcting it.
-            event.target.value = "";
-            if (file) onFile(file);
-          }}
-        />
-        <label
-          htmlFor="glossary-file-import"
-          className={cn(
-            "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-6 text-center transition-colors peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50",
-            upload ? "py-5" : "min-h-36 py-8",
-            locked ? "cursor-default" : "cursor-pointer hover:bg-muted/40",
-          )}
-          aria-busy={uploading !== null}
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault();
-            const file = event.dataTransfer.files[0];
-            if (file && !locked) onFile(file);
-          }}
-        >
-          {uploading !== null ? (
-            <Spinner className="size-5" />
+      <FileDropArea
+        accept={GLOSSARY_FILE_ACCEPT}
+        maxSize={MAX_FILE_BYTES}
+        size={upload ? "compact" : "default"}
+        disabled={disabled}
+        busy={uploading !== null}
+        title={
+          uploading !== null ? (
+            <FormattedMessage {...messages.readingFile} values={{ filename: uploading }} />
           ) : (
-            <UploadSimpleIcon aria-hidden className="size-5" />
-          )}
-          <Text
-            tagName="span"
-            size="small"
-            weight="medium"
-            breakBehavior="anywhere"
-            tone="content"
-            aria-live="polite"
-          >
-            {uploading !== null ? (
-              <FormattedMessage {...messages.readingFile} values={{ filename: uploading }} />
-            ) : (
-              (upload?.filename ?? <FormattedMessage {...detailMessages.selectGlossaryFile} />)
-            )}
-          </Text>
-          <Text tagName="span" size="xsmall" tone="subtle">
-            {upload ? (
-              <FormattedMessage {...messages.chooseAnotherFile} />
-            ) : (
-              <FormattedMessage {...detailMessages.importFormats} />
-            )}
-          </Text>
-        </label>
-      </div>
-      {error ? (
-        <Text size="small" tone="critical" role="alert">
-          {error}
-        </Text>
-      ) : null}
+            upload?.filename
+          )
+        }
+        hint={
+          upload ? (
+            <FormattedMessage {...messages.chooseAnotherFile} />
+          ) : (
+            <FormattedMessage {...detailMessages.importFormats} />
+          )
+        }
+        error={error}
+        onFiles={([file]) => {
+          if (file) onFile(file);
+        }}
+      />
       {upload && !store.needsMapping ? (
         <Box display="grid" spacing="0.5u">
           <Text size="small">
@@ -592,16 +513,7 @@ const TmsStep = observer(function TmsStep({
 }) {
   const store = useGlossaryImportPageStore();
   if (error !== null) {
-    return (
-      <Alert variant="destructive" announce="urgent">
-        <AlertDescription>
-          <p>{error}</p>
-          <Button type="button" variant="outline" size="sm" className="mt-2" onClick={onRetry}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
+    return <LoadError size="compact" title={error} onRetry={onRetry} />;
   }
   if (loading || !data) {
     return (
@@ -629,7 +541,6 @@ const TmsStep = observer(function TmsStep({
   }
   return (
     <RadioCards
-      name="glossary-import-tms-glossary"
       legend={
         <FormattedMessage
           {...messages.tmsLegend}

@@ -310,11 +310,6 @@ export const glossaryImportMessages = defineMessages({
     id: "9psJ5jSxJl",
     description: "Number of terms in a TMS glossary",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "F+WjmHmX1n",
-    description: "Button that repeats a failed load on the glossary import page",
-  },
   previewImport: {
     defaultMessage: "Preview import",
     id: "ZfoxbwcIUE",
@@ -339,6 +334,13 @@ export const glossaryImportMessages = defineMessages({
     defaultMessage: "Working out what would change…",
     id: "PNysvN3nqe",
     description: "Progress while the import preview is prepared",
+  },
+  reviewPreparingSlow: {
+    defaultMessage:
+      "Still comparing. A large glossary can take a few minutes. Nothing changes until you confirm.",
+    id: "GaP1SWFTQ1",
+    description:
+      "Second line under the import preview progress when it takes more than ten seconds",
   },
   reviewFailedTitle: {
     defaultMessage: "This file can't be imported",

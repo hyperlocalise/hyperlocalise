@@ -28,6 +28,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -197,15 +200,15 @@ export function ProjectFileMessageFormatDialog({
         </DialogHeader>
 
         {settingsQuery.isError ? (
-          <p className="text-sm text-destructive" role="alert">
+          <Text size="small" tone="critical" role="alert">
             {loadErrorMessage}
-          </p>
+          </Text>
         ) : messageFormat === null ? (
-          <div className="flex justify-center py-8">
+          <Box display="flex" alignX="center" paddingY="4u">
             <Spinner />
-          </div>
+          </Box>
         ) : (
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             <Label htmlFor="message-format-select">
               <FormattedMessage {...messages.formatLabel} />
             </Label>
@@ -226,9 +229,9 @@ export function ProjectFileMessageFormatDialog({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...FORMAT_HINTS[messageFormat]} />
-            </p>
+            </Text>
 
             <div className="mt-4 flex items-center gap-2">
               <Checkbox
@@ -268,7 +271,7 @@ export function ProjectFileMessageFormatDialog({
               readOnly={usesProjectPatterns}
               onTextChange={setPatternsDraft}
             />
-          </div>
+          </Rows>
         )}
 
         <DialogFooter>
@@ -278,22 +281,19 @@ export function ProjectFileMessageFormatDialog({
           {settingsQuery.isError ? (
             <Button
               type="button"
-              disabled={settingsQuery.isFetching}
+              pending={settingsQuery.isFetching}
               onClick={() => {
                 void settingsQuery.refetch();
               }}
             >
-              {settingsQuery.isFetching ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <ArrowClockwiseIcon data-icon="inline-start" />
-              )}
+              <ArrowClockwiseIcon data-icon="inline-start" />
               <FormattedMessage {...messages.retry} />
             </Button>
           ) : (
             <Button
               type="button"
-              disabled={messageFormat === null || patternsInvalid || saveMutation.isPending}
+              pending={saveMutation.isPending}
+              disabled={messageFormat === null || patternsInvalid}
               onClick={() => {
                 if (messageFormat) {
                   saveMutation.mutate({
@@ -303,11 +303,7 @@ export function ProjectFileMessageFormatDialog({
                 }
               }}
             >
-              {saveMutation.isPending ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <FloppyDiskIcon data-icon="inline-start" />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
               <FormattedMessage {...messages.save} />
             </Button>
           )}

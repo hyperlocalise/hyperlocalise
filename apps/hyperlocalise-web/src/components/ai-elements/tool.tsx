@@ -197,14 +197,13 @@ export const ToolHeader = ({
 
 export type ToolContentProps = ComponentProps<typeof CollapsibleContent>;
 
-export const ToolContent = ({ className, ...props }: ToolContentProps) => (
+export const ToolContent = ({ className, children, ...props }: ToolContentProps) => (
   <CollapsibleContent
-    className={cn(
-      "collapsible-panel-motion space-y-3 py-2 ps-0 text-popover-foreground outline-none",
-      className,
-    )}
+    className={cn("space-y-3 py-2 text-popover-foreground", className)}
     {...props}
-  />
+  >
+    {children}
+  </CollapsibleContent>
 );
 
 export type ToolInputProps = ComponentProps<"div"> & {
@@ -241,7 +240,7 @@ function ToolJsonSection({
   return (
     <Collapsible defaultOpen={defaultOpen} className={cn("overflow-hidden", className)}>
       <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-1.5 py-0.5 text-start">
-        <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
+        <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90" />
         <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
           {label}
         </span>

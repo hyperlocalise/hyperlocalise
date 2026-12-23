@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyH4 } from "@/components/ui/typography";
@@ -118,7 +119,13 @@ export function JobDetailTaskView({
 
   const descriptionSection =
     showDescriptionSection && renderDescriptionField ? (
-      <section className="rounded-lg border bg-card p-4">
+      <Box
+        tagName="section"
+        borderRadius="medium"
+        border="standard"
+        background="surface"
+        padding="2u"
+      >
         <TypographyH4 tagName="h2">
           <FormattedMessage {...messages.descriptionHeading} />
         </TypographyH4>
@@ -130,7 +137,7 @@ export function JobDetailTaskView({
             onCancel: () => setAddingDescription(false),
           })}
         </div>
-      </section>
+      </Box>
     ) : canAddDescription ? (
       <Button
         type="button"

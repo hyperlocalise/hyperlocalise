@@ -17,6 +17,9 @@ import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Table,
   TableBody,
@@ -66,8 +69,14 @@ export function BudgetsTab({
   const budgets = useBudgets(organizationSlug, projectId);
   const [editing, setEditing] = useState(false);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Rows spacing="3u">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         {settings.canManage ? (
           <Button variant="outline" onClick={() => setEditing(true)}>
             {intl.formatMessage(messages.setBudget)}
@@ -76,7 +85,7 @@ export function BudgetsTab({
           <span />
         )}
         <DownloadCsvButton download={() => csv.section("budgets", budgetsQuery(projectId))} />
-      </div>
+      </Row>
       <ReportSectionState query={budgets}>
         {(data) => {
           const rows = data;
@@ -127,7 +136,7 @@ export function BudgetsTab({
                         <TableCell numeric>{formatUsd(intl, row.forecastUsd)}</TableCell>
                         <TableCell numeric>{formatUsd(intl, row.remainingUsd)}</TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-3">
+                          <Row spacing="1.5u" alignY="center" width="auto">
                             <span
                               aria-hidden
                               className="h-2 w-28 overflow-hidden rounded-full bg-muted"
@@ -140,7 +149,7 @@ export function BudgetsTab({
                             <Badge variant={style.badge}>
                               {intl.formatMessage(STATUS_MESSAGES[row.status])}
                             </Badge>
-                          </div>
+                          </Row>
                         </TableCell>
                       </TableRow>
                     );
@@ -148,11 +157,13 @@ export function BudgetsTab({
                 </TableBody>
               </Table>
               {rows.some((row) => row.incomplete) ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   * {intl.formatMessage(messages.incomplete)}
-                </p>
+                </Text>
               ) : null}
-              <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.note)}</p>
+              <Text size="small" tone="subtle">
+                {intl.formatMessage(messages.note)}
+              </Text>
             </>
           );
         }}
@@ -165,6 +176,6 @@ export function BudgetsTab({
           onClose={() => setEditing(false)}
         />
       ) : null}
-    </div>
+    </Rows>
   );
 }

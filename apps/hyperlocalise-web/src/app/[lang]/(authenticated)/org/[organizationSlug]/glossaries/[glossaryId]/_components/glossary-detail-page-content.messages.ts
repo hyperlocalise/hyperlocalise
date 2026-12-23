@@ -83,11 +83,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "tOAFgS8YTm",
     description: "Accepted glossary import file formats",
   },
-  selectGlossaryFile: {
-    defaultMessage: "Select a glossary file",
-    id: "zaVQwg8luK",
-    description: "Prompt inside the glossary file upload area",
-  },
   termActionsColumn: {
     defaultMessage: "Actions",
     id: "iJugkYnd2S",
@@ -403,11 +398,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Unable to load concepts",
     id: "ZIg96oUMGy",
     description: "Fallback error when glossary concepts fail to load",
-  },
-  retryLoad: {
-    defaultMessage: "Try again",
-    id: "3dGGfzJxfU",
-    description: "Button that loads a glossary or its terms again after they failed to load",
   },
   saveConceptFailed: {
     defaultMessage: "Unable to save concept",

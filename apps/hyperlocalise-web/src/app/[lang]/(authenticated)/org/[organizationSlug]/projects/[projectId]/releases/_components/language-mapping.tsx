@@ -32,6 +32,8 @@ import {
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -39,7 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { OtaDelivery, OtaLocaleRules } from "@/lib/ota/delivery";
 import {
@@ -56,6 +58,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 
 import { deleteMapping, deliveryQueryKey, saveMapping, useDeliveryQuery } from "./delivery-api";
 import { DeliveryLoadState } from "./distribution-delivery";
@@ -112,10 +115,22 @@ export function LanguageMapping({
     delivery.mappings.length + delivery.removedMappings.length + delivery.exportCodes.length === 0;
 
   return (
-    <section className="grid gap-6" aria-label={intl.formatMessage(messages.openMapping)}>
-      <div className="grid gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="3u"
+      aria-label={intl.formatMessage(messages.openMapping)}
+    >
+      <Box display="grid" spacing="1u">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
+          <Row spacing="0.5u" alignY="center" width="auto">
             <Button
               type="button"
               size="icon-sm"
@@ -125,10 +140,10 @@ export function LanguageMapping({
             >
               <ArrowLeftIcon className="rtl:rotate-180" />
             </Button>
-            <h3 className="text-sm font-medium">
+            <Title tagName="h3" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.openMapping} />
-            </h3>
-          </div>
+            </Title>
+          </Row>
           {canEdit ? (
             <Button
               type="button"
@@ -140,11 +155,11 @@ export function LanguageMapping({
               <FormattedMessage {...messages.addMapping} />
             </Button>
           ) : null}
-        </div>
+        </Row>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.mappingHelp} />
         </TypographyP>
-      </div>
+      </Box>
 
       {pendingCount > 0 ? (
         <Alert announce="static" intent="info">
@@ -166,7 +181,7 @@ export function LanguageMapping({
       ) : null}
 
       {isEmpty ? (
-        <Empty className="border">
+        <Empty frame="outline">
           <EmptyHeader>
             <EmptyTitle>
               <FormattedMessage {...messages.noMappings} />
@@ -333,7 +348,7 @@ export function LanguageMapping({
           onRemoved={applyChange}
         />
       ) : null}
-    </section>
+    </Box>
   );
 }
 
@@ -499,13 +514,12 @@ function MappingDialog({
               spellCheck={false}
               dir="ltr"
               aria-invalid={aliasError !== null}
-              aria-describedby={aliasError ? "mapping-alias-error" : "mapping-alias-hint"}
               onChange={(event) => setAlias(event.target.value)}
             />
             {aliasError ? (
-              <FieldError id="mapping-alias-error">{aliasError}</FieldError>
+              <FieldError>{aliasError}</FieldError>
             ) : (
-              <FieldDescription id="mapping-alias-hint">
+              <FieldDescription>
                 <FormattedMessage {...messages.aliasHint} />
               </FieldDescription>
             )}
@@ -526,7 +540,6 @@ function MappingDialog({
                 width="full"
                 aria-labelledby="mapping-target-label"
                 aria-invalid={targetError !== null}
-                aria-describedby={targetError ? "mapping-target-error" : undefined}
               >
                 <SelectValue placeholder={intl.formatMessage(messages.targetPlaceholder)}>
                   {target ? localeName(target) : null}
@@ -540,7 +553,7 @@ function MappingDialog({
                 ))}
               </SelectContent>
             </Select>
-            {targetError ? <FieldError id="mapping-target-error">{targetError}</FieldError> : null}
+            {targetError ? <FieldError>{targetError}</FieldError> : null}
           </Field>
           {exportCode ? (
             <TypographyP size="small" tone="subtle">
@@ -589,14 +602,12 @@ function MappingDialog({
                 <FormattedMessage {...messages.editExisting} />
               </Button>
             ) : (
-              <Button type="submit" disabled={save.isPending} aria-busy={save.isPending}>
-                <FormattedMessage
-                  {...(save.isPending
-                    ? messages.saving
-                    : save.isError
-                      ? messages.retry
-                      : messages.save)}
-                />
+              <Button
+                type="submit"
+                pending={save.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FormattedMessage {...(save.isError ? messages.retry : messages.save)} />
               </Button>
             )}
           </DialogFooter>
@@ -649,27 +660,19 @@ function RemoveMappingDialog({
             <FormattedMessage {...messages.removeDescription} />
           </DialogDescription>
         </DialogHeader>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-lg border px-4 py-3 text-sm">
+        <DescriptionList frame="outline">
           {delivery.live ? (
-            <>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.liveNow} />
-              </dt>
-              <dd>
-                <ResolutionName rules={delivery.live} requested={mapping.alias} />
-              </dd>
-            </>
+            <DescriptionItem label={<FormattedMessage {...messages.liveNow} />}>
+              <ResolutionName rules={delivery.live} requested={mapping.alias} />
+            </DescriptionItem>
           ) : null}
-          <dt className="text-muted-foreground">
-            <FormattedMessage {...messages.afterRelease} />
-          </dt>
-          <dd>
+          <DescriptionItem label={<FormattedMessage {...messages.afterRelease} />}>
             <ResolutionName
               rules={{ ...delivery.next, languageMapping }}
               requested={mapping.alias}
             />
-          </dd>
-        </dl>
+          </DescriptionItem>
+        </DescriptionList>
         {remove.isError ? (
           <FieldError>
             {remove.error instanceof DistributionRequestError
@@ -684,13 +687,12 @@ function RemoveMappingDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={remove.isPending}
-            aria-busy={remove.isPending}
+            pending={remove.isPending}
+            pendingLabel={<FormattedMessage {...messages.removing} />}
+
             onClick={() => remove.mutate()}
           >
-            <FormattedMessage
-              {...(remove.isPending ? messages.removing : messages.removeConfirm)}
-            />
+            <FormattedMessage {...messages.removeConfirm} />
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -731,18 +733,18 @@ function Resolution({
   );
   return (
     <>
-      <p className="font-medium">
+      <Text weight="medium" size="inherit">
         <ResolutionName rules={rules} requested={requested} />
-      </p>
-      <p className="text-muted-foreground">
+      </Text>
+      <Text tone="subtle" size="inherit">
         <FormattedMessage
           {...(step === "mapping" && isProjectRule ? messages.stepProject : STEP_MESSAGES[step])}
         />
-      </p>
+      </Text>
       {mapping && !mapping.isEnabled ? (
-        <p className="text-muted-foreground">
+        <Text tone="subtle" size="inherit">
           <FormattedMessage {...messages.stepMappingOff} values={{ target: mapping.target }} />
-        </p>
+        </Text>
       ) : null}
     </>
   );
@@ -755,15 +757,20 @@ function LocaleTester({ delivery }: { delivery: OtaDelivery }) {
   const [requested, setRequested] = useState<string | null>(null);
   const isMissing = requested === "";
   return (
-    <section className="grid gap-3" aria-label={intl.formatMessage(messages.testTitle)}>
-      <div className="grid gap-1">
-        <h3 className="text-sm font-medium">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="1.5u"
+      aria-label={intl.formatMessage(messages.testTitle)}
+    >
+      <Box display="grid" spacing="0.5u">
+        <Title tagName="h3" size="xxsmall" weight="medium">
           <FormattedMessage {...messages.testTitle} />
-        </h3>
+        </Title>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.testHelp} />
         </TypographyP>
-      </div>
+      </Box>
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
@@ -798,51 +805,42 @@ function LocaleTester({ delivery }: { delivery: OtaDelivery }) {
       ) : null}
       <div aria-live="polite">
         {requested ? (
-          <dl className="grid gap-4 rounded-lg border bg-muted/50 px-4 py-3 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.resultRequested} />
-              </dt>
-              <dd className="font-mono break-all">{requested}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">
-                {delivery.live ? (
+          <DescriptionList layout="stacked" columns={3} frame="muted">
+            <DescriptionItem label={<FormattedMessage {...messages.resultRequested} />} mono>
+              {requested}
+            </DescriptionItem>
+            <DescriptionItem
+              label={
+                delivery.live ? (
                   <FormattedMessage
                     {...messages.resultLive}
                     values={{ release: delivery.live.sequence }}
                   />
                 ) : (
                   <FormattedMessage {...messages.liveNow} />
-                )}
-              </dt>
-              <dd>
-                {delivery.live ? (
-                  <Resolution
-                    rules={delivery.live}
-                    requested={requested}
-                    exportCodes={delivery.exportCodes}
-                  />
-                ) : (
-                  <FormattedMessage {...messages.resultNotLive} />
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.afterRelease} />
-              </dt>
-              <dd>
+                )
+              }
+            >
+              {delivery.live ? (
                 <Resolution
-                  rules={delivery.next}
+                  rules={delivery.live}
                   requested={requested}
                   exportCodes={delivery.exportCodes}
                 />
-              </dd>
-            </div>
-          </dl>
+              ) : (
+                <FormattedMessage {...messages.resultNotLive} />
+              )}
+            </DescriptionItem>
+            <DescriptionItem label={<FormattedMessage {...messages.afterRelease} />}>
+              <Resolution
+                rules={delivery.next}
+                requested={requested}
+                exportCodes={delivery.exportCodes}
+              />
+            </DescriptionItem>
+          </DescriptionList>
         ) : null}
       </div>
-    </section>
+    </Box>
   );
 }

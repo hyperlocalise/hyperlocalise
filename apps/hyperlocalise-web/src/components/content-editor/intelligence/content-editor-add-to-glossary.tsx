@@ -38,6 +38,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
@@ -285,43 +286,47 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
       ) : null}
       <div className={cn("grid gap-3", showTitle && "mt-3")}>
         <p className="text-sm text-muted-foreground">{sharedWithTeamNote}</p>
-        <Field className="min-w-0 gap-1.5">
-          <FieldLabel htmlFor={primaryTermId}>
-            <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.addToGlossaryPrimaryLabel}
+        <div className="grid min-w-0 gap-1.5">
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor={primaryTermId}>
+              <FormattedMessage
+                {...contentEditorIntelligencePanelMessages.addToGlossaryPrimaryLabel}
+              />
+            </FieldLabel>
+            <Input
+              id={primaryTermId}
+              value={primaryTerm}
+              onChange={(event) => store.setGlossaryPrimaryTerm(event.target.value)}
+              disabled={isBusy}
             />
-          </FieldLabel>
-          <Input
-            id={primaryTermId}
-            value={primaryTerm}
-            onChange={(event) => store.setGlossaryPrimaryTerm(event.target.value)}
-            disabled={isBusy}
-          />
+          </Field>
           <GlossaryTermMetadataFields
             value={sourceMetadata}
             onChange={(draft) => store.setGlossarySourceMetadata(draft)}
             disabled={isBusy}
           />
-        </Field>
+        </div>
         {translatable ? (
-          <Field className="min-w-0 gap-1.5">
-            <FieldLabel htmlFor={targetTermId}>
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.addToGlossaryTargetLabel}
+          <div className="grid min-w-0 gap-1.5">
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={targetTermId}>
+                <FormattedMessage
+                  {...contentEditorIntelligencePanelMessages.addToGlossaryTargetLabel}
+                />
+              </FieldLabel>
+              <Input
+                id={targetTermId}
+                value={targetDraft}
+                onChange={(event) => store.setGlossaryTargetDraft(event.target.value)}
+                disabled={isBusy}
               />
-            </FieldLabel>
-            <Input
-              id={targetTermId}
-              value={targetDraft}
-              onChange={(event) => store.setGlossaryTargetDraft(event.target.value)}
-              disabled={isBusy}
-            />
+            </Field>
             <GlossaryTermMetadataFields
               value={targetMetadata}
               onChange={(draft) => store.setGlossaryTargetMetadata(draft)}
               disabled={isBusy}
             />
-          </Field>
+          </div>
         ) : null}
         <Field className="gap-1.5">
           <FieldLabel htmlFor={definitionId}>
@@ -386,42 +391,37 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                   )}
                 />
                 <CommandList
-                  label={intl.formatMessage(
+                  aria-label={intl.formatMessage(
                     contentEditorIntelligencePanelMessages.addToGlossaryPickerLabel,
                   )}
                 >
-                  <CommandEmpty>
-                    {intl.formatMessage(
-                      contentEditorIntelligencePanelMessages.addToGlossaryPickerEmpty,
-                    )}
-                  </CommandEmpty>
                   {glossaries.length > 0 ? (
                     <CommandGroup>
-                      {glossaries.map((glossary) => (
-                        <CommandItem
-                          key={glossary.id}
-                          value={`${glossary.id} ${glossary.name}`}
-                          data-checked={selectedGlossary?.id === glossary.id || undefined}
-                          onSelect={() => {
-                            store.setGlossarySelectedId(glossary.id);
-                            setPickerOpen(false);
-                          }}
-                        >
-                          {glossary.name}
-                        </CommandItem>
-                      ))}
+                      <CommandItems
+                        items={glossaries}
+                        search={(glossary) => ({ label: glossary.name })}
+                      >
+                        {(glossary) => (
+                          <CommandItem
+                            key={glossary.id}
+                            value={glossary.id}
+                            checked={selectedGlossary?.id === glossary.id}
+                            onSelect={() => {
+                              store.setGlossarySelectedId(glossary.id);
+                              setPickerOpen(false);
+                            }}
+                          >
+                            {glossary.name}
+                          </CommandItem>
+                        )}
+                      </CommandItems>
                     </CommandGroup>
                   ) : null}
                   {canCreate ? (
                     <>
                       {glossaries.length > 0 ? <CommandSeparator /> : null}
                       <CommandGroup>
-                        <CommandItem
-                          value={`${CREATE_TEAM_GLOSSARY_VALUE} ${intl.formatMessage(
-                            contentEditorIntelligencePanelMessages.addToGlossaryCreateOption,
-                          )}`}
-                          onSelect={openCreateDialog}
-                        >
+                        <CommandItem value={CREATE_TEAM_GLOSSARY_VALUE} onSelect={openCreateDialog}>
                           <PlusIcon className="size-4" />
                           <FormattedMessage
                             {...contentEditorIntelligencePanelMessages.addToGlossaryCreateOption}
@@ -431,6 +431,11 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                     </>
                   ) : null}
                 </CommandList>
+                <CommandEmpty>
+                  {intl.formatMessage(
+                    contentEditorIntelligencePanelMessages.addToGlossaryPickerEmpty,
+                  )}
+                </CommandEmpty>
               </Command>
             </PopoverContent>
           </Popover>

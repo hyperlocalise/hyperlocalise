@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
 
 import type { HyperlabExperimentListItem, HyperlabOtaDistribution } from "./hyperlab-api";
@@ -95,10 +95,7 @@ export function HyperlabExperimentsPage({
   }
 
   const createAction = canWrite ? (
-    <Button
-      nativeButton={false}
-      render={<Link href={`/org/${organizationSlug}/hyperlab/experiments/new`} />}
-    >
+    <Button render={<Link href={`/org/${organizationSlug}/hyperlab/experiments/new`} />}>
       <PlusIcon data-icon="inline-start" />
       <FormattedMessage {...messages.createExperiment} />
     </Button>
@@ -277,9 +274,9 @@ function ExperimentsTable({
           <HyperlabTableCell>
             {experiment.controlDistributionName ??
               (experiment.projectIds.length === 0 ? (
-                <span className="text-muted-foreground">
+                <Text tagName="span" tone="subtle" size="inherit">
                   <FormattedMessage {...experimentMessages.flagOnly} />
-                </span>
+                </Text>
               ) : (
                 "–"
               ))}
@@ -288,7 +285,7 @@ function ExperimentsTable({
             {experiment.audienceName ?? <FormattedMessage {...messages.audienceEveryone} />}
           </HyperlabTableCell>
           <HyperlabTableCell>
-            <span className="tabular-nums">
+            <Text tagName="span" numeric="tabular" size="inherit">
               {(experiment.kind === "toggle"
                 ? [experiment.rolloutPercentage]
                 : experiment.variants.map((variant) => variant.rolloutPercentage)
@@ -299,7 +296,7 @@ function ExperimentsTable({
                   }),
                 )
                 .join(" / ")}
-            </span>
+            </Text>
           </HyperlabTableCell>
           <HyperlabTableCell>
             <HyperlabStatusBadge experiment={experiment} />

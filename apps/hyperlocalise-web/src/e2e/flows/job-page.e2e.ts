@@ -162,9 +162,10 @@ describe("the job page", () => {
 
       // Due date: the end of that day, in the browser's time zone.
       const dueDateLabel = uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel);
-      await page.getByRole("button", { name: dueDateLabel, exact: true }).click();
-      // A date input has no role to find it by.
-      await page.locator("input[type='date']").fill("2027-03-15");
+      await page.getByRole("button", { name: dueDateLabel }).click();
+      const typedDate = page.getByRole("textbox", { name: dueDateLabel, exact: true });
+      await typedDate.fill("2027-03-15");
+      await typedDate.press("Enter");
       await expectToast(page, uiText(nativeJobDueDateFieldMessages.saveSuccess));
       await vi.waitFor(async () => {
         const { dueAt } = await readJob(taskId);
@@ -195,9 +196,9 @@ describe("the job page", () => {
         .poll(() => title.inputValue(), { timeout: UI_TIMEOUT_MS })
         .toBe("Checkout strings for the spring sale");
       await page.getByText("Keep prices in euros.").waitFor({ state: "visible" });
-      expect(
-        await page.getByRole("button", { name: dueDateLabel, exact: true }).textContent(),
-      ).toContain("2027");
+      expect(await page.getByRole("button", { name: dueDateLabel }).textContent()).toContain(
+        "2027",
+      );
       // The picker's name is "Select assignee"; the person it shows is its text.
       await expect
         .poll(

@@ -12,12 +12,14 @@
  */
 // @vitest-environment happy-dom
 
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { observable } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
 import type { ContentEditorEditorPanelProps } from "@/components/content-editor/editor/content-editor-editor-panel.types";
 
 import { ContentEditorEditorPanel } from "./content-editor-editor-panel";
@@ -60,7 +62,10 @@ describe("ContentEditorEditorPanel UI", () => {
   it("disables approve while another action is in flight", () => {
     renderEditorPanel({ isApproving: true });
 
-    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Approve/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("disables approve when the target string is empty", () => {
@@ -114,6 +119,29 @@ describe("ContentEditorEditorPanel UI", () => {
     expect(screen.getByRole("button", { name: /Save draft/i })).toBeDisabled();
     fireEvent.keyDown(document, { key: "s", code: "KeyS", ctrlKey: true });
     expect(onSaveDraft).not.toHaveBeenCalled();
+  });
+
+  it("shows a translation and status that reach the store while the string stays open", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = state.segments!.find((item) => item.id === "seg-02")!;
+    const store = observable({ targetText: "", status: "pending" as ContentEditorSegmentStatus });
+    // As the workspace's own view: one object whose getters read the store.
+    const view = Object.defineProperties(
+      { ...segment },
+      {
+        targetText: { get: () => store.targetText },
+        status: { get: () => store.status },
+      },
+    );
+    renderEditorPanel({ segment: view });
+    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    act(() => {
+      store.targetText = "Votre panier";
+      store.status = "reviewed";
+    });
+    expect(screen.getByRole("textbox", { name: /target/i })).toHaveTextContent("Votre panier");
+    expect(screen.getByText("Approved")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Approve/i })).toBeEnabled();
   });
 
   it("offers Save draft once text is typed into a segment that keeps its identity", () => {

@@ -252,6 +252,9 @@ func (c *Client) decideGoogle(ctx context.Context, modelID string, req DecideReq
 		if attempt == attempts || !isTransient(err) {
 			break
 		}
+		if !wait(ctx, retryDelay(attempt, err)) {
+			break
+		}
 	}
 	return nil, formatRetryError(lastErr, attempt)
 }
@@ -287,7 +290,9 @@ func (c *Client) doDecideGoogle(ctx context.Context, modelID string, questions m
 		return nil, fmt.Errorf("aisdk: read google decision response: %w", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, googleHTTPError(resp.StatusCode, string(responseBody))
+		failure := googleHTTPError(resp.StatusCode, string(responseBody))
+		failure.retryAfter = parseRetryAfter(resp.Header)
+		return nil, failure
 	}
 
 	var parsed googleDecisionResponse

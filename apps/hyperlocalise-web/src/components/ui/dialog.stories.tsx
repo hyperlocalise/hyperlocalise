@@ -11,9 +11,10 @@
  * Version 2.0 or later.
  */
 import { FolderOpenIcon } from "@phosphor-icons/react";
-import { useRef } from "react";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, screen, waitFor } from "storybook/test";
+import { toast } from "sonner";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import {
   AlertDialog,
@@ -64,20 +65,20 @@ export const Overview: Story = {
       </DialogContent>
     </Dialog>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Create localization job")).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByText("Create localization job")).toBeInTheDocument();
   },
 };
 
 export const NestedOverlays: Story = {
   render: function NestedOverlaysStory() {
-    const portalContainer = useRef<HTMLDivElement>(null);
+    const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
     return (
-      <div className="dark" ref={portalContainer}>
-        <Dialog>
+      <div className="dark" ref={setContainer}>
+        <Dialog container={container}>
           <DialogTrigger render={<Button />}>Open theme-pinned dialog</DialogTrigger>
-          <DialogContent portalContainer={portalContainer}>
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>Review translations</DialogTitle>
               <DialogDescription>Choose a locale before publishing.</DialogDescription>
@@ -110,6 +111,98 @@ export const NestedOverlays: Story = {
       </div>
     );
   },
+  play: async () => {
+    const trigger = screen.getByRole("button", { name: "Open theme-pinned dialog" });
+    await userEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "Review translations" });
+    await expect(dialog.closest(".dark")).not.toBeNull();
+
+    // Escape closes one layer at a time, and focus goes back to what opened it.
+    const status = screen.getByRole("button", { name: "Review status" });
+    await userEvent.click(status);
+    await waitFor(() => expect(screen.getByText("All strings have been reviewed.")).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByText("All strings have been reviewed.")).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(status).toHaveFocus());
+
+    const publish = screen.getByRole("button", { name: "Publish" });
+    await userEvent.click(publish);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(publish).toHaveFocus());
+
+    await expect(dialog).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+};
+
+/** Toasts stay above an open dialog, and using one doesn't close the dialog. */
+export const WithToast: Story = {
+  render: function WithToastStory() {
+    const [undone, setUndone] = useState(false);
+    return (
+      <Dialog defaultOpen>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit glossary</DialogTitle>
+            <DialogDescription>{undone ? "Change undone." : "Changes save."}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              onClick={() =>
+                toast.success("Term saved", {
+                  action: { label: "Undo", onClick: () => setUndone(true) },
+                })
+              }
+            >
+              Save term
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  },
+  play: async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Save term" }));
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    await waitFor(() => {
+      const box = undo.getBoundingClientRect();
+      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return expect(undo.contains(top)).toBe(true);
+    });
+    await userEvent.click(undo);
+    await waitFor(() => expect(screen.getByText("Change undone.")).toBeVisible());
+    await expect(screen.getByRole("dialog", { name: "Edit glossary" })).toBeVisible();
+  },
+};
+
+/** Refusing to close keeps the dialog open, for forms with unsaved changes. */
+export const UnsavedChanges: Story = {
+  render: function UnsavedChangesStory() {
+    const [asked, setAsked] = useState(false);
+    return (
+      <Dialog open onOpenChange={() => setAsked(true)}>
+        <DialogContent>
+          <DialogTitle>Edit issue</DialogTitle>
+          <DialogDescription>{asked ? "Discard your changes?" : "Unsaved."}</DialogDescription>
+          <Input aria-label="Title" defaultValue="Wrong plural" autoFocus />
+        </DialogContent>
+      </Dialog>
+    );
+  },
+  play: async () => {
+    const title = await screen.findByRole("textbox", { name: "Title" });
+    await waitFor(() => expect(title).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getByText("Discard your changes?")).toBeVisible());
+    await expect(screen.getByRole("dialog", { name: "Edit issue" })).toBeVisible();
+    await expect(title).toHaveFocus();
+  },
 };
 
 export const ScrollingBody: Story = {
@@ -120,7 +213,7 @@ export const ScrollingBody: Story = {
           <DialogTitle>Review strings</DialogTitle>
           <DialogDescription>The header and footer stay in place.</DialogDescription>
         </DialogHeader>
-        <DialogBody aria-label="Strings" role="region" tabIndex={0}>
+        <DialogBody aria-label="Strings" role="region">
           {Array.from({ length: 60 }, (_, index) => (
             <p key={index} className="border-b py-2">
               checkout.step_{index + 1}
@@ -135,11 +228,43 @@ export const ScrollingBody: Story = {
   ),
   play: async () => {
     const body = await screen.findByRole("region", { name: "Strings" });
-    await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    const viewport = body.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
+    await waitFor(() => expect(viewport).toHaveAttribute("data-overflow-y"));
+    // Nothing in the list takes focus, so the area itself does and arrow keys scroll it.
+    await expect(viewport).toHaveAttribute("tabindex", "0");
     const dialog = await screen.findByRole("dialog");
     await expect(dialog.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight);
     const approve = await screen.findByRole("button", { name: "Approve" });
     await expect(approve.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+  },
+};
+
+/** The whole panel scrolls, the close button with it. */
+export const ScrollingContent: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogContent size="lg" scroll="content">
+        <DialogHeader>
+          <DialogTitle>Release notes</DialogTitle>
+          <DialogDescription>Everything here moves together.</DialogDescription>
+        </DialogHeader>
+        {Array.from({ length: 60 }, (_, index) => (
+          <p key={index}>checkout.step_{index + 1}</p>
+        ))}
+        <DialogFooter>
+          <Button>Publish</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const dialog = await screen.findByRole("dialog");
+    await expect(dialog.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight);
+    const publish = await screen.findByRole("button", { name: "Publish" });
+    publish.scrollIntoView();
+    await waitFor(() =>
+      expect(publish.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight),
+    );
   },
 };
 

@@ -27,6 +27,18 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description:
       "Warning after a bulk approve that left some ticked strings unapproved: empty ones, locked ones, and ones whose save was refused, such as by a QA check that must be fixed",
   },
+  bulkApproveStopped: {
+    defaultMessage:
+      "Stopped. Approved {approved, plural, one {# string} other {# strings}}. The rest are still selected.",
+    id: "/r5ccJQzUQ",
+    description: "Toast after the person stops a bulk approve part way",
+  },
+  bulkChangeFailed: {
+    defaultMessage: "Couldn't save that change. The strings are still selected.",
+    id: "2mhbUdUkX0",
+    description:
+      "Fallback error after hiding, unhiding, locking or unlocking the ticked strings fails",
+  },
   noTagStrings: {
     defaultMessage: "None of the selected rows is a string that can carry tags.",
     id: "vsvZiPc8Wx",

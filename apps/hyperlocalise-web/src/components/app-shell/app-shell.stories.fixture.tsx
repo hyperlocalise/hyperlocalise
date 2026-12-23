@@ -16,6 +16,9 @@ import { type CSSProperties, type ReactNode } from "react";
 import type { IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Sidebar,
   SidebarContent,
@@ -125,10 +128,10 @@ const appShellStoryLayoutStyle = {
 export function AppShellStoryPlaceholder() {
   return (
     <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-8">
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         Page content renders in this area. Use the shell chrome around it to preview navigation,
         header actions, and footer states.
-      </p>
+      </Text>
     </div>
   );
 }
@@ -193,15 +196,15 @@ function AppShellHeaderStoryBar({
   return (
     <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur">
       <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
+        <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
           <SidebarTrigger className="-ms-1" />
           <Separator
             orientation="vertical"
             className="me-2 data-vertical:h-4 data-vertical:self-auto"
           />
           <AppShellBreadcrumb organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG} />
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
+        </Row>
+        <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
           <AppShellHeaderActions />
           {showTmsConnect ? (
             <TmsUserConnectButton
@@ -222,7 +225,7 @@ function AppShellHeaderStoryBar({
               avatar: appShellStoryUser.avatarUrl ?? "",
             }}
           />
-        </div>
+        </Box>
       </div>
     </div>
   );

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   CaretDownIcon,
   FoldersIcon,
@@ -23,6 +23,12 @@ import {
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -73,8 +79,12 @@ function ScopePill({
         />
       }
     >
-      <span className="text-muted-foreground">{icon}</span>
-      <span className="text-muted-foreground">{label}</span>
+      <Text tagName="span" tone="subtle" size="inherit">
+        {icon}
+      </Text>
+      <Text tagName="span" tone="subtle" size="inherit">
+        {label}
+      </Text>
       <span className="min-w-0 truncate font-medium text-foreground">{value}</span>
       <CaretDownIcon className="size-3.5 text-muted-foreground" />
     </PopoverTrigger>
@@ -185,38 +195,42 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
             </Button>
           ) : null}
         </div>
-        <div className="-mx-2 max-h-72 overflow-y-auto px-2">
-          {visible.map((option) => (
-            <CheckRow
-              key={option.id}
-              checked={locales.includes(option.id)}
-              onCheckedChange={(checked) => store.toggleLocale(option.id, checked)}
-            >
-              {option.flag ? (
-                <span aria-hidden="true" className="leading-none">
-                  {option.flag}
-                </span>
-              ) : null}
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              <span className="text-xs text-muted-foreground">{option.id}</span>
-            </CheckRow>
-          ))}
-          {customLocale ? (
-            <button
-              type="button"
-              onClick={() => store.addCustomLocale(customLocale)}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted"
-            >
-              <PlusIcon className="size-4 text-muted-foreground" />
-              <FormattedMessage {...messages.addCustomLocale} values={{ locale: customLocale }} />
-            </button>
-          ) : null}
-          {visible.length === 0 && !customLocale ? (
-            <p className="px-2 py-3 text-center text-sm text-muted-foreground">
-              <FormattedMessage {...messages.noMatchingLocales} />
-            </p>
-          ) : null}
-        </div>
+        <ScrollArea className="-mx-2 max-h-72">
+          <div className="px-2">
+            {visible.map((option) => (
+              <CheckRow
+                key={option.id}
+                checked={locales.includes(option.id)}
+                onCheckedChange={(checked) => store.toggleLocale(option.id, checked)}
+              >
+                {option.flag ? (
+                  <span aria-hidden="true" className="leading-none">
+                    {option.flag}
+                  </span>
+                ) : null}
+                <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  {option.id}
+                </Text>
+              </CheckRow>
+            ))}
+            {customLocale ? (
+              <button
+                type="button"
+                onClick={() => store.addCustomLocale(customLocale)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted"
+              >
+                <PlusIcon className="size-4 text-muted-foreground" />
+                <FormattedMessage {...messages.addCustomLocale} values={{ locale: customLocale }} />
+              </button>
+            ) : null}
+            {visible.length === 0 && !customLocale ? (
+              <p className="px-2 py-3 text-center text-sm text-muted-foreground">
+                <FormattedMessage {...messages.noMatchingLocales} />
+              </p>
+            ) : null}
+          </div>
+        </ScrollArea>
       </PopoverContent>
     </Popover>
   );
@@ -236,7 +250,6 @@ const ProjectsPill = observer(function ProjectsPill({
   loadingProjects: boolean;
 }) {
   const intl = useIntl();
-  const groupId = useId();
   const store = useGuidelineUploadPageStore();
   const { scope, selectedProjectIds, projectQuery } = store;
   const selected = projects.filter((project) => selectedProjectIds.includes(project.id));
@@ -265,48 +278,21 @@ const ProjectsPill = observer(function ProjectsPill({
         invalid={store.showProjectRequiredError}
       />
       <PopoverContent align="start" width="lg" padding="1u" spacing="1u">
-        <div role="radiogroup" aria-labelledby={groupId} className="flex flex-col gap-0.5">
-          <span id={groupId} className="sr-only">
-            <FormattedMessage {...messages.projectScopeLabel} />
-          </span>
-          {SCOPE_OPTIONS.map(([value, label, hint]) => {
-            const checked = scope === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                onClick={() => store.setScope(value)}
-                className={cn(
-                  "flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-start hover:bg-muted",
-                  checked && "bg-muted",
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-input",
-                    checked && "border-primary",
-                  )}
-                >
-                  {checked ? <span className="size-2 rounded-full bg-primary-solid" /> : null}
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-sm font-medium">
-                    <FormattedMessage {...label} />
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    <FormattedMessage {...hint} />
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <RadioGroup
+          aria-label={intl.formatMessage(messages.projectScopeLabel)}
+          variant="menu"
+          value={scope}
+          onValueChange={(value) => store.setScope(value)}
+        >
+          {SCOPE_OPTIONS.map(([value, label, hint]) => (
+            <RadioGroupItem key={value} value={value} description={<FormattedMessage {...hint} />}>
+              <FormattedMessage {...label} />
+            </RadioGroupItem>
+          ))}
+        </RadioGroup>
 
         {scope === "selected" ? (
-          <div className="flex flex-col gap-2 border-t border-border pt-2">
+          <Box display="flex" flexDirection="column" spacing="1u" border="top" paddingTop="1u">
             {loadingProjects ? (
               <Skeleton height={20} width="full" />
             ) : projects.length === 0 ? (
@@ -320,25 +306,27 @@ const ProjectsPill = observer(function ProjectsPill({
                   onChange={(query) => store.setProjectQuery(query)}
                   placeholder={intl.formatMessage(messages.projectsSearchPlaceholder)}
                 />
-                <div className="-mx-2 max-h-56 overflow-y-auto px-2">
-                  {visible.map((project) => (
-                    <CheckRow
-                      key={project.id}
-                      checked={selectedProjectIds.includes(project.id)}
-                      onCheckedChange={(checked) => store.toggleProject(project.id, checked)}
-                    >
-                      <span className="min-w-0 flex-1 truncate">{project.name}</span>
-                    </CheckRow>
-                  ))}
-                  {visible.length === 0 ? (
-                    <p className="px-2 py-3 text-center text-sm text-muted-foreground">
-                      <FormattedMessage {...messages.noMatchingProjects} />
-                    </p>
-                  ) : null}
-                </div>
+                <ScrollArea className="-mx-2 max-h-56">
+                  <div className="px-2">
+                    {visible.map((project) => (
+                      <CheckRow
+                        key={project.id}
+                        checked={selectedProjectIds.includes(project.id)}
+                        onCheckedChange={(checked) => store.toggleProject(project.id, checked)}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                      </CheckRow>
+                    ))}
+                    {visible.length === 0 ? (
+                      <p className="px-2 py-3 text-center text-sm text-muted-foreground">
+                        <FormattedMessage {...messages.noMatchingProjects} />
+                      </p>
+                    ) : null}
+                  </div>
+                </ScrollArea>
               </>
             )}
-          </div>
+          </Box>
         ) : null}
       </PopoverContent>
     </Popover>
@@ -361,19 +349,19 @@ export const GuidelineScopeToolbar = observer(function GuidelineScopeToolbar({
 }) {
   const store = useGuidelineUploadPageStore();
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2">
+    <Rows spacing="0.75u">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <span className="me-1 text-sm text-muted-foreground">
           <FormattedMessage {...messages.appliesToHeading} />
         </span>
         <LocalesPill suggestions={localeSuggestions} />
         <ProjectsPill projects={projects} loadingProjects={loadingProjects} />
-      </div>
+      </Row>
       {store.showProjectRequiredError ? (
-        <p className="text-sm text-destructive" role="alert">
+        <Text size="small" tone="critical" role="alert">
           <FormattedMessage {...messages.projectRequired} />
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 });

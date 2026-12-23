@@ -231,9 +231,35 @@ export const createJobDialogMessages = defineMessages({
     description: "Fallback error when a native translation job fails to create",
   },
   partialCreateNative: {
-    defaultMessage: "Created {createdCount} of {totalCount} jobs, then failed: {errorMessage}",
-    id: "vjXHRG767Q",
-    description: "Error after some native jobs were created before a later failure",
+    defaultMessage:
+      "{createdCount} of {totalCount} jobs created. {errorMessage} {filesLeft, plural, =0 {} one {# file without a job is still selected.} other {# files without a job are still selected.}}",
+    id: "zjSjcF7b+M",
+    description:
+      "Warning after some jobs were created and others failed. {errorMessage} is a sentence with the first failure. The files without a job stay selected so the person can try again",
+  },
+  createStopped: {
+    defaultMessage:
+      "Stopped. {createdCount} of {totalCount} jobs created. {filesLeft, plural, =0 {} one {# file without a job is still selected.} other {# files without a job are still selected.}}",
+    id: "1no8E0UJeJ",
+    description:
+      "Toast after the person stops creating jobs part way. The files without a job stay selected",
+  },
+  creatingJobs: {
+    defaultMessage: "Creating jobs",
+    id: "/mSIohZuu4",
+    description: "Label while one request creates all the jobs, with no count",
+  },
+  creatingJobsByFile: {
+    defaultMessage: "Creating jobs for each file",
+    id: "dJwkGJ9KtK",
+    description:
+      "Label beside a count of files and a bar while jobs are created one file at a time",
+  },
+  creatingJobsByAssignee: {
+    defaultMessage: "Creating jobs for each assignee",
+    id: "wAFknFFnG6",
+    description:
+      "Label beside a count of assignees and a bar while jobs are created one assignee at a time",
   },
   noSupportedFiles: {
     defaultMessage: "No supported files were selected.",
@@ -295,11 +321,6 @@ export const createJobDialogMessages = defineMessages({
     defaultMessage: "Due {date}",
     id: "iLbMGcVxAu",
     description: "Create job dialog due date chip with the picked date",
-  },
-  clearDueDate: {
-    defaultMessage: "Clear due date",
-    id: "mkA3KpZhAh",
-    description: "Create job dialog action that removes the due date",
   },
   scopeLabel: {
     defaultMessage: "Strings",

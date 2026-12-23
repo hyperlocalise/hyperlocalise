@@ -19,6 +19,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { humanApprovalPanelMessages as messages } from "./human-approval-panel.messages";
 
@@ -102,7 +104,7 @@ export function HumanApprovalPanel({
         </span>
       </div>
       {approval.status === "pending" ? (
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           <Button disabled={decision.isPending} onClick={() => decision.mutate("approved")}>
             <FormattedMessage {...messages.approve} />
           </Button>
@@ -120,11 +122,11 @@ export function HumanApprovalPanel({
           >
             <FormattedMessage {...messages.requestChanges} />
           </Button>
-        </div>
+        </Row>
       ) : (
-        <p className="text-sm font-medium">
+        <Text size="small" weight="medium">
           <FormattedMessage {...messages.decided} values={{ status: approval.status }} />
-        </p>
+        </Text>
       )}
     </div>
   );

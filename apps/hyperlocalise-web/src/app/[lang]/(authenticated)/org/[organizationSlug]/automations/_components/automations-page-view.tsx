@@ -26,17 +26,20 @@ import {
   LightningIcon,
   MagnifyingGlassIcon,
   PlusIcon,
-  SparkleIcon,
   UploadSimpleIcon,
   WebhooksLogoIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -46,7 +49,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import {
   isContentSyncAutomation,
   type WorkspaceAutomationRecord,
@@ -57,11 +60,8 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
 
-import {
-  PageHeader,
-  toneClass,
-  WorkspacePageShell,
-} from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { toneClass, WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
@@ -135,7 +135,7 @@ const WORKFLOW_TRIGGER_ICONS: Record<VisualWorkflowTriggerKind, Icon> = {
 };
 
 export const AUTOMATION_TYPE_ICONS: Record<AutomationListType, Icon> = {
-  agent: SparkleIcon,
+  agent: UnicornIcon,
   workflow: FlowArrowIcon,
 };
 
@@ -155,13 +155,13 @@ function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
           key={index}
           className={`${gridClass} border-b border-border px-4 py-4 last:border-b-0`}
         >
-          <div className="flex min-w-0 items-center gap-3">
+          <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
             <Skeleton shape="tile" size={7} fixed />
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
               <Skeleton shape="round" height={4} width="3/5" />
               <Skeleton shape="round" height={3} width="2/5" />
-            </div>
-          </div>
+            </Box>
+          </Row>
           {showProject ? <Skeleton shape="round" height={4} width={20} hideBelow="small" /> : null}
           <Skeleton shape="round" height={5} width={16} hideBelow="small" />
           <Skeleton shape="round" height={5} width={14} />
@@ -189,11 +189,7 @@ function defaultRenderActionLink({
   kind = "header",
 }: Parameters<AutomationsActionLinkRenderer>[0]) {
   return (
-    <Button
-      nativeButton={false}
-      render={<OrgNavLink href={href} />}
-      {...AUTOMATIONS_ACTION_LINK_BUTTON_PROPS[kind]}
-    >
+    <Button render={<OrgNavLink href={href} />} {...AUTOMATIONS_ACTION_LINK_BUTTON_PROPS[kind]}>
       {children}
     </Button>
   );
@@ -245,24 +241,33 @@ function AutomationProjectCell({
   switch (label.kind) {
     case "project":
       return (
-        <span className="block truncate text-sm text-foreground" title={label.name}>
+        <Text
+          tagName="span"
+          display="block"
+          lineClamp={1}
+          size="small"
+          tone="content"
+          title={label.name}
+        >
           {label.name}
-        </span>
+        </Text>
       );
     case "workspace":
       return (
-        <span className="block truncate text-sm text-muted-foreground">
+        <Text tagName="span" display="block" lineClamp={1} size="small" tone="subtle">
           <FormattedMessage {...automationsPageViewMessages.projectWorkspace} />
-        </span>
+        </Text>
       );
     case "unknown":
       return (
-        <span
-          className="text-sm text-muted-foreground"
+        <Text
+          tagName="span"
+          size="small"
+          tone="subtle"
           aria-label={intl.formatMessage(automationsPageViewMessages.projectUnknown)}
         >
           —
-        </span>
+        </Text>
       );
     case "loading":
       return <Skeleton shape="round" height={4} width={20} />;
@@ -301,9 +306,9 @@ function AgentLastRun({
   const time = formatAutomationRelativeTimestamp(intl, automation.lastRunAt, now);
   if (automation.lastRunStatus === "failed") {
     return (
-      <span className="font-medium text-destructive">
+      <Text tagName="span" weight="medium" tone="critical" size="inherit">
         <FormattedMessage {...automationsPageViewMessages.lastRunFailed} values={{ time }} />
-      </span>
+      </Text>
     );
   }
 
@@ -361,12 +366,12 @@ function AutomationConcept() {
             />
           ) : null}
           <li className="flex h-full flex-col gap-1 rounded-lg border border-border bg-muted/40 px-4 py-3">
-            <span className="text-sm font-medium text-foreground">
+            <Text tagName="span" size="small" weight="medium" tone="content">
               <FormattedMessage {...part.title} />
-            </span>
-            <span className="text-xs text-pretty text-muted-foreground">
+            </Text>
+            <Text tagName="span" size="xsmall" wrapStyle="pretty" tone="subtle">
               <FormattedMessage {...part.example} />
-            </span>
+            </Text>
           </li>
         </Fragment>
       ))}
@@ -539,7 +544,7 @@ export function AutomationsPageView({
           aria-labelledby="automations-empty-title"
           className="flex flex-col gap-6 rounded-xl border border-border px-5 py-6 sm:px-8 sm:py-8"
         >
-          <div className="flex flex-col gap-1">
+          <Rows spacing="0.5u">
             <h2
               id="automations-empty-title"
               className="font-sans text-lg font-medium text-balance text-foreground"
@@ -549,7 +554,7 @@ export function AutomationsPageView({
             <TypographyP tone="subtle">
               <FormattedMessage {...automationsPageViewMessages.emptyDescription} />
             </TypographyP>
-          </div>
+          </Rows>
           <AutomationConcept />
           {assistant ? (
             <AutomationAssistantPrompt
@@ -568,7 +573,7 @@ export function AutomationsPageView({
           </div>
         </section>
       ) : (
-        <section className="flex flex-col gap-3">
+        <Rows tagName="section" spacing="1.5u">
           {isLoading || error ? null : (
             <div className="-m-1 overflow-x-auto p-1">
               <ToggleGroup<AutomationListFilters["status"]>
@@ -595,7 +600,7 @@ export function AutomationsPageView({
               </ToggleGroup>
             </div>
           )}
-          <div className="rounded-xl border border-border">
+          <Box borderRadius="panel" border="standard">
             <div
               className={`${listGridClass} hidden border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:grid`}
             >
@@ -652,17 +657,19 @@ export function AutomationsPageView({
                     ),
                     children: (
                       <>
-                        <div className="flex min-w-0 items-center gap-3">
+                        <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
                           <AutomationRowTriggerIcon item={item} />
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">{item.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">
+                          <Box minWidth="0">
+                            <Text lineClamp={1} size="small" weight="medium">
+                              {item.name}
+                            </Text>
+                            <Text lineClamp={1} size="xsmall" tone="subtle">
                               {item.type === "agent"
                                 ? resolveAgentAutomationSummary(intl, item.automation)
                                 : resolveVisualWorkflowSummary(intl, item.workflow)}
-                            </p>
-                          </div>
-                        </div>
+                            </Text>
+                          </Box>
+                        </Row>
                         {showProject ? (
                           <span className="hidden min-w-0 sm:block">
                             <AutomationProjectCell item={item} projectNames={projectNames} />
@@ -683,8 +690,8 @@ export function AutomationsPageView({
                 </Fragment>
               ))
             )}
-          </div>
-        </section>
+          </Box>
+        </Rows>
       )}
     </WorkspacePageShell>
   );

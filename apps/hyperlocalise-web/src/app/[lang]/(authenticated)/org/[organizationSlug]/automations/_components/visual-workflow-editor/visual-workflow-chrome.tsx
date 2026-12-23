@@ -25,7 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { Box } from "@/components/ui/layout/box";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -87,8 +87,19 @@ export function VisualWorkflowChrome({
   const isActive = workflowStatus === "active";
 
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-2.5">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+    <Box
+      tagName="header"
+      display="flex"
+      flexSize="fixed"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1.5u"
+      border="bottom"
+      background="canvas"
+      paddingX="2u"
+      paddingY="1.25u"
+    >
+      <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
         {previewMode || !onStatusChange ? (
           <Tooltip>
             <TooltipTrigger
@@ -149,7 +160,7 @@ export function VisualWorkflowChrome({
             <FormattedMessage {...messages.previewBadge} />
           </Badge>
         ) : null}
-      </div>
+      </Box>
 
       <Tabs
         value={activeTab}
@@ -170,7 +181,7 @@ export function VisualWorkflowChrome({
         </TabsList>
       </Tabs>
 
-      <div className="flex flex-1 items-center justify-end gap-2">
+      <Box display="flex" flexSize="grow" alignY="center" alignX="end" spacing="1u">
         {onOpenShortcuts ? <AutomationShortcutAffordance onOpen={onOpenShortcuts} /> : null}
         {/* Renders nothing where the assistant is not offered. */}
         <AutomationAssistantOpenButton />
@@ -207,13 +218,16 @@ export function VisualWorkflowChrome({
         ) : null}
         {onSave ? (
           <ShortcutHintAnchor shortcut="save">
-            <Button type="button" size="sm" disabled={saveDisabled || isSaving} onClick={onSave}>
-              {isSaving ? <Spinner /> : <FloppyDiskIcon />}
-              {isSaving ? (
-                <FormattedMessage {...messages.saving} />
-              ) : (
-                <FormattedMessage {...messages.save} />
-              )}
+            <Button
+              type="button"
+              size="sm"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...messages.saving} />}
+              disabled={saveDisabled}
+              onClick={onSave}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.save} />
             </Button>
           </ShortcutHintAnchor>
         ) : (
@@ -229,7 +243,7 @@ export function VisualWorkflowChrome({
             <TooltipContent>{previewOnly}</TooltipContent>
           </Tooltip>
         )}
-      </div>
-    </header>
+      </Box>
+    </Box>
   );
 }

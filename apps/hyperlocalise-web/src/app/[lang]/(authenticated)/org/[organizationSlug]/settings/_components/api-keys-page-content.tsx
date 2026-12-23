@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckIcon, CopyIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
@@ -19,6 +20,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,7 +54,7 @@ import { type AccessTokenSummary } from "./access-token-lifecycle";
 import { AllApiKeysTable } from "./all-api-keys-table";
 import { apiKeysPageContentMessages } from "./api-keys-page-content.messages";
 import { SettingsAccessTokenTable } from "./settings-access-token-table";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 
 const apiKeysQueryKey = (organizationSlug: string) => ["api-keys", organizationSlug];
 
@@ -287,14 +289,14 @@ export function ApiKeySettingsPageContent({
   return (
     <SettingsPageBody width="settings" data-testid="page-api-keys">
       <Rows spacing="3u">
-        <SettingsPageHeader
+        <PageHeader
+          titleVisibility="visible"
           title={intl.formatMessage(apiKeysPageContentMessages.pageTitle)}
           description={intl.formatMessage(
             hyperlab
               ? apiKeysPageContentMessages.pageDescriptionWithHyperlab
               : apiKeysPageContentMessages.pageDescription,
           )}
-          visible
         />
         <Row spacing="2u" align="spaceBetween" alignY="center">
           {hyperlab ? (
@@ -370,6 +372,7 @@ export function ApiKeySettingsPageContent({
         ) : null}
         {view === "all" && hyperlabKeysQuery.isError ? (
           <HyperlabLoadError
+            size="compact"
             error={hyperlabKeysQuery.error}
             onRetry={() => void hyperlabKeysQuery.refetch()}
           />
@@ -381,16 +384,15 @@ export function ApiKeySettingsPageContent({
                 <FormattedMessage {...apiKeysPageContentMessages.loading} />
               </Text>
             ) : apiKeysQuery.isError ? (
-              <Rows spacing="0.5u">
-                <Text size="small" weight="medium" tone="critical">
-                  <FormattedMessage {...apiKeysPageContentMessages.loadErrorTitle} />
-                </Text>
-                <Text size="small" tone="subtle">
-                  {apiKeysQuery.error instanceof Error
+              <LoadError
+                title={<FormattedMessage {...apiKeysPageContentMessages.loadErrorTitle} />}
+                description={
+                  apiKeysQuery.error instanceof Error
                     ? apiKeysQuery.error.message
-                    : intl.formatMessage(apiKeysPageContentMessages.loadErrorFallback)}
-                </Text>
-              </Rows>
+                    : intl.formatMessage(apiKeysPageContentMessages.loadErrorFallback)
+                }
+                onRetry={() => void apiKeysQuery.refetch()}
+              />
             ) : view === "all" && activeKeys.length + hyperlabKeys.length > 0 ? (
               <AllApiKeysTable
                 organizationSlug={organizationSlug}
@@ -537,15 +539,13 @@ export function ApiKeySettingsPageContent({
                 <Button
                   type="button"
                   onClick={handleCreateSubmit}
-                  disabled={!newKeyName.trim() || permissions.length === 0 || createKey.isPending}
+                  pending={createKey.isPending}
+                  pendingLabel={<FormattedMessage {...apiKeysPageContentMessages.creating} />}
+                  disabled={!newKeyName.trim() || permissions.length === 0}
                   width="full-on-mobile"
                 >
                   <PlusIcon data-icon="inline-start" />
-                  {createKey.isPending ? (
-                    <FormattedMessage {...apiKeysPageContentMessages.creating} />
-                  ) : (
-                    <FormattedMessage {...apiKeysPageContentMessages.createKey} />
-                  )}
+                  <FormattedMessage {...apiKeysPageContentMessages.createKey} />
                 </Button>
               </>
             )}
@@ -579,12 +579,12 @@ export function ApiKeySettingsPageContent({
             >
               <FormattedMessage {...apiKeysPageContentMessages.cancel} />
             </Button>
-            <Button onClick={() => updateKey.mutate()} disabled={updateKey.isPending}>
-              <FormattedMessage
-                {...(updateKey.isPending
-                  ? apiKeysPageContentMessages.saving
-                  : apiKeysPageContentMessages.save)}
-              />
+            <Button
+              onClick={() => updateKey.mutate()}
+              pending={updateKey.isPending}
+              pendingLabel={<FormattedMessage {...apiKeysPageContentMessages.saving} />}
+            >
+              <FormattedMessage {...apiKeysPageContentMessages.save} />
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -618,15 +618,12 @@ export function ApiKeySettingsPageContent({
               onClick={() => {
                 if (revokingKeyId) revokeKey.mutate(revokingKeyId);
               }}
-              disabled={revokeKey.isPending}
+              pending={revokeKey.isPending}
+              pendingLabel={<FormattedMessage {...apiKeysPageContentMessages.revoking} />}
               width="full-on-mobile"
             >
               <ProhibitIcon data-icon="inline-start" />
-              {revokeKey.isPending ? (
-                <FormattedMessage {...apiKeysPageContentMessages.revoking} />
-              ) : (
-                <FormattedMessage {...apiKeysPageContentMessages.revokeKey} />
-              )}
+              <FormattedMessage {...apiKeysPageContentMessages.revokeKey} />
             </Button>
           </DialogFooter>
         </DialogContent>

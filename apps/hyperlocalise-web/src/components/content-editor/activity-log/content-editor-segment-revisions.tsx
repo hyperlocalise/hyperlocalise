@@ -11,22 +11,14 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { invalidateContentEditorTargets } from "../project-file/live-sync/content-editor-live-registry";
 import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
 import { Badge } from "@/components/ui/badge";
@@ -133,9 +125,7 @@ export function SegmentRevisions({
         { organizationSlug: scope.organizationSlug, projectId: scope.projectId },
         changed,
       ),
-      queryClient.invalidateQueries({
-        queryKey: ["project-file-content-editor-segment-target", ...project],
-      }),
+      invalidateContentEditorTargets(queryClient, scope),
     ]);
   };
 
@@ -280,37 +270,21 @@ export function SegmentRevisions({
           <FormattedMessage {...messages.loadMore} />
         </Button>
       ) : null}
-      <AlertDialog
+      <ConfirmDialog
         open={pendingUndo !== null}
         onOpenChange={(open) => {
           if (!open) setPendingUndo(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.undoTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.undoDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.undoCancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (pendingUndo) undo.mutate(pendingUndo);
-                setPendingUndo(null);
-              }}
-            >
-              <ArrowCounterClockwiseIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.undoConfirm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.undoTitle} />}
+        description={<FormattedMessage {...messages.undoDescription} />}
+        cancelLabel={<FormattedMessage {...messages.undoCancel} />}
+        confirmLabel={<FormattedMessage {...messages.undoConfirm} />}
+        icon={ArrowCounterClockwiseIcon}
+        onConfirm={() => {
+          if (pendingUndo) undo.mutate(pendingUndo);
+          setPendingUndo(null);
+        }}
+      />
     </section>
   );
 }

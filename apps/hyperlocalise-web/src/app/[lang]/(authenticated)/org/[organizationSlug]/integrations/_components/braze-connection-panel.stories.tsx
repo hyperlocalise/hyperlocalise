@@ -76,8 +76,8 @@ export const Disconnected: Story = {
     await expect(
       canvas.getByText("Paste a Braze REST API key and choose the REST cluster for that instance."),
     ).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "REST cluster" }));
-    const search = await canvas.findByLabelText("Search or paste a REST endpoint");
+    await userEvent.click(canvas.getByRole("button", { name: /^REST cluster/ }));
+    const search = await canvas.findByRole("combobox", { name: "Search or paste a REST endpoint" });
     await userEvent.type(search, "https://rest.fra-01.braze.eu/");
     await expect(
       canvas.getByRole("option", { name: "EU-01 · https://rest.fra-01.braze.eu" }),
@@ -88,7 +88,7 @@ export const Disconnected: Story = {
     await userEvent.click(
       canvas.getByRole("option", { name: "EU-01 · https://rest.fra-01.braze.eu" }),
     );
-    await expect(canvas.getByRole("button", { name: "REST cluster" })).toHaveTextContent(
+    await expect(canvas.getByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
       "EU-01 · https://rest.fra-01.braze.eu",
     );
   },
@@ -108,7 +108,7 @@ export const Connected: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
     await expect(canvas.getByText("Token ending in wxyz")).toBeVisible();
     await waitFor(async () => {
-      await expect(canvas.getByRole("button", { name: "REST cluster" })).toHaveTextContent(
+      await expect(canvas.getByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
         "US-03 · https://rest.iad-03.braze.com",
       );
     });
@@ -123,9 +123,9 @@ export const NoMatchingCluster: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.click(canvas.getByRole("button", { name: "REST cluster" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^REST cluster/ }));
     await userEvent.type(
-      await canvas.findByLabelText("Search or paste a REST endpoint"),
+      await canvas.findByRole("combobox", { name: "Search or paste a REST endpoint" }),
       "https://dashboard.braze.com",
     );
     await expect(canvas.getByText("No REST cluster matches.")).toBeVisible();
@@ -166,7 +166,9 @@ export const MissingPermission: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
     await waitFor(async () => {
-      await expect(canvas.getByRole("button", { name: "REST cluster" })).toHaveTextContent("US-03");
+      await expect(canvas.getByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
+        "US-03",
+      );
     });
     await userEvent.type(canvas.getByLabelText("API key"), "limited-key");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));

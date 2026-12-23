@@ -23,7 +23,10 @@ import {
   NativeTargetProvider,
   useNativeTargetBatcher,
 } from "./content-editor-native-target-context";
-import { parseProjectFileCatSegmentTargetQueryKey } from "./use-content-editor-segment-target";
+import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
+import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
@@ -126,7 +129,10 @@ import type { MessageFormat } from "@/lib/i18n/message-format";
 import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
-import type { ContentEditorBulkApproveResult } from "@/components/content-editor/shared/dependencies";
+import type {
+  ContentEditorBulkApproveResult,
+  ContentEditorBulkProgressListener,
+} from "@/components/content-editor/shared/dependencies";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
@@ -401,23 +407,6 @@ export function ProjectFileContentEditorWorkspace({
   }, [highlightLocale, targetLocaleProp, targetLocales]);
 
   const targetLocale = targetLocaleProp ?? targetLocaleState;
-  // Row translations are cached without going stale, but teammates and agents change them
-  // outside this page. Opening a file (or another locale of it) marks them stale, so rows read
-  // again as they mount instead of showing what was cached on a past visit. A layout effect
-  // runs before the rows' own effects subscribe them, so each row fetches once.
-  useLayoutEffect(() => {
-    void queryClient.invalidateQueries({
-      queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
-    });
-  }, [
-    queryClient,
-    organizationSlug,
-    projectId,
-    sourcePath,
-    externalResourceId,
-    targetLocale,
-    branch,
-  ]);
   const spellcheckDictionary = useProjectSpellcheckDictionary({
     organizationSlug,
     projectId,
@@ -452,6 +441,7 @@ export function ProjectFileContentEditorWorkspace({
 
   const {
     contentEditorQuery,
+    keepsRows,
     contentEditorFile,
     search,
     setSearch,
@@ -472,6 +462,9 @@ export function ProjectFileContentEditorWorkspace({
     queueIdentity,
     isFetchingPage,
     queueSync,
+    liveSync,
+    rowsCanMove,
+    baseQueryKey,
   } = useContentEditorSegmentQuery({
     organizationSlug,
     projectId,
@@ -494,6 +487,73 @@ export function ProjectFileContentEditorWorkspace({
     grouped: isGrouped,
     branch,
   });
+  const harmoniaReads = useHarmoniaReads();
+  const harmoniaUserId = harmoniaReads?.owner.userId ?? "";
+  const harmoniaUserName = harmoniaReads?.userName;
+  const liveRows = contentEditorFile?.segments;
+  const liveCanEdit = contentEditorFile?.canEditTranslations ?? false;
+  const liveCanApprove = contentEditorFile?.canApproveTranslations ?? false;
+  useLayoutEffect(() => {
+    liveSync?.configure({
+      organizationSlug,
+      projectId,
+      branch: resolvedProjectBranchName(branch),
+      targetLocale,
+      fileIdentity: { sourcePath, externalResourceId, resourceType },
+      rows: liveRows ?? [],
+      queryKey: baseQueryKey,
+      rowsCanMove,
+      grouped: isGrouped,
+      viewer: {
+        userId: harmoniaUserId,
+        userName: harmoniaUserName,
+        taskScoped,
+        canEdit: liveCanEdit,
+        canApprove: liveCanApprove,
+      },
+    });
+  }, [
+    baseQueryKey,
+    branch,
+    externalResourceId,
+    harmoniaUserId,
+    harmoniaUserName,
+    isGrouped,
+    liveCanApprove,
+    liveCanEdit,
+    liveRows,
+    liveSync,
+    organizationSlug,
+    projectId,
+    resourceType,
+    rowsCanMove,
+    sourcePath,
+    targetLocale,
+    taskScoped,
+  ]);
+  // Row translations are cached without going stale, but teammates and agents change them
+  // outside this page. Opening a file (or another locale of it) marks them stale, so rows read
+  // again as they mount instead of showing what was cached on a past visit. A layout effect
+  // runs before the rows' own effects subscribe them, so each row fetches once.
+  // With live reads, the feed brings the open file's rows up to date instead.
+  useLayoutEffect(() => {
+    if (liveSync) {
+      liveSync.opened();
+      return;
+    }
+    void queryClient.invalidateQueries({
+      queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
+    });
+  }, [
+    liveSync,
+    queryClient,
+    organizationSlug,
+    projectId,
+    sourcePath,
+    externalResourceId,
+    targetLocale,
+    branch,
+  ]);
   // The project's QA rules. Someone here through a task cannot read the project's QA settings,
   // so the service sends them with the queue: their saves meet the same rules as everyone's.
   // Stable while the rules stay the same: a new reference on every queue page would give
@@ -504,6 +564,16 @@ export function ProjectFileContentEditorWorkspace({
       : qaPolicyQuery.data?.settings.checks) ?? DEFAULT_QA_POLICY,
   );
   const taskScope = useMemo(() => ({ taskScoped }), [taskScoped]);
+
+  // Said once for each list read: it is asked for again until the server answers.
+  const keptRowsError = keepsRows ? contentEditorQuery.error : null;
+  const keptRowsRead = `${queueIdentity}:${contentEditorQuery.dataUpdatedAt}`;
+  const toldKeptRowsRead = useRef<string | null>(null);
+  useEffect(() => {
+    if (!keptRowsError || toldKeptRowsRead.current === keptRowsRead) return;
+    toldKeptRowsRead.current = keptRowsRead;
+    toast.error(keptRowsError.message);
+  }, [keptRowsError, keptRowsRead]);
 
   // A link to a string opens it wherever it is in the file, even when its filter hides it.
   const linkSeek = useContentEditorLinkedSegmentSeek({
@@ -643,9 +713,7 @@ export function ProjectFileContentEditorWorkspace({
         // An import changes translations the editor cannot name; the list keeps its rows in place.
         await Promise.all([
           queueSync.refreshAfterUnknownChanges(),
-          queryClient.invalidateQueries({
-            queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
-          }),
+          invalidateContentEditorTargets(queryClient, { organizationSlug, projectId }),
           queryClient.invalidateQueries({
             queryKey: ["project-files", organizationSlug, projectId],
           }),
@@ -755,6 +823,13 @@ export function ProjectFileContentEditorWorkspace({
           ...(groupSourcePaths?.length ? { sourcePaths: groupSourcePaths } : {}),
         }
       : null,
+    liveSync,
+    onApprovalSynced: () => {
+      invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
+      invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
+      invalidateContentEditorBrazePushQueries(queryClient, organizationSlug, projectId);
+      invalidateContentEditorGoogleDrivePushQueries(queryClient, organizationSlug, projectId);
+    },
   });
 
   const narrowedFile = useMemo(
@@ -974,6 +1049,9 @@ export function ProjectFileContentEditorWorkspace({
       formatChecks?: readonly ContentEditorFormatCheck[],
     ): Promise<ContentEditorFormatCheck[]> => {
       if (!isNativeProject) return [];
+      // Without a network nothing can be checked here. The save waits in the browser, and go-svc
+      // checks it before it writes anything.
+      if (liveSync && !navigator.onLine) return [];
       // Someone here through a task cannot read the project's QA settings (and `refetch` would
       // ask for them even with the query off), so the gate uses the rules sent with the queue.
       let policy: QaCheckPolicy = qaPolicy;
@@ -1079,6 +1157,20 @@ export function ProjectFileContentEditorWorkspace({
       return resolveQaSaveFailures(failures, options);
     },
     [collectQaSaveFailures, resolveQaSaveFailures],
+  );
+  useLayoutEffect(
+    () =>
+      liveSync?.attachSaveCheck(({ segment, sourcePath, targetLocale, text, reportedChecks }) =>
+        assertQaSaveAllowed(
+          contentEditorFile?.segments.find(
+            (entry) => entry.externalStringId === segment.externalStringId,
+          ) ?? { ...segment, sourcePath },
+          targetLocale,
+          text,
+          reportedChecks,
+        ),
+      ),
+    [assertQaSaveAllowed, contentEditorFile, liveSync],
   );
   const assertSingleTargetSaveAllowed = useCallback(
     (segment: { occurrenceCount?: number; divergentLocales?: string[] }, locale: string) => {
@@ -1275,6 +1367,10 @@ export function ProjectFileContentEditorWorkspace({
       invalidateContentEditorBrazePushQueries(queryClient, organizationSlug, projectId);
       invalidateContentEditorGoogleDrivePushQueries(queryClient, organizationSlug, projectId);
       if (!result) return;
+      if (result.stopped) {
+        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveStopped, result));
+        return;
+      }
       if (result.untranslated + result.locked + result.failed === 0) {
         toast.success(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveDone, result));
       } else {
@@ -1448,7 +1544,11 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const handleSetStringsHidden = useCallback(
-    async (segmentIds: string[], isHidden: boolean) => {
+    async (
+      segmentIds: string[],
+      isHidden: boolean,
+      onProgress?: ContentEditorBulkProgressListener,
+    ) => {
       if (!contentEditorFile?.canEditTranslations) {
         throw new Error(
           intl.formatMessage(projectFileCatWorkspaceMessages.cannotWriteTranslations),
@@ -1476,6 +1576,7 @@ export function ProjectFileContentEditorWorkspace({
       await setStringsHidden({
         externalStringIds,
         isHidden,
+        onProgress,
       });
     },
     [
@@ -1488,7 +1589,11 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const handleSetStringsLocked = useCallback(
-    async (segmentIds: string[], isLocked: boolean) => {
+    async (
+      segmentIds: string[],
+      isLocked: boolean,
+      onProgress?: ContentEditorBulkProgressListener,
+    ) => {
       if (!contentEditorFile?.canEditTranslations) {
         throw new Error(
           intl.formatMessage(projectFileCatWorkspaceMessages.cannotWriteTranslations),
@@ -1502,10 +1607,24 @@ export function ProjectFileContentEditorWorkspace({
       await setStringsLocked({
         externalStringIds: segmentIds,
         isLocked,
+        onProgress,
       });
     },
     [contentEditorFile?.canEditTranslations, intl, setStringsLocked],
   );
+
+  const reportBulkFailure = async (saving: Promise<void>) => {
+    try {
+      await saving;
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangeFailed),
+      );
+      throw error;
+    }
+  };
 
   const handleSetMaxLength = useCallback(
     async (segmentId: string, maxLength: number | null) => {
@@ -2162,9 +2281,7 @@ export function ProjectFileContentEditorWorkspace({
       // Replace changes translations across the queue's scope; the list keeps its rows in place.
       Promise.all([
         queueSync.refreshAfterUnknownChanges(),
-        queryClient.invalidateQueries({
-          queryKey: ["project-file-content-editor-segment-target", organizationSlug, projectId],
-        }),
+        invalidateContentEditorTargets(queryClient, { organizationSlug, projectId }),
         queryClient.invalidateQueries({
           queryKey: ["project-file-progress", organizationSlug, projectId],
         }),
@@ -2291,7 +2408,7 @@ export function ProjectFileContentEditorWorkspace({
   const isQueueListLoading = isQueueLoading;
   const isTranslationViewLoading = isQueueLoading;
 
-  if (contentEditorQuery.isError) {
+  if (contentEditorQuery.isError && !keepsRows) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-destructive">
         <WarningCircleIcon className="size-4" />
@@ -2320,7 +2437,10 @@ export function ProjectFileContentEditorWorkspace({
   return (
     <ContentEditorTaskScopeProvider value={taskScope}>
       <ContentEditorCommentThreadsProvider value={commentThreads}>
-        <NativeTargetProvider loader={isNativeProject ? nativeTargetBatcher : null}>
+        <NativeTargetProvider
+          loader={isNativeProject ? nativeTargetBatcher : null}
+          liveSync={liveSync}
+        >
           <SpellcheckDictionaryProvider value={spellcheckDictionary}>
             <div
               className={cn(
@@ -2547,20 +2667,44 @@ export function ProjectFileContentEditorWorkspace({
                                   ...(canHideNativeStrings ||
                                   contentEditorFile?.provider?.kind === "crowdin"
                                     ? {
-                                        onBulkHide: (segmentIds: string[]) =>
-                                          handleSetStringsHidden(segmentIds, true),
-                                        onBulkUnhide: (segmentIds: string[]) =>
-                                          handleSetStringsHidden(segmentIds, false),
+                                        onBulkHide: (segmentIds, options) =>
+                                          reportBulkFailure(
+                                            handleSetStringsHidden(
+                                              segmentIds,
+                                              true,
+                                              options?.onProgress,
+                                            ),
+                                          ),
+                                        onBulkUnhide: (segmentIds, options) =>
+                                          reportBulkFailure(
+                                            handleSetStringsHidden(
+                                              segmentIds,
+                                              false,
+                                              options?.onProgress,
+                                            ),
+                                          ),
                                       }
                                     : {}),
                                   ...(taskScoped
                                     ? {}
                                     : {
                                         onSetLocked: handleSetStringsLocked,
-                                        onBulkLock: (segmentIds: string[]) =>
-                                          handleSetStringsLocked(segmentIds, true),
-                                        onBulkUnlock: (segmentIds: string[]) =>
-                                          handleSetStringsLocked(segmentIds, false),
+                                        onBulkLock: (segmentIds, options) =>
+                                          reportBulkFailure(
+                                            handleSetStringsLocked(
+                                              segmentIds,
+                                              true,
+                                              options?.onProgress,
+                                            ),
+                                          ),
+                                        onBulkUnlock: (segmentIds, options) =>
+                                          reportBulkFailure(
+                                            handleSetStringsLocked(
+                                              segmentIds,
+                                              false,
+                                              options?.onProgress,
+                                            ),
+                                          ),
                                       }),
                                   ...(isNativeProject &&
                                   contentEditorFile?.canEditTranslations &&
@@ -2643,7 +2787,7 @@ export function ProjectFileContentEditorWorkspace({
                     }
                   }}
                   stringCount={keyTags?.stringIds.length ?? 0}
-                  onSave={async ({ addTags, removeTags }) => {
+                  onSave={async ({ addTags, removeTags }, onProgress) => {
                     if (!keyTags) {
                       return;
                     }
@@ -2651,6 +2795,7 @@ export function ProjectFileContentEditorWorkspace({
                       externalStringIds: keyTags.stringIds,
                       addTags,
                       removeTags,
+                      onProgress,
                     });
                     keyTags.onSaved();
                     toast.success(

@@ -12,18 +12,18 @@
  */
 "use client";
 
-import { useMemo } from "react";
+import { PageHeader } from "@/components/ui/page-header";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { OperationProgress } from "@/components/ui/operation-progress";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -99,20 +99,32 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
     });
   };
 
+  const attachRun = useBulkRun<"attach">();
+  // Set once the guideline is saved: sending the form again would save it twice.
+  const [isSaved, setIsSaved] = useState(false);
+
   const finishCreate = async (documentId: string | undefined) => {
-    const projectIds = store.projectIdsToAttach;
-    try {
-      if (documentId) {
-        for (const projectId of projectIds) {
-          await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
-        }
-      }
-      invalidateGuidelineLists();
-      router.push(backHref);
-    } catch (error) {
-      invalidateGuidelineLists();
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.assignFailed)));
+    setIsSaved(true);
+    const result = await attachRun.run("attach", {
+      items: documentId ? store.projectIdsToAttach : [],
+      run: ([projectId]) =>
+        client.guidelines.attachDocumentProject(organizationSlug, documentId ?? "", projectId),
+    });
+    invalidateGuidelineLists();
+    const succeeded = result.succeeded.length;
+    const total = succeeded + result.failed.length + result.skipped.length;
+    if (result.failed.length > 0) {
+      toast.warning(
+        intl.formatMessage(messages.assignPartial, {
+          succeeded,
+          total,
+          reason: goSvcErrorMessage(result.firstError, intl.formatMessage(messages.assignFailed)),
+        }),
+      );
+    } else if (result.skipped.length > 0) {
+      toast.info(intl.formatMessage(messages.assignStopped, { succeeded, total }));
     }
+    router.push(backHref);
   };
 
   const uploadStagedFile = () => {
@@ -128,35 +140,22 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
     );
   };
 
-  const uploading = uploadDocument.isPending;
+  const uploading = uploadDocument.isPending || isSaved;
 
   return (
     <div
       data-testid="page-guideline-upload"
       className="mx-auto flex w-full max-w-4xl flex-col gap-6"
     >
-      <header className="flex flex-col gap-3">
-        <Button
-          type="button"
-          nativeButton={false}
-          variant="quiet"
-          size="sm"
-          width="content"
-          className="-ms-2"
-          render={<Link href={backHref} />}
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.backToGuideline} />
-        </Button>
-        <div className="flex flex-col gap-1">
-          <TypographyH1 className="text-2xl md:text-3xl">
-            <FormattedMessage {...messages.title} />
-          </TypographyH1>
-          <TypographyP tone="subtle">
-            <FormattedMessage {...messages.description} />
-          </TypographyP>
-        </div>
-      </header>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToGuideline} />,
+          link: <Link href={backHref} />,
+        }}
+        title={<FormattedMessage {...messages.title} />}
+        description={<FormattedMessage {...messages.description} />}
+      />
 
       <GuidelineScopeToolbar
         localeSuggestions={localeSuggestions}
@@ -168,9 +167,20 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
         showTitle={false}
         className="space-y-4"
         selectedFile={store.stagedFile}
-        onStartMarkdownText={() => store.startMarkdownText()}
+        onStartMarkdownText={() => {
+          if (!uploading) store.startMarkdownText();
+        }}
         onFilesSelected={(files) => store.stageFile(files[0] ?? null)}
       />
+
+      {attachRun.progress && attachRun.progress.total > 1 ? (
+        <OperationProgress
+          label={<FormattedMessage {...messages.assigning} />}
+          {...attachRun.progress}
+          onStop={attachRun.stop}
+          isStopping={attachRun.isStopping}
+        />
+      ) : null}
 
       <footer className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background/85 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/70">
         {store.canUploadFile ? null : (
@@ -178,20 +188,15 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
             <FormattedMessage {...messages.chooseFileHint} />
           </p>
         )}
-        <Button
-          type="button"
-          nativeButton={false}
-          variant="outline"
-          render={<Link href={backHref} />}
-        >
+        <Button type="button" variant="outline" render={<Link href={backHref} />}>
           <FormattedMessage {...messages.cancel} />
         </Button>
         <Button
           type="button"
-          disabled={!store.canUploadFile || uploading}
+          pending={uploading}
+          disabled={!store.canUploadFile}
           onClick={uploadStagedFile}
         >
-          {uploading ? <Spinner data-icon="inline-start" /> : null}
           <FormattedMessage {...messages.uploadFile} />
         </Button>
       </footer>

@@ -14,13 +14,7 @@
  */
 import { type FormEvent, useEffect, useState } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  DotsThreeIcon,
-  PlusIcon,
-  UserMinusIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { TeamRole } from "@/lib/teams/team.schema";
@@ -44,7 +38,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Row } from "@/components/ui/layout/row";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -54,14 +47,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
@@ -81,33 +83,23 @@ import {
 } from "./teams-settings-view-model";
 import { teamDetailPageViewMessages } from "./team-detail-page-view.messages";
 
-// Static strings so Tailwind sees both layouts.
-const TEAM_MEMBERS_GRID = "md:grid-cols-[minmax(0,1fr)_130px]";
-const TEAM_MEMBERS_GRID_WITH_ACTIONS = "md:grid-cols-[minmax(0,1fr)_130px_35px]";
-
 function MembersTableHeader({ showActions }: { showActions: boolean }) {
   return (
-    <div
-      role="row"
-      className={cn(
-        "hidden gap-3 bg-muted px-3.5 py-2.5 text-xs text-muted-foreground md:grid",
-        showActions ? TEAM_MEMBERS_GRID_WITH_ACTIONS : TEAM_MEMBERS_GRID,
-      )}
-    >
-      <div role="columnheader">
-        <FormattedMessage {...teamDetailPageViewMessages.columnMember} />
-      </div>
-      <div role="columnheader">
-        <FormattedMessage {...teamDetailPageViewMessages.columnRole} />
-      </div>
-      {showActions ? (
-        <div role="columnheader" className="text-end">
-          <VisuallyHidden>
+    <TableHeader background="muted">
+      <TableRow>
+        <TableHead>
+          <FormattedMessage {...teamDetailPageViewMessages.columnMember} />
+        </TableHead>
+        <TableHead width="compact">
+          <FormattedMessage {...teamDetailPageViewMessages.columnRole} />
+        </TableHead>
+        {showActions ? (
+          <TableHead width="icon" align="end" hideLabel>
             <FormattedMessage {...teamDetailPageViewMessages.columnActions} />
-          </VisuallyHidden>
-        </div>
-      ) : null}
-    </div>
+          </TableHead>
+        ) : null}
+      </TableRow>
+    </TableHeader>
   );
 }
 
@@ -276,17 +268,14 @@ function ChangeTeamMemberRoleDialog({
             >
               <FormattedMessage {...teamDetailPageViewMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || !member || role === member.role}>
-              {isSaving ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <CheckIcon data-icon="inline-start" />
-              )}
-              {isSaving ? (
-                <FormattedMessage {...teamDetailPageViewMessages.updatingRole} />
-              ) : (
-                <FormattedMessage {...teamDetailPageViewMessages.updateRole} />
-              )}
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...teamDetailPageViewMessages.updatingRole} />}
+              disabled={!member || role === member.role}
+            >
+              <CheckIcon data-icon="inline-start" />
+              <FormattedMessage {...teamDetailPageViewMessages.updateRole} />
             </Button>
           </DialogFooter>
         </form>
@@ -362,37 +351,27 @@ export function TeamDetailPageView({
     <WorkspacePageShell>
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
-      <Rows spacing="1.5u">
-        <Button
-          nativeButton={false}
-          render={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
-          variant="link"
-          size="sm"
-          width="content"
-          tone="muted"
-          className="gap-1 font-normal hover:no-underline"
-        >
-          <ArrowLeftIcon />
-          <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />
-        </Button>
-
-        <PageHeader
-          title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
-          actions={
-            pageState.canManageTeams && team ? (
-              <Button
-                type="button"
-                variant="outline"
-                width="full-on-mobile"
-                onClick={() => onEditOpenChange(true)}
-                disabled={isSavingTeam}
-              >
-                <FormattedMessage {...teamDetailPageViewMessages.editTeam} />
-              </Button>
-            ) : null
-          }
-        />
-      </Rows>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />,
+        }}
+        title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
+        actions={
+          pageState.canManageTeams && team ? (
+            <Button
+              type="button"
+              variant="outline"
+              width="full-on-mobile"
+              onClick={() => onEditOpenChange(true)}
+              disabled={isSavingTeam}
+            >
+              <FormattedMessage {...teamDetailPageViewMessages.editTeam} />
+            </Button>
+          ) : null
+        }
+      />
 
       <Box
         tagName="section"
@@ -460,65 +439,57 @@ export function TeamDetailPageView({
             </Text>
           </div>
         ) : (
-          <Box role="table" minWidth="0" overflow="hidden" borderRadius="panel" border="standard">
+          <Table layout="fixed" frame="outline" rowHover stackBelow="medium">
             <MembersTableHeader showActions={pageState.canManageMembers} />
-            {pageState.members.map((member) => {
-              const isCurrentUser = member.workosUserId === currentUserWorkosId;
-              const canUpdateRole = canUpdateTeamMemberRole({
-                member,
-                members: pageState.members,
-                canManageMembers: pageState.canManageMembers,
-                isVendorTeam: team?.isVendor === true,
-              });
-              const canRemove = canRemoveTeamMember({
-                member,
-                members: pageState.members,
-                canManageMembers: pageState.canManageMembers,
-                isVendorTeam: team?.isVendor === true,
-              });
+            <TableBody>
+              {pageState.members.map((member) => {
+                const isCurrentUser = member.workosUserId === currentUserWorkosId;
+                const canUpdateRole = canUpdateTeamMemberRole({
+                  member,
+                  members: pageState.members,
+                  canManageMembers: pageState.canManageMembers,
+                  isVendorTeam: team?.isVendor === true,
+                });
+                const canRemove = canRemoveTeamMember({
+                  member,
+                  members: pageState.members,
+                  canManageMembers: pageState.canManageMembers,
+                  isVendorTeam: team?.isVendor === true,
+                });
 
-              return (
-                <div
-                  key={member.workosUserId}
-                  role="row"
-                  className={cn(
-                    "group/row grid gap-3 border-t border-border p-3.5 transition-colors hover:bg-muted/40 max-md:nth-2:border-t-0 md:items-center",
-                    pageState.canManageMembers ? TEAM_MEMBERS_GRID_WITH_ACTIONS : TEAM_MEMBERS_GRID,
-                  )}
-                >
-                  <Box role="cell" minWidth="0">
-                    <Row spacing="1.5u" alignY="center">
-                      <Avatar
-                        size="sm"
-                        aria-hidden
-                        className="size-8 shrink-0 rounded-full border-0"
-                      >
-                        <AvatarFallback
-                          className={cn(
-                            "rounded-full text-xs font-semibold",
-                            identityTintClass(member.workosUserId),
-                          )}
+                return (
+                  <TableRow key={member.workosUserId}>
+                    <TableRowHeader>
+                      <Row spacing="1.5u" alignY="center">
+                        <Avatar
+                          size="sm"
+                          aria-hidden
+                          className="size-8 shrink-0 rounded-full border-0"
                         >
-                          {identityInitials(member.email)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <p className="min-w-0 truncate text-sm leading-[18px] font-medium text-foreground">
-                        {member.email}
-                        {isCurrentUser ? (
-                          <>
-                            {" · "}
-                            <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
-                          </>
-                        ) : null}
-                      </p>
-                    </Row>
-                  </Box>
+                          <AvatarFallback
+                            className={cn(
+                              "rounded-full text-xs font-semibold",
+                              identityTintClass(member.workosUserId),
+                            )}
+                          >
+                            {identityInitials(member.email)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <p className="min-w-0 truncate text-sm leading-[18px] font-medium text-foreground">
+                          {member.email}
+                          {isCurrentUser ? (
+                            <>
+                              {" · "}
+                              <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
+                            </>
+                          ) : null}
+                        </p>
+                      </Row>
+                    </TableRowHeader>
 
-                  <Box role="cell" minWidth="0">
-                    <div className="flex items-center justify-between gap-3 md:block">
-                      <span className="text-xs text-muted-foreground md:hidden">
-                        <FormattedMessage {...teamDetailPageViewMessages.columnRole} />
-                      </span>
+                    <TableCell
+                      label={<FormattedMessage {...teamDetailPageViewMessages.columnRole} />}
+                    >
                       <Tooltip>
                         <TooltipTrigger
                           render={
@@ -531,25 +502,25 @@ export function TeamDetailPageView({
                           {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
                         </TooltipContent>
                       </Tooltip>
-                    </div>
-                  </Box>
+                    </TableCell>
 
-                  <Row role="cell" spacing="0" alignX="end" alignY="center" width="auto">
                     {pageState.canManageMembers ? (
-                      <MemberRowActions
-                        member={member}
-                        canUpdateRole={canUpdateRole}
-                        canRemove={canRemove}
-                        isBusy={isRemovingMember || isUpdatingMemberRole}
-                        onChangeRole={onEditingMemberChange}
-                        onRemoveMember={onRemovingMemberChange}
-                      />
+                      <TableCell align="end">
+                        <MemberRowActions
+                          member={member}
+                          canUpdateRole={canUpdateRole}
+                          canRemove={canRemove}
+                          isBusy={isRemovingMember || isUpdatingMemberRole}
+                          onChangeRole={onEditingMemberChange}
+                          onRemoveMember={onRemovingMemberChange}
+                        />
+                      </TableCell>
                     ) : null}
-                  </Row>
-                </div>
-              );
-            })}
-          </Box>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         )}
       </Box>
 

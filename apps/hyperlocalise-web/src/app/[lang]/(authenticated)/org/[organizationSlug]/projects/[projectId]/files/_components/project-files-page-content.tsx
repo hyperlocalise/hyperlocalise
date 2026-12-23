@@ -40,8 +40,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { Box } from "@/components/ui/layout/box";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getProjectWorkspaceCapabilities } from "@/lib/projects/workspace-resource-capabilities";
@@ -72,6 +76,7 @@ import {
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
 import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 import { getSupportedSourceUploadAccept } from "@/lib/translation/file-formats";
+import { List, ListItem } from "@/components/ui/list";
 
 import {
   ProjectPageShell,
@@ -486,6 +491,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       }),
     ]);
 
+  const uploadRun = useBulkRun<"upload">();
   const uploadFiles = useMutation({
     mutationFn: async ({
       files,
@@ -508,7 +514,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       // Files dropped together share one id, so a workflow set to run once per upload starts one
       // run for the drop. A file on its own is its own batch and needs none.
       const uploadBatchId = files.length > 1 ? `files-page-${crypto.randomUUID()}` : null;
-      for (const file of files) {
+      const started: StartedTranslationImport[] = [];
+      const uploadSource = async (file: File) => {
         const fallbackMessage = intl.formatMessage(messages.uploadFileFailed, {
           sourcePath: sourcePathForFile(file),
         });
@@ -541,11 +548,15 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             { cause: error },
           );
         }
-      }
-
-      // The import waits for the source to be read, so it can start right away.
-      const started: StartedTranslationImport[] = [];
-      for (const { file, locale, status, protections } of translationImports) {
+      };
+      // An import that can't start is listed with the other imports. Its source file is saved, so
+      // it must not send the file again.
+      const startImport = async ({
+        file,
+        locale,
+        status,
+        protections,
+      }: (typeof translationImports)[number]) => {
         const sourcePath = sourcePathForFile(file);
         const key = `${fileKey(file)}:${locale}`;
         try {
@@ -573,32 +584,50 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
                 : intl.formatMessage(importTranslationsDialogMessages.importFailed),
           });
         }
-      }
-      return { started };
+      };
+      const result = await uploadRun.run("upload", {
+        items: [...files],
+        run: async ([file]) => {
+          await uploadSource(file);
+          // The import waits for the source to be read, so it can start right away.
+          for (const translationImport of translationImports) {
+            if (translationImport.file === file) await startImport(translationImport);
+          }
+        },
+      });
+      return { result, started };
     },
-    onSuccess: async ({ started }, { files }) => {
-      setKeepApprovedTranslations(false);
-      setDeleteMissingKeys(false);
-      setBilingualExcluded(new Set());
-      setBilingualImportStatus(defaultTranslationImportStatus);
-      setBilingualImportProtections(defaultTranslationImportProtections);
+    onSuccess: async ({ result, started }) => {
+      // Files that did not upload stay in the list with their options, so Upload sends only those.
+      for (const file of result.succeeded) pageStore.removeSelectedFile(file);
+      if (result.failed.length + result.skipped.length === 0) {
+        setKeepApprovedTranslations(false);
+        setDeleteMissingKeys(false);
+        setBilingualExcluded(new Set());
+        setBilingualImportStatus(defaultTranslationImportStatus);
+        setBilingualImportProtections(defaultTranslationImportProtections);
+      }
       if (started.length > 0) {
         setImportDialog({ initialImports: started });
       }
-      const lastUploadedPath = files.at(-1) ? sourcePathForFile(files.at(-1) as File) : null;
-      pageStore.clearSelectedFiles();
       await refreshUploadedFiles();
-      if (lastUploadedPath) {
-        setSelectedSourcePath(lastUploadedPath);
+      const lastUploaded = result.succeeded.at(-1);
+      if (lastUploaded) {
+        setSelectedSourcePath(sourcePathForFile(lastUploaded));
       }
-      toast.success(intl.formatMessage(messages.uploadSuccess, { count: files.length }));
-    },
-    onError: (error) => {
-      // The files before the one that failed are saved.
-      void refreshUploadedFiles();
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.uploadFailed),
-      );
+      const reason =
+        result.firstError instanceof Error
+          ? result.firstError.message
+          : intl.formatMessage(messages.uploadFailed);
+      toastBulkResult(intl, result, {
+        success: (count) => intl.formatMessage(messages.uploadSuccess, { count }),
+        partial: ({ succeeded, total }) =>
+          intl.formatMessage(messages.uploadPartial, { succeeded, total, reason }),
+        failure: (count) =>
+          count === 1 ? reason : intl.formatMessage(messages.uploadNone, { count, reason }),
+        stopped: ({ succeeded, total }) =>
+          intl.formatMessage(messages.uploadStopped, { succeeded, total }),
+      });
     },
   });
 
@@ -914,6 +943,9 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         isProviderProject={isProviderProject}
         selectedFiles={selectedFiles}
         isUploading={uploadFiles.isPending}
+        uploadProgress={uploadRun.progress}
+        onStopUpload={uploadRun.stop}
+        isStoppingUpload={uploadRun.isStopping}
         canUploadSources={canUploadSources}
         onSelectSourcePath={setSelectedSourcePath}
         onSelectBranch={setSelectedBranch}
@@ -1010,6 +1042,9 @@ export function ProjectFilesPageContentView({
   isProviderProject: isProviderProjectProp,
   selectedFiles,
   isUploading,
+  uploadProgress = null,
+  onStopUpload,
+  isStoppingUpload = false,
   canUploadSources = true,
   onSelectSourcePath,
   onSelectBranch,
@@ -1053,6 +1088,11 @@ export function ProjectFilesPageContentView({
   isProviderProject?: boolean;
   selectedFiles: File[];
   isUploading: boolean;
+  /** Files uploaded so far; null when nothing is uploading. */
+  uploadProgress?: { completed: number; failed?: number; total: number } | null;
+  /** Ends the upload after the file being sent. The files left stay in the list. */
+  onStopUpload?: () => void;
+  isStoppingUpload?: boolean;
   /** Whether the person's role may upload source files. */
   canUploadSources?: boolean;
   onSelectSourcePath: (sourcePath: string | null) => void;
@@ -1106,7 +1146,7 @@ export function ProjectFilesPageContentView({
     return (
       <ProjectPageShell className="gap-4">
         <ProjectSectionHeader section={intl.formatMessage(messages.sectionTitle)} />
-        <Empty className="border border-dashed">
+        <Empty frame="dashed">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <GitBranchIcon />
@@ -1205,18 +1245,26 @@ export function ProjectFilesPageContentView({
             </div>
             <Button
               type="button"
-              disabled={isUploading || isCheckingSelectedFiles || hasWrongSourceLocale}
+              pending={isUploading}
+              pendingLabel={<FormattedMessage {...messages.uploading} />}
+              disabled={isCheckingSelectedFiles || hasWrongSourceLocale}
               onClick={onUploadSelectedFiles}
               width="full-on-mobile"
             >
-              {isUploading ? <Spinner /> : <UploadSimpleIcon />}
-              {isUploading ? (
-                <FormattedMessage {...messages.uploading} />
-              ) : (
-                <FormattedMessage {...messages.upload} />
-              )}
+              <UploadSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.upload} />
             </Button>
           </div>
+          {uploadProgress && uploadProgress.total > 1 ? (
+            <Box paddingTop="1.5u">
+              <OperationProgress
+                label={<FormattedMessage {...messages.uploadProgress} />}
+                {...uploadProgress}
+                onStop={onStopUpload}
+                isStopping={isStoppingUpload}
+              />
+            </Box>
+          ) : null}
           {offerKeepApprovedTranslations ? (
             <div className="mt-3 flex items-start gap-2">
               <Checkbox
@@ -1257,80 +1305,82 @@ export function ProjectFilesPageContentView({
               </div>
             </div>
           ) : null}
-          <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-background">
-            {selectedFiles.map((file) => {
-              const bilingual = bilingualUploads?.get(fileKey(file));
-              const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
-              return (
-                <li key={fileKey(file)} className="px-3 py-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <TypographyP font="mono" lineClamp={1} size="small" tone="content">
-                          {sourcePathForFile(file)}
+          <div className="mt-3">
+            <List variant="divided" density="compact" frame="card">
+              {selectedFiles.map((file) => {
+                const bilingual = bilingualUploads?.get(fileKey(file));
+                const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
+                return (
+                  <ListItem key={fileKey(file)}>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <TypographyP font="mono" lineClamp={1} size="small" tone="content">
+                            {sourcePathForFile(file)}
+                          </TypographyP>
+                          {bilingual ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary-muted px-1.5 py-0.5 text-xs text-primary">
+                              <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
+                              {bilingual.summary.format === "xcstrings" ? (
+                                <FormattedMessage
+                                  {...messages.catalogBadge}
+                                  values={{
+                                    source: bilingual.summary.sourceLocale ?? "?",
+                                    count: bilingual.summary.targets.filter(
+                                      (target) => target.translatedUnits > 0,
+                                    ).length,
+                                  }}
+                                />
+                              ) : (
+                                <FormattedMessage
+                                  {...messages.bilingualBadge}
+                                  values={{
+                                    source: bilingual.summary.sourceLocale ?? "?",
+                                    target: bilingual.summary.targets[0]?.locale ?? "?",
+                                  }}
+                                />
+                              )}
+                            </span>
+                          ) : null}
+                        </div>
+                        <TypographyP size="xsmall" tone="subtle">
+                          {formatBytes(file.size, intl)}
                         </TypographyP>
-                        {bilingual ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary-muted px-1.5 py-0.5 text-xs text-primary">
-                            <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
-                            {bilingual.summary.format === "xcstrings" ? (
-                              <FormattedMessage
-                                {...messages.catalogBadge}
-                                values={{
-                                  source: bilingual.summary.sourceLocale ?? "?",
-                                  count: bilingual.summary.targets.filter(
-                                    (target) => target.translatedUnits > 0,
-                                  ).length,
-                                }}
-                              />
-                            ) : (
-                              <FormattedMessage
-                                {...messages.bilingualBadge}
-                                values={{
-                                  source: bilingual.summary.sourceLocale ?? "?",
-                                  target: bilingual.summary.targets[0]?.locale ?? "?",
-                                }}
-                              />
-                            )}
-                          </span>
-                        ) : null}
                       </div>
-                      <TypographyP size="xsmall" tone="subtle">
-                        {formatBytes(file.size, intl)}
-                      </TypographyP>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isUploading}
+                        onClick={() => onRemoveSelectedFile(file)}
+                      >
+                        <FormattedMessage {...messages.remove} />
+                      </Button>
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={isUploading}
-                      onClick={() => onRemoveSelectedFile(file)}
-                    >
-                      <FormattedMessage {...messages.remove} />
-                    </Button>
-                  </div>
-                  {wrongSourceLocale ? (
-                    <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
-                      <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                      <FormattedMessage
-                        {...messages.bilingualWrongSource}
-                        values={{
-                          fileLocale: wrongSourceLocale,
-                          projectLocale: projectSourceLocale,
-                        }}
+                    {wrongSourceLocale ? (
+                      <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
+                        <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                        <FormattedMessage
+                          {...messages.bilingualWrongSource}
+                          values={{
+                            fileLocale: wrongSourceLocale,
+                            projectLocale: projectSourceLocale,
+                          }}
+                        />
+                      </p>
+                    ) : bilingual ? (
+                      <BilingualUploadControl
+                        file={file}
+                        option={bilingual}
+                        disabled={isUploading}
+                        onIncludeChange={(include) => onBilingualIncludeChange?.(file, include)}
                       />
-                    </p>
-                  ) : bilingual ? (
-                    <BilingualUploadControl
-                      file={file}
-                      option={bilingual}
-                      disabled={isUploading}
-                      onIncludeChange={(include) => onBilingualIncludeChange?.(file, include)}
-                    />
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+                    ) : null}
+                  </ListItem>
+                );
+              })}
+            </List>
+          </div>
           {bilingualUploads && [...bilingualUploads.values()].some((option) => option.include) ? (
             <>
               <TranslationImportStatusToggle

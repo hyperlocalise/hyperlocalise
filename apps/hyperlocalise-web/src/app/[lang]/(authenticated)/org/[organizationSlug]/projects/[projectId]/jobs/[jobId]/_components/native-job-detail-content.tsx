@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { ProviderLogo } from "@/components/model-picker/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -781,15 +782,13 @@ export function NativeJobDetailContent({
     <Button
       size="sm"
       variant={isFailed ? "default" : "outline"}
+      pending={retryJob.isPending}
+      pendingLabel={<FormattedMessage {...messages.retrying} />}
       disabled={jobActionPending}
       onClick={() => retryJob.mutate()}
     >
-      <ArrowClockwiseIcon />
-      {retryJob.isPending ? (
-        <FormattedMessage {...messages.retrying} />
-      ) : (
-        <FormattedMessage {...messages.retryJob} />
-      )}
+      <ArrowClockwiseIcon data-icon="inline-start" />
+      <FormattedMessage {...messages.retryJob} />
     </Button>
   );
 
@@ -809,7 +808,6 @@ export function NativeJobDetailContent({
     <>
       {job.externalUrl ? (
         <Button
-          nativeButton={false}
           render={
             <a href={job.externalUrl} target="_blank" rel="noreferrer noopener">
               <ArrowSquareOutIcon />
@@ -876,7 +874,6 @@ export function NativeJobDetailContent({
         <Button
           size="sm"
           variant={(isFailed && showRetry) || job.claimableByMe ? "outline" : "default"}
-          nativeButton={false}
           render={<Link href={contentEditorHref} />}
         >
           <ListBulletsIcon />
@@ -1026,42 +1023,18 @@ export function NativeJobDetailContent({
         }
       />
 
-      <AlertDialog
+      <ConfirmDialog
         open={markFailedDialogOpen}
-        onOpenChange={(open) => {
-          if (!markJobFailed.isPending) {
-            setMarkFailedDialogOpen(open);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.markFailedTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.markFailedDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={markJobFailed.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={markJobFailed.isPending}
-              onClick={() => markJobFailed.mutate()}
-            >
-              <StopCircleIcon />
-              {markJobFailed.isPending ? (
-                <FormattedMessage {...messages.marking} />
-              ) : (
-                <FormattedMessage {...messages.markFailedConfirm} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={setMarkFailedDialogOpen}
+        title={<FormattedMessage {...messages.markFailedTitle} />}
+        description={<FormattedMessage {...messages.markFailedDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.markFailedConfirm} />}
+        icon={StopCircleIcon}
+        destructive
+        pending={markJobFailed.isPending}
+        onConfirm={() => markJobFailed.mutate()}
+      />
 
       {job && audienceDialogOpen ? (
         <TaskAudienceDialog
@@ -1128,7 +1101,8 @@ export function NativeJobDetailContent({
             </AlertDialogCancel>
             {untranslatedBlockingCount === null || canMarkAnyTaskDone ? (
               <Button
-                disabled={markTaskDone.isPending}
+                pending={markTaskDone.isPending}
+                pendingLabel={<FormattedMessage {...messages.markingTaskDone} />}
                 onClick={() =>
                   markTaskDone.mutate({
                     acknowledgeOpenQueries: openQueriesBlockingCount !== null,
@@ -1139,9 +1113,7 @@ export function NativeJobDetailContent({
                 }
               >
                 <CheckIcon data-icon="inline-start" />
-                {markTaskDone.isPending ? (
-                  <FormattedMessage {...messages.markingTaskDone} />
-                ) : untranslatedBlockingCount !== null ? (
+                {untranslatedBlockingCount !== null ? (
                   <FormattedMessage {...messages.completeTaskAnyway} />
                 ) : openQueriesBlockingCount !== null ? (
                   <FormattedMessage {...messages.markTaskDoneAnyway} />
@@ -1154,38 +1126,17 @@ export function NativeJobDetailContent({
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={reopenDialogOpen}
-        onOpenChange={(open) => {
-          if (!reopenTask.isPending) {
-            setReopenDialogOpen(open);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.reopenTaskTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.reopenTaskDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={reopenTask.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button disabled={reopenTask.isPending} onClick={() => reopenTask.mutate()}>
-              <ArrowCounterClockwiseIcon data-icon="inline-start" />
-              {reopenTask.isPending ? (
-                <FormattedMessage {...messages.reopeningTask} />
-              ) : (
-                <FormattedMessage {...messages.reopenTask} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={setReopenDialogOpen}
+        title={<FormattedMessage {...messages.reopenTaskTitle} />}
+        description={<FormattedMessage {...messages.reopenTaskDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.reopenTask} />}
+        icon={ArrowCounterClockwiseIcon}
+        pending={reopenTask.isPending}
+        onConfirm={() => reopenTask.mutate()}
+      />
 
       <AlertDialog
         open={cancelDialogOpen}
@@ -1226,29 +1177,23 @@ export function NativeJobDetailContent({
                 </Button>
                 <Button
                   variant="destructive"
-                  disabled={cancelJob.isPending}
+                  pending={cancelJob.isPending}
+                  pendingLabel={<FormattedMessage {...messages.cancelling} />}
                   onClick={() => cancelJob.mutate({ cascade: true })}
                 >
                   <XCircleIcon data-icon="inline-start" />
-                  {cancelJob.isPending ? (
-                    <FormattedMessage {...messages.cancelling} />
-                  ) : (
-                    <FormattedMessage {...messages.cancelWithLaterSteps} />
-                  )}
+                  <FormattedMessage {...messages.cancelWithLaterSteps} />
                 </Button>
               </>
             ) : (
               <Button
                 variant="destructive"
-                disabled={cancelJob.isPending}
+                pending={cancelJob.isPending}
+                pendingLabel={<FormattedMessage {...messages.cancelling} />}
                 onClick={() => cancelJob.mutate({ cascade: false })}
               >
                 <XCircleIcon data-icon="inline-start" />
-                {cancelJob.isPending ? (
-                  <FormattedMessage {...messages.cancelling} />
-                ) : (
-                  <FormattedMessage {...messages.cancelJob} />
-                )}
+                <FormattedMessage {...messages.cancelJob} />
               </Button>
             )}
           </AlertDialogFooter>

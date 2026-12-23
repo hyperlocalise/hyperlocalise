@@ -83,7 +83,7 @@ describe("ProjectTranslationMemoriesPanel", () => {
     fireEvent.click(confirm);
     fireEvent.click(confirm);
 
-    await waitFor(() => expect(confirm.disabled).toBe(true));
+    await waitFor(() => expect(confirm.getAttribute("aria-busy")).toBe("true"));
     expect(client.memory.entries.promoteFromProject).toHaveBeenCalledTimes(1);
   });
 
@@ -93,7 +93,7 @@ describe("ProjectTranslationMemoriesPanel", () => {
 
     fireEvent.click(confirm);
     await waitFor(() => expect(client.memory.entries.promoteFromProject).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(confirm.disabled).toBe(false));
+    await waitFor(() => expect(confirm.hasAttribute("aria-busy")).toBe(false));
     fireEvent.click(confirm);
 
     await waitFor(() => expect(client.memory.entries.promoteFromProject).toHaveBeenCalledTimes(2));

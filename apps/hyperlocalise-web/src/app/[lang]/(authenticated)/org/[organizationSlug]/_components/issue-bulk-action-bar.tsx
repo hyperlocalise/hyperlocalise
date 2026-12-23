@@ -23,7 +23,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
@@ -95,7 +97,7 @@ export function IssueBulkActionBar({
       aria-busy={isPending}
       aria-live="polite"
     >
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         <Checkbox
           checked={allLoadedSelected}
           onCheckedChange={(checked) => {
@@ -108,21 +110,21 @@ export function IssueBulkActionBar({
           aria-label={intl.formatMessage(messages.selectAllLoadedAria)}
           disabled={isPending}
         />
-        <span className="text-sm font-medium tabular-nums">
+        <Text tagName="span" size="small" weight="medium" numeric="tabular">
           <FormattedMessage {...messages.selectedCount} values={{ count: selectedCount }} />
-        </span>
-      </div>
+        </Text>
+      </Row>
 
       {selectionLimitReached ? (
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage
             {...messages.selectionLimitReached}
             values={{ max: ISSUE_BULK_ACTION_MAX_ITEMS }}
           />
-        </span>
+        </Text>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {assignDisabled ? (
           <Tooltip>
             <TooltipTrigger
@@ -200,7 +202,7 @@ export function IssueBulkActionBar({
               </Button>
             }
           />
-          <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+          <DropdownMenuContent align="start" className="max-h-72">
             {issueTypeValues.map((issueType) => (
               <DropdownMenuItem key={issueType} onClick={() => onSetIssueType(issueType)}>
                 {issueTypeLabel(intl, issueType)}
@@ -218,13 +220,13 @@ export function IssueBulkActionBar({
         >
           <FormattedMessage {...messages.clearSelection} />
         </Button>
-      </div>
+      </Row>
 
       {isPending ? (
-        <div className="ms-auto flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner className="size-4" />
-          <FormattedMessage {...messages.bulkPending} />
-        </div>
+        <OperationProgress
+          layout="inline"
+          label={<FormattedMessage {...messages.bulkPending} values={{ count: selectedCount }} />}
+        />
       ) : null}
     </div>
   );

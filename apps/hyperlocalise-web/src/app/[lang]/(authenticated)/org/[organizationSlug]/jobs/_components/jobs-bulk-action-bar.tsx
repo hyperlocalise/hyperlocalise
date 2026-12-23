@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Calendar } from "@/components/ui/calendar";
+import { DateInput } from "@/components/ui/date-input";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -40,12 +42,16 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -141,6 +147,7 @@ export function JobsBulkActionBar({
   const [assignOpen, setAssignOpen] = useState(false);
   const [dueOpen, setDueOpen] = useState(false);
   const [dueDraft, setDueDraft] = useState("");
+  const [dueMissing, setDueMissing] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
   // Cancel also cancels every unfinished task that comes after each ticked job.
   const [cancelLaterSteps, setCancelLaterSteps] = useState(false);
@@ -162,6 +169,7 @@ export function JobsBulkActionBar({
   const members = (membersQuery.data?.members ?? []).filter((member) => member.status === "active");
 
   const runBulkAction = useMutation({
+    onMutate: () => ({ count }),
     mutationFn: async (input: BulkAction) => {
       try {
         const body = await goSvcClient.job.bulk(organizationSlug, {
@@ -205,6 +213,8 @@ export function JobsBulkActionBar({
     },
   });
   const isPending = runBulkAction.isPending;
+  // Jobs can be unticked while the request runs; its own count and progress stay as they were.
+  const pendingCount = runBulkAction.context?.count ?? count;
 
   const assign = (ownerWorkosUserId: string | null) => {
     setAssignOpen(false);
@@ -214,10 +224,11 @@ export function JobsBulkActionBar({
   const setDueAt = (dueAt: string | null) => {
     setDueOpen(false);
     setDueDraft("");
+    setDueMissing(false);
     runBulkAction.mutate({ action: "update", changes: { dueAt } });
   };
 
-  if (count === 0) {
+  if (count === 0 && !isPending) {
     return null;
   }
 
@@ -228,9 +239,17 @@ export function JobsBulkActionBar({
         aria-label={intl.formatMessage(messages.toolbarAria)}
         className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2 shadow-resting"
       >
-        <span className="text-sm font-medium tabular-nums" aria-live="polite">
+        <Text tagName="span" size="small" weight="medium" numeric="tabular" aria-live="polite">
           <FormattedMessage {...messages.selectedCount} values={{ count }} />
-        </span>
+        </Text>
+        {isPending && confirm === null ? (
+          <OperationProgress
+            layout="inline"
+            label={
+              <FormattedMessage {...messages.updatingProgress} values={{ count: pendingCount }} />
+            }
+          />
+        ) : null}
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <Popover open={assignOpen} onOpenChange={setAssignOpen}>
             <PopoverTrigger
@@ -243,15 +262,6 @@ export function JobsBulkActionBar({
               <Command>
                 <CommandInput placeholder={intl.formatMessage(messages.searchMembers)} />
                 <CommandList>
-                  <CommandEmpty>
-                    {membersQuery.isLoading ? (
-                      <FormattedMessage {...messages.membersLoading} />
-                    ) : membersQuery.error ? (
-                      membersQuery.error.message
-                    ) : (
-                      <FormattedMessage {...messages.membersEmpty} />
-                    )}
-                  </CommandEmpty>
                   <CommandGroup>
                     <CommandItem value="__unassign__" onSelect={() => assign(null)}>
                       <FormattedMessage {...messages.unassign} />
@@ -259,24 +269,49 @@ export function JobsBulkActionBar({
                   </CommandGroup>
                   {members.length > 0 ? <CommandSeparator /> : null}
                   <CommandGroup heading={intl.formatMessage(messages.membersGroup)}>
-                    {members.map((member) => (
-                      <CommandItem
-                        key={member.workosUserId}
-                        value={`${member.displayName} ${member.email} ${member.workosUserId}`}
-                        onSelect={() => assign(member.workosUserId)}
-                      >
-                        <span className="min-w-0 flex-1 truncate">
-                          <span className="block truncate">{memberLabel(member)}</span>
-                          {memberLabel(member) !== member.email ? (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {member.email}
-                            </span>
-                          ) : null}
-                        </span>
-                      </CommandItem>
-                    ))}
+                    <CommandItems
+                      items={members}
+                      search={(member) => ({
+                        label: memberLabel(member),
+                        keywords: [member.email],
+                      })}
+                    >
+                      {(member) => (
+                        <CommandItem
+                          key={member.workosUserId}
+                          value={member.workosUserId}
+                          onSelect={() => assign(member.workosUserId)}
+                        >
+                          <span className="min-w-0 flex-1 truncate">
+                            <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                              {memberLabel(member)}
+                            </Text>
+                            {memberLabel(member) !== member.email ? (
+                              <Text
+                                tagName="span"
+                                display="block"
+                                lineClamp={1}
+                                size="xsmall"
+                                tone="subtle"
+                              >
+                                {member.email}
+                              </Text>
+                            ) : null}
+                          </span>
+                        </CommandItem>
+                      )}
+                    </CommandItems>
                   </CommandGroup>
                 </CommandList>
+                <CommandEmpty>
+                  {membersQuery.isLoading ? (
+                    <FormattedMessage {...messages.membersLoading} />
+                  ) : membersQuery.error ? (
+                    membersQuery.error.message
+                  ) : (
+                    <FormattedMessage {...messages.membersEmpty} />
+                  )}
+                </CommandEmpty>
               </Command>
             </PopoverContent>
           </Popover>
@@ -290,30 +325,35 @@ export function JobsBulkActionBar({
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              width="sm"
+              width="auto"
               padding="1.5u"
               className="space-y-3"
               sideOffset={4}
             >
-              <Input
-                type="date"
+              <DateInput
+                calendar={false}
                 aria-label={intl.formatMessage(messages.dueDateInputAria)}
+                aria-invalid={(dueMissing && !dueDraft) || undefined}
                 value={dueDraft}
-                onChange={(event) => setDueDraft(event.target.value)}
+                onValueChange={setDueDraft}
               />
-              <div className="flex items-center justify-between gap-2">
+              <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
+              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
                   <FormattedMessage {...messages.clearDueDate} />
                 </Button>
                 <Button
                   type="button"
                   size="sm"
-                  disabled={!dueDraft}
-                  onClick={() => setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)))}
+                  // Never disabled: a typed date only counts once this press leaves its field.
+                  onClick={() => {
+                    if (dueDraft) setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)));
+                    else setDueMissing(true);
+                  }}
                 >
                   <FormattedMessage {...messages.applyDueDate} />
                 </Button>
-              </div>
+              </Row>
             </PopoverContent>
           </Popover>
 
@@ -372,7 +412,7 @@ export function JobsBulkActionBar({
               />
             </AlertDialogDescription>
             {confirm === "cancel" ? (
-              <div className="flex items-center gap-2 pt-2">
+              <Box display="flex" alignY="center" spacing="1u" paddingTop="1u">
                 <Checkbox
                   id="jobs-bulk-cancel-later-steps"
                   checked={cancelLaterSteps}
@@ -382,9 +422,21 @@ export function JobsBulkActionBar({
                 <Label htmlFor="jobs-bulk-cancel-later-steps">
                   <FormattedMessage {...messages.cancelLaterSteps} />
                 </Label>
-              </div>
+              </Box>
             ) : null}
           </AlertDialogHeader>
+          {isPending ? (
+            <OperationProgress
+              label={
+                <FormattedMessage
+                  {...(confirm === "delete"
+                    ? messages.deletingProgress
+                    : messages.cancellingProgress)}
+                  values={{ count: pendingCount }}
+                />
+              }
+            />
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>
               <FormattedMessage {...messages.keepJobs} />

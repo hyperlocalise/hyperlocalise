@@ -12,8 +12,7 @@
  */
 "use client";
 
-import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
+import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 
 /** A row of mutually exclusive buttons, one always chosen: units, groupings and the like. */
 export function SegmentedSwitch<T extends string>({

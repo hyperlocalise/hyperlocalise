@@ -14,6 +14,7 @@
  */
 import { CopyIcon, EraserIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
+import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorLockedStringMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
 import {
@@ -35,7 +37,7 @@ import { ContentEditorKeyPluralStackedForms } from "./content-editor-key-plural-
 import { ContentEditorPluralFormsGate } from "./content-editor-plural-forms-gate";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
 
-export function ContentEditorEditorTargetSection({
+export const ContentEditorEditorTargetSection = observer(function ContentEditorEditorTargetSection({
   segment,
   canEditTarget,
   isLoading = false,
@@ -125,33 +127,35 @@ export function ContentEditorEditorTargetSection({
           onFormChange={onPluralFormChange}
         />
       ) : (
-        <ContentEditorPluralFormsGate
-          key={`${segment.id}:${segment.targetLocale}`}
-          layout="stacked"
-          sourceText={segment.sourceText}
-          messageFormat={segment.messageFormat}
-          value={segment.targetText}
-          locale={segment.targetLocale}
-          disabled={!canEditTarget}
-          onChange={onTargetChange}
-          renderRaw={() => (
-            <ContentEditorTargetEditor
-              key={segment.id}
-              sourceText={segment.sourceText}
-              sourcePath={segment.sourcePath}
-              value={segment.targetText}
-              maxLength={segment.maxLength}
-              messageFormat={segment.messageFormat}
-              placeholderPatterns={segment.placeholderPatterns}
-              onChange={onTargetChange}
-              disabled={!canEditTarget}
-            />
-          )}
-        />
+        <ContentEditorPresenceField segmentIds={[segment.id]} targetLocale={segment.targetLocale}>
+          <ContentEditorPluralFormsGate
+            key={`${segment.id}:${segment.targetLocale}`}
+            layout="stacked"
+            sourceText={segment.sourceText}
+            messageFormat={segment.messageFormat}
+            value={segment.targetText}
+            locale={segment.targetLocale}
+            disabled={!canEditTarget}
+            onChange={onTargetChange}
+            renderRaw={() => (
+              <ContentEditorTargetEditor
+                key={segment.id}
+                sourceText={segment.sourceText}
+                sourcePath={segment.sourcePath}
+                value={segment.targetText}
+                maxLength={segment.maxLength}
+                messageFormat={segment.messageFormat}
+                placeholderPatterns={segment.placeholderPatterns}
+                onChange={onTargetChange}
+                disabled={!canEditTarget}
+              />
+            )}
+          />
+        </ContentEditorPresenceField>
       )}
       {isPluralSource || pluralForms ? null : (
         <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
       )}
     </section>
   );
-}
+});

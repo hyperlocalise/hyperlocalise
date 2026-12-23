@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretUpDownIcon, CheckIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -26,6 +26,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 
@@ -94,7 +96,7 @@ export function SlackChannelField({
   const canList = !port.source && channels.length > 0;
   if (!canList || typed) {
     return (
-      <div className="grid gap-1">
+      <Box display="grid" spacing="0.5u">
         <WorkflowBoundField
           id={id}
           label={label}
@@ -118,7 +120,7 @@ export function SlackChannelField({
             <FormattedMessage {...messages.pickInstead} />
           </Button>
         ) : null}
-      </div>
+      </Box>
     );
   }
 
@@ -130,12 +132,12 @@ export function SlackChannelField({
 
   return (
     <div className="grid gap-1.5" data-slot="slack-channel-field">
-      <div className="flex items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" width="auto">
         <PortMark type={port.type} filled={false} />
         <Label id={labelId} htmlFor={id}>
           <FormattedMessage {...messages.channelLabel} />
         </Label>
-      </div>
+      </Row>
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -170,22 +172,16 @@ export function SlackChannelField({
           <CaretUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </PopoverTrigger>
         <PopoverContent align="start" width="lg" padding="0" spacing="0" sideOffset={4}>
-          <Command shouldFilter={false} label={intl.formatMessage(messages.searchChannels)}>
-            <CommandInput
-              value={search}
-              onValueChange={setSearch}
-              placeholder={intl.formatMessage(messages.searchChannels)}
-            />
+          <Command filter={false} query={search} onQueryChange={setSearch}>
+            <CommandInput placeholder={intl.formatMessage(messages.searchChannels)} />
             <CommandList>
-              <CommandEmpty>
-                <FormattedMessage {...messages.noChannels} />
-              </CommandEmpty>
               {matching.length > 0 ? (
                 <CommandGroup>
                   {matching.slice(0, CHANNEL_LIST_LIMIT).map((channel) => (
                     <CommandItem
                       key={channel.id}
                       value={channel.id}
+                      checked={channel.id === selected?.id}
                       onSelect={() => {
                         setOpen(false);
                         setSearch("");
@@ -194,14 +190,14 @@ export function SlackChannelField({
                       }}
                     >
                       <ChannelName channel={channel} />
-                      {channel.id === selected?.id ? (
-                        <CheckIcon className="ms-auto size-4" aria-hidden />
-                      ) : null}
                     </CommandItem>
                   ))}
                 </CommandGroup>
               ) : null}
             </CommandList>
+            <CommandEmpty>
+              <FormattedMessage {...messages.noChannels} />
+            </CommandEmpty>
           </Command>
           <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
             <FormattedMessage {...messages.listHelp} />

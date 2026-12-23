@@ -133,6 +133,11 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "eETDpPUyD4",
     description: "Count of files staged for upload with the maximum allowed",
   },
+  uploadProgress: {
+    defaultMessage: "Uploading files",
+    id: "yTQlUyNu6m",
+    description: "Label beside the count and bar while several files upload",
+  },
   uploading: {
     defaultMessage: "Uploading…",
     id: "q3g6c65hVD",
@@ -231,6 +236,26 @@ export const projectFilesPageContentMessages = defineMessages({
     defaultMessage: "{count, plural, one {File uploaded} other {# files uploaded}}",
     id: "eJpbr2p2dc",
     description: "Toast after source files upload successfully",
+  },
+  uploadPartial: {
+    defaultMessage:
+      "{succeeded} of {total} files uploaded. The rest are still in the list. {reason}",
+    id: "EJz+nLUidn",
+    description:
+      "Toast when some of several files did not upload. {reason} is a sentence naming the first file that failed and why",
+  },
+  uploadNone: {
+    defaultMessage:
+      "{count, plural, one {# file wasn't uploaded.} other {# files weren't uploaded.}} {reason}",
+    id: "ZaWizy6Xq0",
+    description:
+      "Toast when none of several files uploaded. {reason} is a sentence naming the first file that failed and why",
+  },
+  uploadStopped: {
+    defaultMessage:
+      "Upload stopped. {succeeded} of {total} files uploaded. The rest are still in the list.",
+    id: "gGgcXvYRWd",
+    description: "Toast after the person stops an upload of several files part way",
   },
   uploadFailed: {
     defaultMessage: "Failed to upload files",

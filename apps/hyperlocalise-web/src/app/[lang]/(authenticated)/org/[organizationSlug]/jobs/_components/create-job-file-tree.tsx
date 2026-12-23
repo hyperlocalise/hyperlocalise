@@ -16,9 +16,14 @@ import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { ArrowRightIcon, FileIcon, FolderIcon, FolderOpenIcon } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
@@ -157,7 +162,7 @@ function FileTreeFolder({
         <span className="min-w-0 truncate font-medium">{folder.name}</span>
       </div>
       <CollapsibleContent>
-        <div role="group" className="flex flex-col">
+        <Rows role="group" spacing="0">
           {folder.children.map((child) => (
             <FileTreeNode
               key={child.type === "folder" ? `folder:${child.path}` : child.id}
@@ -172,7 +177,7 @@ function FileTreeFolder({
               fileMeta={fileMeta}
             />
           ))}
-        </div>
+        </Rows>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -306,10 +311,12 @@ export function CreateJobFileTree({
   const filesLabel = intl.formatMessage(createJobDialogMessages.filesLabel);
 
   return (
-    <div className="flex min-h-0 flex-col gap-1.5 rounded-lg border border-border/80 bg-muted/20 p-2">
-      <div className="flex items-center justify-between gap-2 px-0.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="text-xs font-medium text-muted-foreground">{filesLabel}</p>
+    <div className="flex shrink-0 flex-col gap-1.5 rounded-lg border border-border/80 bg-muted/20 p-2">
+      <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1u" paddingX="0.25u">
+        <Row spacing="1u" alignY="center" width="auto" minWidth="0">
+          <Text size="xsmall" weight="medium" tone="subtle">
+            {filesLabel}
+          </Text>
           {selectedIds.length > 0 ? (
             <p className="rounded-full bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary tabular-nums">
               {intl.formatMessage(createJobDialogMessages.filesSelectedCount, {
@@ -317,9 +324,9 @@ export function CreateJobFileTree({
               })}
             </p>
           ) : null}
-        </div>
+        </Row>
         {files.length > 0 ? (
-          <div className="flex items-center gap-1">
+          <Row spacing="0.5u" alignY="center" width="auto">
             <Button
               type="button"
               variant="ghost"
@@ -338,9 +345,9 @@ export function CreateJobFileTree({
             >
               <FormattedMessage {...createJobDialogMessages.clear} />
             </Button>
-          </div>
+          </Row>
         ) : null}
-      </div>
+      </Box>
 
       {isLoading ? (
         <div className="flex items-center gap-2 px-0.5 py-3 text-xs text-muted-foreground">
@@ -373,26 +380,24 @@ export function CreateJobFileTree({
               <FormattedMessage {...createJobDialogMessages.filesSearchEmpty} />
             </p>
           ) : (
-            <div
-              className="flex max-h-52 flex-col overflow-y-auto"
-              role="group"
-              aria-label={filesLabel}
-            >
-              {filteredTree.map((node) => (
-                <FileTreeNode
-                  key={node.type === "folder" ? `folder:${node.path}` : node.id}
-                  node={node}
-                  depth={0}
-                  selectedIds={selectedIds}
-                  expandedPaths={visibleExpandedPaths}
-                  disabled={disabled}
-                  onToggleIds={handleToggleIds}
-                  onExpandedChange={handleExpandedChange}
-                  folderIdsByPath={folderIdsByPath}
-                  fileMeta={fileMeta}
-                />
-              ))}
-            </div>
+            <ScrollArea className="max-h-52">
+              <div className="flex flex-col" role="group" aria-label={filesLabel}>
+                {filteredTree.map((node) => (
+                  <FileTreeNode
+                    key={node.type === "folder" ? `folder:${node.path}` : node.id}
+                    node={node}
+                    depth={0}
+                    selectedIds={selectedIds}
+                    expandedPaths={visibleExpandedPaths}
+                    disabled={disabled}
+                    onToggleIds={handleToggleIds}
+                    onExpandedChange={handleExpandedChange}
+                    folderIdsByPath={folderIdsByPath}
+                    fileMeta={fileMeta}
+                  />
+                ))}
+              </div>
+            </ScrollArea>
           )}
         </>
       )}

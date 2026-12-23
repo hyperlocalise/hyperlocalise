@@ -21,6 +21,8 @@ import { toast } from "sonner";
 import { MarkdownEditor, MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { providerJobDescriptionFieldMessages } from "./provider-job-description-field.messages";
 
@@ -60,7 +62,11 @@ export function ProviderJobDescriptionFieldView({
 
   if (!editable) {
     if (!description.trim()) {
-      return <p className="text-sm text-muted-foreground">{noDescription}</p>;
+      return (
+        <Text size="small" tone="subtle">
+          {noDescription}
+        </Text>
+      );
     }
 
     return <MarkdownPreview value={description} chrome="minimal" />;
@@ -102,10 +108,12 @@ export function ProviderJobDescriptionFieldView({
         disabled={savePending}
         imageUpload={imageUpload}
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Button
           size="sm"
-          disabled={!isDirty || savePending || !onSaveDescription}
+          pending={savePending}
+          pendingLabel={<FormattedMessage {...providerJobDescriptionFieldMessages.saving} />}
+          disabled={!isDirty || !onSaveDescription}
           onClick={async () => {
             if (!onSaveDescription) {
               return;
@@ -123,11 +131,7 @@ export function ProviderJobDescriptionFieldView({
             }
           }}
         >
-          {savePending ? (
-            <FormattedMessage {...providerJobDescriptionFieldMessages.saving} />
-          ) : (
-            <FormattedMessage {...providerJobDescriptionFieldMessages.saveDescription} />
-          )}
+          <FormattedMessage {...providerJobDescriptionFieldMessages.saveDescription} />
         </Button>
         <Button
           size="sm"
@@ -151,7 +155,7 @@ export function ProviderJobDescriptionFieldView({
         >
           <FormattedMessage {...providerJobDescriptionFieldMessages.cancel} />
         </Button>
-      </div>
+      </Row>
     </div>
   );
 }

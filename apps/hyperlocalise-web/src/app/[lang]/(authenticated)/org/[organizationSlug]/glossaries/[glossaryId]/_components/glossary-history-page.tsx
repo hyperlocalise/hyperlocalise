@@ -12,10 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { FormattedMessage } from "react-intl";
-
-import { Box } from "@/components/ui/layout/box";
-import { Text, TypographyH1 } from "@/components/ui/typography";
 
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
 import { glossaryHistoryPageMessages as messages } from "./glossary-history-page.messages";
@@ -33,14 +31,11 @@ export function GlossaryHistoryPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <Box tagName="section" display="grid" spacing="1u">
-        <TypographyH1>
-          <FormattedMessage {...messages.title} />
-        </TypographyH1>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.description} />
-        </Text>
-      </Box>
+      <PageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.title} />}
+        description={<FormattedMessage {...messages.description} />}
+      />
       <GlossaryActivityFeed organizationSlug={organizationSlug} glossaryId={glossaryId} />
     </main>
   );

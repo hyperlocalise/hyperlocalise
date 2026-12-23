@@ -38,6 +38,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
@@ -141,57 +142,59 @@ function BranchSwitcher({
           size="sm"
           className="mb-1"
         />
-        <ul className="flex max-h-64 flex-col overflow-y-auto" role="list">
-          {visible.map((branch) => {
-            const isCurrent = branch.name === currentBranch;
-            return (
-              <li key={branch.name}>
-                <button
-                  type="button"
-                  aria-current={isCurrent ? "true" : undefined}
-                  onClick={() => {
-                    if (!isCurrent) onSelect(branch.name);
-                    branchController.close();
-                  }}
-                  className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent"
-                >
-                  <GitBranchIcon className="size-4 shrink-0 text-muted-foreground" />
-                  <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
-                    {branch.title ?? branch.name}
-                  </Text>
-                  {isCurrent ? (
-                    <Text
-                      tagName="span"
-                      size="xsmall"
-                      weight="medium"
-                      tone="info"
-                      className="inline-flex items-center gap-1"
-                    >
-                      <FormattedMessage {...messages.currentBranch} />
-                      <CheckIcon className="size-3.5" />
+        <ScrollArea maxHeight="medium">
+          <ul className="flex flex-col" role="list">
+            {visible.map((branch) => {
+              const isCurrent = branch.name === currentBranch;
+              return (
+                <li key={branch.name}>
+                  <button
+                    type="button"
+                    aria-current={isCurrent ? "true" : undefined}
+                    onClick={() => {
+                      if (!isCurrent) onSelect(branch.name);
+                      branchController.close();
+                    }}
+                    className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+                  >
+                    <GitBranchIcon className="size-4 shrink-0 text-muted-foreground" />
+                    <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
+                      {branch.title ?? branch.name}
                     </Text>
-                  ) : (
-                    <Text
-                      tagName="span"
-                      size="xsmall"
-                      weight="medium"
-                      tone="info"
-                      className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-                    >
-                      <FormattedMessage {...messages.switchBranch} />
-                      <ArrowRightIcon className="size-3" />
-                    </Text>
-                  )}
-                </button>
+                    {isCurrent ? (
+                      <Text
+                        tagName="span"
+                        size="xsmall"
+                        weight="medium"
+                        tone="info"
+                        className="inline-flex items-center gap-1"
+                      >
+                        <FormattedMessage {...messages.currentBranch} />
+                        <CheckIcon className="size-3.5" />
+                      </Text>
+                    ) : (
+                      <Text
+                        tagName="span"
+                        size="xsmall"
+                        weight="medium"
+                        tone="info"
+                        className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+                      >
+                        <FormattedMessage {...messages.switchBranch} />
+                        <ArrowRightIcon className="size-3" />
+                      </Text>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+            {visible.length === 0 ? (
+              <li className="px-2.5 py-2 text-sm text-muted-foreground">
+                <FormattedMessage {...messages.noBranches} />
               </li>
-            );
-          })}
-          {visible.length === 0 ? (
-            <li className="px-2.5 py-2 text-sm text-muted-foreground">
-              <FormattedMessage {...messages.noBranches} />
-            </li>
-          ) : null}
-        </ul>
+            ) : null}
+          </ul>
+        </ScrollArea>
         <div className="mt-1 border-t border-border/60 pt-1">
           <Link
             href={buildProjectPath(organizationSlug, projectId, "branches")}
@@ -208,9 +211,9 @@ function BranchSwitcher({
 
 function Dot() {
   return (
-    <span aria-hidden className="text-subtle-foreground">
+    <Text tagName="span" aria-hidden tone="subtlest" size="inherit">
       ·
-    </span>
+    </Text>
   );
 }
 
@@ -341,18 +344,18 @@ export function ProjectOverviewHeader({
   const desktopActions = project ? (
     <div className="hidden shrink-0 flex-wrap items-center gap-2 sm:flex">
       {mode === "setup" ? (
-        <Button nativeButton={false} render={<Link href={settingsHref} />} variant="outline">
+        <Button render={<Link href={settingsHref} />} variant="outline">
           <GearSixIcon data-icon="inline-start" />
           <FormattedMessage {...messages.projectSettings} />
         </Button>
       ) : (
         <>
           {showOpenEditor && mode === "edit" ? (
-            <Button nativeButton={false} render={<Link href={editorHref} />} variant="outline">
+            <Button render={<Link href={editorHref} />} variant="outline">
               <FormattedMessage {...messages.openEditor} />
             </Button>
           ) : (
-            <Button nativeButton={false} render={<Link href={filesHref} />} variant="outline">
+            <Button render={<Link href={filesHref} />} variant="outline">
               <FormattedMessage {...messages.viewFiles} />
             </Button>
           )}
@@ -448,7 +451,7 @@ export function ProjectOverviewHeader({
       </div>
 
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1.5">
+        <Rows spacing="0.75u" minWidth="0">
           <TypographyH1 lineClamp={1}>{title}</TypographyH1>
           {isLoading ? (
             <Text tagName="span" size="small" tone="subtle" role="status">
@@ -472,7 +475,7 @@ export function ProjectOverviewHeader({
               </Button>
             </Row>
           ) : null}
-        </div>
+        </Rows>
         {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
       </div>
     </Rows>

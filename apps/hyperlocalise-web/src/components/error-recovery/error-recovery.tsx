@@ -76,19 +76,13 @@ export function ErrorRecovery({
             <ArrowClockwiseIcon data-icon="inline-start" />
             {tryAgainLabel}
           </Button>
-          <Button
-            width="full-on-mobile"
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={dashboardHref} />}
-          >
+          <Button width="full-on-mobile" variant="outline" render={<Link href={dashboardHref} />}>
             <SquaresFourIcon data-icon="inline-start" />
             {dashboardLabel}
           </Button>
           <Button
             width="full-on-mobile"
             variant="ghost"
-            nativeButton={false}
             render={<a href={`mailto:${SUPPORT_EMAIL}`} />}
           >
             <HeadsetIcon data-icon="inline-start" />

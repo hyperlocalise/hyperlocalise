@@ -97,6 +97,12 @@ export const Overview: Story = {
             <GitPullRequestIcon data-icon="inline-end" />
           </Button>
           <Button disabled>Disabled</Button>
+          <Button render={<a href="#projects" />} variant="outline">
+            Link
+          </Button>
+          <Button disabled render={<a href="#projects" />} variant="outline">
+            Disabled link
+          </Button>
           <Button aria-label="Open project" size="icon" variant="ghost">
             <ArrowRightIcon />
           </Button>
@@ -240,5 +246,42 @@ export const WidthShapeAndTone: Story = {
     await expect(canvas.getByRole("button", { name: "Learn more" })).toHaveStyle({
       textDecorationLine: "underline",
     });
+  },
+};
+
+export const Pending: Story = {
+  render: () => (
+    <div className="grid w-fit grid-cols-2 items-center justify-items-start gap-3 p-6">
+      <Button>
+        <PlusIcon data-icon="inline-start" />
+        Create project
+      </Button>
+      <Button pending>
+        <PlusIcon data-icon="inline-start" />
+        Create project
+      </Button>
+      <Button variant="outline" size="sm">
+        Save
+      </Button>
+      <Button variant="outline" size="sm" pending>
+        Save
+      </Button>
+      <Button variant="destructive">Import</Button>
+      <Button variant="destructive" pending pendingLabel="Importing">
+        Import
+      </Button>
+      <Button size="icon" variant="ghost" aria-label="Add">
+        <PlusIcon />
+      </Button>
+      <Button size="icon" variant="ghost" aria-label="Add language" pending>
+        <PlusIcon />
+      </Button>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const [idle, pending] = canvas.getAllByRole("button", { name: "Create project" });
+    await expect(pending).toHaveAttribute("aria-busy", "true");
+    await expect(pending!.offsetWidth).toBe(idle!.offsetWidth);
+    await expect(pending!.offsetHeight).toBe(idle!.offsetHeight);
   },
 };

@@ -22,6 +22,8 @@ import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -110,7 +112,6 @@ export function HyperlabDisabled({
         <Button
           size="sm"
           variant="outline"
-          nativeButton={false}
           render={<Link href={buildHyperlabPath(organizationSlug)} />}
         >
           <FormattedMessage {...messages.learnMore} />
@@ -184,7 +185,7 @@ function WorkspaceResourceList<T extends { id: string }>({
         description={<FormattedMessage {...emptyDescription} />}
         action={
           canCreate ? (
-            <Button size="sm" nativeButton={false} render={<Link href={hyperlabHref} />}>
+            <Button size="sm" render={<Link href={hyperlabHref} />}>
               <FormattedMessage {...messages.createInHyperlab} />
             </Button>
           ) : null
@@ -199,8 +200,8 @@ function WorkspaceResourceList<T extends { id: string }>({
   const current = paginate(filtered, page);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <Rows spacing="1.5u">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         <Input
           type="search"
           className="sm:w-64"
@@ -213,15 +214,10 @@ function WorkspaceResourceList<T extends { id: string }>({
           }}
         />
         {controls}
-        <Button
-          size="sm"
-          variant="outline"
-          nativeButton={false}
-          render={<Link href={hyperlabHref} />}
-        >
+        <Button size="sm" variant="outline" render={<Link href={hyperlabHref} />}>
           <FormattedMessage {...messages.openInHyperlab} />
         </Button>
-      </div>
+      </Row>
       {scope && scoped.length === 0 ? (
         scope.empty
       ) : filtered.length === 0 ? (
@@ -237,7 +233,7 @@ function WorkspaceResourceList<T extends { id: string }>({
           <ReleasesPagination page={current} onPageChange={setPage} />
         </>
       )}
-    </div>
+    </Rows>
   );
 }
 

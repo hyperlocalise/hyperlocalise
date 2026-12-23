@@ -41,6 +41,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
@@ -55,6 +59,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 
+import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
 import type { NavigationGroup } from "./navigation-config";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
@@ -202,7 +207,7 @@ export function VendorShellClient({
           <SidebarInset className="h-svh max-h-svh min-h-0 overflow-hidden bg-background">
             <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur">
               <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-                <div className="flex min-w-0 items-center gap-3">
+                <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
                   <SidebarTrigger className="-ms-1" />
                   <Separator
                     orientation="vertical"
@@ -211,8 +216,8 @@ export function VendorShellClient({
                   <Link href={homePath} className="truncate text-sm font-medium">
                     <FormattedMessage {...vendorShellMessages.myJobs} />
                   </Link>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
+                </Row>
+                <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
                   <AppShellHeaderActions />
                   <VendorTaskNotificationsMenu organizationSlug={activeOrganization.slug} />
                   <DropdownMenu>
@@ -230,12 +235,12 @@ export function VendorShellClient({
                               {initials}
                             </AvatarFallback>
                           </Avatar>
-                          <span className="sr-only">
+                          <VisuallyHidden>
                             <FormattedMessage
                               {...navUserMessages.openAccountMenu}
                               values={{ name: user.name }}
                             />
-                          </span>
+                          </VisuallyHidden>
                         </Button>
                       }
                     />
@@ -247,11 +252,13 @@ export function VendorShellClient({
                     >
                       <DropdownMenuGroup>
                         <DropdownMenuLabel className="p-0 font-normal">
-                          <div className="grid min-w-0 px-2 py-1.5 text-left text-sm leading-tight">
-                            <span className="truncate font-medium">{user.name}</span>
-                            <span className="truncate text-xs text-muted-foreground">
+                          <div className="grid min-w-0 px-2 py-1.5 text-start text-sm leading-tight">
+                            <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+                              {user.name}
+                            </Text>
+                            <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
                               {user.email}
-                            </span>
+                            </Text>
                           </div>
                         </DropdownMenuLabel>
                       </DropdownMenuGroup>
@@ -271,15 +278,13 @@ export function VendorShellClient({
                         <FormattedMessage {...vendorShellMessages.leaveWorkspace} />
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        render={<Link href="/auth/sign-out?returnTo=/" prefetch={false} />}
-                      >
+                      <DropdownMenuItem render={<SignOutLink />}>
                         <SignOutIcon className="size-4" />
                         <FormattedMessage {...navUserMessages.logOut} />
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </div>
+                </Box>
               </div>
             </div>
 

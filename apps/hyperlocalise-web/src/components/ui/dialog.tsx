@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import * as SDK from "@ui-sdk/react/dialog";
 import { FormattedMessage } from "react-intl";
 
 import {
@@ -25,48 +25,36 @@ import {
 } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { MODAL_BACKDROP_CLASS_NAME, MODAL_PANEL_CLASS_NAME } from "@/components/ui/modal-surface";
 import { XIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { dialogMessages } from "@/components/ui/dialog.messages";
 import {
   ModalPanelContext,
   ModalPortalContext,
+  useHydrated,
   useModalPanel,
-  usePopoutPortalContainer,
+  useTopLayerContainer,
 } from "@/components/ui/popout-document";
-import { useEscapeAfterNestedPopup } from "@/components/ui/top-layer-escape";
 
-function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
-  const handleOpenChange = useEscapeAfterNestedPopup(onOpenChange);
-  return <DialogPrimitive.Root data-slot="dialog" onOpenChange={handleOpenChange} {...props} />;
+/**
+ * Holds one dialog. It renders at the end of the page, or of the modal around it. Pass `container`
+ * to keep the theme of a light or dark area.
+ */
+function Dialog({ container, ...props }: SDK.DialogProps) {
+  const defaultContainer = useTopLayerContainer();
+  return <SDK.Dialog container={container ?? defaultContainer} {...props} />;
 }
 
 /** Unstyled. Pass a `Button` or another control as `render`. */
-function DialogTrigger(props: WithoutStyling<DialogPrimitive.Trigger.Props>) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...withoutLayoutOverrides(props)} />;
-}
-
-function DialogPortal({
-  container,
-  children,
-  ...props
-}: WithoutStyling<DialogPrimitive.Portal.Props>) {
-  const popoutContainer = usePopoutPortalContainer();
-  return (
-    <DialogPrimitive.Portal
-      {...withoutLayoutOverrides(props)}
-      data-slot="dialog-portal"
-      container={container === undefined ? popoutContainer : container}
-      className="relative z-modal"
-    >
-      <ModalPortalContext value>{children}</ModalPortalContext>
-    </DialogPrimitive.Portal>
-  );
+function DialogTrigger(props: WithoutStyling<React.ComponentProps<typeof SDK.DialogTrigger>>) {
+  return <SDK.DialogTrigger {...withoutLayoutOverrides(props)} />;
 }
 
 /** Unstyled. Pass a `Button` or another control as `render`. */
-function DialogClose(props: WithoutStyling<DialogPrimitive.Close.Props>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...withoutLayoutOverrides(props)} />;
+function DialogClose(props: WithoutStyling<React.ComponentProps<typeof SDK.DialogClose>>) {
+  return <SDK.DialogClose {...withoutLayoutOverrides(props)} />;
 }
 
 const dialogOverlayToneClassNames = {
@@ -75,21 +63,39 @@ const dialogOverlayToneClassNames = {
   media: "bg-black/85 dark:bg-black/90",
 } as const;
 
-function DialogOverlay({
-  tone = "standard",
+type DialogSurfaceProps = WithoutStyling<
+  Omit<React.ComponentProps<typeof SDK.DialogContent>, "children" | "container">
+> & { children?: React.ReactNode };
+
+/** The backdrop and an unstyled panel, for `DialogContent` and full-screen viewers. */
+function DialogSurface({
+  overlayTone = "standard",
+  panelClassName,
+  children,
+  ref,
   ...props
-}: WithoutStyling<DialogPrimitive.Backdrop.Props> & {
-  tone?: keyof typeof dialogOverlayToneClassNames;
+}: DialogSurfaceProps & {
+  overlayTone?: keyof typeof dialogOverlayToneClassNames;
+  panelClassName: string;
 }) {
+  const [panel, panelRef] = useModalPanel(ref);
+  // The server has no page to render it into.
+  if (!useHydrated()) return null;
   return (
-    <DialogPrimitive.Backdrop
-      {...withoutLayoutOverrides(props)}
-      data-slot="dialog-overlay"
-      className={cn(
-        "fixed inset-0 isolate z-overlay transition-opacity duration-enter ease-out-quint data-ending-style:opacity-0 data-ending-style:duration-exit data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
-        dialogOverlayToneClassNames[tone],
-      )}
-    />
+    <>
+      <SDK.DialogBackdrop
+        className={cn(MODAL_BACKDROP_CLASS_NAME, dialogOverlayToneClassNames[overlayTone])}
+      />
+      <SDK.DialogContent
+        {...withoutLayoutOverrides(props)}
+        ref={panelRef}
+        className={panelClassName}
+      >
+        <ModalPortalContext value>
+          <ModalPanelContext value={panel}>{children}</ModalPanelContext>
+        </ModalPortalContext>
+      </SDK.DialogContent>
+    </>
   );
 }
 
@@ -108,7 +114,8 @@ export type DialogSize = keyof typeof dialogSizeClassNames;
 
 const dialogScrollClassNames = {
   none: undefined,
-  content: "max-h-[90dvh] overflow-y-auto overscroll-contain",
+  // The panel has no space of its own, so the edges blur across its full width.
+  content: "flex max-h-[90dvh] flex-col overflow-hidden",
   body: "flex max-h-[90dvh] flex-col overflow-hidden",
 } as const;
 
@@ -131,13 +138,10 @@ function DialogContent({
   scroll = "none",
   padding = "3u",
   spacing = "3u",
-  portalContainer,
   children,
   showCloseButton = true,
-  ref,
   ...props
-}: WithoutStyling<DialogPrimitive.Popup.Props> & {
-  portalContainer?: DialogPrimitive.Portal.Props["container"];
+}: DialogSurfaceProps & {
   /** Maximum width from the `sm` breakpoint up. Phones always get the full width. */
   size?: DialogSize;
   /**
@@ -155,48 +159,55 @@ function DialogContent({
   spacing?: LayoutSpace;
   showCloseButton?: boolean;
 }) {
-  const [panel, panelRef] = useModalPanel(ref);
+  const layoutClassName = cn(paddingClassNames[padding], gapClassNames[spacing]);
+  const scrollsAsOne = scroll === "content";
+  const closeButton = showCloseButton && (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <SDK.DialogClose
+            render={
+              <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
+                <XIcon />
+                <span className="sr-only">
+                  <FormattedMessage {...dialogMessages.close} />
+                </span>
+              </Button>
+            }
+          />
+        }
+      />
+      <TooltipContent side="bottom" align="end">
+        <FormattedMessage {...dialogMessages.close} />
+      </TooltipContent>
+    </Tooltip>
+  );
   return (
-    <DialogPortal container={portalContainer}>
-      <DialogOverlay />
-      <DialogPrimitive.Popup
-        {...withoutLayoutOverrides(props)}
-        ref={panelRef}
-        data-slot="dialog-content"
-        className={cn(
-          "fixed top-1/2 start-1/2 z-dialog grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-lg bg-surface-raised text-sm text-popover-foreground shadow-raised ring-1 ring-border transition-[opacity,scale] duration-enter ease-out-quint data-ending-style:duration-exit motion-reduce:transition-opacity outline-none data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95",
-          dialogSizeClassNames[size],
-          paddingClassNames[padding],
-          gapClassNames[spacing],
-          dialogScrollClassNames[scroll],
-          dialogHeightClassNames[height],
-        )}
-      >
-        <ModalPanelContext value={panel}>{children}</ModalPanelContext>
-        {showCloseButton && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <DialogPrimitive.Close
-                  data-slot="dialog-close"
-                  render={
-                    <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
-                      <XIcon />
-                      <span className="sr-only">
-                        <FormattedMessage {...dialogMessages.close} />
-                      </span>
-                    </Button>
-                  }
-                />
-              }
-            />
-            <TooltipContent side="bottom" align="end">
-              <FormattedMessage {...dialogMessages.close} />
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </DialogPrimitive.Popup>
-    </DialogPortal>
+    <DialogSurface
+      {...props}
+      panelClassName={cn(
+        MODAL_PANEL_CLASS_NAME,
+        "max-w-[calc(100%-2rem)] text-sm",
+        dialogSizeClassNames[size],
+        !scrollsAsOne && layoutClassName,
+        dialogScrollClassNames[scroll],
+        dialogHeightClassNames[height],
+      )}
+    >
+      {scrollsAsOne ? (
+        <ScrollArea overscroll="contain" className="rounded-[inherit]">
+          <div className={cn("relative grid", layoutClassName)}>
+            {children}
+            {closeButton}
+          </div>
+        </ScrollArea>
+      ) : (
+        <>
+          {children}
+          {closeButton}
+        </>
+      )}
+    </DialogSurface>
   );
 }
 
@@ -239,12 +250,10 @@ function DialogHeader({ inset = "none", divider = false, ...props }: DialogSecti
 /** The part of a `scroll="body"` dialog that scrolls. */
 function DialogBody(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="dialog-body"
-      // The negative margin keeps focus rings of full-width fields inside the scroll area.
-      className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1"
-    />
+    // The negative margin keeps focus rings of full-width fields inside the scroll area.
+    <ScrollArea overscroll="contain" className="-mx-1 min-h-0 flex-1">
+      <div {...withoutLayoutOverrides(props)} data-slot="dialog-body" className="px-1" />
+    </ScrollArea>
   );
 }
 
@@ -291,9 +300,9 @@ function DialogFooter({
     >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
+        <SDK.DialogClose render={<Button variant="outline" />}>
           <FormattedMessage {...dialogMessages.close} />
-        </DialogPrimitive.Close>
+        </SDK.DialogClose>
       )}
     </div>
   );
@@ -316,16 +325,16 @@ function DialogTitle({
   visuallyHidden = false,
   children,
   ...props
-}: WithoutStyling<DialogPrimitive.Title.Props> &
+}: WithoutStyling<Omit<React.ComponentProps<typeof SDK.DialogTitle>, "children">> &
   DialogTextProps & {
     variant?: keyof typeof dialogTitleVariantClassNames;
+    children?: React.ReactNode;
     /** Shown before the title. */
     icon?: React.ReactNode;
   }) {
   return (
-    <DialogPrimitive.Title
+    <SDK.DialogTitle
       {...withoutLayoutOverrides(props)}
-      data-slot="dialog-title"
       className={
         visuallyHidden
           ? "sr-only"
@@ -338,7 +347,7 @@ function DialogTitle({
     >
       {icon ? <span className="inline-flex shrink-0">{icon}</span> : null}
       {icon ? <span className="min-w-0">{children}</span> : children}
-    </DialogPrimitive.Title>
+    </SDK.DialogTitle>
   );
 }
 
@@ -351,15 +360,14 @@ function DialogDescription({
   tone = "subtle",
   visuallyHidden = false,
   ...props
-}: WithoutStyling<DialogPrimitive.Description.Props> &
+}: WithoutStyling<React.ComponentProps<typeof SDK.DialogDescription>> &
   DialogTextProps & {
     /** `critical` warns about what the action will do. */
     tone?: keyof typeof dialogDescriptionToneClassNames;
   }) {
   return (
-    <DialogPrimitive.Description
+    <SDK.DialogDescription
       {...withoutLayoutOverrides(props)}
-      data-slot="dialog-description"
       className={
         visuallyHidden
           ? "sr-only"
@@ -380,8 +388,8 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
-  DialogPortal,
+  DialogSurface,
   DialogTitle,
   DialogTrigger,
 };
+export type { DialogOpenChangeDetails } from "@ui-sdk/react/dialog";

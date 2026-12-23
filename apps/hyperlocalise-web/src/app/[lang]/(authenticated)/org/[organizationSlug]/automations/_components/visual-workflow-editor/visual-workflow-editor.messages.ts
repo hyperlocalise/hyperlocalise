@@ -135,6 +135,16 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "2UzN/e58h6",
     description: "Loading state for the visual workflow executions tab",
   },
+  executionsLoadFailed: {
+    defaultMessage: "Runs couldn’t be loaded.",
+    id: "C29zSRheuv",
+    description: "Shown in the visual workflow executions tab when its list of runs failed to load",
+  },
+  executionLoadFailed: {
+    defaultMessage: "This run couldn’t be loaded.",
+    id: "oCKUW2gdoG",
+    description: "Shown in the visual workflow executions tab when the selected run failed to load",
+  },
   executionsEmpty: {
     defaultMessage: "No runs yet. Test the workflow or activate a production trigger.",
     id: "xCzhnb7LDc",
@@ -3436,11 +3446,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "Copy webhook URL",
     id: "egYJEaDvf/",
     description: "Button that copies a workflow's webhook URL",
-  },
-  webhookCopied: {
-    defaultMessage: "Webhook URL copied",
-    id: "TPcontIwO2",
-    description: "Toast after the webhook URL is copied",
   },
   webhookRotate: {
     defaultMessage: "Reset URL",

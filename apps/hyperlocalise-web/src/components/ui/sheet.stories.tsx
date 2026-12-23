@@ -11,11 +11,12 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -32,11 +33,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <Sheet defaultOpen>
+function ReviewSettings({ defaultOpen }: { defaultOpen?: boolean }) {
+  return (
+    <Sheet defaultOpen={defaultOpen}>
       <SheetTrigger render={<Button variant="outline" />}>Open sheet</SheetTrigger>
-      <SheetContent side="right">
+      <SheetContent>
         <SheetHeader>
           <SheetTitle>Review settings</SheetTitle>
           <SheetDescription>
@@ -49,23 +50,115 @@ export const Overview: Story = {
         </SheetFooter>
       </SheetContent>
     </Sheet>
-  ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Review settings")).toBeInTheDocument();
+  );
+}
+
+export const Overview: Story = {
+  render: () => <ReviewSettings defaultOpen />,
+  play: async () => {
+    await expect(await screen.findByRole("dialog", { name: "Review settings" })).toBeVisible();
   },
 };
 
-/** `side` names the real edge, so the border stays on the inner side in both directions. */
+/** Opens on the side where lines end, with its border on the inner edge. */
 export const RightToLeft: Story = {
-  ...Overview,
+  render: () => <ReviewSettings />,
   globals: { direction: "rtl" },
-  play: async ({ canvasElement }) => {
-    const sheet = await waitFor(() => {
-      const element = canvasElement.ownerDocument.querySelector('[data-slot="sheet-content"]');
-      if (!element) throw new Error("The sheet is not open yet");
-      return element;
-    });
-    await expect(getComputedStyle(sheet).borderLeftWidth).toBe("1px");
-    await expect(getComputedStyle(sheet).borderRightWidth).toBe("0px");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Open sheet" }));
+    const sheet = await screen.findByRole("dialog", { name: "Review settings" });
+    await waitFor(() => expect(sheet.getBoundingClientRect().left).toBe(0));
+    await expect(getComputedStyle(sheet).borderRightWidth).toBe("1px");
+    await expect(getComputedStyle(sheet).borderLeftWidth).toBe("0px");
+  },
+};
+
+function touch(target: Element, type: string, x: number, y: number) {
+  const point = new Touch({ identifier: 1, target, clientX: x, clientY: y });
+  target.dispatchEvent(
+    new TouchEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      changedTouches: [point],
+      touches: type === "touchend" ? [] : [point],
+    }),
+  );
+}
+
+async function swipe(target: Element, distance: number) {
+  const { x, y } = target.getBoundingClientRect();
+  touch(target, "touchstart", x, y);
+  for (let step = 1; step <= 10; step += 1) {
+    await new Promise(requestAnimationFrame);
+    touch(target, "touchmove", x + (distance * step) / 10, y);
+  }
+  touch(target, "touchend", x + distance, y);
+}
+
+/** A finger can push it back off the screen. */
+export const SwipeToClose: Story = {
+  ...Overview,
+  play: async () => {
+    const sheet = await screen.findByRole("dialog", { name: "Review settings" });
+    await waitFor(() =>
+      expect(Math.round(sheet.getBoundingClientRect().right)).toBe(window.innerWidth),
+    );
+    await swipe(screen.getByText("Review settings"), 250);
+    await waitFor(() => expect(sheet).not.toBeInTheDocument());
+  },
+};
+
+/** When the owner refuses to close, a swiped sheet comes back. */
+export const RefusesSwipe: Story = {
+  render: () => (
+    <Sheet open onOpenChange={() => undefined}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Saving rates</SheetTitle>
+          <SheetDescription>This stays open until it finishes.</SheetDescription>
+        </SheetHeader>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    const sheet = await screen.findByRole("dialog", { name: "Saving rates" });
+    const rest = () => Math.round(sheet.getBoundingClientRect().right);
+    await waitFor(() => expect(rest()).toBe(window.innerWidth));
+    await swipe(screen.getByText("Saving rates"), 250);
+    await waitFor(() => expect(rest()).toBe(window.innerWidth));
+    await expect(sheet).toBeVisible();
+  },
+};
+
+/** The header and footer stay in place while the part between them scrolls. */
+export const ScrollingBody: Story = {
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Activity</SheetTitle>
+          <SheetDescription>Everything that happened to this file.</SheetDescription>
+        </SheetHeader>
+        <SheetBody>
+          {Array.from({ length: 60 }, (_, index) => (
+            <p key={index}>Reviewed checkout.step_{index + 1}</p>
+          ))}
+        </SheetBody>
+        <SheetFooter>
+          <Button>Download</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    const last = await screen.findByText("Reviewed checkout.step_60");
+    const download = screen.getByRole("button", { name: "Download" });
+    last.scrollIntoView();
+    await waitFor(() =>
+      expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        download.getBoundingClientRect().top,
+      ),
+    );
+    await expect(download.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
   },
 };

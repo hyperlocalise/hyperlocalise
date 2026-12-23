@@ -65,19 +65,21 @@ export const domainMetricMessages = defineMessages({
     id: "V9ko0FO785",
     description: "Negative change in a domain metric",
   },
-  period: {
-    defaultMessage: "Last 7 days",
-    id: "SnggsAqMA3",
-    description: "Time range of metric sparkline",
-  },
   comparison: {
-    defaultMessage: "First to last day shown",
-    id: "ORc/3Dzt9M",
-    description: "Explanation of metric change baseline",
+    defaultMessage: "First to last day, {period}",
+    id: "5HmZaH3f3p",
+    description:
+      "What the change of a domain metric compares. The period is a range of dates, such as Sep 4 – 10",
   },
   chartLabel: {
-    defaultMessage: "{metric}: {trend}. Last 7 days.",
-    id: "kYXziNyy/1",
-    description: "Accessible summary of a domain metric chart",
+    defaultMessage: "{metric}, {period}",
+    id: "OP9ODPjmzY",
+    description:
+      "Name of the chart of a domain metric for screen readers. The period is a range of dates, such as Sep 4 – 10",
+  },
+  chartPoint: {
+    defaultMessage: "{date}: {value}",
+    id: "nj53C+d/ny",
+    description: "One day of a domain metric chart, such as Sep 4: 1,200",
   },
 });

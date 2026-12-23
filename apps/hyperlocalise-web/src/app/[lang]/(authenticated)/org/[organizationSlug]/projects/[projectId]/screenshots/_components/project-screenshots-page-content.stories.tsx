@@ -59,13 +59,12 @@ const meta = {
       { id: "key-2", key: "checkout.pay", sourceText: "Pay now" },
     ]),
     onMatch: fn(async () => undefined),
-    isMatching: false,
+    bulkRun: null,
     onDownload: fn(),
     isDownloading: false,
     onRename: fn(async () => true),
     isRenaming: false,
     onDelete: fn(async () => undefined),
-    isDeleting: false,
   },
 } satisfies Meta<typeof ProjectScreenshotsPageContentView>;
 
@@ -273,7 +272,9 @@ export const UploadWithMatchScope: Story = {
 
     const returned = await body.findByRole("dialog", { name: "Upload screenshots" });
     const file = new File(["example"], "checkout.png", { type: "image/png" });
-    await userEvent.upload(within(returned).getByLabelText("Upload screenshots"), file);
+    const input = returned.querySelector<HTMLInputElement>('input[type="file"]')!;
+    // The file input is hidden behind its button.
+    await userEvent.upload(input, file, { pointerEventsCheck: 0 });
     await expect(args.onUploadFiles).toHaveBeenCalledWith([file]);
   },
 };

@@ -16,6 +16,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useState } from "reac
 import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -39,7 +40,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { PretranslationFields } from "@/components/projects/pretranslation-fields";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Switch } from "@/components/ui/switch";
@@ -168,251 +168,81 @@ export function ProjectTemplateDialog({
               <FormattedMessage {...messages.dialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <Box
-            display="grid"
-            minHeight="0"
-            flexSize="grow"
-            spacing="2.5u"
-            overflow="scrollY"
-            paddingX="3u"
-            paddingY="2u"
-          >
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor={ids.name}>
-                <FormattedMessage {...messages.nameLabel} />
-              </FieldLabel>
-              <Input
-                id={ids.name}
-                value={values.name}
-                disabled={isSaving}
-                aria-invalid={Boolean(errors.name)}
-                placeholder={intl.formatMessage(messages.namePlaceholder)}
-                onChange={(event) => update({ name: event.target.value })}
-              />
-              <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
-            </Field>
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor={ids.description}>
-                <FormattedMessage {...messages.descriptionLabel} />
-              </FieldLabel>
-              <Input
-                id={ids.description}
-                value={values.description}
-                disabled={isSaving}
-                aria-invalid={Boolean(errors.description)}
-                placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
-                onChange={(event) => update({ description: event.target.value })}
-              />
-              <FieldError
-                errors={errors.description ? [{ message: errors.description }] : undefined}
-              />
-            </Field>
-
-            <ProjectSourceLocalePicker
-              value={values.sourceLocale}
-              disabled={isSaving}
-              error={errors.sourceLocale}
-              onChange={(sourceLocale) =>
-                update({
-                  sourceLocale,
-                  glossaryIds: keepGlossariesForSourceLocale(
-                    values.glossaryIds,
-                    glossaries,
-                    sourceLocale,
-                  ),
-                })
-              }
-            />
-            <ProjectTargetLocalesPicker
-              value={values.targetLocales}
-              sourceLocale={values.sourceLocale}
-              disabled={isSaving}
-              error={errors.targetLocales}
-              onChange={(targetLocales) => update({ targetLocales })}
-            />
-
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor={ids.team}>
-                <FormattedMessage {...messages.teamLabel} />
-              </FieldLabel>
-              <Select
-                value={values.teamId ?? NO_TEAM_VALUE}
-                items={teamItems}
-                disabled={isSaving}
-                onValueChange={(value) => {
-                  if (value) {
-                    update({ teamId: value === NO_TEAM_VALUE ? null : value });
-                  }
-                }}
-              >
-                <SelectTrigger id={ids.team}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {teamItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value} label={item.label}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <DefaultJobTemplateSelect
-              value={values.defaultJobTemplateId}
-              options={jobTemplates}
-              disabled={isSaving}
-              description={<FormattedMessage {...messages.defaultJobTemplateHint} />}
-              onChange={(defaultJobTemplateId) => update({ defaultJobTemplateId })}
-            />
-
-            <ResourcePicker
-              legend={intl.formatMessage(messages.memoriesLabel)}
-              hint={intl.formatMessage(messages.memoriesHint)}
-              empty={intl.formatMessage(messages.memoriesEmpty)}
-              options={memories}
-              selected={values.memoryIds}
-              disabled={isSaving}
-              error={errors.memoryIds}
-              onToggle={(id) =>
-                update(
-                  toggleTemplateMemory(
-                    values,
-                    id,
-                    (memoryId) =>
-                      memories.find((memory) => memory.id === memoryId)?.canWrite !== false,
-                  ),
-                )
-              }
-              renderSelected={(option) => {
-                const memoryRole = memoryRoleOf(values, option.id);
-                return (
-                  <MemoryRoleSelect
-                    id={`${ids.memoryRole}-${option.id}`}
-                    role={memoryRole.role}
-                    autoPromote={memoryRole.autoPromote}
-                    disabled={isSaving}
-                    masterDisabled={option.canWrite === false}
-                    workingDisabled={option.canWrite === false}
-                    onRoleChange={(role) =>
-                      update({
-                        memoryRoles: setTemplateMemoryRole(values.memoryRoles, option.id, { role }),
-                      })
-                    }
-                    onAutoPromoteChange={(autoPromote) =>
-                      update({
-                        memoryRoles: setTemplateMemoryRole(values.memoryRoles, option.id, {
-                          autoPromote,
-                        }),
-                      })
-                    }
-                  />
-                );
-              }}
-            />
-            <ResourcePicker
-              legend={intl.formatMessage(messages.glossariesLabel)}
-              hint={intl.formatMessage(messages.glossariesHint, { locale: values.sourceLocale })}
-              empty={intl.formatMessage(messages.glossariesEmpty, { locale: values.sourceLocale })}
-              options={matchingGlossaries}
-              selected={values.glossaryIds}
-              disabled={isSaving}
-              error={errors.glossaryIds}
-              onToggle={(id) => update({ glossaryIds: toggleOrderedId(values.glossaryIds, id) })}
-            />
-
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor={ids.projectDescription}>
-                <FormattedMessage {...messages.projectDescriptionLabel} />
-              </FieldLabel>
-              <Textarea
-                id={ids.projectDescription}
-                value={values.projectDescription}
-                disabled={isSaving}
-                className="min-h-16"
-                aria-invalid={Boolean(errors.projectDescription)}
-                onChange={(event) => update({ projectDescription: event.target.value })}
-              />
-              <FieldError
-                errors={
-                  errors.projectDescription ? [{ message: errors.projectDescription }] : undefined
-                }
-              />
-            </Field>
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor={ids.translationContext}>
-                <FormattedMessage {...messages.translationContextLabel} />
-              </FieldLabel>
-              <Textarea
-                id={ids.translationContext}
-                value={values.translationContext}
-                disabled={isSaving}
-                className="min-h-20"
-                aria-invalid={Boolean(errors.translationContext)}
-                placeholder={intl.formatMessage(messages.translationContextPlaceholder)}
-                onChange={(event) => update({ translationContext: event.target.value })}
-              />
-              <FieldError
-                errors={
-                  errors.translationContext ? [{ message: errors.translationContext }] : undefined
-                }
-              />
-            </Field>
-
-            <Box display="grid" spacing="2u" borderRadius="medium" border="standard" padding="2u">
-              <Field orientation="horizontal" className="items-start justify-between gap-4">
-                <Box display="grid" spacing="0.5u">
-                  <FieldLabel htmlFor={ids.sourceTextEditable}>
-                    <FormattedMessage {...messages.sourceTextEditableLabel} />
-                  </FieldLabel>
-                  <FieldDescription>
-                    <FormattedMessage {...messages.sourceTextEditableHint} />
-                  </FieldDescription>
-                </Box>
-                <Switch
-                  id={ids.sourceTextEditable}
-                  checked={values.sourceTextEditable}
+          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+            <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor={ids.name}>
+                  <FormattedMessage {...messages.nameLabel} />
+                </FieldLabel>
+                <Input
+                  id={ids.name}
+                  value={values.name}
                   disabled={isSaving}
-                  onCheckedChange={(checked) => update({ sourceTextEditable: checked })}
+                  aria-invalid={Boolean(errors.name)}
+                  placeholder={intl.formatMessage(messages.namePlaceholder)}
+                  onChange={(event) => update({ name: event.target.value })}
                 />
-              </Field>
-              <Field orientation="horizontal" className="items-start justify-between gap-4">
-                <Box display="grid" spacing="0.5u">
-                  <FieldLabel htmlFor={ids.grouping}>
-                    <FormattedMessage {...messages.groupingLabel} />
-                  </FieldLabel>
-                  <FieldDescription>
-                    <FormattedMessage {...messages.groupingHint} />
-                  </FieldDescription>
-                </Box>
-                <Switch
-                  id={ids.grouping}
-                  checked={values.automaticallyGroupIdenticalStrings}
-                  disabled={isSaving}
-                  onCheckedChange={(checked) =>
-                    update({ automaticallyGroupIdenticalStrings: checked })
-                  }
-                />
+                <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
               </Field>
               <Field className="gap-1.5">
-                <FieldLabel htmlFor={ids.sourceChange}>
-                  <FormattedMessage {...messages.sourceChangeLabel} />
+                <FieldLabel htmlFor={ids.description}>
+                  <FormattedMessage {...messages.descriptionLabel} />
+                </FieldLabel>
+                <Input
+                  id={ids.description}
+                  value={values.description}
+                  disabled={isSaving}
+                  aria-invalid={Boolean(errors.description)}
+                  placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
+                  onChange={(event) => update({ description: event.target.value })}
+                />
+                <FieldError
+                  errors={errors.description ? [{ message: errors.description }] : undefined}
+                />
+              </Field>
+
+              <ProjectSourceLocalePicker
+                value={values.sourceLocale}
+                disabled={isSaving}
+                error={errors.sourceLocale}
+                onChange={(sourceLocale) =>
+                  update({
+                    sourceLocale,
+                    glossaryIds: keepGlossariesForSourceLocale(
+                      values.glossaryIds,
+                      glossaries,
+                      sourceLocale,
+                    ),
+                  })
+                }
+              />
+              <ProjectTargetLocalesPicker
+                value={values.targetLocales}
+                sourceLocale={values.sourceLocale}
+                disabled={isSaving}
+                error={errors.targetLocales}
+                onChange={(targetLocales) => update({ targetLocales })}
+              />
+
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor={ids.team}>
+                  <FormattedMessage {...messages.teamLabel} />
                 </FieldLabel>
                 <Select
-                  items={sourceChangeItems}
-                  value={values.approvedTranslationsOnSourceChange}
+                  value={values.teamId ?? NO_TEAM_VALUE}
+                  items={teamItems}
                   disabled={isSaving}
                   onValueChange={(value) => {
-                    if (value === "stay_approved" || value === "needs_review") {
-                      update({ approvedTranslationsOnSourceChange: value });
+                    if (value) {
+                      update({ teamId: value === NO_TEAM_VALUE ? null : value });
                     }
                   }}
                 >
-                  <SelectTrigger id={ids.sourceChange}>
+                  <SelectTrigger id={ids.team}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {sourceChangeItems.map((item) => (
+                    {teamItems.map((item) => (
                       <SelectItem key={item.value} value={item.value} label={item.label}>
                         {item.label}
                       </SelectItem>
@@ -420,25 +250,193 @@ export function ProjectTemplateDialog({
                   </SelectContent>
                 </Select>
               </Field>
+
+              <DefaultJobTemplateSelect
+                value={values.defaultJobTemplateId}
+                options={jobTemplates}
+                disabled={isSaving}
+                description={<FormattedMessage {...messages.defaultJobTemplateHint} />}
+                onChange={(defaultJobTemplateId) => update({ defaultJobTemplateId })}
+              />
+
+              <ResourcePicker
+                legend={intl.formatMessage(messages.memoriesLabel)}
+                hint={intl.formatMessage(messages.memoriesHint)}
+                empty={intl.formatMessage(messages.memoriesEmpty)}
+                options={memories}
+                selected={values.memoryIds}
+                disabled={isSaving}
+                error={errors.memoryIds}
+                onToggle={(id) =>
+                  update(
+                    toggleTemplateMemory(
+                      values,
+                      id,
+                      (memoryId) =>
+                        memories.find((memory) => memory.id === memoryId)?.canWrite !== false,
+                    ),
+                  )
+                }
+                renderSelected={(option) => {
+                  const memoryRole = memoryRoleOf(values, option.id);
+                  return (
+                    <MemoryRoleSelect
+                      id={`${ids.memoryRole}-${option.id}`}
+                      role={memoryRole.role}
+                      autoPromote={memoryRole.autoPromote}
+                      disabled={isSaving}
+                      masterDisabled={option.canWrite === false}
+                      workingDisabled={option.canWrite === false}
+                      onRoleChange={(role) =>
+                        update({
+                          memoryRoles: setTemplateMemoryRole(values.memoryRoles, option.id, {
+                            role,
+                          }),
+                        })
+                      }
+                      onAutoPromoteChange={(autoPromote) =>
+                        update({
+                          memoryRoles: setTemplateMemoryRole(values.memoryRoles, option.id, {
+                            autoPromote,
+                          }),
+                        })
+                      }
+                    />
+                  );
+                }}
+              />
+              <ResourcePicker
+                legend={intl.formatMessage(messages.glossariesLabel)}
+                hint={intl.formatMessage(messages.glossariesHint, { locale: values.sourceLocale })}
+                empty={intl.formatMessage(messages.glossariesEmpty, {
+                  locale: values.sourceLocale,
+                })}
+                options={matchingGlossaries}
+                selected={values.glossaryIds}
+                disabled={isSaving}
+                error={errors.glossaryIds}
+                onToggle={(id) => update({ glossaryIds: toggleOrderedId(values.glossaryIds, id) })}
+              />
+
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor={ids.projectDescription}>
+                  <FormattedMessage {...messages.projectDescriptionLabel} />
+                </FieldLabel>
+                <Textarea
+                  id={ids.projectDescription}
+                  value={values.projectDescription}
+                  disabled={isSaving}
+                  className="min-h-16"
+                  aria-invalid={Boolean(errors.projectDescription)}
+                  onChange={(event) => update({ projectDescription: event.target.value })}
+                />
+                <FieldError
+                  errors={
+                    errors.projectDescription ? [{ message: errors.projectDescription }] : undefined
+                  }
+                />
+              </Field>
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor={ids.translationContext}>
+                  <FormattedMessage {...messages.translationContextLabel} />
+                </FieldLabel>
+                <Textarea
+                  id={ids.translationContext}
+                  value={values.translationContext}
+                  disabled={isSaving}
+                  className="min-h-20"
+                  aria-invalid={Boolean(errors.translationContext)}
+                  placeholder={intl.formatMessage(messages.translationContextPlaceholder)}
+                  onChange={(event) => update({ translationContext: event.target.value })}
+                />
+                <FieldError
+                  errors={
+                    errors.translationContext ? [{ message: errors.translationContext }] : undefined
+                  }
+                />
+              </Field>
+
+              <Box display="grid" spacing="2u" borderRadius="medium" border="standard" padding="2u">
+                <Field orientation="horizontal" className="items-start justify-between gap-4">
+                  <Box display="grid" spacing="0.5u">
+                    <FieldLabel htmlFor={ids.sourceTextEditable}>
+                      <FormattedMessage {...messages.sourceTextEditableLabel} />
+                    </FieldLabel>
+                    <FieldDescription>
+                      <FormattedMessage {...messages.sourceTextEditableHint} />
+                    </FieldDescription>
+                  </Box>
+                  <Switch
+                    id={ids.sourceTextEditable}
+                    checked={values.sourceTextEditable}
+                    disabled={isSaving}
+                    onCheckedChange={(checked) => update({ sourceTextEditable: checked })}
+                  />
+                </Field>
+                <Field orientation="horizontal" className="items-start justify-between gap-4">
+                  <Box display="grid" spacing="0.5u">
+                    <FieldLabel htmlFor={ids.grouping}>
+                      <FormattedMessage {...messages.groupingLabel} />
+                    </FieldLabel>
+                    <FieldDescription>
+                      <FormattedMessage {...messages.groupingHint} />
+                    </FieldDescription>
+                  </Box>
+                  <Switch
+                    id={ids.grouping}
+                    checked={values.automaticallyGroupIdenticalStrings}
+                    disabled={isSaving}
+                    onCheckedChange={(checked) =>
+                      update({ automaticallyGroupIdenticalStrings: checked })
+                    }
+                  />
+                </Field>
+                <Field className="gap-1.5">
+                  <FieldLabel htmlFor={ids.sourceChange}>
+                    <FormattedMessage {...messages.sourceChangeLabel} />
+                  </FieldLabel>
+                  <Select
+                    items={sourceChangeItems}
+                    value={values.approvedTranslationsOnSourceChange}
+                    disabled={isSaving}
+                    onValueChange={(value) => {
+                      if (value === "stay_approved" || value === "needs_review") {
+                        update({ approvedTranslationsOnSourceChange: value });
+                      }
+                    }}
+                  >
+                    <SelectTrigger id={ids.sourceChange}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sourceChangeItems.map((item) => (
+                        <SelectItem key={item.value} value={item.value} label={item.label}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </Box>
+
+              <PretranslationFields
+                idPrefix="project-template-pretranslation"
+                value={values.pretranslation}
+                disabled={isSaving}
+                onChange={(change) =>
+                  update({ pretranslation: { ...values.pretranslation, ...change } })
+                }
+              />
+
+              <ProjectTemplateQualityFields
+                values={values}
+                errors={errors}
+                disabled={isSaving}
+                placeholderPatternsId={ids.placeholderPatterns}
+                onChange={update}
+              />
             </Box>
-
-            <PretranslationFields
-              idPrefix="project-template-pretranslation"
-              value={values.pretranslation}
-              disabled={isSaving}
-              onChange={(change) =>
-                update({ pretranslation: { ...values.pretranslation, ...change } })
-              }
-            />
-
-            <ProjectTemplateQualityFields
-              values={values}
-              errors={errors}
-              disabled={isSaving}
-              placeholderPatternsId={ids.placeholderPatterns}
-              onChange={update}
-            />
-          </Box>
+          </ScrollArea>
           <DialogFooter inset="standard" divider>
             <Button
               type="button"
@@ -448,9 +446,13 @@ export function ProjectTemplateDialog({
             >
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? <Spinner /> : <FloppyDiskIcon />}
-              <FormattedMessage {...(isSaving ? messages.saving : messages.save)} />
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...messages.saving} />}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.save} />
             </Button>
           </DialogFooter>
         </form>
@@ -597,31 +599,37 @@ function ResourcePicker({
           {empty}
         </Text>
       ) : (
-        <div className="grid max-h-64 gap-1 overflow-y-auto rounded-lg border border-border p-2">
-          {options.map((option) => {
-            const position = selected.indexOf(option.id);
-            const checkboxId = `${baseId}-${option.id}`;
-            return (
-              <div key={option.id} className="flex items-center gap-2 rounded px-1 py-1">
-                <Checkbox
-                  id={checkboxId}
-                  checked={position >= 0}
-                  disabled={disabled}
-                  onCheckedChange={() => onToggle(option.id)}
-                />
-                <Label htmlFor={checkboxId} className="min-w-0 flex-1 truncate font-normal">
-                  {option.name}
-                </Label>
-                {position >= 0 && renderSelected ? renderSelected(option) : null}
-                {position >= 0 ? (
-                  <Text tagName="span" numeric="tabular" size="xsmall" tone="subtle">
-                    {position + 1}
-                  </Text>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
+        <ScrollArea
+          maxHeight="medium"
+          overscroll="contain"
+          className="rounded-lg border border-border"
+        >
+          <div className="grid gap-1 p-2">
+            {options.map((option) => {
+              const position = selected.indexOf(option.id);
+              const checkboxId = `${baseId}-${option.id}`;
+              return (
+                <div key={option.id} className="flex items-center gap-2 rounded px-1 py-1">
+                  <Checkbox
+                    id={checkboxId}
+                    checked={position >= 0}
+                    disabled={disabled}
+                    onCheckedChange={() => onToggle(option.id)}
+                  />
+                  <Label htmlFor={checkboxId} className="min-w-0 flex-1 truncate font-normal">
+                    {option.name}
+                  </Label>
+                  {position >= 0 && renderSelected ? renderSelected(option) : null}
+                  {position >= 0 ? (
+                    <Text tagName="span" numeric="tabular" size="xsmall" tone="subtle">
+                      {position + 1}
+                    </Text>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </ScrollArea>
       )}
       <FieldError errors={error ? [{ message: error }] : undefined} />
     </fieldset>

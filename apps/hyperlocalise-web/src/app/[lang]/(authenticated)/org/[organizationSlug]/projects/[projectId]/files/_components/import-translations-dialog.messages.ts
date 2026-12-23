@@ -35,17 +35,6 @@ export const importTranslationsDialogMessages = defineMessages({
     id: "1y8stUMXYO",
     description: "Shown in the import dialog when the project has no source files to match",
   },
-  dropzone: {
-    defaultMessage: "Drop files or <choose>choose files</choose>",
-    id: "M5LY0iL3nL",
-    description:
-      "Drop area in the import translations dialog. <choose> wraps the button that opens the file picker",
-  },
-  dropzoneActive: {
-    defaultMessage: "Drop to add",
-    id: "GB6BSfC/1J",
-    description: "Drop area text while files are dragged over it",
-  },
   removeFile: {
     defaultMessage: "Remove {filename}",
     id: "FeGX7BabZc",
@@ -125,6 +114,17 @@ export const importTranslationsDialogMessages = defineMessages({
     defaultMessage: "Add a translated file to import.",
     id: "FIt4eaikXg",
     description: "Inline error when Import is pressed with no files listed",
+  },
+  startingImports: {
+    defaultMessage: "Uploading translations",
+    id: "zXA593hLUs",
+    description:
+      "Label beside a count and bar while each translated file, or each locale of a String Catalog, is sent for import",
+  },
+  importStopped: {
+    defaultMessage: "Not imported. You stopped before this one.",
+    id: "xiE9Dk53/D",
+    description: "Reason on an import the person stopped before it was sent",
   },
   importFailed: {
     defaultMessage: "Couldn't start the import. Try again.",

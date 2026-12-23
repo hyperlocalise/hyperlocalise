@@ -23,6 +23,7 @@ import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang
 import { glossaryActivityMessages as activityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity.messages";
 import { glossaryHistoryPageMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -250,10 +251,10 @@ function emptyHistory(page: Page) {
 
 /** The Definition field of the concept page. */
 function definitionField(page: Page) {
-  return page
-    .getByRole("group")
-    .filter({ has: page.getByText(uiText(detailMessages.definitionLabel), { exact: true }) })
-    .getByRole("textbox");
+  return page.getByRole("textbox", {
+    name: uiText(detailMessages.definitionLabel),
+    exact: true,
+  });
 }
 
 /** Opens a concept and waits for its definition to load. */
@@ -654,7 +655,7 @@ describe("glossary activity", () => {
         const history = recordHistoryPages(page, glossary.id);
         try {
           await page
-            .getByRole("button", { name: uiText(historyMessages.retry), exact: true })
+            .getByRole("button", { name: uiText(loadErrorMessages.retry), exact: true })
             .click();
           await waitForEventCount(page, eventCount);
           expectSameIds(await history.unfilteredIds(), stored);

@@ -39,7 +39,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 
 import { useHyperlabWorkspace } from "../store/hyperlab-workspace-context";
@@ -199,15 +198,14 @@ export const HyperlabCreateFlagDialog = observer(function HyperlabCreateFlagDial
             </TypographyP>
           ) : null}
           <DialogFooter>
-            <Button type="submit" disabled={!isKeyValid || createMutation.isPending}>
-              {createMutation.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
-              <FormattedMessage
-                {...(createMutation.isPending ? messages.creating : messages.createFlag)}
-              />
+            <Button
+              type="submit"
+              pending={createMutation.isPending}
+              pendingLabel={<FormattedMessage {...messages.creating} />}
+              disabled={!isKeyValid}
+            >
+              <PlusIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.createFlag} />
             </Button>
           </DialogFooter>
         </form>

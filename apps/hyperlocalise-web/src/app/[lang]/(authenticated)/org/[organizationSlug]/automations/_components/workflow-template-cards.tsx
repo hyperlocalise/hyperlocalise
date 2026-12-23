@@ -37,6 +37,8 @@ import {
   VISUAL_WORKFLOW_TEMPLATE_IDS,
   type VisualWorkflowTemplateId,
 } from "@/lib/visual-workflows/templates/visual-workflow-templates";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import type { AutomationWorkflowAccess } from "./automations-create-page-view";
 import { automationsCreatePageViewMessages as messages } from "./automations-create-page-view.messages";
@@ -143,12 +145,15 @@ function WorkflowTemplateCardBody({
           </span>
         ) : null}
       </span>
-      <span
+      <Text
+        tagName="span"
         id={`workflow-template-${templateId}-description`}
-        className="text-sm text-pretty text-muted-foreground"
+        size="small"
+        wrapStyle="pretty"
+        tone="subtle"
       >
         <FormattedMessage {...workflow.description} />
-      </span>
+      </Text>
       <FlowStrip steps={workflow.steps} />
       {footer}
     </>
@@ -156,7 +161,7 @@ function WorkflowTemplateCardBody({
 }
 
 const CARD_CLASS =
-  "flex h-full flex-col gap-2 rounded-xl border border-border bg-card px-5 py-4 text-left";
+  "flex h-full flex-col gap-2 rounded-xl border border-border bg-card px-5 py-4 text-start";
 
 /**
  * The workflow templates in the Templates section of the new automation page. A card creates the
@@ -179,18 +184,18 @@ export function WorkflowTemplateCards({
   const available = access === "available";
 
   return (
-    <div className="flex flex-col gap-4">
+    <Rows spacing="2u">
       {access === "upgrade" ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3">
-          <span className="text-sm text-muted-foreground">
+          <Text tagName="span" size="small" tone="subtle">
             <FormattedMessage {...messages.workflowUpgradeNote} />
-          </span>
+          </Text>
           <UpgradePlanButton organizationSlug={organizationSlug} />
         </div>
       ) : access === "restricted" ? (
-        <span className="text-sm text-muted-foreground">
+        <Text tagName="span" size="small" tone="subtle">
           <FormattedMessage {...messages.workflowRestrictedNote} />
-        </span>
+        </Text>
       ) : null}
 
       <ul className="grid gap-4 md:grid-cols-2">
@@ -237,6 +242,6 @@ export function WorkflowTemplateCards({
           );
         })}
       </ul>
-    </div>
+    </Rows>
   );
 }

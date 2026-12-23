@@ -100,7 +100,7 @@ describe("KnowledgePageContent", () => {
       { wrapper },
     );
 
-    expect(await screen.findByRole("button", { name: "Create Guideline" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Create Guideline" })).toHaveAttribute(
       "href",
       "/org/acme/knowledge/upload?project=project_1",
     );
@@ -114,7 +114,7 @@ describe("KnowledgePageContent", () => {
       wrapper,
     });
 
-    expect(await screen.findByRole("button", { name: "Create Guideline" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Create Guideline" })).toHaveAttribute(
       "href",
       "/org/acme/knowledge/upload",
     );

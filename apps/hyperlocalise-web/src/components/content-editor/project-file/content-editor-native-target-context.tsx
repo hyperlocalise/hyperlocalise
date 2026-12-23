@@ -13,6 +13,8 @@
  * Version 2.0 or later.
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
+import { ContentEditorLiveSyncContext } from "./live-sync/content-editor-live-sync-context";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import {
   createTargetBatcher,
@@ -55,10 +57,19 @@ export function useNativeTargetBatcher({
 
 export function NativeTargetProvider({
   loader,
+  liveSync = null,
   children,
 }: {
   loader: ContentEditorTargetBatcher | null;
+  /** Set when the editor follows its strings live as well. */
+  liveSync?: ContentEditorLiveSync | null;
   children: ReactNode;
 }) {
-  return <NativeTargetContext.Provider value={loader}>{children}</NativeTargetContext.Provider>;
+  return (
+    <NativeTargetContext.Provider value={loader}>
+      <ContentEditorLiveSyncContext.Provider value={liveSync}>
+        {children}
+      </ContentEditorLiveSyncContext.Provider>
+    </NativeTargetContext.Provider>
+  );
 }

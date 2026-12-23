@@ -23,6 +23,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -74,9 +78,9 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="flex flex-col gap-1">
+    <Rows spacing="2u">
+      <Row spacing="1u" alignX="spaceBetween" alignY="end" wrap="wrap" constrainChildren={false}>
+        <Rows spacing="0.5u">
           <Label>
             <FormattedMessage {...messages.loadTemplateLabel} />
           </Label>
@@ -100,10 +104,17 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
               </SelectItem>
             </SelectContent>
           </Select>
-        </div>
-      </div>
+        </Rows>
+      </Row>
 
-      <div className="flex items-start gap-2 rounded-md border p-3">
+      <Box
+        display="flex"
+        alignY="start"
+        spacing="1u"
+        borderRadius="standard"
+        border="standard"
+        padding="1.5u"
+      >
         <Checkbox
           id="srx-cascade"
           checked={model.cascade === "yes"}
@@ -112,21 +123,21 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             updateModel({ ...model, cascade: checked === true ? "yes" : "no" })
           }
         />
-        <div className="flex flex-col gap-0.5">
+        <Rows spacing="0.25u">
           <Label htmlFor="srx-cascade" className="font-normal">
             <FormattedMessage {...messages.cascadeLabel} />
           </Label>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.cascadeHint} />
-          </p>
-        </div>
-      </div>
+          </Text>
+        </Rows>
+      </Box>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h4 className="text-sm font-medium">
+      <Rows spacing="1.5u">
+        <Row spacing="1u" alignX="spaceBetween" alignY="center">
+          <Title tagName="h4" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.languageRulesHeading} />
-          </h4>
+          </Title>
           <Button
             type="button"
             variant="outline"
@@ -142,11 +153,19 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...messages.addLanguageRule} />
           </Button>
-        </div>
+        </Row>
 
         {model.languageRules.map((languageRule, languageIndex) => (
-          <div key={languageRule.id} className="flex flex-col gap-3 rounded-md border p-3">
-            <div className="flex flex-wrap items-end gap-2">
+          <Box
+            key={languageRule.id}
+            display="flex"
+            flexDirection="column"
+            spacing="1.5u"
+            borderRadius="standard"
+            border="standard"
+            padding="1.5u"
+          >
+            <Row spacing="1u" alignY="end" wrap="wrap" constrainChildren={false}>
               <div className="min-w-48 flex-1">
                 <Label htmlFor={`srx-lang-name-${languageRule.id}`}>
                   <FormattedMessage {...messages.languageNameLabel} />
@@ -185,12 +204,12 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   <FormattedMessage {...messages.removeLanguageRule} />
                 </Button>
               ) : null}
-            </div>
+            </Row>
 
-            <div className="flex flex-col gap-2">
-              <p className="text-xs font-medium text-muted-foreground">
+            <Rows spacing="1u">
+              <Text size="xsmall" weight="medium" tone="subtle">
                 <FormattedMessage {...messages.rulesHeading} />
-              </p>
+              </Text>
               {languageRule.rules.map((rule, ruleIndex) => (
                 <div
                   key={rule.id}
@@ -280,7 +299,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                       }}
                     />
                   </div>
-                  <div className="flex items-end">
+                  <Row spacing="0" alignY="end" width="auto">
                     <Button
                       type="button"
                       variant="ghost"
@@ -301,7 +320,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                     >
                       <TrashIcon className="size-4" />
                     </Button>
-                  </div>
+                  </Row>
                 </div>
               ))}
               <Button
@@ -322,19 +341,19 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                 <PlusIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.addRule} />
               </Button>
-            </div>
-          </div>
+            </Rows>
+          </Box>
         ))}
-      </div>
+      </Rows>
 
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         <div>
-          <h4 className="text-sm font-medium">
+          <Title tagName="h4" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.mapsHeading} />
-          </h4>
-          <p className="text-xs text-muted-foreground">
+          </Title>
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.mapsHint} />
-          </p>
+          </Text>
         </div>
         {model.languageMaps.map((map, mapIndex) => (
           <div
@@ -385,7 +404,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-end">
+            <Row spacing="0" alignY="end" width="auto">
               <Button
                 type="button"
                 variant="ghost"
@@ -401,7 +420,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
               >
                 <TrashIcon className="size-4" />
               </Button>
-            </div>
+            </Row>
           </div>
         ))}
         <Button
@@ -423,7 +442,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           <PlusIcon data-icon="inline-start" />
           <FormattedMessage {...messages.addMap} />
         </Button>
-      </div>
+      </Rows>
 
       <Collapsible>
         <CollapsibleTrigger
@@ -443,6 +462,6 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           />
         </CollapsibleContent>
       </Collapsible>
-    </div>
+    </Rows>
   );
 }

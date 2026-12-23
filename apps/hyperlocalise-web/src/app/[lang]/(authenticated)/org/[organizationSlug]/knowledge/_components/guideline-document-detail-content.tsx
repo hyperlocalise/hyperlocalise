@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ import { DownloadSimpleIcon, FileTextIcon, PencilSimpleIcon } from "@phosphor-ic
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { Badge } from "@/components/ui/badge";
@@ -30,9 +32,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import {
   guidelineDocumentLocales,
@@ -136,11 +141,11 @@ export function GuidelineDocumentDetailContent({
   const document = documentQuery.data;
   if (documentQuery.isError || !document) {
     return (
-      <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground">
-        <FormattedMessage {...messages.loadFailed} />
-        <Button type="button" variant="outline" size="sm" onClick={() => void refetchDocument()}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
+      <div className="mx-auto w-full max-w-4xl">
+        <LoadError
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={() => void refetchDocument()}
+        />
       </div>
     );
   }
@@ -173,36 +178,36 @@ export function GuidelineDocumentDetailContent({
       data-testid="page-guideline-document"
       className="mx-auto flex w-full max-w-4xl flex-col gap-6"
     >
-      <div>
-        <Button
-          type="button"
-          nativeButton={false}
-          variant="ghost"
-          size="sm"
-          render={<Link href={backHref} />}
-        >
-          <FormattedMessage {...messages.backToGuideline} />
-        </Button>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <TypographyH1>{document.title}</TypographyH1>
-          <StatusBadge status={guidelineDocumentDisplayStatus(document)} />
-        </div>
-        <TypographyP tone="subtle">
-          {document.filename} ·{" "}
-          <LocaleNameList
-            locales={guidelineDocumentLocales(document)}
-            empty={intl.formatMessage(messages.allLocales)}
-          />{" "}
-          ·{" "}
-          {(document.isGlobal ?? false)
-            ? intl.formatMessage(messages.allProjects)
-            : intl.formatMessage(messages.selectedProjects)}{" "}
-          ·{" "}
-          <FormattedMessage {...messages.characters} values={{ count: document.characterCount }} />
-        </TypographyP>
-      </div>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToGuideline} />,
+          link: <Link href={backHref} />,
+        }}
+        title={document.title}
+        badge={<StatusBadge status={guidelineDocumentDisplayStatus(document)} />}
+        description={
+          <>
+            {" "}
+            {document.filename} ·{" "}
+            <LocaleNameList
+              locales={guidelineDocumentLocales(document)}
+              empty={intl.formatMessage(messages.allLocales)}
+            />{" "}
+            ·{" "}
+            {(document.isGlobal ?? false)
+              ? intl.formatMessage(messages.allProjects)
+              : intl.formatMessage(messages.selectedProjects)}{" "}
+            ·{" "}
+            <FormattedMessage
+              {...messages.characters}
+              values={{ count: document.characterCount }}
+            />
+          </>
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-3">
+      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         {canEdit ? (
           <label
             htmlFor={switchId}
@@ -234,18 +239,18 @@ export function GuidelineDocumentDetailContent({
             <FormattedMessage {...messages.edit} />
           </Button>
         ) : null}
-      </div>
+      </Row>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-medium text-foreground">
+      <Rows tagName="section" spacing="1.5u">
+        <Title tagName="h2" typographyRole="card-title" weight="medium" tone="content">
           <FormattedMessage {...messages.contentTitle} />
-        </h2>
+        </Title>
         {preview ? (
-          <div className="rounded-xl border border-border px-4 py-3">
+          <Box borderRadius="panel" border="standard" paddingX="2u" paddingY="1.5u">
             <MarkdownPreview chrome="minimal" value={document.content ?? ""} />
-          </div>
+          </Box>
         ) : isText ? (
-          <Empty className="border border-dashed border-border">
+          <Empty frame="dashed">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileTextIcon />
@@ -263,7 +268,7 @@ export function GuidelineDocumentDetailContent({
             <FormattedMessage {...messages.binaryContentNotice} />
           </TypographyP>
         )}
-      </section>
+      </Rows>
 
       {document.projectId == null ? (
         <GuidelineDocumentAssignments

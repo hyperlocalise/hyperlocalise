@@ -24,9 +24,11 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItems,
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 
@@ -50,12 +52,6 @@ const AVATAR_FALLBACK_COLORS = [
 function memberPrimaryLabel(member: Pick<AssignableIssueMember, "displayName" | "email">) {
   const name = member.displayName.trim();
   return name.length > 0 ? name : member.email;
-}
-
-function memberSearchValue(
-  member: Pick<AssignableIssueMember, "userId" | "displayName" | "email">,
-) {
-  return `${member.userId} ${member.displayName} ${member.email}`;
 }
 
 function initials(name: string) {
@@ -218,7 +214,7 @@ export function IssueAssigneePicker({
           triggerAvatar
         ) : (
           <>
-            <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-left", className)}>
+            <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-start", className)}>
               {triggerAvatar}
               <span className="min-w-0 truncate">{triggerLabel}</span>
             </span>
@@ -230,17 +226,10 @@ export function IssueAssigneePicker({
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               <CommandItem
-                value={`${UNASSIGNED_VALUE} ${unassignedText}`}
-                data-checked={(value == null && !selectedTeam) || undefined}
+                value={UNASSIGNED_VALUE}
+                checked={value == null && !selectedTeam}
                 onSelect={() => {
                   onChange(null);
                   setOpen(false);
@@ -251,8 +240,9 @@ export function IssueAssigneePicker({
               </CommandItem>
               {currentUser ? (
                 <CommandItem
-                  value={`${ASSIGN_TO_ME_VALUE} ${memberSearchValue(currentUser)}`}
-                  data-checked={value === currentUser.userId || undefined}
+                  value={ASSIGN_TO_ME_VALUE}
+                  keywords={[currentUser.displayName, currentUser.email]}
+                  checked={value === currentUser.userId}
                   onSelect={() => {
                     onChange(currentUser.userId);
                     setOpen(false);
@@ -269,57 +259,82 @@ export function IssueAssigneePicker({
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading={intl.formatMessage(messages.membersGroup)}>
-              {members.map((member) => {
-                const primaryLabel = memberPrimaryLabel(member);
-                return (
-                  <CommandItem
-                    key={member.userId}
-                    value={memberSearchValue(member)}
-                    data-checked={value === member.userId || undefined}
-                    onSelect={() => {
-                      onChange(member.userId);
-                      setOpen(false);
-                    }}
-                  >
-                    <AssigneeAvatar
-                      label={primaryLabel}
-                      avatarUrl={member.avatarUrl}
-                      seed={member.userId}
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{primaryLabel}</span>
-                      {primaryLabel !== member.email ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {member.email}
-                        </span>
-                      ) : null}
-                    </span>
-                  </CommandItem>
-                );
-              })}
+              <CommandItems
+                items={members}
+                search={(member) => ({
+                  label: memberPrimaryLabel(member),
+                  keywords: [member.email],
+                })}
+              >
+                {(member) => {
+                  const primaryLabel = memberPrimaryLabel(member);
+                  return (
+                    <CommandItem
+                      key={member.userId}
+                      value={member.userId}
+                      checked={value === member.userId}
+                      onSelect={() => {
+                        onChange(member.userId);
+                        setOpen(false);
+                      }}
+                    >
+                      <AssigneeAvatar
+                        label={primaryLabel}
+                        avatarUrl={member.avatarUrl}
+                        seed={member.userId}
+                      />
+                      <span className="min-w-0 flex-1 truncate">
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {primaryLabel}
+                        </Text>
+                        {primaryLabel !== member.email ? (
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
+                            {member.email}
+                          </Text>
+                        ) : null}
+                      </span>
+                    </CommandItem>
+                  );
+                }}
+              </CommandItems>
             </CommandGroup>
             {teams.length > 0 && onSelectTeam ? (
               <>
                 <CommandSeparator />
                 <CommandGroup heading={intl.formatMessage(messages.vendorTeamsGroup)}>
-                  {teams.map((team) => (
-                    <CommandItem
-                      key={team.id}
-                      value={`team ${team.id} ${team.name}`}
-                      data-checked={selectedTeamId === team.id || undefined}
-                      onSelect={() => {
-                        onSelectTeam(team.id);
-                        setOpen(false);
-                      }}
-                    >
-                      <AssigneeAvatar label={team.name} seed={team.id} />
-                      <span className="min-w-0 flex-1 truncate">{team.name}</span>
-                    </CommandItem>
-                  ))}
+                  <CommandItems items={teams} search={(team) => ({ label: team.name })}>
+                    {(team) => (
+                      <CommandItem
+                        key={team.id}
+                        value={`team:${team.id}`}
+                        checked={selectedTeamId === team.id}
+                        onSelect={() => {
+                          onSelectTeam(team.id);
+                          setOpen(false);
+                        }}
+                      >
+                        <AssigneeAvatar label={team.name} seed={team.id} />
+                        <span className="min-w-0 flex-1 truncate">{team.name}</span>
+                      </CommandItem>
+                    )}
+                  </CommandItems>
                 </CommandGroup>
               </>
             ) : null}
           </CommandList>
+          <CommandEmpty>
+            {isLoading ? (
+              <FormattedMessage {...messages.loading} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

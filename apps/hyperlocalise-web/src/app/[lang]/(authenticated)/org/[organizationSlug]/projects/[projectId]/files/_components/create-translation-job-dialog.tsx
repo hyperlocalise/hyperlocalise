@@ -49,6 +49,8 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -136,7 +138,7 @@ function TargetLocalesField({
 
   return (
     <Field className="gap-1.5">
-      <div className="flex items-center justify-between gap-2">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
         <FieldLabel htmlFor={fieldId}>
           <FormattedMessage {...messages.targetLocalesLabel} />
         </FieldLabel>
@@ -150,7 +152,7 @@ function TargetLocalesField({
         >
           <FormattedMessage {...(allSelected ? messages.clear : messages.selectAll)} />
         </Button>
-      </div>
+      </Row>
       <Combobox
         items={localeOptions}
         multiple
@@ -193,10 +195,12 @@ function TargetLocalesField({
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   <LocaleFlag flag={option.flag} />
                   <span className="min-w-0 flex-1 truncate">
-                    <span className="block truncate">{option.label}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                      {option.label}
+                    </Text>
+                    <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
                       {option.id}
-                    </span>
+                    </Text>
                   </span>
                 </span>
               </ComboboxItem>
@@ -329,16 +333,20 @@ export function CreateTranslationJobDialog({
             <FormattedMessage
               {...messages.description}
               values={{
-                path: <span className="font-mono text-foreground">{pathLabel}</span>,
+                path: (
+                  <Text tagName="span" font="mono" tone="content" size="inherit">
+                    {pathLabel}
+                  </Text>
+                ),
               }}
             />
           </DialogDescription>
         </DialogHeader>
 
         {targetLocales.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noTargetLocales} />
-          </p>
+          </Text>
         ) : (
           <FieldGroup className="gap-4">
             <Field className="gap-1">
@@ -431,19 +439,13 @@ export function CreateTranslationJobDialog({
           </Button>
           <Button
             type="button"
+            pending={createJob.isPending}
             disabled={
-              createJob.isPending ||
-              targetLocales.length === 0 ||
-              selectedLocales.length === 0 ||
-              !file?.storedFileId
+              targetLocales.length === 0 || selectedLocales.length === 0 || !file?.storedFileId
             }
             onClick={() => createJob.mutate()}
           >
-            {createJob.isPending ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <PlusIcon data-icon="inline-start" />
-            )}
+            <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...messages.submit} />
           </Button>
         </DialogFooter>

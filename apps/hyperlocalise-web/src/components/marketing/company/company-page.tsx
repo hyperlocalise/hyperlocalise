@@ -46,7 +46,6 @@ export function CompanyPage({ locale }: CompanyPageProps) {
             <div className="pt-2">
               <Button
                 size="lg"
-                nativeButton={false}
                 render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
               >
                 {copy.requestDemo}

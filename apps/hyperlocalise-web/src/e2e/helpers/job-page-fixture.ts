@@ -105,7 +105,7 @@ export async function openJobPage(page: Page, project: NativeProjectFixture, job
   await openPage(page, jobPath(project, jobId), "page-job-detail");
   await page
     .getByRole("heading", { name: uiText(jobActivityViewMessages.heading), exact: true })
-    .or(page.getByRole("button", { name: uiText(nativeJobDetailContentMessages.openEditor) }))
+    .or(page.getByRole("link", { name: uiText(nativeJobDetailContentMessages.openEditor) }))
     .first()
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
 }

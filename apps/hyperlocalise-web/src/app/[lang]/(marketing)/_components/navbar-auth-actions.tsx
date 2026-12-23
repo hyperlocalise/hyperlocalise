@@ -56,10 +56,7 @@ export function NavbarDesktopAuthActions({
 
   if (auth.isAuthenticated) {
     return (
-      <Button
-        nativeButton={false}
-        render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
-      >
+      <Button render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}>
         <FormattedMessage {...navbarMessages.dashboard} />
       </Button>
     );
@@ -69,7 +66,6 @@ export function NavbarDesktopAuthActions({
     <>
       <Button
         variant="ghost"
-        nativeButton={false}
         render={<Link href={signInHref} prefetch={false} />}
         onClick={() => trackMarketingCtaClick("sign_in", "navbar")}
       >
@@ -95,7 +91,6 @@ export function NavbarMobileAuthCta({
     return (
       <Button
         className="px-3.5"
-        nativeButton={false}
         render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
       >
         <FormattedMessage {...navbarMessages.dashboard} />
@@ -131,7 +126,7 @@ export function NavbarMobileAuthFooter({
         render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
         className="w-full"
       >
-        <Button size="lg" width="full" nativeButton={false} render={<span />}>
+        <Button size="lg" width="full" render={<span />}>
           <FormattedMessage {...navbarMessages.dashboard} />
         </Button>
       </SheetClose>
@@ -145,12 +140,12 @@ export function NavbarMobileAuthFooter({
         className="w-full"
         onClick={() => trackMarketingCtaClick("sign_in", "navbar")}
       >
-        <Button variant="ghost" size="lg" width="full" nativeButton={false} render={<span />}>
+        <Button variant="ghost" size="lg" width="full" render={<span />}>
           <FormattedMessage {...navbarMessages.signIn} />
         </Button>
       </SheetClose>
       <SheetClose render={downloadIrisLink} className="w-full" onClick={handleDownloadIrisClick}>
-        <Button size="lg" width="full" className="gap-2" nativeButton={false} render={<span />}>
+        <Button size="lg" width="full" className="gap-2" render={<span />}>
           <DownloadIrisLabel />
         </Button>
       </SheetClose>

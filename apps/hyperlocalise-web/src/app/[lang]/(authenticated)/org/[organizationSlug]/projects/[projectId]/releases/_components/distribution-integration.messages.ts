@@ -355,11 +355,6 @@ export const distributionIntegrationMessages = defineMessages({
     id: "t58UbtQNin",
     description: "Error when the integration tab failed to load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "McV0RR0bVe",
-    description: "Loads the integration tab again",
-  },
   unreleasedTitle: {
     defaultMessage: "Publish a release first",
     id: "ty6nRpNQAb",

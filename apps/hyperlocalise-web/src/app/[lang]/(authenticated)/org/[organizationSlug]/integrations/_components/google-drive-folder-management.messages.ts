@@ -31,6 +31,32 @@ export const googleDriveFolderManagementMessages = defineMessages({
     defaultMessage: "Add folders",
     description: "Button to save checked Drive folders from the in-panel tree",
   },
+  adding: {
+    defaultMessage: "Adding folders and files",
+    id: "pRxiqN61Ro",
+    description: "Label beside a count and bar while the checked Drive items are connected",
+  },
+  addDone: {
+    defaultMessage: "{count, plural, one {Added # item} other {Added # items}} from Google Drive",
+    id: "cBYz3WPLHt",
+    description: "Toast after the checked Drive folders and files are connected",
+  },
+  addPartial: {
+    defaultMessage: "Added {succeeded} of {total} items. The rest are still selected. {reason}",
+    id: "wRkNM0XEXl",
+    description:
+      "Toast when some of the checked Drive items could not be connected. {reason} is a sentence with the first failure",
+  },
+  addStopped: {
+    defaultMessage: "Stopped. Added {succeeded} of {total} items. The rest are still selected.",
+    id: "KLVjhAfv1s",
+    description: "Toast after the person stops connecting Drive items part way",
+  },
+  addFailed: {
+    defaultMessage: "Could not add from Google Drive.",
+    id: "8Qt4acwvuc",
+    description: "Fallback error when a Drive folder or file can't be connected",
+  },
   removeFolder: {
     id: "544e82KCxu",
     defaultMessage: "Remove",

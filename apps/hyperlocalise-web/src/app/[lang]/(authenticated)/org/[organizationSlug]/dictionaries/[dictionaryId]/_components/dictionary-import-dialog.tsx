@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FileTextIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,18 +27,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
-import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
-import type { DictionaryImportRunner } from "./dictionary-add-many-dialog";
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
+import {
+  DictionaryImportProgress,
+  useDictionaryImportRun,
+  type DictionaryImportRunner,
+} from "./dictionary-import-run";
 import {
   DICTIONARY_IMPORT_MAX_BYTES,
   buildImportChunks,
   countEntriesByLocale,
   importFileFormat,
-  mergeImportResults,
   parseDictionaryImportFile,
+  type DictionaryImportChunk,
   type DictionaryImportFile,
   type DictionaryImportSummary,
 } from "./dictionary-word-input";
@@ -50,6 +55,7 @@ export function DictionaryImportDialog({
   existingLocales,
   run,
   onDone,
+  onPartlySaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -59,6 +65,8 @@ export function DictionaryImportDialog({
   /** Sends one request with origin "file" and the file name. */
   run: (fileName: string) => DictionaryImportRunner;
   onDone: (summary: DictionaryImportSummary, fileName: string) => void;
+  /** Some words were saved before a failure or a stop. The dialog stays open. */
+  onPartlySaved: () => void;
 }) {
   const [submitting, setSubmitting] = useState(false);
   return (
@@ -73,6 +81,7 @@ export function DictionaryImportDialog({
             setSubmitting={setSubmitting}
             onCancel={() => onOpenChange(false)}
             onDone={onDone}
+            onPartlySaved={onPartlySaved}
           />
         ) : null}
       </DialogContent>
@@ -88,6 +97,7 @@ function ImportForm({
   setSubmitting,
   onCancel,
   onDone,
+  onPartlySaved,
 }: {
   locale: string;
   existingLocales: readonly string[];
@@ -96,13 +106,18 @@ function ImportForm({
   setSubmitting: (value: boolean) => void;
   onCancel: () => void;
   onDone: (summary: DictionaryImportSummary, fileName: string) => void;
+  /** Some words were saved before a failure or a stop. The dialog stays open. */
+  onPartlySaved: () => void;
 }) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
-  const groupId = useId();
   const [file, setFile] = useState<ChosenFile | null>(null);
   const [useFileLocales, setUseFileLocales] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [stoppedMessage, setStoppedMessage] = useState<string | null>(null);
+  /** What the import in progress sends. */
+  const [chunks, setChunks] = useState<readonly DictionaryImportChunk[]>([]);
+  const { save, importRun } = useDictionaryImportRun();
   const localeCounts = file?.parsed.hasLocaleColumn
     ? countEntriesByLocale(file.parsed.entries, locale)
     : [];
@@ -135,23 +150,26 @@ function ImportForm({
     if (!file) return;
     setSubmitting(true);
     setError(null);
-    try {
-      const chunks = buildImportChunks(
-        file.parsed.entries,
-        locale,
-        file.parsed.hasLocaleColumn && useFileLocales,
-      );
-      const runner = run(file.name);
-      const results = [];
-      for (const chunk of chunks) {
-        results.push({ chunk, result: await runner(chunk, { dryRun: false }) });
-      }
-      onDone(mergeImportResults(results), file.name);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : intl.formatMessage(messages.importFailed));
-    } finally {
-      setSubmitting(false);
+    setStoppedMessage(null);
+    const fileChunks = buildImportChunks(
+      file.parsed.entries,
+      locale,
+      file.parsed.hasLocaleColumn && useFileLocales,
+    );
+    setChunks(fileChunks);
+    const { summary, unfinished } = await save(
+      fileChunks,
+      run(file.name),
+      intl.formatMessage(messages.importFailed),
+    );
+    setSubmitting(false);
+    if (unfinished === null) {
+      onDone(summary, file.name);
+      return;
     }
+    if (unfinished.isError) setError(unfinished.message);
+    else setStoppedMessage(unfinished.message);
+    if (summary.imported > 0) onPartlySaved();
   }
 
   return (
@@ -186,15 +204,17 @@ function ImportForm({
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-muted text-primary">
             <FileTextIcon aria-hidden className="size-4.5" />
           </span>
-          <div className="grid min-w-0 flex-1">
-            <span className="truncate text-sm font-semibold">{file.name}</span>
-            <span className="text-xs text-muted-foreground">
+          <Box display="grid" minWidth="0" flexSize="grow">
+            <Text tagName="span" lineClamp={1} size="small" weight="semibold">
+              {file.name}
+            </Text>
+            <Text tagName="span" size="xsmall" tone="subtle">
               {intl.formatMessage(messages.fileSummary, { count: file.parsed.lineCount })}
               {file.parsed.hasLocaleColumn
                 ? ` · ${intl.formatMessage(messages.fileColumns)}`
                 : null}
-            </span>
-          </div>
+            </Text>
+          </Box>
           <Button
             type="button"
             variant="link"
@@ -211,28 +231,27 @@ function ImportForm({
           <FormattedMessage {...messages.chooseFile} />
         </Button>
       )}
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...messages.supportedFiles} />
-      </p>
+      </Text>
 
       {file?.parsed.hasLocaleColumn ? (
-        <fieldset className="grid gap-2" aria-labelledby={groupId}>
-          <legend id={groupId} className="mb-1 text-sm font-semibold">
-            <FormattedMessage {...messages.importInto} />
-          </legend>
-          <ImportChoice
-            name={groupId}
-            checked={!useFileLocales}
-            onSelect={() => setUseFileLocales(false)}
-            title={intl.formatMessage(messages.localeOnly, { locale })}
-            detail={intl.formatMessage(messages.localeOnlyHelp, { locale })}
-          />
-          <ImportChoice
-            name={groupId}
-            checked={useFileLocales}
-            onSelect={() => setUseFileLocales(true)}
-            title={intl.formatMessage(messages.allLocales)}
-            detail={localeCounts
+        <RadioGroup
+          label={<FormattedMessage {...messages.importInto} />}
+          variant="card"
+          value={useFileLocales ? "all" : "one"}
+          disabled={submitting}
+          onValueChange={(value) => setUseFileLocales(value === "all")}
+        >
+          <RadioGroupItem
+            value="one"
+            description={intl.formatMessage(messages.localeOnlyHelp, { locale })}
+          >
+            {intl.formatMessage(messages.localeOnly, { locale })}
+          </RadioGroupItem>
+          <RadioGroupItem
+            value="all"
+            description={localeCounts
               .map((entry) =>
                 intl.formatMessage(
                   existingLocales.includes(entry.locale)
@@ -242,55 +261,31 @@ function ImportForm({
                 ),
               )
               .join(" · ")}
-          />
-        </fieldset>
+          >
+            {intl.formatMessage(messages.allLocales)}
+          </RadioGroupItem>
+        </RadioGroup>
       ) : null}
 
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {submitting ? <DictionaryImportProgress chunks={chunks} importRun={importRun} /> : null}
+      {stoppedMessage ? (
+        <Text role="status" size="small">
+          {stoppedMessage}
+        </Text>
+      ) : null}
+      {error ? (
+        <Text role="alert" size="small" tone="critical">
+          {error}
+        </Text>
+      ) : null}
       <DialogFooter>
         <Button type="button" variant="outline" disabled={submitting} onClick={onCancel}>
           <FormattedMessage {...messages.cancel} />
         </Button>
-        <Button type="submit" disabled={submitting || !file}>
-          {submitting ? <Spinner data-icon="inline-start" /> : null}
+        <Button type="submit" pending={submitting} disabled={!file}>
           <FormattedMessage {...messages.importWords} />
         </Button>
       </DialogFooter>
     </form>
-  );
-}
-
-function ImportChoice({
-  name,
-  checked,
-  onSelect,
-  title,
-  detail,
-}: {
-  name: string;
-  checked: boolean;
-  onSelect: () => void;
-  title: string;
-  detail: string;
-}) {
-  return (
-    <label
-      className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3",
-        checked ? "border-primary bg-primary-muted" : "border-border",
-      )}
-    >
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        onChange={onSelect}
-        className="mt-1 size-4 accent-primary"
-      />
-      <span className="grid gap-0.5">
-        <span className="text-sm font-semibold">{title}</span>
-        <span className="text-xs text-muted-foreground">{detail}</span>
-      </span>
-    </label>
   );
 }

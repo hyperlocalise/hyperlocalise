@@ -12,22 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";
 import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
@@ -171,42 +162,18 @@ export function ProviderLiveJobDetailContent({
         )}
       />
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleteDialogOpen}
-        onOpenChange={(open) => {
-          if (!deleteJob.isPending) {
-            setDeleteDialogOpen(open);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteCrowdinTaskTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.deleteCrowdinTaskDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteJob.isPending}>
-              <FormattedMessage {...messages.keepTask} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleteJob.isPending}
-              onClick={() => deleteJob.mutate()}
-            >
-              <TrashIcon data-icon="inline-start" />
-              {deleteJob.isPending ? (
-                <FormattedMessage {...messages.deleting} />
-              ) : (
-                <FormattedMessage {...messages.deleteTask} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={setDeleteDialogOpen}
+        title={<FormattedMessage {...messages.deleteCrowdinTaskTitle} />}
+        description={<FormattedMessage {...messages.deleteCrowdinTaskDescription} />}
+        cancelLabel={<FormattedMessage {...messages.keepTask} />}
+        confirmLabel={<FormattedMessage {...messages.deleteTask} />}
+        icon={TrashIcon}
+        destructive
+        pending={deleteJob.isPending}
+        onConfirm={() => deleteJob.mutate()}
+      />
     </>
   );
 }

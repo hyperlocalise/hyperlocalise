@@ -25,6 +25,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -104,7 +105,7 @@ export function IssueRelationshipPicker({
         <FormattedMessage {...messages.addButton} />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
-        <div className="border-b border-border p-2">
+        <Box border="bottom" padding="1u">
           <Select
             value={kind}
             items={kindItems}
@@ -121,21 +122,10 @@ export function IssueRelationshipPicker({
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <Command shouldFilter={false}>
-          <CommandInput
-            placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            value={query}
-            onValueChange={setQuery}
-          />
+        </Box>
+        <Command filter={false} query={query} onQueryChange={setQuery}>
+          <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
-            <CommandEmpty>
-              {searchQuery.isFetching ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
             <CommandGroup>
               {results.map((issue) => (
                 <CommandItem
@@ -153,6 +143,13 @@ export function IssueRelationshipPicker({
               ))}
             </CommandGroup>
           </CommandList>
+          <CommandEmpty>
+            {searchQuery.isFetching ? (
+              <FormattedMessage {...messages.loading} />
+            ) : (
+              <FormattedMessage {...messages.empty} />
+            )}
+          </CommandEmpty>
         </Command>
       </PopoverContent>
     </Popover>

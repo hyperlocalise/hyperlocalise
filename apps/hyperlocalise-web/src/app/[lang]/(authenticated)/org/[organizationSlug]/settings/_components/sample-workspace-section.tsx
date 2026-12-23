@@ -12,22 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
-import { CheckCircleIcon, CircleIcon, SpinnerGapIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, CircleIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -40,6 +32,7 @@ import {
   isSampleGuideline,
   SAMPLE_GUIDELINE_DOCUMENTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
+import { Spinner } from "@/components/ui/spinner";
 import { List, ListItem } from "@/components/ui/list";
 
 import { SampleWorkspaceRow } from "./sample-workspace-row";
@@ -82,7 +75,7 @@ async function readError(response: Response, fallback: string) {
 function StepIcon({ state }: { state: StepState }) {
   switch (state) {
     case "running":
-      return <SpinnerGapIcon className="size-4 animate-spin text-muted-foreground" />;
+      return <Spinner className="text-muted-foreground" aria-hidden />;
     case "done":
       return <CheckCircleIcon weight="fill" className="size-4 text-primary" />;
     case "pending":
@@ -200,12 +193,12 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
             type="button"
             variant="outline"
             size="sm"
-            disabled={statusQuery.isLoading || statusQuery.isError || load.isPending}
+            pending={load.isPending}
+            pendingLabel={<FormattedMessage {...messages.loadingButton} />}
+            disabled={statusQuery.isLoading || statusQuery.isError}
             onClick={() => load.mutate()}
           >
-            <FormattedMessage
-              {...(load.isPending ? messages.loadingButton : messages.loadButton)}
-            />
+            <FormattedMessage {...messages.loadButton} />
           </Button>
         )
       }
@@ -240,7 +233,6 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
             {status.projects.map((project) => (
               <Button
                 key={project.id}
-                nativeButton={false}
                 render={<OrgNavLink href={`/org/${organizationSlug}/projects/${project.id}`} />}
                 variant="outline"
                 size="sm"
@@ -261,31 +253,18 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
         ) : null}
       </Rows>
 
-      <AlertDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.removeDialogTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.removeDialogDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>
-              <FormattedMessage {...messages.removeDialogCancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.removeDialogConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={isRemoveOpen}
+        onOpenChange={setIsRemoveOpen}
+        title={<FormattedMessage {...messages.removeDialogTitle} />}
+        description={<FormattedMessage {...messages.removeDialogDescription} />}
+        cancelLabel={<FormattedMessage {...messages.removeDialogCancel} />}
+        confirmLabel={<FormattedMessage {...messages.removeDialogConfirm} />}
+        icon={TrashIcon}
+        destructive
+        pending={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
     </SampleWorkspaceRow>
   );
 }
