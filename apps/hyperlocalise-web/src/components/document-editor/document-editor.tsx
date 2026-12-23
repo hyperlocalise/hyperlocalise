@@ -165,6 +165,9 @@ export function DocumentEditor({
         callbacksRef.current.onInitialValue?.(markdown);
       },
       onUpdate: ({ editor: updated }) => {
+        // Setting whether the editor is editable sends an update before `onCreate`. That is the
+        // loaded text as the editor writes it, not an edit: a caller would save it over the file.
+        if (lastEmittedRef.current === null) return;
         const markdown = readDocumentEditorMarkdown(updated);
         if (markdown === lastEmittedRef.current) return;
         lastEmittedRef.current = markdown;
