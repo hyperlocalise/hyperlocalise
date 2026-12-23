@@ -3093,7 +3093,7 @@ function ToolsSettings({
                   id="email-recipients"
                   value={form.emailRecipients.join("\n")}
                   disabled={disabled || !emailProviderConnected}
-                  className="min-h-20 rounded-lg"
+                  minHeight="medium"
                   placeholder={"ops@company.com\ndev@company.com"}
                   onChange={(event) =>
                     onChange({
@@ -5066,7 +5066,8 @@ export function WorkspaceAutomationEditor({
               id="automation-instructions"
               value={form.instructions}
               disabled={disabled}
-              className="min-h-80 resize-y rounded-xl border-border bg-muted font-sans leading-6"
+              minHeight="xlarge"
+              resize="vertical"
               placeholder={intl.formatMessage(
                 form.skillIds.length > 0
                   ? workspaceAutomationFormMessages.instructionsWithSkillsPlaceholder

@@ -290,7 +290,7 @@ export function JobTemplateDialog({
                   id={ids.description}
                   value={values.description}
                   disabled={disabled}
-                  className="min-h-16"
+
                   maxLength={2000}
                   onChange={(event) => update({ description: event.target.value })}
                 />

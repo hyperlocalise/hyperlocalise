@@ -613,7 +613,8 @@ export const ContentEditorEditorCommentsSection = observer(
             <Textarea
               value={commentDraft}
               onChange={(event) => handleCommentDraftChange(event.currentTarget.value)}
-              className="min-h-20 resize-y rounded-lg border-border bg-background px-3 py-3 leading-relaxed text-foreground placeholder:text-subtle-foreground"
+              minHeight="medium"
+              resize="vertical"
               placeholder={intl.formatMessage(contentEditorEditorPanelMessages.commentPlaceholder)}
               disabled={!canAddComment || isPostingComment || isResolvingComment}
               data-cat-comment-input="true"

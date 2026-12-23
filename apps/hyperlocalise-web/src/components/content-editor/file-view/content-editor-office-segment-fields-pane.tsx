@@ -28,7 +28,6 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorFileViewMessages as m } from "./content-editor-file-view.messages";
 import {
@@ -213,7 +212,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           placeholder={sourceText}
                           value={officeFieldText(segment.targetText)}
                           readOnly={readOnly}
-                          className={cn("min-h-9 rounded-md py-2", readOnly && "bg-transparent")}
+                          minHeight="line"
                           onChange={(event) =>
                             onChange(
                               segment.id,

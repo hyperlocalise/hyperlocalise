@@ -332,7 +332,7 @@ export function ProjectTemplateDialog({
                   id={ids.projectDescription}
                   value={values.projectDescription}
                   disabled={isSaving}
-                  className="min-h-16"
+
                   aria-invalid={Boolean(errors.projectDescription)}
                   onChange={(event) => update({ projectDescription: event.target.value })}
                 />
@@ -350,7 +350,7 @@ export function ProjectTemplateDialog({
                   id={ids.translationContext}
                   value={values.translationContext}
                   disabled={isSaving}
-                  className="min-h-20"
+                  minHeight="medium"
                   aria-invalid={Boolean(errors.translationContext)}
                   placeholder={intl.formatMessage(messages.translationContextPlaceholder)}
                   onChange={(event) => update({ translationContext: event.target.value })}

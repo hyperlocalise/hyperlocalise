@@ -18,7 +18,6 @@ import { toast } from "sonner";
 
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyH1 } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 
 import { jobDetailEditableTitleMessages as messages } from "./job-detail-editable-title.messages";
 import { JOB_TITLE_CLASS } from "./job-detail-view";
@@ -90,11 +89,8 @@ export function JobDetailEditableTitle({
       disabled={disabled || isSaving}
       aria-label={intl.formatMessage(messages.titleAriaLabel)}
       rows={1}
-      className={cn(
-        "font-heading min-h-9 shrink-0 overflow-hidden rounded-none border-transparent bg-transparent px-0 py-0.5 font-semibold text-balance text-foreground shadow-none",
-        JOB_TITLE_CLASS,
-        "focus-visible:border-transparent focus-visible:ring-0",
-      )}
+      variant="title"
+      titleSize="xl"
     />
   );
 }
