@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import { StatGroup } from "@/components/ui/stat";
 import { useId, useState, type FormEvent } from "react";
@@ -532,14 +533,19 @@ function InspectionResult({ inspection }: { inspection: GscInspection }) {
     <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
       <CardContent className="grid gap-3 p-4">
         {items.map((item) => (
-          <div key={item.label} className="grid gap-1 sm:grid-cols-[10rem_1fr] sm:items-baseline">
+          <Grid
+            key={item.label}
+            columns={{ base: 1, small: ["10rem", "fill"] }}
+            spacing="0.5u"
+            alignY="start"
+          >
             <TypographyP size="small" tone="subtle">
               {item.label}
             </TypographyP>
             <Text lineClamp={1} size="small">
               {item.value}
             </Text>
-          </div>
+          </Grid>
         ))}
         {inspection.inspectionResultLink ? (
           <a

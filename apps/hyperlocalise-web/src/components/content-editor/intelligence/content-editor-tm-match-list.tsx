@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Badge } from "@/components/ui/badge";
 import {
   ContentEditorPluralSuggestionCoverage,
   type ContentEditorPluralSuggestionTarget,
@@ -43,30 +45,29 @@ import { tmMatchBand, type TmMatchBand } from "./tm-match-quality";
 /** Text longer than this, or on several lines, is clamped to two lines until expanded. */
 const TM_CLAMP_MIN_CHARS = 140;
 
-const BAND_CLASS_NAME: Record<TmMatchBand, string> = {
-  full: "border-success-border bg-success-muted text-success",
-  high: "border-warning-border bg-warning-muted text-warning",
-  low: "border-destructive-border bg-destructive-muted text-destructive",
+const BAND_INTENT: Record<TmMatchBand, SemanticIntent> = {
+  full: "success",
+  high: "warning",
+  low: "destructive",
 };
 
 /** The match % chip, coloured by band (100 / 85–99 / below 85). */
 export function ContentEditorTmMatchPercent({
   matchPercent,
-  className,
+  size,
 }: {
   matchPercent: number;
-  className?: string;
+  size?: "default" | "xs";
 }) {
   return (
-    <span
-      className={cn(
-        "rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums",
-        BAND_CLASS_NAME[tmMatchBand(matchPercent)],
-        className,
-      )}
+    <Badge
+      size={size}
+      intent={BAND_INTENT[tmMatchBand(matchPercent)]}
+      appearance="muted"
+      numeric="tabular"
     >
       <FormattedMessage {...messages.matchPercentShort} values={{ matchPercent }} />
-    </span>
+    </Badge>
   );
 }
 

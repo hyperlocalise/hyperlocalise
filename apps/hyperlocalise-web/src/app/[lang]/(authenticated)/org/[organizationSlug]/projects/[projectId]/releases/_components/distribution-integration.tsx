@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowSquareOutIcon, BookOpenIcon, FileTextIcon } from "@phosphor-icons/react";
@@ -219,7 +220,7 @@ function IntegrationSetup({
         )}
       </Box>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Grid columns={{ base: 1, large: ["2fr", "1fr"] }} spacing="3u">
         <SetupPanels
           scope={scope}
           distribution={distribution}
@@ -233,7 +234,7 @@ function IntegrationSetup({
           locale={locale}
           onLocaleChange={setLocale}
         />
-      </div>
+      </Grid>
     </Rows>
   );
 }

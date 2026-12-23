@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { IconTile } from "@/components/ui/icon-tile";
 import { type FormEvent, useEffect, useId, useLayoutEffect, useState } from "react";
 import {
@@ -342,49 +343,44 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 </Grid>
               </FieldSet>
               {method === "dns_txt" ? (
-                <dl className="grid gap-4 rounded-xl border border-border bg-muted-faint p-4 text-sm">
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
-                    <dt className="text-muted-foreground">{intl.formatMessage(messages.host)}</dt>
-                    <dd className="font-mono">{record.host}</dd>
-                  </div>
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
-                    <dt className="text-muted-foreground">{intl.formatMessage(messages.type)}</dt>
-                    <dd className="font-mono">TXT</dd>
-                  </div>
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr] sm:items-center">
-                    <dt className="text-muted-foreground">{intl.formatMessage(messages.value)}</dt>
-                    <dd className="flex min-w-0 items-center gap-2">
-                      <code className="truncate font-mono">{record.value}</code>
+                <DescriptionList labelWidth="narrow" frame="muted">
+                  <DescriptionItem label={intl.formatMessage(messages.host)} mono>
+                    {record.host}
+                  </DescriptionItem>
+                  <DescriptionItem label={intl.formatMessage(messages.type)} mono>
+                    TXT
+                  </DescriptionItem>
+                  <DescriptionItem label={intl.formatMessage(messages.value)}>
+                    <Row spacing="1u" alignY="center">
+                      <Text tagName="span" font="mono" size="xsmall" lineClamp={1}>
+                        {record.value}
+                      </Text>
                       <CopyButton
                         value={linkedDomain.challenges.dnsTxt.value}
                         label={intl.formatMessage(messages.copyTxt)}
                         variant="outline"
                       />
-                    </dd>
-                  </div>
-                </dl>
+                    </Row>
+                  </DescriptionItem>
+                </DescriptionList>
               ) : method === "html_file" ? (
-                <dl className="grid gap-4 rounded-xl border border-border bg-muted-faint p-4 text-sm">
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
-                    <dt className="text-muted-foreground">{intl.formatMessage(messages.path)}</dt>
-                    <dd className="font-mono">{linkedDomain.challenges.htmlFile.path}</dd>
-                  </div>
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr] sm:items-center">
-                    <dt className="text-muted-foreground">
-                      {intl.formatMessage(messages.contents)}
-                    </dt>
-                    <dd className="flex min-w-0 items-center gap-2">
-                      <code className="truncate font-mono">
+                <DescriptionList labelWidth="narrow" frame="muted">
+                  <DescriptionItem label={intl.formatMessage(messages.path)} mono>
+                    {linkedDomain.challenges.htmlFile.path}
+                  </DescriptionItem>
+                  <DescriptionItem label={intl.formatMessage(messages.contents)}>
+                    <Row spacing="1u" alignY="center">
+                      <Text tagName="span" font="mono" size="xsmall" lineClamp={1}>
                         {linkedDomain.challenges.htmlFile.body}
-                      </code>
+                      </Text>
                       <CopyButton
                         value={linkedDomain.challenges.htmlFile.body}
                         label={intl.formatMessage(messages.copyFile)}
                         variant="outline"
                       />
-                    </dd>
-                  </div>
-                </dl>
+                    </Row>
+                  </DescriptionItem>
+                </DescriptionList>
               ) : (
                 <Box
                   display="grid"

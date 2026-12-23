@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text } from "@/components/ui/typography";
+import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -51,11 +53,13 @@ export function useGlossariesTableColumns(
       label: intl.formatMessage(glossariesTableMessages.sourceLabel),
       width: "compact",
       cell: (glossary) => (
-        <span className="inline-flex max-w-full items-center truncate rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
-          {glossary.source === "native"
-            ? intl.formatMessage(glossariesTableMessages.sourceWorkspace)
-            : `${providerLabel(glossary.externalProviderKind ?? "") || intl.formatMessage(glossariesTableMessages.sourceExternalTms)} · ${intl.formatMessage(glossariesTableMessages.sourceReadOnly)}`}
-        </span>
+        <Badge variant="secondary" maxWidth="full">
+          <Text tagName="span" size="inherit" lineClamp={1}>
+            {glossary.source === "native"
+              ? intl.formatMessage(glossariesTableMessages.sourceWorkspace)
+              : `${providerLabel(glossary.externalProviderKind ?? "") || intl.formatMessage(glossariesTableMessages.sourceExternalTms)} · ${intl.formatMessage(glossariesTableMessages.sourceReadOnly)}`}
+          </Text>
+        </Badge>
       ),
     },
     {

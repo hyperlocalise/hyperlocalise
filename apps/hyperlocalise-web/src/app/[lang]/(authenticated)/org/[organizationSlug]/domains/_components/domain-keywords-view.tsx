@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { useDomainResearchCatalog } from "./domain-research-context";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -195,7 +196,11 @@ const KeywordScreen = observer(function KeywordScreen({
       <Text size="xsmall" tone="subtle">
         {t(live ? messages.live : messages.preview)}
       </Text>
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
+      <Grid
+        columns={{ base: 1, extraLarge: ["3fr", { min: "18rem", max: "2fr" }] }}
+        spacing="2u"
+        alignY="start"
+      >
         <Rows spacing="2u" minWidth="0">
           {active ? (
             <section
@@ -472,7 +477,7 @@ const KeywordScreen = observer(function KeywordScreen({
           results={serpResults}
           loading={store.isLoadingSerp}
         />
-      </div>
+      </Grid>
     </Rows>
   );
 });
