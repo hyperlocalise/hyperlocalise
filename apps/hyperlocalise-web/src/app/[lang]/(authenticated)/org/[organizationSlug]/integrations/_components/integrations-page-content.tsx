@@ -75,14 +75,14 @@ import { SemrushConnectionPanel } from "./semrush-connection-panel";
 import { ZernioConnectionPanel } from "./zernio-connection-panel";
 import { integrationRowMessages } from "./integration-row.messages";
 import { integrationsPageContentMessages } from "./integrations-page-content.messages";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import {
   CollapsibleIntegrationRow,
   IntegrationCategoryLabel,
   IntegrationRow,
   IntegrationRowFrame,
 } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { TmsProviderCredentialPanel } from "./tms-provider-credential-panel";
 import { getTmsUserOAuthErrorCopy } from "@/lib/providers/credentials/tms-user-oauth-error-copy";
 import {

@@ -53,10 +53,10 @@ import {
 } from "@/lib/sanity/auth-mode";
 import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
 
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { CollapsibleIntegrationRow, IntegrationRowFrame } from "./integration-row";
 import { integrationRowMessages } from "./integration-row.messages";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { sanityConnectionPanelMessages } from "./sanity-connection-panel.messages";
 import { usePipesProviderAvailability, usePipesStatus } from "./pipes-connection-panel";

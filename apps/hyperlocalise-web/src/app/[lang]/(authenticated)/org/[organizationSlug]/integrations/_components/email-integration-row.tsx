@@ -21,7 +21,7 @@ import { toast } from "sonner";
 
 import { emailIntegrationRowMessages } from "./email-integration-row.messages";
 import { IntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";

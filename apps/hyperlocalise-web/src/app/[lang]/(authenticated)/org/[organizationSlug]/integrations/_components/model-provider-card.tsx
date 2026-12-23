@@ -20,7 +20,7 @@ import { FormattedMessage } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/primitives/cn";
 import { modelProviderCardMessages } from "./model-provider-card.messages";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 
 export type ModelProviderCardConfig = {
   id: string;

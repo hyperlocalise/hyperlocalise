@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { IntegrationLogo } from "../../integrations/_components/integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { IntegrationRowFrame } from "../../integrations/_components/integration-row";
 import { integrationRowMessages } from "../../integrations/_components/integration-row.messages";
 import { cdnDestinationFormMessages as formMessages } from "./cdn-destination-form.messages";
