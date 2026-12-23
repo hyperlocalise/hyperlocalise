@@ -34,6 +34,20 @@ func overviewRequest(api *overviewAPI, scope *testenv.Scope, path string) *httpt
 	return rec
 }
 
+// overviewTranslationMetrics returns the translations per day that the dashboard shows.
+func overviewTranslationMetrics(t *testing.T, api *overviewAPI, scope *testenv.Scope) overviewMetricSeries {
+	t.Helper()
+	rec := overviewRequest(api, scope, scope.OrgPath("/overview/metrics"))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Metrics struct {
+			Translations overviewMetricSeries `json:"translations"`
+		} `json:"metrics"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	return body.Metrics.Translations
+}
+
 func TestOverviewRoutes(t *testing.T) {
 	t.Run("returns metrics for jobs translations and issues", func(t *testing.T) {
 		api, scope := overviewTestAPI(t, "admin", false)
@@ -96,15 +110,39 @@ func TestOverviewRoutes(t *testing.T) {
 		add(second, "de-DE", now.Add(-30*24*time.Hour))
 		add(hidden, "fr-FR", now)
 
-		rec := overviewRequest(api, scope, scope.OrgPath("/overview/metrics"))
-		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-		var body struct {
-			Metrics struct {
-				Translations overviewMetricSeries `json:"translations"`
-			} `json:"metrics"`
+		require.Equal(t, overviewMetricSeries{Count: 3, Series: []int{0, 0, 0, 0, 2, 0, 1}}, overviewTranslationMetrics(t, api, scope))
+	})
+
+	t.Run("counts an admin's translations in every team by UTC day, and no other workspace's", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		other := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+		projects := &projectAPI{pool: scope.Pool}
+		withoutTeam := scope.ProjectID
+		inTeam := scope.MustProject(t, "team_"+uuid.NewString(), "Team")
+		_, err := scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`,
+			inTeam, scope.MustTeam(t, "other", "Other", ""))
+		require.NoError(t, err)
+
+		now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
+		api.now = func() time.Time { return now }
+		midnight := time.Date(2026, 6, 15, 0, 0, 0, 0, time.UTC)
+		add := func(workspace *testenv.Scope, projectID string, updatedAt time.Time) {
+			key := mustProjectTranslationKey(t, projects, workspace.OrganizationID, projectID, uuid.NewString(), "Hello")
+			mustProjectTranslation(t, projects, workspace.OrganizationID, projectID, key, "fr-FR", "Bonjour", "draft", updatedAt)
 		}
-		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
-		require.Equal(t, overviewMetricSeries{Count: 3, Series: []int{0, 0, 0, 0, 2, 0, 1}}, body.Metrics.Translations)
+		add(scope, withoutTeam, midnight)
+		add(scope, inTeam, midnight.Add(-time.Second))
+		add(scope, inTeam, midnight.AddDate(0, 0, -6))
+		// Seven days ago is inside the lookback but before the first day of the chart.
+		add(scope, inTeam, midnight.AddDate(0, 0, -6).Add(-time.Second))
+		add(other, other.ProjectID, midnight)
+
+		require.Equal(t, overviewMetricSeries{Count: 3, Series: []int{1, 0, 0, 0, 0, 1, 1}}, overviewTranslationMetrics(t, api, scope))
+	})
+
+	t.Run("shows a week of zeros without translations", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		require.Equal(t, overviewMetricSeries{Series: make([]int, overviewLookbackDays)}, overviewTranslationMetrics(t, api, scope))
 	})
 
 	t.Run("returns ranked job activity", func(t *testing.T) {
