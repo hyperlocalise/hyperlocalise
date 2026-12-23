@@ -56,6 +56,21 @@ export function hlEntriesPayloadToStringMap(payload: HlEntriesPayload): Record<s
   return out;
 }
 
+/**
+ * Entries under the keys ingest stores, which are trimmed: a gettext msgid often ends in a line
+ * break. An entry whose key is already spelled that way wins over one that trims to it.
+ */
+export function entriesByStoredKey(entries: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, text] of Object.entries(entries)) {
+    const storedKey = key.trim();
+    if (storedKey === key || !Object.hasOwn(entries, storedKey)) {
+      out[storedKey] = text;
+    }
+  }
+  return out;
+}
+
 /** Keeps string-to-string inline tags; anything else from `hl entries` output is dropped. */
 function inlineTagsRecord(value: unknown): Record<string, string> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) {

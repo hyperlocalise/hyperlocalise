@@ -47,7 +47,7 @@ import type { VendorTeamMember, VendorTeamRole } from "@/lib/go-svc/go-svc-membe
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { vendorTeamPageContentMessages as messages } from "./vendor-team-page-content.messages";
 
 const VENDOR_TEAM_ROLES: VendorTeamRole[] = ["translator", "reviewer"];
@@ -117,7 +117,7 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
   const others = data?.members.filter((member) => !member.isCurrentUser) ?? [];
 
   return (
-    <WorkspacePageShell data-testid="page-my-team">
+    <PageShell data-testid="page-my-team">
       <PageHeader
         title={data?.team.name ?? intl.formatMessage(messages.pageLabel)}
         actions={
@@ -230,7 +230,7 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
           if (removing) remove.mutate(removing);
         }}
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 

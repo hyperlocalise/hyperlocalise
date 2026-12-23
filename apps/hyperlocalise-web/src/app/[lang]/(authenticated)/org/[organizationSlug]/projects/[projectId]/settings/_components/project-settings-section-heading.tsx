@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { Rows } from "@/components/ui/layout/rows";
@@ -20,7 +21,6 @@ import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
-import type { Icon } from "../../../../_components/workspace-resource-shared";
 import { createElement } from "react";
 
 export const projectSettingsSectionTones = {

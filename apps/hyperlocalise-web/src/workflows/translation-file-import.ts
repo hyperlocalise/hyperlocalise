@@ -18,6 +18,7 @@ import {
 } from "@/lib/translation/file-formats";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
 import { isXliffFilename } from "@/lib/projects/files/bilingual-file-inspection";
+import { isYamlFilename, yamlLocaleRootAliases } from "@/lib/projects/files/yaml-locale-root";
 import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
 import type { TranslationFileImportEventData } from "@/lib/workflow/types";
 import {
@@ -38,6 +39,7 @@ import {
   getSourceIngestReadinessStep,
   importTranslationsFromEntriesStep,
   readXliffUnitKeyAliasesStep,
+  readYamlSourceLocaleRootStep,
   recordTranslationFileImportStateStep,
 } from "./steps/translation-file-import";
 
@@ -165,17 +167,30 @@ async function extractAndImport(event: TranslationFileImportEventData) {
       sourceLocale,
       ...(importSettingsPath ? { importSettingsPath } : {}),
     });
-    const { hlEntriesPayloadToStringMap } = await import("@/lib/projects/files/hl-entries");
+    const { entriesByStoredKey, hlEntriesPayloadToStringMap } =
+      await import("@/lib/projects/files/hl-entries");
+    const entries = entriesByStoredKey(hlEntriesPayloadToStringMap(extractedEntries));
     // XLIFF units are read by id; an id that is not a source key falls back to the unit's name.
-    const keyAliases =
-      isXliffTranslation && !isXliffFilename(event.sourcePath)
-        ? await readXliffUnitKeyAliasesStep({
-            organizationId: event.organizationId,
-            storedFileId: event.storedFileId,
-          })
+    let keyAliases: Record<string, string> | undefined;
+    if (isXliffTranslation && !isXliffFilename(event.sourcePath)) {
+      keyAliases = await readXliffUnitKeyAliasesStep({
+        organizationId: event.organizationId,
+        storedFileId: event.storedFileId,
+      });
+    } else if (isYamlFilename(parsePath)) {
+      // A Rails file's keys start with its own locale: `fr.title` translates `en.title`.
+      const sourceRoot = await readYamlSourceLocaleRootStep({
+        organizationId: event.organizationId,
+        projectId: event.projectId,
+        sourcePath: event.sourcePath,
+        branchName: event.branchName,
+      });
+      keyAliases = sourceRoot
+        ? yamlLocaleRootAliases(Object.keys(entries), sourceRoot, event.targetLocale)
         : undefined;
+    }
 
-    return await importAndRecord(event, hlEntriesPayloadToStringMap(extractedEntries), keyAliases);
+    return await importAndRecord(event, entries, keyAliases);
   } finally {
     if (sandboxId) {
       await stopSourceIngestSandboxStep(sandboxId).catch(() => undefined);

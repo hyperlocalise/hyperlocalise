@@ -35,6 +35,10 @@ describe("jobFailureCodeMessage", () => {
     );
   });
 
+  it("says that the credit does not cover a Lara Think job", () => {
+    expect(jobFailureCodeMessage("ai_credit_too_low")).toBe(jobFailureCodeMessages.creditTooLow);
+  });
+
   it("names why the Go workers' strings failed", () => {
     expect(jobFailureCodeMessage("model_unavailable")).toBe(
       jobFailureCodeMessages.modelUnavailable,

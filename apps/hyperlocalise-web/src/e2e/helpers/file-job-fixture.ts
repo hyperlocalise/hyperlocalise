@@ -105,8 +105,14 @@ export async function downloadJobOutput(secret: string, outcome: JobOutcome, loc
   return { filename: output!.filename, content, text: new TextDecoder().decode(content) };
 }
 
-/** Attaches a translation memory with these approved entries, translation by source text. */
-export async function addProjectMemory(file: JobSourceFile, entries: Record<string, string>) {
+/**
+ * Attaches a translation memory with these approved entries, translation by source text. They are
+ * in the first target language.
+ */
+export async function addProjectMemory(
+  file: Pick<JobSourceFile, "organizationId" | "projectId" | "sourceLocale" | "targetLocales">,
+  entries: Record<string, string>,
+) {
   const [memory] = await db
     .insert(schema.memories)
     .values({

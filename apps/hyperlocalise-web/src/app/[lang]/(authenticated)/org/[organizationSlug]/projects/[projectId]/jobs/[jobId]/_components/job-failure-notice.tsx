@@ -27,8 +27,8 @@ import {
   type JobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
-import { jobFailureCodeMessage } from "./job-failure-code";
-import { jobFailureCodeMessages } from "./job-failure-code.messages";
+import { jobFailureCodeMessage } from "@/lib/job-events/job-failure-code";
+import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
 import { jobFailureNoticeMessages as messages } from "./job-failure-notice.messages";
 
 /**

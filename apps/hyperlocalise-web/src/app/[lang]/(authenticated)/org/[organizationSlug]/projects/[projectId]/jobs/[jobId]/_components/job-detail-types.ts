@@ -160,20 +160,6 @@ export function isProviderBackedJob(
   return Boolean(job.externalProviderKind);
 }
 
-export function jobDetailStatusTone(status: JobDetailRecord["status"]) {
-  switch (status) {
-    case "succeeded":
-      return "safe";
-    case "failed":
-      return "risk";
-    case "queued":
-    case "waiting_for_review":
-      return "watch";
-    default:
-      return "info";
-  }
-}
-
 export function formatJobDetailKind(job: Pick<JobDetailRecord, "kind" | "type">) {
   if (job.type === "keys") {
     return `${job.kind.replace("_", " ")} · keys`;

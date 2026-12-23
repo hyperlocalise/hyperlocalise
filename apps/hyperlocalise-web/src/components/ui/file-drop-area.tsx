@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { fileDropAreaMessages as messages } from "./file-drop-area.messages";
@@ -235,14 +236,20 @@ function FileRow({ file, detail, onRemove, disabled, children }: FileRowProps) {
     >
       <FileTextIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
       <div className="grid min-w-0 flex-1 gap-0.5">
-        <span
-          // Cuts a Latin name at its end in right-to-left pages too.
-          dir="auto"
-          className="truncate text-sm font-medium text-foreground rtl:text-right"
-          title={file.name}
-        >
-          {file.name}
-        </span>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <span
+                // Cuts a Latin name at its end in right-to-left pages too.
+                dir="auto"
+                className="truncate text-sm font-medium text-foreground rtl:text-right"
+              />
+            }
+          >
+            {file.name}
+          </TooltipTrigger>
+          <TooltipContent>{file.name}</TooltipContent>
+        </Tooltip>
         <span className="text-xs text-muted-foreground">
           {detail ?? formatFileSize(intl, file.size)}
         </span>

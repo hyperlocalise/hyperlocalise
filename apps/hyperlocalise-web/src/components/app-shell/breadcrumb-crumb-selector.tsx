@@ -29,6 +29,7 @@ import {
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { breadcrumbCrumbSelectorMessages as messages } from "./breadcrumb-crumb-selector.messages";
@@ -66,15 +67,21 @@ function CrumbLabel({ href, isLast, label }: { href?: string; isLast: boolean; l
   }
 
   return (
-    <span
-      className={cn(
-        "block truncate font-semibold text-foreground",
-        isLast ? "text-base" : "text-sm",
-      )}
-      title={label}
-    >
-      {label}
-    </span>
+    <Tooltip whenTruncated>
+      <TooltipTrigger
+        render={
+          <span
+            className={cn(
+              "block truncate font-semibold text-foreground",
+              isLast ? "text-base" : "text-sm",
+            )}
+          />
+        }
+      >
+        {label}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 

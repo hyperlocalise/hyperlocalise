@@ -153,10 +153,10 @@ async function chooseLanguages(dialog: Locator, all: readonly string[], wanted: 
 }
 
 /**
- * Starts an AI translation of the ticked strings into these languages, and waits for the dialog
- * to close. The job runs in the background.
+ * Opens the task dialog on the ticked strings for an AI translation into these languages, and
+ * returns it for `submitAiTranslation`.
  */
-export async function startAiTranslation(
+export async function openAiTranslationDialog(
   page: Page,
   languages: { all: readonly string[]; wanted: readonly string[] },
 ) {
@@ -168,8 +168,24 @@ export async function startAiTranslation(
     .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
     .click();
   await chooseLanguages(dialog, languages.all, languages.wanted);
+  return dialog;
+}
+
+/** Starts an open AI translation and waits for its dialog to close. The job runs in the background. */
+export async function submitAiTranslation(dialog: Locator) {
   await button(dialog, contentEditorKeyTaskDialogMessages.translate).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
+/**
+ * Starts an AI translation of the ticked strings into these languages, and waits for the dialog
+ * to close. The job runs in the background.
+ */
+export async function startAiTranslation(
+  page: Page,
+  languages: { all: readonly string[]; wanted: readonly string[] },
+) {
+  await submitAiTranslation(await openAiTranslationDialog(page, languages));
 }
 
 /**

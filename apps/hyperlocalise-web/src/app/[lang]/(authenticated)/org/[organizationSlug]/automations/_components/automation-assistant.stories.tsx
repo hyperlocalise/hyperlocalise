@@ -29,7 +29,7 @@ import { cn } from "@/lib/primitives/cn";
 import { useUndoShortcuts } from "@/lib/undo-stack/use-undo-shortcuts";
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { AUTOMATION_ASSISTANT_PAGE_CLASS } from "./automation-assistant-panel";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import {
@@ -147,7 +147,7 @@ function AssistantPage({
         narrow ? "max-w-[420px] border-e border-border" : undefined,
       )}
     >
-      <WorkspacePageShell ref={rootRef} className={AUTOMATION_ASSISTANT_PAGE_CLASS}>
+      <PageShell ref={rootRef} className={AUTOMATION_ASSISTANT_PAGE_CLASS}>
         <WorkspaceAutomationEditor
           actions={
             <>
@@ -180,7 +180,7 @@ function AssistantPage({
           organizationSlug="acme"
         />
         {undoConfirmDialog}
-      </WorkspacePageShell>
+      </PageShell>
     </div>
   );
 }

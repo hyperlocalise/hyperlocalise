@@ -27,11 +27,10 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
 
-import { toneClass } from "../../../../../_components/workspace-resource-shared";
 import { jobAgentRunTranslationMemoryMessages as messages } from "./job-agent-run-translation-memory.messages";
 
 function matchSourceTone(matchSource: AgentRunTranslationMemoryMatchUsage["matchSource"]) {
-  return matchSource === "synced_database" ? "safe" : "info";
+  return matchSource === "synced_database" ? "success" : "info";
 }
 
 export function TranslationMemoryMatchBadges({
@@ -52,8 +51,8 @@ export function TranslationMemoryMatchBadges({
       {matches.map((match, index) => (
         <Badge
           key={`${match.memoryId}:${match.targetLocale}:${index}`}
-          variant="outline"
-          className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
+          intent={matchSourceTone(match.matchSource)}
+          appearance="muted"
           title={
             match.matchScore !== null
               ? intl.formatMessage(messages.tmMatchTitleWithScore, {
@@ -117,10 +116,7 @@ export function TranslationMemoryMatchesDetail({
                 <Text tagName="span" weight="medium" tone="content" size="inherit">
                   {match.memoryName}
                 </Text>
-                <Badge
-                  variant="outline"
-                  className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
-                >
+                <Badge intent={matchSourceTone(match.matchSource)} appearance="muted">
                   {formatTranslationMemoryResourceLabel(match)}
                 </Badge>
                 {match.matchScore !== null ? (

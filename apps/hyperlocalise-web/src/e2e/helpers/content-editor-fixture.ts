@@ -981,3 +981,60 @@ export async function seedLargeSourceFile(
   }
   return { ...file, sourceText };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Lists longer than one page
+// ---------------------------------------------------------------------------------------------
+
+/** The end of the path the editor reads its list of strings from. */
+export const QUEUE_PATH = "/files/detail/cat/queue";
+/** How long scrolling may take to ask for the next page. */
+const NEXT_PAGE_MS = 30_000;
+
+/** Whether this is the editor asking for a page of strings after the first. */
+function isLaterPage(request: Request) {
+  const url = new URL(request.url());
+  return (
+    request.method() === "GET" &&
+    url.pathname.endsWith(QUEUE_PATH) &&
+    Number(url.searchParams.get("offset") ?? "0") > 0
+  );
+}
+
+/** Scrolls the grid of strings to its bottom, as far as the rows loaded so far go. */
+export async function scrollGridToBottom(page: Page) {
+  await page
+    .locator("[data-segment-row]")
+    .first()
+    .evaluate((row) => {
+      let element: HTMLElement | null = row.parentElement;
+      while (element) {
+        const { overflowY } = getComputedStyle(element);
+        if (
+          (overflowY === "auto" || overflowY === "scroll") &&
+          element.scrollHeight > element.clientHeight
+        ) {
+          element.scrollTop = element.scrollHeight;
+          return;
+        }
+        element = element.parentElement;
+      }
+      throw new Error("The grid of strings has no scrolling container");
+    });
+}
+
+/**
+ * Scrolls the grid to its bottom until the editor asks for the next page, and stops there: more
+ * scrolling once that page is in would carry its first rows out of view again.
+ */
+export async function scrollUntilNextPage(page: Page) {
+  let asked = false;
+  const nextPage = page
+    .waitForRequest(isLaterPage, { timeout: NEXT_PAGE_MS })
+    .finally(() => (asked = true));
+  while (!asked) {
+    await scrollGridToBottom(page);
+    await Promise.race([nextPage.catch(() => undefined), page.waitForTimeout(250)]);
+  }
+  return nextPage;
+}

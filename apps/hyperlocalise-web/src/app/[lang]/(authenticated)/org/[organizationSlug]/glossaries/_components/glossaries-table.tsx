@@ -17,8 +17,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
-import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import { ResourceIdentity } from "@/components/project-icon/resource-identity";
 import { providerLabel, type GlossaryListRow } from "./glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
 
@@ -69,7 +70,12 @@ export function useGlossariesTableColumns(
       width: "wide",
       cell: (glossary) => {
         const languages = glossaryLanguagesLabel(glossary);
-        return languages ? <span title={languages}>{languages}</span> : null;
+        return languages ? (
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<span />}>{languages}</TooltipTrigger>
+            <TooltipContent>{languages}</TooltipContent>
+          </Tooltip>
+        ) : null;
       },
     },
     {
@@ -130,7 +136,7 @@ function GlossaryNameCell({
   );
 
   return (
-    <WorkspaceResourceIdentity
+    <ResourceIdentity
       id={glossary.id}
       kind="glossary"
       name={name}
@@ -174,7 +180,12 @@ function GlossaryProjectsCell({
     );
   }
 
-  return <span title={projects}>{projects}</span>;
+  return (
+    <Tooltip whenTruncated>
+      <TooltipTrigger render={<span />}>{projects}</TooltipTrigger>
+      <TooltipContent>{projects}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 export function GlossariesEmptyAction({

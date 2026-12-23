@@ -34,6 +34,7 @@ import { Row } from "@/components/ui/layout/row";
 import { StatusPanelProperties, StatusPanelProperty } from "@/components/ui/status-panel";
 import { Spinner } from "@/components/ui/spinner";
 import { FieldError } from "@/components/ui/field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { cn } from "@/lib/primitives/cn";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
@@ -230,15 +231,21 @@ function KeyTags({
         {tags.map((tag) => (
           <span key={tag} className={chipClassName}>
             {filterByTag ? (
-              <button
-                type="button"
-                className="min-w-0 truncate rounded-sm hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                aria-label={intl.formatMessage(messages.filterByTag, { tag })}
-                title={intl.formatMessage(messages.filterByTag, { tag })}
-                onClick={() => filterByTag(tag)}
-              >
-                {tag}
-              </button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      className="min-w-0 truncate rounded-sm hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      aria-label={intl.formatMessage(messages.filterByTag, { tag })}
+                      onClick={() => filterByTag(tag)}
+                    />
+                  }
+                >
+                  {tag}
+                </TooltipTrigger>
+                <TooltipContent>{intl.formatMessage(messages.filterByTag, { tag })}</TooltipContent>
+              </Tooltip>
             ) : (
               <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
                 {tag}
@@ -472,20 +479,26 @@ function DesignLink({
     <Box>
       <div className="group relative flex h-5 min-w-0 items-center gap-1">
         {href ? (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={href}
-            aria-label={intl.formatMessage(messages.openDesign, { name: target.name })}
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-foreground hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {name}
-            <ArrowUpRightIcon
-              aria-hidden
-              className="size-3 shrink-0 text-subtle-foreground rtl:-scale-x-100"
-            />
-          </a>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={intl.formatMessage(messages.openDesign, { name: target.name })}
+                  className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-foreground hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                />
+              }
+            >
+              {name}
+              <ArrowUpRightIcon
+                aria-hidden
+                className="size-3 shrink-0 text-subtle-foreground rtl:-scale-x-100"
+              />
+            </TooltipTrigger>
+            <TooltipContent>{href}</TooltipContent>
+          </Tooltip>
         ) : (
           <Box
             tagName="span"

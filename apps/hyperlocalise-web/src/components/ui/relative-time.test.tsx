@@ -14,6 +14,7 @@
  */
 import { act, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { RelativeTime, type RelativeTimeProps } from "./relative-time";
@@ -33,12 +34,14 @@ afterEach(() => {
 });
 
 describe("RelativeTime", () => {
-  it("is a time element with the full date on hover", () => {
+  it("is a time element with the full date on hover", async () => {
     show({ value: "2026-06-10T09:00:00Z", now: NOW });
     const time = screen.getByText("3 hours ago");
     expect(time.tagName).toBe("TIME");
     expect(time).toHaveAttribute("datetime", "2026-06-10T09:00:00.000Z");
-    expect(time.title.replace(/\s+/g, " ")).toBe("Jun 10, 2026, 9:00 AM");
+    await userEvent.hover(time);
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip.textContent?.replace(/\s+/g, " ")).toBe("Jun 10, 2026, 9:00 AM");
   });
 
   it("has a short form, and keeps counting far due dates when asked", () => {
@@ -59,6 +62,10 @@ describe("RelativeTime", () => {
     vi.useFakeTimers({ now: NOW });
     const first = show({ value: new Date(NOW) });
     const second = show({ value: new Date(NOW - 60_000) });
+    // Each tooltip starts with a short timer of its own.
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
     expect(vi.getTimerCount()).toBe(1);
     act(() => {
       vi.advanceTimersByTime(120_000);

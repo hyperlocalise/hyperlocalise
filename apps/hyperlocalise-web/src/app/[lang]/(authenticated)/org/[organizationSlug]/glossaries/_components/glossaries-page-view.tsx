@@ -47,7 +47,7 @@ import { Text } from "@/components/ui/typography";
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
 import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
 
 import type {
@@ -261,7 +261,7 @@ export function GlossariesPageView({
     onLoadMore: unified.nextList === 0 ? onNativeLoadMore : onExternalLoadMore,
   };
   return (
-    <WorkspacePageShell className="gap-6" data-testid="page-glossaries">
+    <PageShell spacing="3u" data-testid="page-glossaries">
       <WorkspaceListHeader
         title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
         actions={
@@ -568,6 +568,6 @@ export function GlossariesPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

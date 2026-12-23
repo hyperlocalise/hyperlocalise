@@ -37,7 +37,7 @@ import { Table } from "@/components/ui/table";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchField } from "@/components/ui/search-field";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { fetchTmsLiveProjects, tmsLiveProjectsQueryKey } from "../../_hooks/use-tms-live-projects";
 import { DeleteProjectDialog } from "./delete-project-dialog";
@@ -457,7 +457,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     ) : null;
 
   return (
-    <WorkspacePageShell className="min-w-0" data-testid="page-projects">
+    <PageShell minWidth="0" data-testid="page-projects">
       <PageHeader
         title={intl.formatMessage(projectsPageContentMessages.pageTitle)}
         actions={canEditProjects && !isFirstVisit ? createProjectAction : null}
@@ -642,6 +642,6 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         }}
         onDelete={deleteProjectMutation.mutate}
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 });

@@ -31,7 +31,7 @@ import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import type { DictionaryCreateForm } from "../store/dictionaries-page-store";
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionariesEmptyState } from "./dictionaries-empty-state";
@@ -92,7 +92,7 @@ export function DictionariesPageView({
     canWriteDictionaries && isSuccess && dictionaries.length === 0 && !searchQuery.trim();
 
   return (
-    <WorkspacePageShell data-testid="page-dictionaries">
+    <PageShell data-testid="page-dictionaries">
       <WorkspaceListHeader
         title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
         statusLabel={
@@ -205,6 +205,6 @@ export function DictionariesPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

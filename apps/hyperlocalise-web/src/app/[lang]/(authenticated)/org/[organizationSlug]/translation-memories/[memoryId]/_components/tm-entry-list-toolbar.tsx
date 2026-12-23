@@ -48,7 +48,7 @@ import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.message
 import { cn } from "@/lib/primitives/cn";
 
 import { IssueLocalePicker } from "../../../_components/issue-detail/issue-locale-picker";
-import { WorkspaceFilterField } from "../../../_components/workspace-resource-shared";
+import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
 import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
 import {
@@ -287,7 +287,7 @@ export function TmEntryListToolbar({
                 </PopoverTitle>
               </PopoverHeader>
               <div className="grid gap-3 sm:grid-cols-2">
-                <WorkspaceFilterField label={intl.formatMessage(messages.sourceLocaleLabel)}>
+                <FilterField label={intl.formatMessage(messages.sourceLocaleLabel)}>
                   <IssueLocalePicker
                     value={state.sourceLocale}
                     locales={localeOptions}
@@ -295,8 +295,8 @@ export function TmEntryListToolbar({
                     onValueChange={(locale) => onStateChange({ sourceLocale: locale ?? undefined })}
                     aria-label={intl.formatMessage(messages.sourceLocaleLabel)}
                   />
-                </WorkspaceFilterField>
-                <WorkspaceFilterField label={intl.formatMessage(messages.targetLocaleLabel)}>
+                </FilterField>
+                <FilterField label={intl.formatMessage(messages.targetLocaleLabel)}>
                   <IssueLocalePicker
                     value={state.targetLocale}
                     locales={localeOptions}
@@ -304,7 +304,7 @@ export function TmEntryListToolbar({
                     onValueChange={(locale) => onStateChange({ targetLocale: locale ?? undefined })}
                     aria-label={intl.formatMessage(messages.targetLocaleLabel)}
                   />
-                </WorkspaceFilterField>
+                </FilterField>
                 <Collapsible defaultOpen={advancedFiltersActive} className="sm:col-span-2">
                   <CollapsibleTrigger
                     render={
@@ -321,7 +321,7 @@ export function TmEntryListToolbar({
                     <CaretDownIcon className="size-4" />
                   </CollapsibleTrigger>
                   <CollapsibleContent className="grid gap-3 pt-3 sm:grid-cols-2">
-                    <WorkspaceFilterField label={intl.formatMessage(messages.originLabel)}>
+                    <FilterField label={intl.formatMessage(messages.originLabel)}>
                       <Select
                         value={state.origin ?? "all"}
                         onValueChange={(value) =>
@@ -330,9 +330,9 @@ export function TmEntryListToolbar({
                           })
                         }
                       >
-                        <SelectTrigger width="full">
+                        <FilterSelectTrigger>
                           <SelectValue />
-                        </SelectTrigger>
+                        </FilterSelectTrigger>
                         <SelectContent>
                           <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
                             <FormattedMessage {...messages.anyValue} />
@@ -348,8 +348,8 @@ export function TmEntryListToolbar({
                           ))}
                         </SelectContent>
                       </Select>
-                    </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.providerLabel)}>
+                    </FilterField>
+                    <FilterField label={intl.formatMessage(messages.providerLabel)}>
                       <Select
                         value={state.provider ?? "all"}
                         onValueChange={(value) =>
@@ -358,9 +358,9 @@ export function TmEntryListToolbar({
                           })
                         }
                       >
-                        <SelectTrigger width="full">
+                        <FilterSelectTrigger>
                           <SelectValue />
-                        </SelectTrigger>
+                        </FilterSelectTrigger>
                         <SelectContent>
                           <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
                             <FormattedMessage {...messages.anyValue} />
@@ -372,8 +372,8 @@ export function TmEntryListToolbar({
                           ))}
                         </SelectContent>
                       </Select>
-                    </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.creatorLabel)}>
+                    </FilterField>
+                    <FilterField label={intl.formatMessage(messages.creatorLabel)}>
                       <Input
                         value={creatorDraft}
                         onChange={(event) => setCreatorDraft(event.currentTarget.value)}
@@ -385,7 +385,7 @@ export function TmEntryListToolbar({
                         placeholder={intl.formatMessage(messages.creatorPlaceholder)}
                         aria-label={intl.formatMessage(messages.creatorLabel)}
                       />
-                    </WorkspaceFilterField>
+                    </FilterField>
                     <div className="sm:col-span-2">
                       <Rows spacing="1.5u">
                         <DateRangeInput
@@ -401,7 +401,7 @@ export function TmEntryListToolbar({
                           }
                         />
 
-                        <WorkspaceFilterField label={intl.formatMessage(messages.importBatchLabel)}>
+                        <FilterField label={intl.formatMessage(messages.importBatchLabel)}>
                           <Input
                             value={importBatchDraft}
                             onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
@@ -413,7 +413,7 @@ export function TmEntryListToolbar({
                             placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
                             aria-label={intl.formatMessage(messages.importBatchLabel)}
                           />
-                        </WorkspaceFilterField>
+                        </FilterField>
                       </Rows>
                     </div>
                   </CollapsibleContent>

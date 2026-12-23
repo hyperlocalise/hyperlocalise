@@ -65,6 +65,13 @@ export const jobFailureCodeMessages = defineMessages({
     id: "5yOeakcU5Y",
     description: "Job failure reason when the workspace has no AI credits left",
   },
+  creditTooLow: {
+    defaultMessage:
+      "This job needs more AI credit than your workspace has left. Add credit, translate less at once, or choose another model.",
+    id: "P/jCgcMPos",
+    description:
+      "Job failure reason when the credit left does not cover what the job is expected to cost",
+  },
   aiDisabled: {
     defaultMessage: "AI translation isn't enabled for this workspace.",
     id: "K22gtW3611",

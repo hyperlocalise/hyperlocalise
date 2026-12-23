@@ -42,7 +42,7 @@ import {
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 import { getRoleLabel } from "./members-settings-view-model";
 import { rolePermissionsPageViewMessages as messages } from "./role-permissions-page-view.messages";
@@ -125,7 +125,7 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
   const groups = groupRolePermissionRows();
 
   return (
-    <WorkspacePageShell data-testid="page-role-permissions">
+    <PageShell data-testid="page-role-permissions">
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <Rows spacing="2u">
@@ -176,6 +176,6 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
       <Text size="small" tone="subtle">
         <FormattedMessage {...messages.vendorNote} />
       </Text>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

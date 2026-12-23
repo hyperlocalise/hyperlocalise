@@ -42,6 +42,8 @@ import {
   ensureAiFeaturesAllowedStep,
   failTranslationJobStep,
   recordJobEventsStep,
+  releaseLaraCreditStep,
+  type HoldLaraCreditStepResult,
 } from "./steps/translation-job";
 
 async function planKeyTranslationJobStep(input: { jobId: string; projectId: string }) {
@@ -69,6 +71,29 @@ async function captureKeyTranslationAnalysisStep(input: {
   "use step";
   const { captureKeyTranslationAnalysis } = await import("@/lib/translation/key-translation-job");
   await captureKeyTranslationAnalysis(input);
+}
+
+/** Holds what the job's strings are expected to cost, when they go to Lara Think. */
+async function holdKeyTranslationCreditStep(input: {
+  jobId: string;
+  workflowRunId: string;
+  projectId: string;
+  organizationId: string;
+  sourceLocale: string;
+  model?: KeyTranslationJobPlan["model"];
+  pretranslation?: PretranslationPolicy;
+  items: KeyTranslationJobPlan["items"];
+}): Promise<HoldLaraCreditStepResult> {
+  "use step";
+  const { holdLaraCredit } = await import("@/lib/billing/lara-credit-hold");
+  const { countKeyJobCharacters } = await import("@/lib/translation/key-translation-job");
+  const held = await holdLaraCredit({
+    organizationId: input.organizationId,
+    workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
+    model: input.model ?? null,
+    characters: () => countKeyJobCharacters(input),
+  });
+  return held.ok ? { ok: true, holdId: held.value } : { ok: false, error: held.error };
 }
 
 async function findKeyTranslationMemoryFuzzyMatchesStep(input: {
@@ -196,6 +221,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
   let plan: KeyTranslationJobPlan | null = null;
   let totals: KeyTranslationBatchResult = { translated: {}, failed: {}, tokenUsage: null };
   let nextStart = 0;
+  let creditHoldId: string | null = null;
   // Named on the job when something nobody expected stops the run.
   let stage: "plan" | "translate" | "save" = "plan";
 
@@ -339,6 +365,20 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     if (!aiFeatures.ok) {
       return fail(aiFeatures.error.code, aiFeatures.error.message);
     }
+    const credit = await holdKeyTranslationCreditStep({
+      jobId: job.id,
+      workflowRunId: job.workflowRunId,
+      projectId: job.projectId,
+      organizationId: plan.organizationId,
+      sourceLocale: plan.sourceLocale,
+      model: plan.model,
+      pretranslation: plan.pretranslation,
+      items: plan.items,
+    });
+    if (!credit.ok) {
+      return fail(credit.error.code, credit.error.message);
+    }
+    creditHoldId = credit.holdId;
 
     await recordEvents([
       { type: "job_started", payload: { targetLocales: plan.targetLocales } },
@@ -429,14 +469,19 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
           tokenUsage: null,
         },
       ]);
-      return finish(plan);
+      return await finish(plan);
     }
     if (plan) await chargeTokens(plan);
-    return fail(
+    return await fail(
       "translation_execution_failed",
       "the translation stopped because of an unexpected error. Try again.",
       undefined,
       { stage },
     );
+  } finally {
+    // Last, so that what the job used is recorded before the credit can be spent on other work.
+    if (plan && creditHoldId) {
+      await releaseLaraCreditStep({ organizationId: plan.organizationId, holdId: creditHoldId });
+    }
   }
 }

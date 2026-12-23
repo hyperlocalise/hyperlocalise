@@ -37,7 +37,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { bindAssistantSession } from "./automation-assistant-api";
 import { AUTOMATION_ASSISTANT_PAGE_CLASS } from "./automation-assistant-panel";
 import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
@@ -232,7 +232,7 @@ export function AutomationsNewPageContent({
   );
 
   return (
-    <WorkspacePageShell
+    <PageShell
       ref={rootRef}
       // With the assistant offered the page is two panes that fill the app's content area.
       className={assistantEnabled ? AUTOMATION_ASSISTANT_PAGE_CLASS : "max-w-5xl"}
@@ -256,6 +256,6 @@ export function AutomationsNewPageContent({
       />
       {leaveGuardDialog}
       {undoConfirmDialog}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

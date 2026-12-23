@@ -76,7 +76,7 @@ import type { TeamSummaryRow } from "../teams/_components/teams-api";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 import { membersPageContentMessages } from "./members-page-content.messages";
 import {
@@ -628,7 +628,7 @@ export function MembersPageView({
       : members.filter((member) => member.role === activeRoleFilter);
 
   return (
-    <WorkspacePageShell data-testid="page-members">
+    <PageShell data-testid="page-members">
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
       <PageHeader
@@ -975,6 +975,6 @@ export function MembersPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

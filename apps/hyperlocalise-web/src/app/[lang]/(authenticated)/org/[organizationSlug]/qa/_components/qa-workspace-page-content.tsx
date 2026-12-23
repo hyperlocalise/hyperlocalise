@@ -50,7 +50,7 @@ import {
 } from "@/lib/qa/qa-scorecard";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
 import {
   QaWorkspaceUiStoreProvider,
@@ -192,7 +192,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
     ...new Set(reports.flatMap((row) => Object.keys(row.report?.summary.byLocale ?? {}))),
   ].sort();
   return (
-    <WorkspacePageShell data-testid="page-qa">
+    <PageShell data-testid="page-qa">
       <PageHeader title={intl.formatMessage(messages.title)} />
       <p className="max-w-3xl text-sm text-muted-foreground">
         {intl.formatMessage(m.workspaceHelp)}
@@ -430,6 +430,6 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           ) : null}
         </TabsContent>
       </Tabs>
-    </WorkspacePageShell>
+    </PageShell>
   );
 });

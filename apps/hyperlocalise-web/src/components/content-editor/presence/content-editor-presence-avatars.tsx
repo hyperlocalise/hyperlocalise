@@ -114,9 +114,12 @@ export const ContentEditorPresenceRowAvatars = observer(function ContentEditorPr
     count: people.length,
   });
   return (
-    <Text tagName="span" size="inherit" title={label}>
-      <PresenceAvatarGroup people={people} limit={ROW_AVATARS} />
-      <VisuallyHidden>{label}</VisuallyHidden>
-    </Text>
+    <Tooltip>
+      <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
+        <PresenceAvatarGroup people={people} limit={ROW_AVATARS} />
+        <VisuallyHidden>{label}</VisuallyHidden>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 });

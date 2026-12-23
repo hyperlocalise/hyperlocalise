@@ -57,7 +57,8 @@ import { OverviewDeveloperResources } from "../../_components/overview/overview-
 import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";
@@ -790,7 +791,7 @@ export function DashboardPageView({
     ) : null;
 
   return (
-    <WorkspacePageShell data-testid="page-dashboard">
+    <PageShell data-testid="page-dashboard">
       <PageHeader
         titleVisibility="visible"
         icon={SquaresFourIcon}
@@ -953,7 +954,7 @@ export function DashboardPageView({
           ) : null}
         </>
       )}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 
@@ -999,18 +1000,26 @@ function OverviewListRow({
       <Rows spacing="0.5u" alignX="end">
         {badge}
         {date && !Number.isNaN(date.getTime()) ? (
-          <time
-            dateTime={timestamp ?? undefined}
-            title={intl.formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
-            className="max-w-28 text-end text-xs leading-tight text-muted-foreground"
-          >
-            {intl.formatDate(date, {
-              month: "short",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-            })}
-          </time>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <time
+                  dateTime={timestamp ?? undefined}
+                  className="max-w-28 text-end text-xs leading-tight text-muted-foreground"
+                />
+              }
+            >
+              {intl.formatDate(date, {
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </TooltipTrigger>
+            <TooltipContent>
+              {intl.formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
+            </TooltipContent>
+          </Tooltip>
         ) : null}
       </Rows>
       {href ? (
@@ -1174,12 +1183,16 @@ function OverviewBoardRow({
           size="sm"
           className={issue.priority === "P1" ? "bg-warning-solid text-2xs" : "text-2xs"}
         />
-        <span
-          className="w-24 shrink-0 truncate font-mono text-xs leading-4 text-muted-foreground tabular-nums"
-          title={issue.identifier}
-        >
-          {issue.identifier}
-        </span>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <span className="w-24 shrink-0 truncate font-mono text-xs leading-4 text-muted-foreground tabular-nums" />
+            }
+          >
+            {issue.identifier}
+          </TooltipTrigger>
+          <TooltipContent>{issue.identifier}</TooltipContent>
+        </Tooltip>
         <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
           <Text lineClamp={1} size="small" weight="medium" tone="content">
             {issue.title}

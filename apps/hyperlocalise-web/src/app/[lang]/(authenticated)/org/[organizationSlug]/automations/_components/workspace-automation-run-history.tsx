@@ -31,8 +31,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
-import { toneClass } from "../../_components/workspace-resource-shared";
-
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import {
   humanizeRunSummaryKey,
@@ -323,7 +321,8 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
       />
       <Badge
         variant={RUN_STATUS_BADGE_VARIANTS[run.status] ?? "outline"}
-        className={cn("w-fit", run.status === "running" && toneClass("info"))}
+        intent={run.status === "running" ? "info" : undefined}
+        appearance={run.status === "running" ? "muted" : undefined}
       >
         {formatRunStatus(intl, run.status)}
       </Badge>

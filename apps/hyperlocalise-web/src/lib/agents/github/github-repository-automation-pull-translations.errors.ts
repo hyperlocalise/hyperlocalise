@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { updateGithubRepositoryAutomationJobStatus } from "./github-repository-automation-jobs";
+import { isErr, type Result } from "@/lib/primitives/result/results";
 
+import type { GithubRepositoryAutomationWorkflowOutcome } from "./github-repository-automation-outcome";
 import type { GithubRepositoryAutomationPullTranslationsSummary } from "./github-repository-automation-pull-translations.types";
 
 export type GithubRepositoryAutomationPullTranslationsError =
@@ -32,6 +33,7 @@ export type GithubRepositoryAutomationPullTranslationsError =
   | { code: "cannot_push_to_repository"; reason: string }
   | {
       code: "pull_translations_failed";
+      message: string;
       summary: GithubRepositoryAutomationPullTranslationsSummary;
     }
   | { code: "infrastructure"; message: string };
@@ -49,56 +51,42 @@ export function isPullTranslationsSkipError(
   );
 }
 
-export async function persistPullTranslationsSkippedJob(input: {
-  jobId: string;
-  error: GithubRepositoryAutomationPullTranslationsError;
-}): Promise<void> {
-  const resultSummary =
-    input.error.code === "no_translation_exports_available" ||
-    input.error.code === "no_repository_changes"
-      ? input.error.summary
-      : null;
-
-  await updateGithubRepositoryAutomationJobStatus({
-    jobId: input.jobId,
-    status: "skipped",
-    skipReason: input.error.code,
-    resultSummary,
-  });
+function pullTranslationsErrorText(error: GithubRepositoryAutomationPullTranslationsError): string {
+  switch (error.code) {
+    case "infrastructure":
+    case "pull_translations_failed":
+      return error.message;
+    case "base_branch_advanced":
+      return `base_branch_advanced:${error.actualBaseSha}`;
+    case "protected_branch":
+    case "cannot_push_to_repository":
+      return error.reason;
+    default:
+      return error.code;
+  }
 }
 
-export async function persistPullTranslationsFailedJob(input: {
-  jobId: string;
-  error: GithubRepositoryAutomationPullTranslationsError;
-  lastError?: string | null;
-  resultSummary?: Record<string, unknown> | null;
-}): Promise<void> {
-  const summaryFromError =
-    input.error.code === "pull_translations_failed" ||
-    input.error.code === "no_translation_exports_available" ||
-    input.error.code === "no_repository_changes"
-      ? input.error.summary
-      : null;
+export function describePullTranslationsOutcome(
+  result: Result<
+    GithubRepositoryAutomationPullTranslationsSummary,
+    GithubRepositoryAutomationPullTranslationsError
+  >,
+): GithubRepositoryAutomationWorkflowOutcome {
+  if (!isErr(result)) {
+    return {
+      status: "succeeded",
+      skipReason: null,
+      lastError: null,
+      resultSummary: result.value,
+    };
+  }
 
-  const lastError =
-    input.lastError ??
-    (input.error.code === "infrastructure"
-      ? input.error.message
-      : input.error.code === "base_branch_advanced"
-        ? `base_branch_advanced:${input.error.actualBaseSha}`
-        : input.error.code === "protected_branch"
-          ? input.error.reason
-          : input.error.code === "cannot_push_to_repository"
-            ? input.error.reason
-            : input.error.code === "pull_translations_failed"
-              ? "pull_translations_failed"
-              : input.error.code);
-
-  await updateGithubRepositoryAutomationJobStatus({
-    jobId: input.jobId,
-    status: "failed",
-    skipReason: null,
-    resultSummary: input.resultSummary ?? summaryFromError,
-    lastError,
-  });
+  const { error } = result;
+  const skipped = isPullTranslationsSkipError(error);
+  return {
+    status: skipped ? "skipped" : "failed",
+    skipReason: skipped ? error.code : null,
+    lastError: skipped ? null : pullTranslationsErrorText(error),
+    resultSummary: "summary" in error ? error.summary : null,
+  };
 }

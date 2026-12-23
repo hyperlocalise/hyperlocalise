@@ -49,6 +49,7 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import type {
   ProjectScreenshotBinding,
@@ -599,12 +600,16 @@ function BindingRow({
           <Text tagName="span" lineClamp={2} size="small" weight="medium">
             {binding.sourceText}
           </Text>
-          <span
-            className="mt-0.5 block truncate font-mono text-xs text-muted-foreground"
-            title={binding.key}
-          >
-            {binding.key}
-          </span>
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={
+                <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground" />
+              }
+            >
+              {binding.key}
+            </TooltipTrigger>
+            <TooltipContent>{binding.key}</TooltipContent>
+          </Tooltip>
           <Box tagName="span" display="flex" flexWrap="wrap" spacing="0.5u" paddingTop="0.5u">
             <Badge variant={isAuto ? "warning" : "secondary"}>
               <FormattedMessage {...(isAuto ? messages.autoBadge : messages.manualBadge)} />
