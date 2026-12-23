@@ -16,6 +16,7 @@ import { useState, type ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -295,98 +296,100 @@ export function DictionaryActivitySheet({
             </Button>
           ))}
         </Box>
-        <Box minHeight="0" flexSize="grow" overflow="scrollY" paddingX="2u" paddingBottom="3u">
-          {activity.isLoading ? (
-            <Box display="grid" spacing="2u" paddingTop="1u">
-              {[0, 1, 2, 3].map((index) => (
-                <Row key={index} spacing="1.5u" width="auto">
-                  <Skeleton shape="round" size={7} />
-                  <Box display="grid" flexSize="grow" spacing="0.75u">
-                    <Skeleton height={3.5} width="4/5" />
-                    <Skeleton height={3} width={24} />
+        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <Box paddingX="2u" paddingBottom="3u">
+            {activity.isLoading ? (
+              <Box display="grid" spacing="2u" paddingTop="1u">
+                {[0, 1, 2, 3].map((index) => (
+                  <Row key={index} spacing="1.5u" width="auto">
+                    <Skeleton shape="round" size={7} />
+                    <Box display="grid" flexSize="grow" spacing="0.75u">
+                      <Skeleton height={3.5} width="4/5" />
+                      <Skeleton height={3} width={24} />
+                    </Box>
+                  </Row>
+                ))}
+              </Box>
+            ) : activity.isError ? (
+              <LoadError title={activity.error.message} onRetry={() => void activity.refetch()} />
+            ) : groups.length === 0 ? (
+              <p className="pt-2 text-sm text-muted-foreground">
+                <FormattedMessage {...messages.empty} />
+              </p>
+            ) : (
+              <Box display="grid" spacing="2.5u">
+                {groups.map((group) => (
+                  <Box tagName="section" key={group.key} display="grid" spacing="1.5u">
+                    <h3 className="text-xs font-semibold text-muted-foreground">{group.label}</h3>
+                    <ol className="grid gap-4">
+                      {group.entries.map(({ item, sentence }) => {
+                        const actorName = text(item.actor.displayName);
+                        const imported = item.eventType === "dictionary_imported";
+                        return (
+                          <li key={item.id} className="flex gap-3">
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-2xs font-semibold",
+                                identityTintClass(actorName),
+                              )}
+                            >
+                              {identityInitials(actorName)}
+                            </span>
+                            <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
+                              <Text size="small" tone="subtle">
+                                {sentence}
+                              </Text>
+                              {imported ? (
+                                <p className="w-fit rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
+                                  {intl.formatMessage(
+                                    number(item.payload.skippedCount) > 0
+                                      ? messages.importSummarySkipped
+                                      : messages.importSummary,
+                                    {
+                                      b: (chunks: ReactNode[]) => (
+                                        <Text
+                                          tagName="span"
+                                          weight="semibold"
+                                          tone="content"
+                                          size="inherit"
+                                        >
+                                          {chunks}
+                                        </Text>
+                                      ),
+                                      added: intl.formatNumber(number(item.payload.itemCount)),
+                                      skipped: intl.formatNumber(number(item.payload.skippedCount)),
+                                      locale: text(item.payload.locale),
+                                    },
+                                  )}
+                                </p>
+                              ) : null}
+                              <Text size="xsmall" tone="subtle">
+                                {when(item.createdAt)}
+                              </Text>
+                            </Box>
+                          </li>
+                        );
+                      })}
+                    </ol>
                   </Box>
-                </Row>
-              ))}
-            </Box>
-          ) : activity.isError ? (
-            <LoadError title={activity.error.message} onRetry={() => void activity.refetch()} />
-          ) : groups.length === 0 ? (
-            <p className="pt-2 text-sm text-muted-foreground">
-              <FormattedMessage {...messages.empty} />
-            </p>
-          ) : (
-            <Box display="grid" spacing="2.5u">
-              {groups.map((group) => (
-                <Box tagName="section" key={group.key} display="grid" spacing="1.5u">
-                  <h3 className="text-xs font-semibold text-muted-foreground">{group.label}</h3>
-                  <ol className="grid gap-4">
-                    {group.entries.map(({ item, sentence }) => {
-                      const actorName = text(item.actor.displayName);
-                      const imported = item.eventType === "dictionary_imported";
-                      return (
-                        <li key={item.id} className="flex gap-3">
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-2xs font-semibold",
-                              identityTintClass(actorName),
-                            )}
-                          >
-                            {identityInitials(actorName)}
-                          </span>
-                          <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
-                            <Text size="small" tone="subtle">
-                              {sentence}
-                            </Text>
-                            {imported ? (
-                              <p className="w-fit rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
-                                {intl.formatMessage(
-                                  number(item.payload.skippedCount) > 0
-                                    ? messages.importSummarySkipped
-                                    : messages.importSummary,
-                                  {
-                                    b: (chunks: ReactNode[]) => (
-                                      <Text
-                                        tagName="span"
-                                        weight="semibold"
-                                        tone="content"
-                                        size="inherit"
-                                      >
-                                        {chunks}
-                                      </Text>
-                                    ),
-                                    added: intl.formatNumber(number(item.payload.itemCount)),
-                                    skipped: intl.formatNumber(number(item.payload.skippedCount)),
-                                    locale: text(item.payload.locale),
-                                  },
-                                )}
-                              </p>
-                            ) : null}
-                            <Text size="xsmall" tone="subtle">
-                              {when(item.createdAt)}
-                            </Text>
-                          </Box>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </Box>
-              ))}
-              {activity.hasNextPage ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  width="content"
-                  disabled={activity.isFetchingNextPage}
-                  onClick={() => void activity.fetchNextPage()}
-                >
-                  <FormattedMessage {...messages.loadMore} />
-                </Button>
-              ) : null}
-            </Box>
-          )}
-        </Box>
+                ))}
+                {activity.hasNextPage ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    width="content"
+                    disabled={activity.isFetchingNextPage}
+                    onClick={() => void activity.fetchNextPage()}
+                  >
+                    <FormattedMessage {...messages.loadMore} />
+                  </Button>
+                ) : null}
+              </Box>
+            )}
+          </Box>
+        </ScrollArea>
       </SheetContent>
     </Sheet>
   );

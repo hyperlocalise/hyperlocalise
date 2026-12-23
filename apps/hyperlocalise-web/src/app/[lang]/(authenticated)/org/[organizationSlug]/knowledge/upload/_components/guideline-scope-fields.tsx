@@ -23,6 +23,7 @@ import {
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -194,40 +195,42 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
             </Button>
           ) : null}
         </div>
-        <div className="-mx-2 max-h-72 overflow-y-auto px-2">
-          {visible.map((option) => (
-            <CheckRow
-              key={option.id}
-              checked={locales.includes(option.id)}
-              onCheckedChange={(checked) => store.toggleLocale(option.id, checked)}
-            >
-              {option.flag ? (
-                <span aria-hidden="true" className="leading-none">
-                  {option.flag}
-                </span>
-              ) : null}
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {option.id}
-              </Text>
-            </CheckRow>
-          ))}
-          {customLocale ? (
-            <button
-              type="button"
-              onClick={() => store.addCustomLocale(customLocale)}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted"
-            >
-              <PlusIcon className="size-4 text-muted-foreground" />
-              <FormattedMessage {...messages.addCustomLocale} values={{ locale: customLocale }} />
-            </button>
-          ) : null}
-          {visible.length === 0 && !customLocale ? (
-            <p className="px-2 py-3 text-center text-sm text-muted-foreground">
-              <FormattedMessage {...messages.noMatchingLocales} />
-            </p>
-          ) : null}
-        </div>
+        <ScrollArea className="-mx-2 max-h-72">
+          <div className="px-2">
+            {visible.map((option) => (
+              <CheckRow
+                key={option.id}
+                checked={locales.includes(option.id)}
+                onCheckedChange={(checked) => store.toggleLocale(option.id, checked)}
+              >
+                {option.flag ? (
+                  <span aria-hidden="true" className="leading-none">
+                    {option.flag}
+                  </span>
+                ) : null}
+                <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  {option.id}
+                </Text>
+              </CheckRow>
+            ))}
+            {customLocale ? (
+              <button
+                type="button"
+                onClick={() => store.addCustomLocale(customLocale)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted"
+              >
+                <PlusIcon className="size-4 text-muted-foreground" />
+                <FormattedMessage {...messages.addCustomLocale} values={{ locale: customLocale }} />
+              </button>
+            ) : null}
+            {visible.length === 0 && !customLocale ? (
+              <p className="px-2 py-3 text-center text-sm text-muted-foreground">
+                <FormattedMessage {...messages.noMatchingLocales} />
+              </p>
+            ) : null}
+          </div>
+        </ScrollArea>
       </PopoverContent>
     </Popover>
   );
@@ -303,22 +306,24 @@ const ProjectsPill = observer(function ProjectsPill({
                   onChange={(query) => store.setProjectQuery(query)}
                   placeholder={intl.formatMessage(messages.projectsSearchPlaceholder)}
                 />
-                <div className="-mx-2 max-h-56 overflow-y-auto px-2">
-                  {visible.map((project) => (
-                    <CheckRow
-                      key={project.id}
-                      checked={selectedProjectIds.includes(project.id)}
-                      onCheckedChange={(checked) => store.toggleProject(project.id, checked)}
-                    >
-                      <span className="min-w-0 flex-1 truncate">{project.name}</span>
-                    </CheckRow>
-                  ))}
-                  {visible.length === 0 ? (
-                    <p className="px-2 py-3 text-center text-sm text-muted-foreground">
-                      <FormattedMessage {...messages.noMatchingProjects} />
-                    </p>
-                  ) : null}
-                </div>
+                <ScrollArea className="-mx-2 max-h-56">
+                  <div className="px-2">
+                    {visible.map((project) => (
+                      <CheckRow
+                        key={project.id}
+                        checked={selectedProjectIds.includes(project.id)}
+                        onCheckedChange={(checked) => store.toggleProject(project.id, checked)}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                      </CheckRow>
+                    ))}
+                    {visible.length === 0 ? (
+                      <p className="px-2 py-3 text-center text-sm text-muted-foreground">
+                        <FormattedMessage {...messages.noMatchingProjects} />
+                      </p>
+                    ) : null}
+                  </div>
+                </ScrollArea>
               </>
             )}
           </Box>

@@ -18,6 +18,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -586,96 +587,98 @@ export const InboxList = memo(function InboxList({
         onFiltersChange={setFilters}
         onMarkAllRead={showMarkAllRead ? onMarkAllRead : undefined}
       />
-      <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1u">
-        {isLoading ? (
-          <ConversationListSkeleton />
-        ) : isError ? (
-          <TypographyMuted className="px-3 py-4">
-            <FormattedMessage {...inboxNotificationsMessages.loadError} />
-          </TypographyMuted>
-        ) : items.length === 0 && !isComposingNew ? (
-          <Box
-            display="flex"
-            flexDirection="column"
-            alignY="start"
-            spacing="1u"
-            paddingX="1.5u"
-            paddingY="2u"
-          >
-            <TypographyMuted>
-              <FormattedMessage
-                {...(filtersActive && isFilteredEmpty
-                  ? hasMoreNotifications
-                    ? inboxListMessages.filterEmptyHasMore
-                    : inboxListMessages.filterEmpty
-                  : inboxNotificationsMessages.empty)}
-              />
+      <ScrollArea className="min-h-0 flex-1">
+        <Box padding="1u">
+          {isLoading ? (
+            <ConversationListSkeleton />
+          ) : isError ? (
+            <TypographyMuted className="px-3 py-4">
+              <FormattedMessage {...inboxNotificationsMessages.loadError} />
             </TypographyMuted>
-            {filtersActive && isFilteredEmpty ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => setFilters(DEFAULT_INBOX_LIST_FILTERS)}
-              >
-                <FormattedMessage {...inboxListMessages.clearFilters} />
-              </Button>
-            ) : null}
-            {hasMoreNotifications ? (
-              <InboxLoadMoreNotifications
-                disabled={isLoadingMoreNotifications}
-                onLoadMore={onLoadMoreNotifications}
-              />
-            ) : null}
-          </Box>
-        ) : (
-          <Rows spacing="0.5u">
-            {isComposingNew ? <NewRequestListItem /> : null}
-            {sections.map((section) => (
-              <Rows
-                key={section.id}
-                role="group"
-                aria-labelledby={`inbox-section-${section.id}`}
-                spacing="0.25u"
-              >
-                <InboxListSectionHeading id={section.id} count={section.rows.length} />
-                {section.rows.map((row) =>
-                  row.kind === "conversation" ? (
-                    <ConversationListItem
-                      key={`conversation:${row.conversation.id}`}
-                      conversation={row.conversation}
-                      currentUser={currentUser}
-                      isSelected={
-                        selection?.kind === "conversation" && selection.id === row.conversation.id
-                      }
-                      href={itemHref?.({ kind: "conversation", id: row.conversation.id })}
-                      onSelect={(id) => onSelectItem({ kind: "conversation", id })}
-                    />
-                  ) : (
-                    <NotificationListItem
-                      key={`notification:${row.notification.id}`}
-                      row={row}
-                      isSelected={
-                        selection?.kind === "notification" &&
-                        (selection.id === row.notification.id ||
-                          row.earlier.some((earlier) => earlier.id === selection.id))
-                      }
-                      href={itemHref?.({ kind: "notification", id: row.notification.id })}
-                      onSelect={(id) => onSelectItem({ kind: "notification", id })}
-                    />
-                  ),
-                )}
-              </Rows>
-            ))}
-            {hasMoreNotifications ? (
-              <InboxLoadMoreNotifications
-                disabled={isLoadingMoreNotifications}
-                onLoadMore={onLoadMoreNotifications}
-              />
-            ) : null}
-          </Rows>
-        )}
-      </Box>
+          ) : items.length === 0 && !isComposingNew ? (
+            <Box
+              display="flex"
+              flexDirection="column"
+              alignY="start"
+              spacing="1u"
+              paddingX="1.5u"
+              paddingY="2u"
+            >
+              <TypographyMuted>
+                <FormattedMessage
+                  {...(filtersActive && isFilteredEmpty
+                    ? hasMoreNotifications
+                      ? inboxListMessages.filterEmptyHasMore
+                      : inboxListMessages.filterEmpty
+                    : inboxNotificationsMessages.empty)}
+                />
+              </TypographyMuted>
+              {filtersActive && isFilteredEmpty ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setFilters(DEFAULT_INBOX_LIST_FILTERS)}
+                >
+                  <FormattedMessage {...inboxListMessages.clearFilters} />
+                </Button>
+              ) : null}
+              {hasMoreNotifications ? (
+                <InboxLoadMoreNotifications
+                  disabled={isLoadingMoreNotifications}
+                  onLoadMore={onLoadMoreNotifications}
+                />
+              ) : null}
+            </Box>
+          ) : (
+            <Rows spacing="0.5u">
+              {isComposingNew ? <NewRequestListItem /> : null}
+              {sections.map((section) => (
+                <Rows
+                  key={section.id}
+                  role="group"
+                  aria-labelledby={`inbox-section-${section.id}`}
+                  spacing="0.25u"
+                >
+                  <InboxListSectionHeading id={section.id} count={section.rows.length} />
+                  {section.rows.map((row) =>
+                    row.kind === "conversation" ? (
+                      <ConversationListItem
+                        key={`conversation:${row.conversation.id}`}
+                        conversation={row.conversation}
+                        currentUser={currentUser}
+                        isSelected={
+                          selection?.kind === "conversation" && selection.id === row.conversation.id
+                        }
+                        href={itemHref?.({ kind: "conversation", id: row.conversation.id })}
+                        onSelect={(id) => onSelectItem({ kind: "conversation", id })}
+                      />
+                    ) : (
+                      <NotificationListItem
+                        key={`notification:${row.notification.id}`}
+                        row={row}
+                        isSelected={
+                          selection?.kind === "notification" &&
+                          (selection.id === row.notification.id ||
+                            row.earlier.some((earlier) => earlier.id === selection.id))
+                        }
+                        href={itemHref?.({ kind: "notification", id: row.notification.id })}
+                        onSelect={(id) => onSelectItem({ kind: "notification", id })}
+                      />
+                    ),
+                  )}
+                </Rows>
+              ))}
+              {hasMoreNotifications ? (
+                <InboxLoadMoreNotifications
+                  disabled={isLoadingMoreNotifications}
+                  onLoadMore={onLoadMoreNotifications}
+                />
+              ) : null}
+            </Rows>
+          )}
+        </Box>
+      </ScrollArea>
     </section>
   );
 });
