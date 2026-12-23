@@ -368,9 +368,9 @@ export async function expandFindingRow(page: Page, key: string) {
   if ((await toggle.getAttribute("aria-expanded")) !== "true") {
     await toggle.click();
   }
-  // Every open row has this. Its link has the button role.
+  // Every open row has this.
   await row
-    .getByRole("button", { name: uiText(qaMessages.review), exact: true })
+    .getByRole("link", { name: uiText(qaMessages.review), exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return row;
 }

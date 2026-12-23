@@ -64,6 +64,19 @@ describe("FileDropArea", () => {
     await vi.waitFor(() => expect(onFiles.mock.calls).toEqual([[[file]], [[file]], [[file]]]));
   });
 
+  it("hands refused files over once, after the good ones, when the page explains them", () => {
+    renderWithIntl(<FileDropArea accept=".csv" multiple includeRefused onFiles={onFiles} />);
+    const good = new File(["a"], "terms.csv");
+    const bad = new File(["a"], "photo.png");
+
+    choose(bad, good);
+    choose(bad);
+    choose(good);
+
+    expect(onFiles.mock.calls).toEqual([[[good, bad]], [[bad]], [[good]]]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("says why a file was refused until a good one comes", () => {
     renderWithIntl(<FileDropArea accept=".csv" maxSize={1024} onFiles={onFiles} />);
 

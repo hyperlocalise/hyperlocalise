@@ -172,7 +172,7 @@ async function searchLibrary(page: Page, query: string) {
     name: uiText(workspaceListHeaderMessages.search),
     exact: true,
   });
-  const open = page.getByRole("button", {
+  const open = page.getByTestId("page-glossaries").getByRole("button", {
     name: uiText(workspaceListHeaderMessages.search),
     exact: true,
   });

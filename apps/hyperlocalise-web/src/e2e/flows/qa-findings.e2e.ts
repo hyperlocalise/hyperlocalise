@@ -181,7 +181,7 @@ describe("QA scan findings", () => {
       // The editor introduces itself on a first visit. Clear what an earlier test left behind.
       await page.evaluate(() => localStorage.clear());
       await forgetEditorTips(project.organizationId);
-      await row.getByRole("button", { name: uiText(qaMessages.review), exact: true }).click();
+      await row.getByRole("link", { name: uiText(qaMessages.review), exact: true }).click();
       await page.waitForURL(
         (url) =>
           url.pathname.endsWith(`/projects/${project.projectId}/files/content-editor`) &&
@@ -388,7 +388,7 @@ describe("QA scan findings", () => {
         );
       await ignoreSelected(3);
       await page
-        .getByText(uiText(qaMessages.reviewError), { exact: true })
+        .getByText(uiText(qaMessages.bulkIgnoreFailed, { count: 3 }), { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await readReviews()).toEqual([

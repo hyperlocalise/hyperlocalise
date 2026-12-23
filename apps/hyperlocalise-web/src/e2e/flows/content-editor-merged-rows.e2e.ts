@@ -146,9 +146,10 @@ function wordingButton(wording: Locator, label: "saveDraft" | "applyToAll") {
 
 /** The character meter of an open row, for a text of this length against this limit. */
 function characterMeter(row: Locator, count: number, maxLength: number) {
-  return row.getByLabel(
-    uiText(contentEditorTargetEditorMessages.characterCountAria, { count, maxLength }),
-  );
+  // The count and its bar have the same label.
+  return row
+    .getByLabel(uiText(contentEditorTargetEditorMessages.characterCountAria, { count, maxLength }))
+    .first();
 }
 
 async function expectSaved(

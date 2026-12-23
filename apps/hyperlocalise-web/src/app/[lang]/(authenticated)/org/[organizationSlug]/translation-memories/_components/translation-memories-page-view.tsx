@@ -594,6 +594,8 @@ export function TranslationMemoriesPageView({
                 <FileDropArea
                   id="create-translation-memory-file"
                   accept={MEMORY_IMPORT_ACCEPT}
+                  // Otherwise Create would make an empty memory, without the file that was refused.
+                  includeRefused
                   size="compact"
                   disabled={isCreating}
                   hint={

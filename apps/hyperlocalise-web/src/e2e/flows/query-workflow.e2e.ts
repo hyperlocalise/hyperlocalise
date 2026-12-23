@@ -758,8 +758,9 @@ describe("query workflow", () => {
           0,
         );
       }
+      // A row is a button too, and its name ends with the assignee's.
       const listAssignees = list.getByRole("button", {
-        name: uiText(issueAssigneePickerMessages.triggerAria),
+        name: new RegExp(`^${uiText(issueAssigneePickerMessages.triggerAria)}`),
       });
       expect(await listAssignees.count()).toBe(2);
       for (const assignee of await listAssignees.all()) {

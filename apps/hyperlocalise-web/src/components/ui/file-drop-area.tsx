@@ -36,6 +36,11 @@ type FileRules = {
   /** The largest file, in bytes. */
   maxSize?: number;
   disabled?: boolean;
+  /**
+   * Hands refused files over too, after the good ones, and says nothing about them. For a page that
+   * checks each file itself and shows what is wrong beside its name.
+   */
+  includeRefused?: boolean;
   /** Gets the files that passed the checks. The component doesn't keep them. */
   onFiles: (files: File[]) => void;
 };
@@ -66,7 +71,8 @@ function rejectionMessage(intl: IntlShape, rejected: SDK.FileRejection[], rules:
 /** The rules as ui-sdk takes them. It never holds a file, so the same one can be picked twice. */
 function useFileInput(rules: FileRules, onReject: (message: string | null) => void) {
   const intl = useIntl();
-  const { accept, multiple, maxFiles, maxSize, disabled, onFiles } = rules;
+  const { accept, multiple, maxFiles, maxSize, disabled, includeRefused, onFiles } = rules;
+  const handedOver = React.useRef(false);
   return {
     accept,
     multiple,
@@ -75,12 +81,18 @@ function useFileInput(rules: FileRules, onReject: (message: string | null) => vo
     minSize: 1,
     disabled,
     value: NO_FILES,
-    onValueChange: (_: File[], { added }: SDK.FileInputValueChangeDetails) => {
+    onValueChange: (_: File[], { added, rejected }: SDK.FileInputValueChangeDetails) => {
       onReject(null);
-      if (added.length > 0) onFiles(added);
+      const refused = includeRefused ? rejected.map(({ file }) => file) : NO_FILES;
+      handedOver.current = refused.length > 0;
+      if (added.length > 0) onFiles([...added, ...refused]);
     },
-    // Runs after `onValueChange`, also when no file was taken.
-    onReject: (rejected: SDK.FileRejection[]) => onReject(rejectionMessage(intl, rejected, rules)),
+    // Runs after `onValueChange`, or without it when no file was taken.
+    onReject: (rejected: SDK.FileRejection[]) => {
+      if (!includeRefused) onReject(rejectionMessage(intl, rejected, rules));
+      else if (!handedOver.current) onFiles(rejected.map(({ file }) => file));
+      handedOver.current = false;
+    },
     // A refused file shows its reason in an alert, so only say what was added.
     announcement: ({ added }: SDK.FileInputChange) =>
       added.length > 0

@@ -73,6 +73,7 @@ import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import {
   describeWorkspaceAutomationDiscard,
   describeWorkspaceAutomationReload,
+  rebaseWorkspaceAutomationForm,
   workspaceAutomationUndoStackOptions,
   type WorkspaceAutomationFormChange,
 } from "@/lib/agents/workspace-automation-undo";
@@ -299,10 +300,13 @@ export function AutomationDetailPageContent({
       history.replace(saved);
       return;
     }
-    // Someone else saved over unsaved edits; the edits are one undo away.
+    // Someone else saved over unsaved edits; the edits are one undo away. They go on top of what the
+    // other person saved, so that undoing and saving again does not take that person's changes out.
+    const edits = rebaseWorkspaceAutomationForm(previous.saved, current, saved);
+    history.replace(edits);
     history.change(saved, {
       origin: "system",
-      description: describeWorkspaceAutomationReload(current, saved),
+      description: describeWorkspaceAutomationReload(edits, saved),
     });
   });
   useEffect(() => {

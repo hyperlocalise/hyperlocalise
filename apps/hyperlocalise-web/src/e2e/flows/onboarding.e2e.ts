@@ -91,7 +91,9 @@ async function createWorkspace(page: Page, identity: EmulatorIdentity, workspace
 }
 
 async function addTargetLanguage(page: Page, search: string, option: string) {
-  const targets = page.getByLabel(uiText(workspaceSetupMessages.targetLanguagesLabel));
+  const targets = page.getByRole("combobox", {
+    name: uiText(workspaceSetupMessages.targetLanguagesLabel),
+  });
   await targets.click();
   await targets.fill(search);
   await page.getByRole("option", { name: option }).click();
@@ -335,7 +337,9 @@ describe("onboarding", () => {
 
     // The source language is never offered as a target.
     const sourceLanguage = uiText(commonLocaleDisplayNameMessages.en_US);
-    const targets = page.getByLabel(uiText(workspaceSetupMessages.targetLanguagesLabel));
+    const targets = page.getByRole("combobox", {
+      name: uiText(workspaceSetupMessages.targetLanguagesLabel),
+    });
     await targets.click();
     await targets.fill(sourceLanguage);
     await page
