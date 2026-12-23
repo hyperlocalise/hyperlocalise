@@ -27,13 +27,13 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyH4, TypographyMuted } from "@/components/ui/typography";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { ConversationMessageList } from "./conversation-message-list";
 import { conversationPanelMessages } from "./conversation-panel.messages";
 import type { ChatComposerSendOptions } from "./inbox-api";
 import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
 import {
-  formatRelativeTime,
   getSourceLabel,
   getStatusLabel,
   statusStyles,
@@ -426,7 +426,9 @@ function ConversationHeader({
               <Text tagName="span" size="xsmall" tone="subtle">
                 <FormattedMessage
                   {...conversationPanelMessages.createdAt}
-                  values={{ relativeTime: formatRelativeTime(conversation.createdAt, intl) }}
+                  values={{
+                    relativeTime: <RelativeTime value={conversation.createdAt} format="compact" />,
+                  }}
                 />
               </Text>
               {jobsIsLoading ? (

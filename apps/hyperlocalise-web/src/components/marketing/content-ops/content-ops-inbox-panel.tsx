@@ -30,7 +30,6 @@ import {
   type InboxListItemVisual,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list-item-visuals";
 import {
-  formatRelativeTime,
   getSourceLabel,
   getStatusLabel,
   statusStyles,
@@ -52,6 +51,7 @@ import {
   TypographySmall,
 } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { CONTENT_OPS_MOCK_INNER_CLASSNAME } from "./content-ops-mock-stage.constants";
 import { contentOpsMockStageMessages } from "./content-ops-mock-stage.messages";
@@ -130,7 +130,7 @@ function InboxListItemContent({
 }: {
   title: ReactNode;
   subtitle: ReactNode;
-  timestamp: string;
+  timestamp: ReactNode;
   titleWeight?: "regular" | "bold";
 }) {
   return (
@@ -158,7 +158,7 @@ function MockInboxListItem({
 }: {
   item: MockInboxItem;
   selected: boolean;
-  timestamp: string;
+  timestamp: ReactNode;
   visual: InboxListItemVisual;
 }) {
   const unread = item.kind === "issue" && item.unread;
@@ -191,8 +191,7 @@ function ConversationThreadMessage({
   createdAt: string;
   children: ReactNode;
 }) {
-  const intl = useIntl();
-  const timestamp = formatRelativeTime(createdAt, intl);
+  const timestamp = <RelativeTime value={createdAt} format="compact" />;
 
   if (role === "assistant") {
     return (
@@ -258,7 +257,9 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
                 <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...conversationPanelMessages.createdAt}
-                    values={{ relativeTime: formatRelativeTime(item.createdAt, intl) }}
+                    values={{
+                      relativeTime: <RelativeTime value={item.createdAt} format="compact" />,
+                    }}
                   />
                 </Text>
               </Row>
@@ -306,8 +307,7 @@ function IssueDetailMock({
   commentBody: string;
   createdAt: string;
 }) {
-  const intl = useIntl();
-  const timestamp = formatRelativeTime(createdAt, intl);
+  const timestamp = <RelativeTime value={createdAt} format="compact" />;
 
   return (
     <Box
@@ -444,7 +444,7 @@ export function ContentOpsInboxPanel({ highlightedIndex = 0 }: { highlightedInde
                       key={item.id}
                       item={item}
                       selected={index === selectedIndex}
-                      timestamp={formatRelativeTime(item.createdAt, intl)}
+                      timestamp={<RelativeTime value={item.createdAt} format="compact" />}
                       visual={visual}
                     />
                   );

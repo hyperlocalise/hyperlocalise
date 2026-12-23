@@ -41,10 +41,10 @@ import {
   scrollToBillingSection,
   type AiCreditMeter,
 } from "@/lib/billing/plan-usage";
-import { cn } from "@/lib/primitives/cn";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { billingBalanceFeatureIds } from "@/lib/billing/usage-feature-labels";
 import { List, ListItem } from "@/components/ui/list";
+import { Meter } from "@/components/ui/meter";
 
 import { billingSettingsContentMessages } from "./billing-settings-content.messages";
 import { BillingAiUsageCard } from "./billing-ai-usage-card";
@@ -692,26 +692,12 @@ function BillingAiCreditCard({
             </p>
           </div>
           {meter.percent !== null ? (
-            <div
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(meter.percent)}
-              aria-label={intl.formatMessage(billingSettingsContentMessages.aiCreditThisCycle)}
-              className="flex h-2 w-full overflow-hidden rounded-sm bg-secondary"
-            >
-              <span
-                className={cn(
-                  "h-full",
-                  meter.tone === "critical"
-                    ? "bg-destructive"
-                    : meter.tone === "warning"
-                      ? "bg-warning"
-                      : "bg-primary",
-                )}
-                style={{ width: `${meter.percent}%` }}
-              />
-            </div>
+            <Meter
+              size="large"
+              label={intl.formatMessage(billingSettingsContentMessages.aiCreditThisCycle)}
+              value={meter.percent}
+              tone={meter.tone === "default" ? "primary" : meter.tone}
+            />
           ) : null}
           <div className="flex justify-between gap-3 text-sm">
             {meter.unlimited ? (

@@ -21,7 +21,6 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -33,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 
 import {
   hyperlabQueryKeys,
@@ -202,14 +202,13 @@ function WorkspaceResourceList<T extends { id: string }>({
   return (
     <Rows spacing="1.5u">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
-        <Input
-          type="search"
-          className="sm:w-64"
+        <SearchField
+          width="medium"
           value={query}
-          aria-label={intl.formatMessage(searchLabel)}
+          label={intl.formatMessage(searchLabel)}
           placeholder={intl.formatMessage(searchLabel)}
-          onChange={(event) => {
-            setQuery(event.target.value);
+          onValueChange={(value) => {
+            setQuery(value);
             setPage(1);
           }}
         />

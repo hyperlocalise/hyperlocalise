@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
@@ -22,6 +22,7 @@ import { RadioGroup, RadioGroupOption } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 import {
   PROJECT_ICON_CATEGORIES,
@@ -139,6 +140,9 @@ export function ProjectIconPicker({
   const [tab, setTab] = useState<PickerTab>(value.type);
   const [query, setQuery] = useState("");
   const groups = groupCells(tab, value.color, query);
+  const searchLabel = intl.formatMessage(
+    tab === "icon" ? projectIconPickerMessages.searchIcons : projectIconPickerMessages.searchEmojis,
+  );
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -228,25 +232,15 @@ export function ProjectIconPicker({
           </RadioGroup>
         </Box>
 
-        <label className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-          <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <input
-            type="search"
+        <Box border="bottom" paddingX="0.5u" paddingY="0.25u">
+          <SearchField
+            variant="plain"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={intl.formatMessage(
-              tab === "icon"
-                ? projectIconPickerMessages.searchIcons
-                : projectIconPickerMessages.searchEmojis,
-            )}
-            aria-label={intl.formatMessage(
-              tab === "icon"
-                ? projectIconPickerMessages.searchIcons
-                : projectIconPickerMessages.searchEmojis,
-            )}
-            className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            onValueChange={setQuery}
+            label={searchLabel}
+            placeholder={searchLabel}
           />
-        </label>
+        </Box>
 
         <ScrollArea overscroll="contain" className="max-h-72">
           <Box paddingX="1.5u" paddingY="1u">

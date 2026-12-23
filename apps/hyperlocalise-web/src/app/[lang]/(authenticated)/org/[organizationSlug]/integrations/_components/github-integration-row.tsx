@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { GitBranchIcon, ArrowClockwiseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { GitBranchIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { siGithub } from "simple-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -37,6 +37,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { createApiClient } from "@/lib/api-client";
 import { cn } from "@/lib/primitives/cn";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 
 const api = createApiClient();
 
@@ -456,18 +457,16 @@ export function GitHubIntegrationRow({
 
           <Rows spacing="1.5u">
             <Row spacing="1u" collapseBelow="medium">
-              <div className="relative min-w-0 flex-1">
-                <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <input
+              <div className="min-w-0 flex-1">
+                <SearchField
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onValueChange={setQuery}
+                  label={intl.formatMessage(
+                    githubIntegrationRowMessages.searchRepositoriesAriaLabel,
+                  )}
                   placeholder={intl.formatMessage(
                     githubIntegrationRowMessages.searchRepositoriesPlaceholder,
                   )}
-                  aria-label={intl.formatMessage(
-                    githubIntegrationRowMessages.searchRepositoriesAriaLabel,
-                  )}
-                  className="h-9 w-full rounded-lg border border-border bg-background px-9 text-sm text-foreground transition outline-none placeholder:text-muted-foreground focus:border-input focus:ring-[3px] focus:ring-border"
                 />
               </div>
               {selectionChanged ? (

@@ -32,7 +32,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -42,6 +41,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 
 import { allSelectedPushRowsHaveEligibleLocales } from "./content-editor-integration-toolbar-visibility";
 import {
@@ -197,11 +197,11 @@ export function ContentEditorCustomerIoPushDialog({
           </Rows>
         ) : null}
         <Rows spacing="0.75u">
-          <Input
+          <SearchField
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onValueChange={setSearch}
             placeholder={intl.formatMessage(messages.searchItemsPlaceholder)}
-            aria-label={intl.formatMessage(messages.searchItemsLabel)}
+            label={intl.formatMessage(messages.searchItemsLabel)}
           />
           <Row spacing="0.75u" alignY="center">
             <Button

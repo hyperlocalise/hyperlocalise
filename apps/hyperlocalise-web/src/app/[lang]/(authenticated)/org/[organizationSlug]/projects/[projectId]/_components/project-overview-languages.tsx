@@ -19,7 +19,6 @@ import {
   CaretRightIcon,
   FunnelSimpleIcon,
   LightningIcon,
-  MagnifyingGlassIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -46,17 +45,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { Input } from "@/components/ui/input";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { localeBadgeCode } from "@/lib/projects/locale-progress/project-locale-progress";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { Meter } from "@/components/ui/meter";
 
 import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
 import {
@@ -75,7 +75,6 @@ import {
   type LanguageStatusFilter,
 } from "./project-overview-languages-model";
 import { projectOverviewLanguagesMessages as messages } from "./project-overview-languages.messages";
-import { APPROVED_TONE_CLASS, AWAITING_TONE_CLASS } from "./project-overview-word-progress";
 
 export type LanguageRowAction =
   | { kind: "inspect-job"; job: ApiJob }
@@ -225,23 +224,13 @@ export function LanguageProgressBar({
 }) {
   const approved = Math.min(row.approvalProgress, row.translationProgress);
   return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={row.translationProgress}
-      className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted"
-    >
-      <span
-        className={cn("transition-[width] duration-500 ease-out-quint", APPROVED_TONE_CLASS)}
-        style={{ width: `${approved}%` }}
-      />
-      <span
-        className={cn("transition-[width] duration-500 ease-out-quint", AWAITING_TONE_CLASS)}
-        style={{ width: `${Math.max(0, row.translationProgress - approved)}%` }}
-      />
-    </div>
+    <Meter
+      label={label}
+      segments={[
+        { value: approved, tone: "positive" },
+        { value: row.translationProgress - approved, tone: "primary" },
+      ]}
+    />
   );
 }
 
@@ -746,32 +735,18 @@ export function ProjectOverviewLanguages({
           ) : showTools ? (
             <>
               {showSearch ? (
-                <div className="relative hidden sm:block">
-                  <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                  <Input
+                <div className="hidden sm:block">
+                  <SearchField
+                    size="sm"
+                    width="small"
                     value={query}
-                    onChange={(event) => {
-                      setQuery(event.currentTarget.value);
+                    onValueChange={(value) => {
+                      setQuery(value);
                       resetPage();
                     }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setQuery("");
-                    }}
                     placeholder={intl.formatMessage(messages.searchPlaceholder)}
-                    aria-label={intl.formatMessage(messages.searchPlaceholder)}
-                    size="sm"
-                    className="w-48 ps-8 pe-8"
+                    label={intl.formatMessage(messages.searchPlaceholder)}
                   />
-                  {query ? (
-                    <button
-                      type="button"
-                      onClick={() => setQuery("")}
-                      aria-label={intl.formatMessage(messages.clearSearch)}
-                      className="absolute end-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground"
-                    >
-                      <XIcon className="size-3.5" />
-                    </button>
-                  ) : null}
                 </div>
               ) : null}
               <Row spacing="0" alignY="center" width="auto">

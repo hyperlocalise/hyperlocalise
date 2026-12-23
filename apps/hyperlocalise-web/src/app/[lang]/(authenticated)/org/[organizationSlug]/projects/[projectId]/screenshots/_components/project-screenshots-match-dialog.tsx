@@ -27,7 +27,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -37,6 +36,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 
 import { projectScreenshotsPageContentMessages as messages } from "./project-screenshots-page-content.messages";
@@ -224,11 +224,11 @@ export function ProjectScreenshotsMatchDialog({
 
           {kind === "keys" ? (
             <div className="flex flex-col gap-2">
-              <Input
+              <SearchField
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onValueChange={setSearch}
                 placeholder={intl.formatMessage(messages.scopeKeysSearch)}
-                aria-label={intl.formatMessage(messages.scopeKeysSearch)}
+                label={intl.formatMessage(messages.scopeKeysSearch)}
               />
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <FormattedMessage {...messages.scopeKeysPicked} values={{ count: picked.length }} />

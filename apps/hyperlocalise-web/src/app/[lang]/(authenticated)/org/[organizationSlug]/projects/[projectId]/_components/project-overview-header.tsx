@@ -40,7 +40,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -56,8 +55,9 @@ import { Text, TypographyH1 } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { SearchField } from "@/components/ui/search-field";
 
-import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
 import type { ProjectListRow } from "../../_components/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
@@ -133,15 +133,16 @@ function BranchSwitcher({
         <CaretDownIcon className="size-3" />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
-        <Input
-          autoFocus
-          value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
-          placeholder={intl.formatMessage(messages.searchBranches)}
-          aria-label={intl.formatMessage(messages.searchBranches)}
-          size="sm"
-          className="mb-1"
-        />
+        <div className="mb-1">
+          <SearchField
+            autoFocus
+            value={query}
+            onValueChange={setQuery}
+            placeholder={intl.formatMessage(messages.searchBranches)}
+            label={intl.formatMessage(messages.searchBranches)}
+            size="sm"
+          />
+        </div>
         <ScrollArea maxHeight="medium">
           <ul className="flex flex-col" role="list">
             {visible.map((branch) => {
@@ -323,15 +324,10 @@ export function ProjectOverviewHeader({
           {project.lastSyncedAt ? (
             <>
               <Dot />
-              <span
-                title={intl.formatDate(project.lastSyncedAt, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })}
-              >
+              <span>
                 <FormattedMessage
                   {...(isTms && project.lastSyncErrorAt ? messages.lastSynced : messages.synced)}
-                  values={{ when: formatRelativeTimestamp(project.lastSyncedAt, intl) }}
+                  values={{ when: <RelativeTime value={project.lastSyncedAt} /> }}
                 />
               </span>
             </>

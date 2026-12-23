@@ -20,7 +20,6 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { buildHyperlabKeysPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, TypographyP } from "@/components/ui/typography";
@@ -34,6 +33,7 @@ import {
   type ViewToolbarActiveFilter,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
+import { SearchField } from "@/components/ui/search-field";
 
 import { paginate } from "../../projects/[projectId]/releases/_components/releases-overview-model";
 import { ReleasesPagination } from "../../projects/[projectId]/releases/_components/releases-states";
@@ -216,14 +216,13 @@ function HyperlabLibrary<T extends LibraryItem>({
             }}
           />
           <ViewToolbarControls>
-            <Input
-              type="search"
+            <SearchField
               size="compact"
-              className="rounded-full sm:w-52"
+              width="small"
               value={filters.query}
-              aria-label={intl.formatMessage(searchLabel)}
+              onValueChange={(query) => updateFilters({ query })}
+              label={intl.formatMessage(searchLabel)}
               placeholder={intl.formatMessage(searchLabel)}
-              onChange={(event) => updateFilters({ query: event.target.value })}
             />
             <ViewToolbarFilterMenu
               categories={categories}

@@ -24,6 +24,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { IssueAssigneeTableCell } from "./issue-detail/issue-assignee-table-cell";
 import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
@@ -39,7 +40,6 @@ import {
   type IssueListStatus,
 } from "./issue-list-group";
 import { issueGroupedListMessages as messages } from "./issue-grouped-list.messages";
-import { formatCompactRelativeTimestamp, formatRelativeTimestamp } from "./workspace-files-shared";
 
 export type IssueGroupedListItem = {
   id: string;
@@ -197,13 +197,9 @@ export function IssueListRow({
               disabled={disableInlineEdits}
             />
           </div>
-          <time
-            className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums"
-            dateTime={issue.updatedAt}
-            title={formatRelativeTimestamp(issue.updatedAt, intl)}
-          >
-            {formatCompactRelativeTimestamp(issue.updatedAt, intl)}
-          </time>
+          <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
+            <RelativeTime value={issue.updatedAt} format="compact" />
+          </span>
         </Box>
       </div>
     </div>

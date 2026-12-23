@@ -404,7 +404,7 @@ describe("project overview", () => {
       await button(page, languagesMessages.removeStatusFilter).click();
       await expectOrder(all.slice(0, 6));
 
-      const search = page.getByRole("textbox", {
+      const search = page.getByRole("searchbox", {
         name: uiText(languagesMessages.searchPlaceholder),
         exact: true,
       });

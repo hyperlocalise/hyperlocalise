@@ -18,7 +18,6 @@ import {
   FilmStripIcon,
   ImageIcon,
   KeyIcon,
-  MagnifyingGlassIcon,
   MusicNotesIcon,
   PenNibIcon,
   SpeakerHighIcon,
@@ -31,11 +30,11 @@ import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Switch } from "@/components/ui/switch";
+import { SearchField } from "@/components/ui/search-field";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/primitives/cn";
 
@@ -167,18 +166,13 @@ export function PricingModelsBrowser({
             })}
           </ToggleGroup>
 
-          <InputGroup className="w-full lg:w-64">
-            <InputGroupAddon>
-              <MagnifyingGlassIcon aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput
-              aria-label={searchLabel}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={searchPlaceholder}
-              type="search"
-              value={query}
-            />
-          </InputGroup>
+          <SearchField
+            width="medium"
+            label={searchLabel}
+            onValueChange={setQuery}
+            placeholder={searchPlaceholder}
+            value={query}
+          />
         </Row>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-border py-3 text-sm">

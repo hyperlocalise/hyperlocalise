@@ -23,7 +23,6 @@ import {
   FilmStripIcon,
   ImageBrokenIcon,
   LinkSimpleIcon,
-  MagnifyingGlassIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
@@ -38,7 +37,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -64,6 +62,7 @@ import type {
 } from "@/lib/visual-context/project-captures.types";
 import { formatVideoTime } from "@/lib/visual-context/video-captions";
 import { List, ListItem } from "@/components/ui/list";
+import { SearchField } from "@/components/ui/search-field";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 
@@ -185,16 +184,13 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         </Rows>
         <Row spacing="1u" alignY="center" width="auto">
           {captures.length > 0 || search ? (
-            <div className="relative">
-              <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="w-56 ps-8"
-                value={search}
-                onChange={(event) => onSearchChange(event.target.value)}
-                placeholder={intl.formatMessage(messages.searchPlaceholder)}
-                aria-label={intl.formatMessage(messages.searchPlaceholder)}
-              />
-            </div>
+            <SearchField
+              width="medium"
+              value={search}
+              onValueChange={onSearchChange}
+              label={intl.formatMessage(messages.searchPlaceholder)}
+              placeholder={intl.formatMessage(messages.searchPlaceholder)}
+            />
           ) : null}
           {canManage ? (
             <Button variant="outline" onClick={() => pickFiles()}>

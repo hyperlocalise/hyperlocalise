@@ -13,7 +13,7 @@
  */
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useState, type ReactNode } from "react";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,7 @@ import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { qaMessages as m } from "./qa.messages";
 import { StopCircleIcon } from "@phosphor-icons/react";
 
@@ -57,20 +58,6 @@ function useNow(tickMs: number) {
     return () => clearInterval(timer);
   }, [tickMs]);
   return now;
-}
-
-/** Formats a past timestamp as "5 minutes ago", picking the largest whole unit. */
-function useRelativeTime() {
-  const intl = useIntl();
-  return (date: string, now: number) => {
-    const seconds = Math.round((new Date(date).getTime() - now) / 1000);
-    const minutes = Math.round(seconds / 60);
-    const hours = Math.round(minutes / 60);
-    if (Math.abs(seconds) < 60) return intl.formatRelativeTime(Math.min(seconds, 0), "second");
-    if (Math.abs(minutes) < 60) return intl.formatRelativeTime(minutes, "minute");
-    if (Math.abs(hours) < 24) return intl.formatRelativeTime(hours, "hour");
-    return intl.formatRelativeTime(Math.round(hours / 24), "day");
-  };
 }
 
 function failureMessage(code: string | null) {
@@ -280,7 +267,6 @@ function QaRunningStatus({
 }) {
   const intl = useIntl();
   const now = useNow(NOW_TICK_MS);
-  const relativeTime = useRelativeTime();
   const startedAt = report.startedAt ?? report.createdAt;
   // Older servers omit the heartbeat; without it a long scan cannot be told from a stuck one.
   const stalled = report.updatedAt
@@ -293,7 +279,10 @@ function QaRunningStatus({
         <AlertTitle>{intl.formatMessage(m.stalledTitle)}</AlertTitle>
         <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
           <span className="max-w-prose text-pretty">
-            {intl.formatMessage(m.stalledBody, { time: relativeTime(report.updatedAt, now) })}
+            <FormattedMessage
+              {...m.stalledBody}
+              values={{ time: <RelativeTime value={report.updatedAt} now={now} /> }}
+            />
           </span>
           {stopAction}
         </AlertDescription>
@@ -306,7 +295,10 @@ function QaRunningStatus({
         <span className="flex flex-col gap-1">
           <span>{intl.formatMessage(m.running)}</span>
           <Text tagName="span" size="xsmall" tone="subtle">
-            {intl.formatMessage(m.runningStartedAt, { time: relativeTime(startedAt, now) })}
+            <FormattedMessage
+              {...m.runningStartedAt}
+              values={{ time: <RelativeTime value={startedAt} now={now} /> }}
+            />
           </Text>
         </span>
         {stopAction}

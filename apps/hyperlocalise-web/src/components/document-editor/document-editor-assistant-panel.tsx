@@ -12,22 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  ArrowClockwiseIcon,
-  MagnifyingGlassIcon,
-  ProhibitIcon,
-  WarningIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, ProhibitIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { cn } from "@/lib/primitives/cn";
@@ -424,14 +418,12 @@ export function DocumentEditorAssistantPanel({
               runSearch(query);
             }}
           >
-            <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
+            <SearchField
               ref={searchInputRef}
               value={query}
-              onChange={(event) => setQuery(event.currentTarget.value)}
+              onValueChange={setQuery}
+              label={intl.formatMessage(messages.assistantConcordance)}
               placeholder={intl.formatMessage(messages.assistantConcordancePlaceholder)}
-              aria-label={intl.formatMessage(messages.assistantConcordance)}
-              className="ps-8"
             />
           </form>
           {search.status === "ok" ? (

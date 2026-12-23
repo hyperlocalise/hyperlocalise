@@ -13,11 +13,9 @@
  * Version 2.0 or later.
  */
 import { useMemo, useState } from "react";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import {
   Popover,
   PopoverContent,
@@ -26,6 +24,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 import {
   filterIssueSheetColumnIcons,
@@ -86,17 +85,12 @@ export function IssueColumnIconPicker({
               <FormattedMessage {...messages.title} />
             </PopoverTitle>
           </PopoverHeader>
-          <InputGroup>
-            <InputGroupInput
-              value={query}
-              onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder={intl.formatMessage(messages.search)}
-              aria-label={intl.formatMessage(messages.search)}
-            />
-            <InputGroupAddon>
-              <MagnifyingGlassIcon />
-            </InputGroupAddon>
-          </InputGroup>
+          <SearchField
+            value={query}
+            onValueChange={setQuery}
+            placeholder={intl.formatMessage(messages.search)}
+            label={intl.formatMessage(messages.search)}
+          />
           {icons.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
               <FormattedMessage {...messages.empty} />

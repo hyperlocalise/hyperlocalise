@@ -37,8 +37,8 @@ import { Text, TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-import { formatRelativeTimestamp } from "../workspace-files-shared";
 import { IssueCommentComposer } from "./issue-comment-composer";
 import { issueCommentMessages as messages } from "./issue-comment.messages";
 import { useIssueDetailGuardedNavigate } from "./issue-detail-navigation-guard";
@@ -160,7 +160,7 @@ function IssueCommentBody({
             {authorName}
           </Text>
           <Text tagName="span" size="xsmall" tone="subtle">
-            {formatRelativeTimestamp(comment.createdAt, intl)}
+            <RelativeTime value={comment.createdAt} />
           </Text>
         </div>
 
@@ -350,7 +350,6 @@ function IssueFeedActivityRow({
   icon?: ReactNode;
   children: ReactNode;
 }) {
-  const intl = useIntl();
   return (
     <div className="relative flex items-center gap-3 py-2">
       <div
@@ -377,7 +376,7 @@ function IssueFeedActivityRow({
       <p className="min-w-0 flex-1 truncate text-xs leading-4 text-muted-foreground">
         {children}
         {" · "}
-        {formatRelativeTimestamp(createdAt, intl)}
+        <RelativeTime value={createdAt} />
       </p>
     </div>
   );

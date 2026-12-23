@@ -70,10 +70,10 @@ import type {
 } from "@/lib/agent-contracts/inbox-chat-message";
 import { apiClient } from "@/lib/api-client-instance";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { conversationMessageListMessages } from "./conversation-message-list.messages";
 import {
-  formatRelativeTime,
   initialsFor,
   type ConversationMessage,
   type ConversationMessageAttachment,
@@ -455,10 +455,9 @@ function MessageFrame({
   createdAt: string | null;
   role: "user" | "assistant";
 }) {
-  const intl = useIntl();
-  const timestamp = createdAt
-    ? formatRelativeTime(createdAt, intl)
-    : intl.formatMessage(inboxTypesMessages.relativeNow);
+  const [sentAt] = useState(() => Date.now());
+  // A message being written has no time yet.
+  const timestamp = <RelativeTime value={createdAt ?? new Date(sentAt)} format="compact" />;
 
   if (role === "assistant") {
     return (

@@ -24,7 +24,6 @@ import {
   GoogleDriveLogoIcon,
   HandTapIcon,
   LightningIcon,
-  MagnifyingGlassIcon,
   PlusIcon,
   UploadSimpleIcon,
   WebhooksLogoIcon,
@@ -36,7 +35,6 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -61,6 +59,8 @@ import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { SearchField } from "@/components/ui/search-field";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { toneClass, WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
@@ -72,7 +72,6 @@ import type { GithubAutoReviewSettingsDto, GithubAutoReviewSettingsWrite } from 
 import { automationsPageViewMessages } from "./automations-page-view.messages";
 import {
   filterAutomationListItems,
-  formatAutomationRelativeTimestamp,
   resolveAgentAutomationSummary,
   resolveAutomationListCounts,
   resolveAutomationProjectLabel,
@@ -294,8 +293,6 @@ function AgentLastRun({
   automation: WorkspaceAutomationRecord;
   now?: number;
 }) {
-  const intl = useIntl();
-
   if (automation.lastRunStatus === "queued" || automation.lastRunStatus === "running") {
     return <FormattedMessage {...automationsPageViewMessages.lastRunRunning} />;
   }
@@ -303,7 +300,7 @@ function AgentLastRun({
     return <FormattedMessage {...automationsPageViewMessages.lastRunNever} />;
   }
 
-  const time = formatAutomationRelativeTimestamp(intl, automation.lastRunAt, now);
+  const time = <RelativeTime value={automation.lastRunAt} format="compact" now={now} />;
   if (automation.lastRunStatus === "failed") {
     return (
       <Text tagName="span" weight="medium" tone="critical" size="inherit">
@@ -479,20 +476,13 @@ export function AutomationsPageView({
       >
         {isEmpty ? null : (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <InputGroup className="sm:max-w-xs">
-              <InputGroupAddon>
-                <MagnifyingGlassIcon />
-              </InputGroupAddon>
-              <InputGroupInput
-                type="search"
-                value={filters.query}
-                onChange={(event) =>
-                  setFilters((current) => ({ ...current, query: event.target.value }))
-                }
-                placeholder={intl.formatMessage(automationsPageViewMessages.searchPlaceholder)}
-                aria-label={intl.formatMessage(automationsPageViewMessages.searchPlaceholder)}
-              />
-            </InputGroup>
+            <SearchField
+              width="large"
+              value={filters.query}
+              onValueChange={(query) => setFilters((current) => ({ ...current, query }))}
+              label={intl.formatMessage(automationsPageViewMessages.searchPlaceholder)}
+              placeholder={intl.formatMessage(automationsPageViewMessages.searchPlaceholder)}
+            />
             {showTypeFilter ? (
               <Select
                 value={filters.type}
