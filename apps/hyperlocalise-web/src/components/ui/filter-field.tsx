@@ -16,7 +16,6 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 
 import { Field, FieldLabel, FieldTitle, type FieldWidth } from "@/components/ui/field";
 import { SelectTrigger } from "@/components/ui/select";
-import { cn } from "@/lib/primitives/cn";
 
 type FilterControlProps = {
   id: string;
@@ -70,10 +69,7 @@ export function FilterField({
   );
 }
 
-const FILTER_TRIGGER_CLASS =
-  "h-9 min-h-9 w-full border-border bg-transparent px-3 text-sm data-[size=default]:h-9";
-
 /** The trigger of a `Select` inside a `FilterField`. */
-export function FilterSelectTrigger({ className, ...props }: ComponentProps<typeof SelectTrigger>) {
-  return <SelectTrigger className={cn(FILTER_TRIGGER_CLASS, className)} {...props} />;
+export function FilterSelectTrigger(props: ComponentProps<typeof SelectTrigger>) {
+  return <SelectTrigger width="full" {...props} />;
 }

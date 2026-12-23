@@ -648,7 +648,6 @@ export const ContentEditorEditorCommentsSection = observer(
                   onValueChange={handleIssueTypeChange}
                   disabled={!canAddComment || isPostingComment || isResolvingComment}
                   aria-label={intl.formatMessage(contentEditorEditorPanelMessages.issueTypeLabel)}
-                  triggerClassName="h-8 border-border bg-background"
                 />
               </div>
             ) : null}

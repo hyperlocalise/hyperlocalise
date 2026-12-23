@@ -756,7 +756,7 @@ export function ProjectContentSyncPanel({
                     }
                   }}
                 >
-                  <SelectTrigger id="project-sync-provider" width="full" className="md:w-[360px]">
+                  <SelectTrigger id="project-sync-provider" width="xl">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -824,8 +824,7 @@ export function ProjectContentSyncPanel({
                   >
                     <SelectTrigger
                       id="project-sync-gitlab-connection"
-                      width="full"
-                      className="md:w-[360px]"
+                      width="xl"
                       aria-invalid={gitlabConnectionRemoved || undefined}
                     >
                       <SelectValue />
@@ -869,8 +868,7 @@ export function ProjectContentSyncPanel({
                 >
                   <SelectTrigger
                     id="project-sync-repository"
-                    width="full"
-                    className="md:w-[360px]"
+                    width="xl"
                     aria-invalid={repositoryNotEnabled || undefined}
                   >
                     <SelectValue placeholder={intl.formatMessage(messages.repositoryPlaceholder)} />
@@ -1076,7 +1074,7 @@ export function ProjectContentSyncPanel({
                     }
                   }}
                 >
-                  <SelectTrigger id="project-sync-schedule" width="full" className="md:w-[360px]">
+                  <SelectTrigger id="project-sync-schedule" width="xl">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

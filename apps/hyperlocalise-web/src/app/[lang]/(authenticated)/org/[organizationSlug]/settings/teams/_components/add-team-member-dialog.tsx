@@ -127,7 +127,7 @@ export function AddTeamMemberDialog({
                   }}
                   disabled={isSaving}
                 >
-                  <SelectTrigger id={memberId} className="border-border bg-muted">
+                  <SelectTrigger id={memberId}>
                     <SelectValue
                       placeholder={intl.formatMessage(
                         addTeamMemberDialogMessages.selectMemberPlaceholder,
@@ -159,7 +159,7 @@ export function AddTeamMemberDialog({
                   onValueChange={(value) => setRole(value as TeamRole)}
                   disabled={isSaving}
                 >
-                  <SelectTrigger className="border-border bg-muted">
+                  <SelectTrigger>
                     <SelectValue>{getTeamRoleLabel(role, intl)}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>

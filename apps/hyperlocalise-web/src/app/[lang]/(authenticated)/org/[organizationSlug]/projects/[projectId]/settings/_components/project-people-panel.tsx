@@ -838,7 +838,7 @@ function ProjectGrantDialog({
                   }}
                   disabled={isSaving || options.length === 0}
                 >
-                  <SelectTrigger id={principalId} className="border-border bg-muted">
+                  <SelectTrigger id={principalId}>
                     <SelectValue placeholder={intl.formatMessage(messages.selectPlaceholder)}>
                       {options.find((option) => option.id === selectedId)?.label}
                     </SelectValue>
@@ -866,7 +866,7 @@ function ProjectGrantDialog({
               }}
               disabled={isSaving}
             >
-              <SelectTrigger id={roleId} className="border-border bg-muted">
+              <SelectTrigger id={roleId}>
                 <SelectValue>{intl.formatMessage(ROLE_LABELS[role])}</SelectValue>
               </SelectTrigger>
               <SelectContent>

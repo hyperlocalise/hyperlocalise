@@ -60,7 +60,6 @@ import {
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
-import { cn } from "@/lib/primitives/cn";
 import { getSupportedFileTranslationAccept } from "@/lib/translation/file-formats";
 import { List, ListItem } from "@/components/ui/list";
 
@@ -591,10 +590,8 @@ function ImportFileRowItem({
           >
             <SelectTrigger
               size="sm"
-              className={cn(
-                "w-full min-w-0",
-                row.localeFromFile && "border-primary-border bg-primary-muted text-primary",
-              )}
+              width="full"
+              active={row.localeFromFile}
               aria-label={intl.formatMessage(messages.targetLocaleLabel)}
             >
               <SelectValue>

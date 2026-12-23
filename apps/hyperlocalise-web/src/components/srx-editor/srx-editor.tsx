@@ -89,7 +89,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             disabled={disabled}
             onValueChange={(value) => loadTemplate(value as SrxBuiltinTemplate)}
           >
-            <SelectTrigger className="w-56">
+            <SelectTrigger width="md">
               <SelectValue placeholder={intl.formatMessage(messages.templateDefault)} />
             </SelectTrigger>
             <SelectContent>
@@ -236,7 +236,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                         updateModel({ ...model, languageRules });
                       }}
                     >
-                      <SelectTrigger id={`srx-rule-break-${rule.id}`} size="sm" className="text-xs">
+                      <SelectTrigger id={`srx-rule-break-${rule.id}`} size="sm" textSize="xsmall">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -392,7 +392,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   updateModel({ ...model, languageMaps });
                 }}
               >
-                <SelectTrigger id={`srx-map-target-${map.id}`} size="sm" className="text-xs">
+                <SelectTrigger id={`srx-map-target-${map.id}`} size="sm" textSize="xsmall">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

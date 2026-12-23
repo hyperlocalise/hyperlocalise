@@ -238,11 +238,7 @@ function EnumFilterSelect({
   const active = value !== "all";
   return (
     <Select value={value} onValueChange={(next) => onValueChange(next ?? "all")}>
-      <SelectTrigger
-        id={id}
-        aria-label={label}
-        className={cn("w-full", active && "border-primary-border bg-primary-muted")}
-      >
+      <SelectTrigger id={id} aria-label={label} width="full" active={active}>
         <SelectValue>
           <Text tagName="span" lineClamp={1} size="inherit">
             {label}: {displayValue}

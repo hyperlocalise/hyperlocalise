@@ -101,7 +101,7 @@ function ProjectPicker({
   return (
     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       <Select value={selected} onValueChange={(value) => setSelected(value ?? "")}>
-        <SelectTrigger className="w-56">
+        <SelectTrigger width="md">
           {selectedName ? (
             <Text tagName="span" lineClamp={1} size="inherit">
               {selectedName}

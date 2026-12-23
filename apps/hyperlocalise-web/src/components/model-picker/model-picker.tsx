@@ -140,8 +140,7 @@ export function ModelPicker({
           leading={<ProviderLogo provider={current.provider} />}
           aria-label={[label, name, source].join(", ")}
           trailing={source}
-          width="full"
-          className="sm:w-74"
+          width="lg"
         >
           {name}
         </SelectTrigger>

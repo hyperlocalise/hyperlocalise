@@ -54,7 +54,7 @@ function ModelPicker() {
       >
         <SelectTrigger
           aria-label="Translation model"
-          className="w-74 max-w-full"
+          width="lg"
           trailing={source === "openai" ? "Your key" : "Managed"}
         >
           {model ?? "GPT-6 Luna"}
@@ -342,7 +342,7 @@ export const LongList: Story = {
       <SelectTrigger aria-label="Language">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="max-h-72">
+      <SelectContent maxHeight="medium">
         {Array.from({ length: 80 }, (_, index) => (
           <SelectItem key={index} value={`Language ${index + 1}`}>
             Language {index + 1}
@@ -363,4 +363,81 @@ export const LongList: Story = {
       await expect(row.bottom).toBeLessThan(area.bottom - 30);
     });
   },
+};
+
+const SCOPES = [
+  { value: "all", label: "Everything", hint: "Every string in the files you picked." },
+  {
+    value: "untranslated",
+    label: "Untranslated",
+    hint: "Only strings that have no translation yet, so finished work stays as it is.",
+  },
+];
+
+/** `description` explains an option. The trigger still shows only its name. */
+export const Descriptions: Story = {
+  render: () => (
+    <div className="p-6">
+      <Select defaultValue="all" items={SCOPES}>
+        <SelectTrigger aria-label="Scope" width="xs">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent width="content" alignItemWithTrigger={false}>
+          {SCOPES.map((scope) => (
+            <SelectItem key={scope.value} value={scope.value} description={scope.hint}>
+              {scope.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("combobox", { name: "Scope" }));
+    await userEvent.click(await body.findByRole("option", { name: /Untranslated/ }));
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Scope" })).toHaveTextContent(/^Untranslated$/),
+    );
+  },
+};
+
+/** `ghost` for a value edited in place, `active` for a filter that is on. */
+export const Variants: Story = {
+  render: () => (
+    <div className="flex flex-col items-start gap-4 p-6">
+      <Select defaultValue="Open">
+        <SelectTrigger aria-label="Status" variant="ghost" size="sm" width="sm">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="Open">Open</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select defaultValue="Medium">
+        <SelectTrigger aria-label="Priority" variant="ghost" size="compact" tone="subtle">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="Medium">Medium</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select defaultValue="Status: Preferred">
+        <SelectTrigger aria-label="Filter" active>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="Status: Preferred">Status: Preferred</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select defaultValue="zh-Hant-HK">
+        <SelectTrigger aria-label="Locale" size="sm" width="xs" font="mono" textSize="xsmall">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="zh-Hant-HK">zh-Hant-HK</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  ),
 };

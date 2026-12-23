@@ -85,6 +85,17 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "./sheet";
+import {
+  Select,
+  SelectContent,
+  SelectDetail,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "./select";
 import { Skeleton } from "./skeleton";
 import { Spinner } from "./spinner";
 
@@ -326,6 +337,50 @@ describe("components without className", () => {
     );
     expect(screen.getByTestId("class")).not.toHaveClass("p-9");
     expect(screen.getByTestId("style")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to select parts", () => {
+    render(
+      <Select defaultOpen defaultValue="fr">
+        {/* @ts-expect-error className is not a prop */}
+        <SelectTrigger data-testid="trigger" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <SelectValue data-testid="value" className="p-9" />
+        </SelectTrigger>
+        {/* @ts-expect-error className is not a prop */}
+        <SelectContent data-testid="content" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <SelectGroup data-testid="group" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <SelectLabel data-testid="label" className="p-9">
+              Languages
+            </SelectLabel>
+            {/* @ts-expect-error className is not a prop */}
+            <SelectItem data-testid="item" value="fr" className="p-9">
+              French
+            </SelectItem>
+          </SelectGroup>
+          {/* @ts-expect-error className is not a prop */}
+          <SelectSeparator data-testid="separator" className="p-9" />
+          {/* @ts-expect-error className is not a prop */}
+          <SelectDetail data-testid="detail" className="p-9">
+            1
+          </SelectDetail>
+        </SelectContent>
+      </Select>,
+    );
+    for (const part of [
+      "trigger",
+      "value",
+      "content",
+      "group",
+      "label",
+      "item",
+      "separator",
+      "detail",
+    ]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
   });
 
   it("ignores styling passed to a spinner", () => {
