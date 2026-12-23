@@ -21,6 +21,10 @@ import { CONTROL_ICONS, CONTROL_SIZES, type FieldControlSize } from "@/component
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
+/**
+ * One border around a text field and what belongs to it, such as an icon, a unit or a button. For a
+ * search box use `SearchField`, and for a secret use `PasswordInput`.
+ */
 function InputGroup({
   className,
   size = "default",

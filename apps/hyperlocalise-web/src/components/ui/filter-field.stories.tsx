@@ -16,14 +16,20 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { FilterField, FilterSelectTrigger } from "./filter-field";
-import { Rows } from "./layout/rows";
 import { Select, SelectContent, SelectItem, SelectValue } from "./select";
 
 const meta = {
   title: "UI/Filter Field",
   component: FilterField,
-  parameters: { layout: "padded" },
+  tags: ["autodocs"],
   args: { label: "Status", children: null },
+  argTypes: {
+    label: { control: "text" },
+    children: { control: false },
+    renderControl: { control: false },
+    controlId: { control: false },
+    labelId: { control: false },
+  },
 } satisfies Meta<typeof FilterField>;
 
 export default meta;
@@ -48,16 +54,17 @@ function StatusFilter({ label }: { label: string }) {
   );
 }
 
+/** Pass the props that `renderControl` gets on to the control, so the label names it. */
 export const Default: Story = {
-  render: () => (
-    <Rows spacing="2u">
-      <StatusFilter label="Status" />
-      <StatusFilter label="Synchronisierungsstatus der verbundenen Projekte" />
-    </Rows>
-  ),
+  render: ({ label }) => <StatusFilter label={label} />,
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole("combobox", { name: "Status" }),
     ).toBeInTheDocument();
   },
+};
+
+/** A long name wraps above its control instead of widening the filter. */
+export const LongLabel: Story = {
+  render: () => <StatusFilter label="Synchronisierungsstatus der verbundenen Projekte" />,
 };

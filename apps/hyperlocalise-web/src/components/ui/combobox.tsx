@@ -57,6 +57,10 @@ const ComboboxAnchorContext = React.createContext<{
   setAnchor: (element: HTMLElement | null) => void;
 }>({ anchor: null, setAnchor: () => {} });
 
+/**
+ * Picks one or several values from a list by typing. If the list is short enough to scan, use
+ * `Select`.
+ */
 function Combobox<T, Multiple extends boolean | undefined = false>({
   items,
   itemToKeywords,

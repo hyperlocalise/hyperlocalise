@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
@@ -22,9 +22,17 @@ import { TimeInput } from "./time-input";
 const meta = {
   title: "UI/Time Input",
   component: TimeInput,
+  tags: ["autodocs"],
+  args: { value: "14:30", onValueChange: () => {}, disabled: false },
+  argTypes: {
+    size: { control: "inline-radio", options: ["compact", "sm", "default", "lg"] },
+    value: { control: false },
+    min: { control: "text" },
+    max: { control: "text" },
+  },
   decorators: [
     (Story) => (
-      <Box maxWidth="form" padding="3u">
+      <Box maxWidth="form">
         <Story />
       </Box>
     ),
@@ -32,22 +40,22 @@ const meta = {
 } satisfies Meta<typeof TimeInput>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
-function DeliveryTime() {
-  const [value, setValue] = useState("14:30");
+function DeliveryTime(props: ComponentProps<typeof TimeInput>) {
+  const [value, setValue] = useState(props.value);
   return (
     <Field>
       <FieldLabel>Delivery time</FieldLabel>
-      <TimeInput value={value} onValueChange={setValue} />
+      <TimeInput {...props} value={value} onValueChange={setValue} />
       <FieldDescription>Files are sent at {value || "no set time"}.</FieldDescription>
     </Field>
   );
 }
 
 /** Each part is typed on its own, and the arrow keys step through its values. */
-export const Overview: Story = {
-  render: () => <DeliveryTime />,
+export const Default: Story = {
+  render: (args) => <DeliveryTime {...args} />,
   play: async ({ canvas, userEvent }) => {
     const [hour] = canvas.getAllByRole("spinbutton");
     await userEvent.click(hour);
@@ -56,6 +64,7 @@ export const Overview: Story = {
   },
 };
 
+/** Small, empty, outside its limits, and disabled. */
 export const States: Story = {
   render: () => (
     <Rows spacing="2u">

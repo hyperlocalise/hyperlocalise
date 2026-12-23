@@ -199,7 +199,7 @@ const withAgent: Decorator = (Story) => (
 /** The assignee opens a list of people and the agent, as `A` does. */
 export const AssigneeMenu: Story = {
   decorators: [withAgent],
-  parameters: { msw: { handlers: issueSheetMswHandlers }, viewport: desktopViewport },
+  parameters: { msw: { handlers: issueSheetMswHandlers } },
   play: async ({ canvas }) => {
     const [assignee] = await canvas.findAllByRole("button", { name: /^Select assignee/ });
     await waitFor(() => expect(assignee!).toBeEnabled());
@@ -302,7 +302,7 @@ export const MinimizedSidebar: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Expand properties" }),
     ).toBeInTheDocument();
-    await expect(canvas.queryByRole("combobox", { name: "Status" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /^Status:/ })).not.toBeInTheDocument();
     await expect(canvas.queryByText("Reporter")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Created")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Updated")).not.toBeInTheDocument();
@@ -311,9 +311,7 @@ export const MinimizedSidebar: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Collapse properties" }),
     ).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("button", { name: /^Select assignee/ }),
-    ).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /^Status:/ })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Select source file:/ })).toBeInTheDocument();
     await expect(canvas.queryByText("Reporter")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Created")).not.toBeInTheDocument();

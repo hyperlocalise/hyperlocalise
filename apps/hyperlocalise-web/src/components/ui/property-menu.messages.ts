@@ -13,11 +13,11 @@
 import { defineMessages } from "react-intl";
 
 export const propertyMenuMessages = defineMessages({
-  trigger: {
-    defaultMessage: "{name}: {value}",
-    id: "emKvH4fI5v",
+  name: {
+    defaultMessage: "{name}:",
+    id: "FHNbAQ2iWB",
     description:
-      "Accessible name of a field that opens a list to change it, for example Status: Open",
+      "Read out before the value of a field that opens a list to change it, for example Status: Open",
   },
   loading: {
     defaultMessage: "Loading…",

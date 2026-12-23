@@ -23,46 +23,73 @@ import {
   InputGroupTextarea,
 } from "./input-group";
 import { Kbd } from "./kbd";
+import { Box } from "./layout/box";
 
 const meta = {
   title: "UI/Input Group",
   component: InputGroup,
+  tags: ["autodocs"],
+  args: { size: "default" },
+  argTypes: {
+    size: { control: "inline-radio", options: ["compact", "sm", "default", "lg"] },
+    children: { control: false },
+  },
+  decorators: [
+    (Story) => (
+      <Box maxWidth="form">
+        <Story />
+      </Box>
+    ),
+  ],
 } satisfies Meta<typeof InputGroup>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex max-w-md flex-col gap-4 p-6">
-      <InputGroup>
-        <InputGroupAddon align="inline-start">
-          <MagnifyingGlassIcon />
-        </InputGroupAddon>
-        <InputGroupInput aria-label="Search strings" placeholder="Search source strings" />
-        <InputGroupAddon align="inline-end" className="gap-1">
-          <Kbd>⌘</Kbd>
-          <Kbd>K</Kbd>
-        </InputGroupAddon>
-      </InputGroup>
-      <InputGroup>
-        <InputGroupInput aria-label="Repository" defaultValue="github.com/acme/web" />
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton>Connect</InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-      <InputGroup>
-        <InputGroupAddon align="block-start">
-          <InputGroupText>Reviewer instructions</InputGroupText>
-        </InputGroupAddon>
-        <InputGroupTextarea
-          aria-label="Reviewer instructions"
-          defaultValue="Preserve ICU placeholders."
-        />
-      </InputGroup>
-    </div>
+/** An icon before the text and a hint after it, inside one border. */
+export const Default: Story = {
+  render: (args) => (
+    <InputGroup {...args}>
+      <InputGroupAddon align="inline-start">
+        <MagnifyingGlassIcon />
+      </InputGroupAddon>
+      <InputGroupInput aria-label="Search strings" placeholder="Search source strings" />
+      <InputGroupAddon align="inline-end">
+        <Kbd>⌘</Kbd>
+        <Kbd>K</Kbd>
+      </InputGroupAddon>
+    </InputGroup>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("Search strings")).toBeInTheDocument();
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByLabelText("Search strings");
+    await userEvent.type(input, "checkout");
+    await expect(input).toHaveValue("checkout");
   },
+};
+
+/** One action on the text, such as Connect or Copy. */
+export const WithButton: Story = {
+  render: () => (
+    <InputGroup>
+      <InputGroupInput aria-label="Repository" defaultValue="github.com/acme/web" />
+      <InputGroupAddon align="inline-end">
+        <InputGroupButton>Connect</InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
+  ),
+};
+
+/** Several lines, with a bar above or below them for a title or for actions. */
+export const WithTextarea: Story = {
+  render: () => (
+    <InputGroup>
+      <InputGroupAddon align="block-start">
+        <InputGroupText>Reviewer instructions</InputGroupText>
+      </InputGroupAddon>
+      <InputGroupTextarea
+        aria-label="Reviewer instructions"
+        defaultValue="Preserve ICU placeholders."
+      />
+    </InputGroup>
+  ),
 };
