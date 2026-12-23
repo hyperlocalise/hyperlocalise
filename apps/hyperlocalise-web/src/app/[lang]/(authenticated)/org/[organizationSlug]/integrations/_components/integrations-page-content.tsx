@@ -584,7 +584,6 @@ function TmsIntegrationRow({
             type="button"
             variant="outline"
             size="sm"
-            nativeButton={false}
             render={<Link href={`/org/${organizationSlug}/projects`} />}
           >
             {intl.formatMessage(integrationsPageContentMessages.viewProjects)}

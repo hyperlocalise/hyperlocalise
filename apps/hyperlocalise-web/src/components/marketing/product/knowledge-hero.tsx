@@ -126,7 +126,6 @@ export function KnowledgeHero({
           <Reveal className="mt-8">
             <Button
               size="lg"
-              nativeButton={false}
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             >
               <FormattedMessage {...knowledgeMockMessages.requestDemo} />

@@ -344,18 +344,18 @@ export function ProjectOverviewHeader({
   const desktopActions = project ? (
     <div className="hidden shrink-0 flex-wrap items-center gap-2 sm:flex">
       {mode === "setup" ? (
-        <Button nativeButton={false} render={<Link href={settingsHref} />} variant="outline">
+        <Button render={<Link href={settingsHref} />} variant="outline">
           <GearSixIcon data-icon="inline-start" />
           <FormattedMessage {...messages.projectSettings} />
         </Button>
       ) : (
         <>
           {showOpenEditor && mode === "edit" ? (
-            <Button nativeButton={false} render={<Link href={editorHref} />} variant="outline">
+            <Button render={<Link href={editorHref} />} variant="outline">
               <FormattedMessage {...messages.openEditor} />
             </Button>
           ) : (
-            <Button nativeButton={false} render={<Link href={filesHref} />} variant="outline">
+            <Button render={<Link href={filesHref} />} variant="outline">
               <FormattedMessage {...messages.viewFiles} />
             </Button>
           )}

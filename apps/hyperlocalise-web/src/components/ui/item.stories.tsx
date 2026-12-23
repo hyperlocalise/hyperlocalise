@@ -54,7 +54,7 @@ export const Overview: Story = {
         <Item variant="outline" size="sm">
           <ItemHeader>
             <ItemTitle>
-              <Button variant="link" size="xs" nativeButton={false} render={<a href="#sync" />}>
+              <Button variant="link" size="xs" render={<a href="#sync" />}>
                 Provider sync
               </Button>
             </ItemTitle>

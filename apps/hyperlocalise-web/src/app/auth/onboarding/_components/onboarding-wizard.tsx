@@ -179,21 +179,17 @@ const WorkspaceForm = observer(function WorkspaceForm({ cancelHref }: { cancelHr
 
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {cancelHref ? (
-          <Button
-            size="lg"
-            variant="secondary"
-            nativeButton={false}
-            render={<Link href={cancelHref} />}
-          >
+          <Button size="lg" variant="secondary" render={<Link href={cancelHref} />}>
             <FormattedMessage {...onboardingWizardMessages.cancel} />
           </Button>
         ) : null}
-        <Button type="submit" size="lg" disabled={store.isCreating}>
-          <FormattedMessage
-            {...(store.isCreating
-              ? onboardingWizardMessages.creatingWorkspace
-              : onboardingWizardMessages.createWorkspace)}
-          />
+        <Button
+          type="submit"
+          size="lg"
+          pending={store.isCreating}
+          pendingLabel={<FormattedMessage {...onboardingWizardMessages.creatingWorkspace} />}
+        >
+          <FormattedMessage {...onboardingWizardMessages.createWorkspace} />
         </Button>
       </Row>
     </form>

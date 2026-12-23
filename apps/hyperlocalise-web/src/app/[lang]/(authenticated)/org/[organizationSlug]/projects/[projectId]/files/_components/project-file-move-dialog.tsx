@@ -150,12 +150,13 @@ export function ProjectFileMoveDialog({
             >
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={!canSubmit || moveFile.isPending}>
-              {moveFile.isPending ? (
-                <FormattedMessage {...messages.moving} />
-              ) : (
-                <FormattedMessage {...messages.confirm} />
-              )}
+            <Button
+              type="submit"
+              pending={moveFile.isPending}
+              pendingLabel={<FormattedMessage {...messages.moving} />}
+              disabled={!canSubmit}
+            >
+              <FormattedMessage {...messages.confirm} />
             </Button>
           </DialogFooter>
         </form>

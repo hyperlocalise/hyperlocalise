@@ -106,8 +106,14 @@ export function LocalisationAuditForm({
           onChange={(event) => setUrl(event.target.value)}
           className="h-12 border-0 bg-transparent text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
-        <Button type="submit" size="lg" disabled={pending} className="h-12 px-6">
-          {pending ? copy.submitting : copy.submit}
+        <Button
+          type="submit"
+          size="lg"
+          pending={pending}
+          pendingLabel={copy.submitting}
+          className="h-12 px-6"
+        >
+          {copy.submit}
           {pending ? null : <ArrowRightIcon className="size-4 rtl:rotate-180" aria-hidden />}
         </Button>
       </div>

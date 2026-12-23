@@ -648,7 +648,6 @@ function WebChatTriggerDetails({ automationId, organizationSlug }: TriggerFields
         variant="outline"
         size="sm"
         shape="pill"
-        nativeButton={false}
         render={<Link href={chatHref} target="_blank" rel="noreferrer" />}
       >
         <FormattedMessage {...workspaceAutomationFormMessages.openChat} />

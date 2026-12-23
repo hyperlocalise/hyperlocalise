@@ -392,8 +392,8 @@ export function ReportEmailForm({
             onChange={(event) => onEmailChange(event.target.value)}
           />
         </div>
-        <Button type="submit" variant="outline" disabled={pending}>
-          {pending ? pendingLabel : submitLabel}
+        <Button type="submit" variant="outline" pending={pending} pendingLabel={pendingLabel}>
+          {submitLabel}
         </Button>
       </form>
       {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
@@ -555,8 +555,8 @@ export function LocalisationAuditStaleView({
         {copy.staleBody}
       </TypographyP>
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
-      <Button className="mt-6" onClick={onRetry} disabled={pending}>
-        {pending ? copy.retrying : copy.retry}
+      <Button className="mt-6" onClick={onRetry} pending={pending} pendingLabel={copy.retrying}>
+        {copy.retry}
       </Button>
     </StatusCard>
   );
@@ -591,8 +591,8 @@ export function LocalisationAuditFailedView({
         {errorMessage ?? copy.failedFallback}
       </p>
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
-      <Button className="mt-6" onClick={onRetry} disabled={pending}>
-        {pending ? copy.retrying : copy.retry}
+      <Button className="mt-6" onClick={onRetry} pending={pending} pendingLabel={copy.retrying}>
+        {copy.retry}
       </Button>
     </StatusCard>
   );

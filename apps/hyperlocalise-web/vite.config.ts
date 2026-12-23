@@ -97,11 +97,12 @@ export default defineConfig({
       ...localeCatalogIgnorePatterns,
     ],
     options: { typeAware: true, typeCheck: true },
-    jsPlugins: ["eslint-plugin-formatjs"],
+    jsPlugins: ["eslint-plugin-formatjs", "./oxlint-plugin/index.ts"],
     rules: {
       ...formatjsStrictRules,
       // Most UI is not localized yet; re-enable as /localise coverage grows.
       "formatjs/no-literal-string-in-jsx": "off",
+      "hyperlocalise/no-sparkles-icon": "error",
     },
     overrides: [
       {
@@ -128,7 +129,7 @@ export default defineConfig({
       "**/vite.config.*/**",
       "**/src/test/**",
     ],
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "oxlint-plugin/**/*.test.ts"],
     exclude: ["src/e2e/**"],
     deps: {
       optimizer: {

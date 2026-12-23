@@ -97,6 +97,7 @@ import {
   SmileyWinkIcon,
   SnowflakeIcon,
   SoccerBallIcon,
+  // oxlint-disable-next-line hyperlocalise/no-sparkles-icon -- an icon people pick themselves, saved by name
   SparkleIcon,
   StarIcon,
   StorefrontIcon,

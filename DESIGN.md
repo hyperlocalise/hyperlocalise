@@ -22,6 +22,12 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`scroll-area.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.tsx) and the Long Text story in [`scroll-area.stories.tsx`](apps/hyperlocalise-web/src/components/ui/scroll-area.stories.tsx).
   <!-- 2026-12-22: "we also want the design pattern for scrolling list with blur bottom (When there are things to scroll) and blur top when scrolled down. Very good for long text" (HL-1867) -->
 
+- **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
+  Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
+  Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.
+  Example: [`project-screenshots-page-content-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content-view.tsx).
+  <!-- 2026-12-23: "we would like to use Unicorn for AI related, just like iris, can you look at some of the lint that Iris has" -->
+
 ## Interaction
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**

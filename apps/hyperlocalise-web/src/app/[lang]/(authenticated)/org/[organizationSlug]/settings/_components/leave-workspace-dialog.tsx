@@ -249,17 +249,13 @@ export function LeaveWorkspaceDialog({
             <Button
               type="button"
               variant="destructive"
-              disabled={!canLeave || isLeaving}
+              pending={isLeaving}
+              pendingLabel={<FormattedMessage {...messages.leaving} />}
+              disabled={!canLeave}
               onClick={() => leave.mutate()}
             >
               <SignOutIcon data-icon="inline-start" />
-              <FormattedMessage
-                {...(isLeaving
-                  ? messages.leaving
-                  : isNoLongerMember
-                    ? messages.continue
-                    : messages.leave)}
-              />
+              <FormattedMessage {...(isNoLongerMember ? messages.continue : messages.leave)} />
             </Button>
           )}
         </DialogFooter>

@@ -23,7 +23,7 @@ import {
   CaretDownIcon,
   CheckIcon,
   ShieldCheckIcon,
-  SparkleIcon,
+  LightningIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react/ssr";
 
@@ -96,7 +96,7 @@ const MESH_BY_CATEGORY: Record<IntegrationCategory, { hero: string; accent: stri
 const CAPABILITY_ICONS: { icon: Icon; tone: string }[] = [
   { icon: SquaresFourIcon, tone: "bg-info-muted text-info" },
   { icon: ArrowsClockwiseIcon, tone: "bg-purple-700/10 text-purple-900" },
-  { icon: SparkleIcon, tone: "bg-warning-muted text-warning" },
+  { icon: LightningIcon, tone: "bg-warning-muted text-warning" },
   { icon: ShieldCheckIcon, tone: "bg-success-muted text-success" },
 ];
 
@@ -285,7 +285,6 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
 
                 <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
                   <Button
-                    nativeButton={false}
                     render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
                   >
                     {copy.requestDemoCta}

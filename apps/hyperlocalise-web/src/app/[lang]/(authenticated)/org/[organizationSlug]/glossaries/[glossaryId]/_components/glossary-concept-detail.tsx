@@ -487,7 +487,6 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         <Row spacing="1u" alignY="center" width="auto">
           {!isCreatingConcept && isNative ? (
             <Button
-              nativeButton={false}
               variant="outline"
               render={<OrgNavLink href={`${store.conceptHref(conceptId)}/history`} />}
             >
@@ -502,7 +501,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
               </Button>
               <Button
                 type="button"
-                aria-busy={saveConcept.isPending}
+
                 pending={saveConcept.isPending}
                 disabled={!store.canSave}
                 onClick={() => saveConcept.mutate()}

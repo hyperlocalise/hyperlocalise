@@ -602,14 +602,12 @@ function MappingDialog({
                 <FormattedMessage {...messages.editExisting} />
               </Button>
             ) : (
-              <Button type="submit" disabled={save.isPending} aria-busy={save.isPending}>
-                <FormattedMessage
-                  {...(save.isPending
-                    ? messages.saving
-                    : save.isError
-                      ? messages.retry
-                      : messages.save)}
-                />
+              <Button
+                type="submit"
+                pending={save.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FormattedMessage {...(save.isError ? messages.retry : messages.save)} />
               </Button>
             )}
           </DialogFooter>
@@ -689,13 +687,12 @@ function RemoveMappingDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={remove.isPending}
-            aria-busy={remove.isPending}
+            pending={remove.isPending}
+            pendingLabel={<FormattedMessage {...messages.removing} />}
+
             onClick={() => remove.mutate()}
           >
-            <FormattedMessage
-              {...(remove.isPending ? messages.removing : messages.removeConfirm)}
-            />
+            <FormattedMessage {...messages.removeConfirm} />
           </Button>
         </DialogFooter>
       </DialogContent>

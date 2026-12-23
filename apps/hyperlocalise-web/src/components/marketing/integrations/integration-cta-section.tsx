@@ -39,14 +39,12 @@ export function IntegrationCtaSection({
           <TypographyP tone="subtle">{description}</TypographyP>
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
             <Button
-              nativeButton={false}
               render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
             >
               {primaryCtaLabel}
             </Button>
             {secondaryCtaLabel ? (
               <Button
-                nativeButton={false}
                 render={<a href="/auth/sign-in" rel="noopener noreferrer" />}
                 variant="outline"
               >

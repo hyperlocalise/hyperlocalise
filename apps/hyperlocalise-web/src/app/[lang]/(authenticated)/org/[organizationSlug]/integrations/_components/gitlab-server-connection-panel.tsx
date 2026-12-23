@@ -479,12 +479,12 @@ export function GitLabServerConnectionPanel({
                           type="button"
                           variant="destructive"
                           size="sm"
+                          pending={remove.isPending}
+                          pendingLabel={<FormattedMessage {...messages.removing} />}
                           disabled={busy}
                           onClick={() => remove.mutate(connection)}
                         >
-                          <FormattedMessage
-                            {...(remove.isPending ? messages.removing : messages.removeNow)}
-                          />
+                          <FormattedMessage {...messages.removeNow} />
                         </Button>
                       </>
                     ) : (
@@ -678,9 +678,14 @@ export function GitLabServerConnectionPanel({
               <Button type="button" variant="ghost" disabled={busy} onClick={clearForm}>
                 <FormattedMessage {...messages.cancel} />
               </Button>
-              <Button type="submit" disabled={!canSave}>
-                <FloppyDiskIcon />
-                <FormattedMessage {...(save.isPending ? messages.saving : messages.save)} />
+              <Button
+                type="submit"
+                pending={save.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+                disabled={!canSave}
+              >
+                <FloppyDiskIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.save} />
               </Button>
             </Row>
           </form>

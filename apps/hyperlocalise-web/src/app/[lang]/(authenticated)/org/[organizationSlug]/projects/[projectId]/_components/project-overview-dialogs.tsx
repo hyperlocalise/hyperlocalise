@@ -263,12 +263,12 @@ export function TranslateConfirmDialog({
           </Button>
           <Button
             type="button"
-            disabled={startRun.isRunning || files.length === 0 || targets.length === 0}
+            pending={startRun.isRunning}
+            pendingLabel={<FormattedMessage {...messages.starting} />}
+            disabled={files.length === 0 || targets.length === 0}
             onClick={() => void start()}
           >
-            <FormattedMessage
-              {...(startRun.isRunning ? messages.starting : messages.startTranslation)}
-            />
+            <FormattedMessage {...messages.startTranslation} />
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -330,14 +330,11 @@ export function NoCreditsDialog({
         />
         <DialogFooter>
           {editorHref ? (
-            <Button nativeButton={false} render={<Link href={editorHref} />} variant="outline">
+            <Button render={<Link href={editorHref} />} variant="outline">
               <FormattedMessage {...messages.openEditor} />
             </Button>
           ) : null}
-          <Button
-            nativeButton={false}
-            render={<Link href={buildPlanUsageHref(organizationSlug)} />}
-          >
+          <Button render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
             <FormattedMessage {...messages.manageCredits} />
           </Button>
         </DialogFooter>
@@ -416,7 +413,6 @@ export function ReconnectTmsDialog({
             </Button>
           ) : (
             <Button
-              nativeButton={false}
               render={<Link href={buildProjectPath(organizationSlug, projectId, "settings")} />}
             >
               <FormattedMessage {...messages.continueToProvider} values={values} />

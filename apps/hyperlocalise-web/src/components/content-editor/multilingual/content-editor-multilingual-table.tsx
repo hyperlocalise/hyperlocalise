@@ -1059,10 +1059,12 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           <Button
             size="sm"
             variant="ghost"
-            disabled={isLoadingMore || isLoading}
+            pending={isLoadingMore}
+            pendingLabel={intl.formatMessage(messages.loading)}
+            disabled={isLoading}
             onClick={onLoadMore}
           >
-            {intl.formatMessage(isLoadingMore ? messages.loading : messages.more)}
+            {intl.formatMessage(messages.more)}
           </Button>
         ) : null}
       </div>

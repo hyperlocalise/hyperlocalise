@@ -588,31 +588,35 @@ export function TmsProviderCredentialPanel({
         ) : (
           <div />
         )}
-        <Button type="submit" disabled={!canSubmit || isSaving} className="sm:ms-auto">
-          <FloppyDiskIcon />
-          {isSaving
-            ? intl.formatMessage(tmsProviderCredentialPanelMessages.saving)
-            : isCrowdinPatMode
-              ? isPatConnected
+        <Button
+          type="submit"
+          pending={isSaving}
+          pendingLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.saving)}
+          disabled={!canSubmit}
+          className="sm:ms-auto"
+        >
+          <FloppyDiskIcon data-icon="inline-start" />
+          {isCrowdinPatMode
+            ? isPatConnected
+              ? intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderSettings, {
+                  providerName,
+                })
+              : intl.formatMessage(tmsProviderCredentialPanelMessages.enableProviderTokens, {
+                  providerName,
+                })
+            : isOAuthProvider
+              ? isOAuthConnected && !oauthReconnectOpen
                 ? intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderSettings, {
                     providerName,
                   })
-                : intl.formatMessage(tmsProviderCredentialPanelMessages.enableProviderTokens, {
-                    providerName,
-                  })
-              : isOAuthProvider
-                ? isOAuthConnected && !oauthReconnectOpen
-                  ? intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderSettings, {
+                : isOAuthConnected
+                  ? intl.formatMessage(tmsProviderCredentialPanelMessages.updateProvider, {
                       providerName,
                     })
-                  : isOAuthConnected
-                    ? intl.formatMessage(tmsProviderCredentialPanelMessages.updateProvider, {
-                        providerName,
-                      })
-                    : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProvider, {
-                        providerName,
-                      })
-                : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderGeneric)}
+                  : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProvider, {
+                      providerName,
+                    })
+              : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderGeneric)}
         </Button>
       </div>
     </form>

@@ -14,7 +14,12 @@
  */
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, SparkleIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  BookOpenIcon,
+} from "@phosphor-icons/react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -287,7 +292,7 @@ export function IntegrationSyncVisual({
           </ul>
 
           <p className="inline-flex items-center gap-1.5 text-[0.68rem] text-muted-foreground">
-            <SparkleIcon aria-hidden weight="fill" className="size-3 text-purple-700" />
+            <BookOpenIcon aria-hidden weight="fill" className="size-3 text-purple-700" />
             <FormattedMessage {...messages.glossaryApplied} />
           </p>
         </div>

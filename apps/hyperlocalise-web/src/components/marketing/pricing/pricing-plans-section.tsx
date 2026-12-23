@@ -99,7 +99,6 @@ function PlanCta({ plan }: { plan: PricingPlan }) {
         width="full"
         size="lg"
         variant="outline"
-        nativeButton={false}
         render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
         onClick={() => trackMarketingCtaClick("request_demo", "pricing")}
       >
@@ -113,7 +112,6 @@ function PlanCta({ plan }: { plan: PricingPlan }) {
       width="full"
       size="lg"
       variant={plan.popular ? "default" : "outline"}
-      nativeButton={false}
       render={<Link href={signUpHref} prefetch={false} />}
       onClick={() => trackMarketingCtaClick("sign_up", "pricing")}
     >

@@ -224,8 +224,13 @@ export function ProviderDialog({
               <Button type="button" variant="outline" disabled={saving} onClick={close}>
                 {t(m.cancel)}
               </Button>
-              <Button type="submit" disabled={!key.trim() || saving}>
-                {t(saving ? m.validating : m.validate)}
+              <Button
+                type="submit"
+                pending={saving}
+                pendingLabel={t(m.validating)}
+                disabled={!key.trim()}
+              >
+                {t(m.validate)}
               </Button>
             </DialogFooter>
           </form>

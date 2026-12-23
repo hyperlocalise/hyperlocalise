@@ -490,7 +490,6 @@ export function GuidelineMockUI({
             <Button
               variant="outline"
               size="lg"
-              nativeButton={false}
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
               className="cursor-pointer rounded-sm"
             >

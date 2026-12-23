@@ -144,7 +144,6 @@ export function InboxGlossaryProposalPanel({
         ) : null}
         {glossaryId ? (
           <Button
-            nativeButton={false}
             render={
               <Link
                 href={

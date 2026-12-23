@@ -72,7 +72,6 @@ export default async function SelectOrganizationPage() {
                     ? "default"
                     : "outline"
                 }
-                nativeButton={false}
                 align="start"
                 render={
                   <Link
@@ -120,12 +119,7 @@ export default async function SelectOrganizationPage() {
               ))}
             </Box>
           ) : null}
-          <Button
-            variant="ghost"
-            nativeButton={false}
-            align="start"
-            render={<Link href="/auth/new-workspace" />}
-          >
+          <Button variant="ghost" align="start" render={<Link href="/auth/new-workspace" />}>
             {intl.formatMessage({
               defaultMessage: "Create workspace",
               id: "lQxXTbs2H9",

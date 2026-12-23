@@ -11,12 +11,12 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { DomainMetricCard } from "./domain-metric-card";
+import { DomainStat } from "./domain-stat";
 import { getDomainMetricHistory } from "@/lib/domains/research-metric-history";
 const history = getDomainMetricHistory("hyperlocalise-com")!;
 const meta = {
-  title: "App/Domains/Metric Card",
-  component: DomainMetricCard,
+  title: "App/Domains/Domain Stat",
+  component: DomainStat,
   args: { label: "Traffic", value: "84k", history: history.traffic },
   decorators: [
     (Story) => (
@@ -25,7 +25,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof DomainMetricCard>;
+} satisfies Meta<typeof DomainStat>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Rising: Story = {};
@@ -40,5 +40,14 @@ export const ZeroBaseline: Story = {
   args: {
     value: "6",
     history: history.traffic.map((point, index) => ({ ...point, value: index })),
+  },
+};
+export const LowerIsBetter: Story = {
+  args: {
+    label: "Average position",
+    value: "10.4",
+    goodWhen: "down",
+    formatOptions: { maximumFractionDigits: 1 },
+    history: history.traffic.map((point, index) => ({ ...point, value: 12.4 - index / 3 })),
   },
 };

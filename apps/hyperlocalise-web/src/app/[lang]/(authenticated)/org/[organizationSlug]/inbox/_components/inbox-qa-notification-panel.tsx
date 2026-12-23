@@ -98,7 +98,6 @@ export function InboxQaNotificationPanel({
           )}
         </div>
         <Button
-          nativeButton={false}
           render={<Link href={buildProjectPath(organizationSlug, notification.projectId, "qa")} />}
           size="sm"
           variant="outline"

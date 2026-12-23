@@ -100,10 +100,13 @@ export const ProjectStep = observer(function ProjectStep() {
           />
         </div>
         <Row spacing="1u" alignY="center">
-          <Button type="submit" size="lg" disabled={store.isCreatingProject}>
-            <FormattedMessage
-              {...(store.isCreatingProject ? messages.creatingProject : messages.createProject)}
-            />
+          <Button
+            type="submit"
+            size="lg"
+            pending={store.isCreatingProject}
+            pendingLabel={<FormattedMessage {...messages.creatingProject} />}
+          >
+            <FormattedMessage {...messages.createProject} />
           </Button>
         </Row>
       </form>

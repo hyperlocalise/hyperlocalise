@@ -224,13 +224,12 @@ export function IntercomConnectionPanel({
                 variant="outline"
                 size="sm"
                 onClick={() => disconnect.mutate()}
-                disabled={disconnect.isPending}
-              >
-                {disconnect.isPending ? (
+                pending={disconnect.isPending}
+                pendingLabel={
                   <FormattedMessage {...intercomConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...intercomConnectionPanelMessages.disconnect} />
-                )}
+                }
+              >
+                <FormattedMessage {...intercomConnectionPanelMessages.disconnect} />
               </Button>
             ) : null}
           </Row>

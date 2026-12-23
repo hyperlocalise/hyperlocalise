@@ -735,7 +735,6 @@ export function ProjectContentSyncPanel({
                 type="button"
                 variant="outline"
                 size="sm"
-                nativeButton={false}
                 render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
               >
                 <FormattedMessage {...messages.openIntegrations} />

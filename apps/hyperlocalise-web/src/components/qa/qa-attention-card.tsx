@@ -74,13 +74,7 @@ export function QaAttentionCardView({
           </Text>
         ) : null}
       </Box>
-      <Button
-        nativeButton={false}
-        render={<Link href={href} />}
-        size="sm"
-        variant="outline"
-        width="full-on-mobile"
-      >
+      <Button render={<Link href={href} />} size="sm" variant="outline" width="full-on-mobile">
         {intl.formatMessage(messages.reviewQa)}
       </Button>
     </section>

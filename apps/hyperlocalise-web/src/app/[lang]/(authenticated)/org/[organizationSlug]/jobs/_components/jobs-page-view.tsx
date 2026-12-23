@@ -387,7 +387,6 @@ function defaultRenderJobLink({
   if (kind === "title") {
     return (
       <Button
-        nativeButton={false}
         render={<a href={href} />}
         variant="ghost"
         align="start"
@@ -401,7 +400,6 @@ function defaultRenderJobLink({
   if (kind === "content-editor") {
     return (
       <Button
-        nativeButton={false}
         render={<a href={href} aria-label={ariaLabel} />}
         size="sm"
         className={cn("w-fit", className)}
@@ -415,7 +413,6 @@ function defaultRenderJobLink({
   if (kind === "quiet") {
     return (
       <Button
-        nativeButton={false}
         render={<a href={href} aria-label={ariaLabel} />}
         variant="ghost"
         size="sm"
@@ -428,13 +425,7 @@ function defaultRenderJobLink({
   }
 
   return (
-    <Button
-      nativeButton={false}
-      render={<a href={href} />}
-      variant="outline"
-      size="sm"
-      width="content"
-    >
+    <Button render={<a href={href} />} variant="outline" size="sm" width="content">
       {children}
     </Button>
   );

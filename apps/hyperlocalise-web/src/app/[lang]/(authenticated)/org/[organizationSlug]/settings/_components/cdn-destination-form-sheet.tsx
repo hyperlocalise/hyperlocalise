@@ -387,10 +387,14 @@ export function CdnDestinationFormSheet(props: FormProps) {
             <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" form={formId} disabled={!canSubmit} aria-busy={isSubmitting}>
-              <FormattedMessage
-                {...(isSubmitting ? messages.verifying : failure ? messages.retry : submitLabel)}
-              />
+            <Button
+              type="submit"
+              form={formId}
+              pending={isSubmitting}
+              pendingLabel={<FormattedMessage {...messages.verifying} />}
+              disabled={!canSubmit}
+            >
+              <FormattedMessage {...(failure ? messages.retry : submitLabel)} />
             </Button>
           </Row>
         </SheetFooter>

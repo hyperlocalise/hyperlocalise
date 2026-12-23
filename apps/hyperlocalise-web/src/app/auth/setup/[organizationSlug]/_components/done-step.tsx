@@ -188,14 +188,13 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
       </section>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {project ? (
-          <Button size="lg" nativeButton={false} render={<Link href={projectPath} />}>
+          <Button size="lg" render={<Link href={projectPath} />}>
             <FormattedMessage {...messages.openProject} values={{ project: project.name }} />
           </Button>
         ) : null}
         <Button
           size="lg"
           variant={project ? "ghost" : "default"}
-          nativeButton={false}
           render={<Link href={`${orgPath}/dashboard`} />}
         >
           <FormattedMessage {...messages.goToDashboard} />

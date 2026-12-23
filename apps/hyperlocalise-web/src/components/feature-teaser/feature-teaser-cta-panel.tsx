@@ -58,14 +58,11 @@ export function FeatureTeaserCtaPanel({
       <FeatureTeaserBenefits benefits={benefits} />
 
       <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-        <Button
-          nativeButton={false}
-          render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
-        >
+        <Button render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}>
           <FormattedMessage {...featureTeaserMessages.requestDemo} />
           <ArrowRightIcon data-icon="inline-end" className="size-4" />
         </Button>
-        <Button variant="outline" nativeButton={false} render={<a href={mailtoHref} />}>
+        <Button variant="outline" render={<a href={mailtoHref} />}>
           <FormattedMessage {...featureTeaserMessages.contactSupport} />
         </Button>
       </Row>

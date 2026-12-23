@@ -14,7 +14,7 @@
  */
 import Image from "next/image";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { useIntl } from "react-intl";
+import { useIntl, type IntlShape } from "react-intl";
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
 
 import {
@@ -28,9 +28,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { Rows } from "@/components/ui/layout/rows";
+import { StatGroupSkeleton } from "@/components/ui/stat";
 import { Text } from "@/components/ui/typography";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 
 import { qaMessages } from "./qa.messages";
@@ -130,20 +129,7 @@ export function QaOverviewTray({
           priority
         />
       </div>
-      <div className="-ms-px -mt-px grid grid-cols-2 xl:grid-cols-4">
-        {isLoading
-          ? Array.from({ length: 4 }, (_, index) => (
-              <div
-                key={index}
-                className="flex min-h-[84px] flex-col gap-3 border-s border-t border-border/60 px-4 py-3"
-                aria-hidden
-              >
-                <Skeleton height={3} width={20} />
-                <Skeleton height={6} width={16} />
-              </div>
-            ))
-          : metrics}
-      </div>
+      {isLoading ? <StatGroupSkeleton count={4} frame="none" minColumns={2} /> : metrics}
       {showCharts && !isLoading ? (
         <div
           id={chartsId}
@@ -178,55 +164,22 @@ export function QaOverviewTray({
   );
 }
 
-/** One figure in the QA strip: hairline-split like the reports metrics, no card of its own. */
-export function QaMetricCard({
-  label,
-  value,
-  detail,
-  emphasis,
-  change,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  emphasis?: "risk" | "watch";
-  /** Difference from the previous completed scan for a count where lower is better. */
-  change?: number;
-}) {
-  const intl = useIntl();
-  return (
-    <div className="flex min-h-[84px] min-w-0 flex-col justify-between gap-2 border-s border-t border-border/60 px-4 py-3">
-      <p className="truncate text-xs leading-5 font-medium text-muted-foreground">{label}</p>
-      <Rows spacing="0.5u">
-        <p
-          className={cn(
-            "text-xl/tight font-semibold tracking-[-0.02em] text-foreground tabular-nums",
-            emphasis === "risk" && "text-destructive",
-            emphasis === "watch" && "text-warning",
-          )}
-        >
-          {value}
-        </p>
-        {change === undefined ? null : (
-          <p
-            className={cn(
-              "text-xs leading-4 font-medium tabular-nums",
-              change > 0 && "text-destructive",
-              change < 0 && "text-success",
-              change === 0 && "text-muted-foreground",
-            )}
-          >
-            {change === 0
-              ? intl.formatMessage(messages.noChange)
-              : intl.formatMessage(messages.changeSincePrevious, {
-                  change: intl.formatNumber(change, { signDisplay: "always" }),
-                })}
-          </p>
-        )}
-        <p className="text-xs leading-4 text-pretty text-muted-foreground">{detail}</p>
-      </Rows>
-    </div>
-  );
+/**
+ * The change row of a finding count: its difference from the previous completed scan, and that
+ * fewer is better.
+ */
+export function qaCountChange(intl: IntlShape, change: number | undefined) {
+  if (change === undefined) return {};
+  return {
+    change:
+      change === 0
+        ? intl.formatMessage(messages.noChange)
+        : intl.formatMessage(messages.changeSincePrevious, {
+            change: intl.formatNumber(change, { signDisplay: "always" }),
+          }),
+    trend: change > 0 ? ("up" as const) : change < 0 ? ("down" as const) : ("flat" as const),
+    goodWhen: "down" as const,
+  };
 }
 
 function chartAriaLabel(

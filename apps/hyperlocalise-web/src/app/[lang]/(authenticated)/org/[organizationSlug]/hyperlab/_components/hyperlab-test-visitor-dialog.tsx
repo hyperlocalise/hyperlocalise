@@ -31,7 +31,6 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 
 import {
@@ -238,8 +237,7 @@ function VisitorForm({
       {check.isError ? <HyperlabLoadError size="compact" error={check.error} /> : null}
       {check.data ? <VisitorResult {...check.data} /> : null}
       <DialogFooter>
-        <Button type="submit" disabled={!visitorId.trim() || check.isPending}>
-          {check.isPending ? <Spinner data-icon="inline-start" /> : null}
+        <Button type="submit" pending={check.isPending} disabled={!visitorId.trim()}>
           <FormattedMessage {...messages.runTest} />
         </Button>
       </DialogFooter>

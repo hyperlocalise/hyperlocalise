@@ -554,12 +554,7 @@ export function AutomationDetailPageContent({
           onRetry={notFound ? undefined : () => void automationQuery.refetch()}
           retrying={automationQuery.isFetching}
           actions={
-            <Button
-              size="sm"
-              variant="ghost"
-              nativeButton={false}
-              render={<OrgNavLink href={automationsBasePath} />}
-            >
+            <Button size="sm" variant="ghost" render={<OrgNavLink href={automationsBasePath} />}>
               <FormattedMessage {...automationDetailPageContentMessages.backToAutomations} />
             </Button>
           }
@@ -642,7 +637,6 @@ export function AutomationDetailPageContent({
           </div>
           <Button
             variant="outline"
-            nativeButton={false}
             render={
               <Link
                 href={buildWorkspaceAutomationWebChatHref({
@@ -761,11 +755,7 @@ export function AutomationDetailPageContent({
           assistantHasUnsavedChanges={hasChanges}
           footer={
             <Box paddingTop="2u">
-              <Button
-                variant="outline"
-                nativeButton={false}
-                render={<OrgNavLink href={automationsBasePath} />}
-              >
+              <Button variant="outline" render={<OrgNavLink href={automationsBasePath} />}>
                 <FormattedMessage {...automationDetailPageContentMessages.backToAutomations} />
               </Button>
             </Box>

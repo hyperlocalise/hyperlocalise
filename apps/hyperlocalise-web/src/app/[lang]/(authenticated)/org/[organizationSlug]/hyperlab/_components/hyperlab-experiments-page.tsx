@@ -95,10 +95,7 @@ export function HyperlabExperimentsPage({
   }
 
   const createAction = canWrite ? (
-    <Button
-      nativeButton={false}
-      render={<Link href={`/org/${organizationSlug}/hyperlab/experiments/new`} />}
-    >
+    <Button render={<Link href={`/org/${organizationSlug}/hyperlab/experiments/new`} />}>
       <PlusIcon data-icon="inline-start" />
       <FormattedMessage {...messages.createExperiment} />
     </Button>

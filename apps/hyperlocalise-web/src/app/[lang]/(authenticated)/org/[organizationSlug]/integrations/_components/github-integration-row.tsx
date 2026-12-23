@@ -430,15 +430,14 @@ export function GitHubIntegrationRow({
               variant="outline"
               size="sm"
               onClick={() => syncRepositories.mutate()}
-              disabled={syncRepositories.isPending}
+              pending={syncRepositories.isPending}
+              pendingLabel={
+                <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
+              }
               title={intl.formatMessage(githubIntegrationRowMessages.refreshRepoListTitle)}
             >
-              <ArrowClockwiseIcon className="size-4" />
-              {syncRepositories.isPending ? (
-                <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
-              ) : (
-                <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
-              )}
+              <ArrowClockwiseIcon className="size-4" data-icon="inline-start" />
+              <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
             </Button>
             <Button
               variant="outline"
@@ -448,13 +447,10 @@ export function GitHubIntegrationRow({
                   onSuccess: () => setExpanded(false),
                 })
               }
-              disabled={disconnect.isPending}
+              pending={disconnect.isPending}
+              pendingLabel={<FormattedMessage {...githubIntegrationRowMessages.disconnecting} />}
             >
-              {disconnect.isPending ? (
-                <FormattedMessage {...githubIntegrationRowMessages.disconnecting} />
-              ) : (
-                <FormattedMessage {...githubIntegrationRowMessages.disconnect} />
-              )}
+              <FormattedMessage {...githubIntegrationRowMessages.disconnect} />
             </Button>
           </Row>
 

@@ -32,12 +32,13 @@ function AcceptButton({ organizationName }: { organizationName: string }) {
     <Button
       type="submit"
       size="sm"
-      disabled={pending}
+      pending={pending}
+      pendingLabel={<FormattedMessage {...messages.accepting} />}
       aria-label={intl.formatMessage(pending ? messages.acceptingLabel : messages.acceptLabel, {
         name: organizationName,
       })}
     >
-      <FormattedMessage {...(pending ? messages.accepting : messages.accept)} />
+      <FormattedMessage {...messages.accept} />
     </Button>
   );
 }

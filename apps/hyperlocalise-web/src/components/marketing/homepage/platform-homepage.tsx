@@ -98,11 +98,7 @@ function PrimaryCta({ source }: { source: string }) {
   if (loading) return <Skeleton height={11} width={40} />;
   if (user) {
     return (
-      <Button
-        size="lg"
-        nativeButton={false}
-        render={<Link href={rewriteAppLocalePath("/dashboard", locale)} />}
-      >
+      <Button size="lg" render={<Link href={rewriteAppLocalePath("/dashboard", locale)} />}>
         <FormattedMessage {...heroSectionMessages.goToDashboard} />
       </Button>
     );
@@ -142,7 +138,6 @@ function BookDemoLink() {
     <Button
       size="lg"
       variant="outline"
-      nativeButton={false}
       render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
       onClick={() => trackMarketingCtaClick("request_demo", "homepage_final_cta")}
     >
@@ -511,7 +506,6 @@ export function PlatformHomepage({
             <Button
               size="lg"
               variant="outline"
-              nativeButton={false}
               render={<Link href={rewriteAppLocalePath("/pricing", locale)} />}
             >
               <FormattedMessage {...m.pricingLink} />

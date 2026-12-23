@@ -597,8 +597,6 @@ function ReceiptRow({
           <Button
             size="icon-sm"
             variant="ghost"
-
-            nativeButton={false}
             aria-label={intl.formatMessage(messages.openExample)}
             render={<a href={href} target="_blank" rel="noreferrer" />}
           >
@@ -1021,7 +1019,6 @@ function RowHeader({
           size="icon-sm"
           variant="ghost"
           className="ms-auto"
-          nativeButton={false}
           aria-label={intl.formatMessage(messages.openInEditor, { key: keyName })}
           render={<Link href={editorHref} />}
         >

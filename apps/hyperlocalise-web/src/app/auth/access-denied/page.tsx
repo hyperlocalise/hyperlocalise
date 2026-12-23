@@ -225,21 +225,13 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
 
           <Row spacing="1.5u" wrap="wrap" constrainChildren={false} width="auto">
             {reason === "pending-invite" ? (
-              <Button nativeButton={false} render={<Link href="/dashboard" />}>
-                {tryAgainLabel}
-              </Button>
+              <Button render={<Link href="/dashboard" />}>{tryAgainLabel}</Button>
             ) : null}
-            <Button
-              variant="outline"
-              nativeButton={false}
-              render={<Link href="/auth/select-organization" />}
-            >
+            <Button variant="outline" render={<Link href="/auth/select-organization" />}>
               {chooseOrganizationLabel}
             </Button>
-            <Button nativeButton={false} render={<SignOutLink />}>
-              {signOutLabel}
-            </Button>
-            <Button variant="outline" nativeButton={false} render={<Link href="/" />}>
+            <Button render={<SignOutLink />}>{signOutLabel}</Button>
+            <Button variant="outline" render={<Link href="/" />}>
               {backToSiteLabel}
             </Button>
           </Row>

@@ -112,7 +112,7 @@ async function waitForText(page: Page, text: string) {
 function metricCard(page: Page, label: MessageDescriptor) {
   return page
     .getByTestId("page-dashboard")
-    .locator('[data-slot="card"]')
+    .locator('[data-slot="stat"]')
     .filter({ has: page.getByText(uiText(label), { exact: true }) });
 }
 

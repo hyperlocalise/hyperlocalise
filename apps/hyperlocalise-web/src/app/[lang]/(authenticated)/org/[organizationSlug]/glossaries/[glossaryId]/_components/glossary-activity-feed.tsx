@@ -396,12 +396,7 @@ function ActivityRow({
             </Button>
           ) : null}
           {link ? (
-            <Button
-              nativeButton={false}
-              render={<Link href={link.href} />}
-              variant="quiet"
-              size="xs"
-            >
+            <Button render={<Link href={link.href} />} variant="quiet" size="xs">
               <FormattedMessage {...link.message} />
             </Button>
           ) : null}

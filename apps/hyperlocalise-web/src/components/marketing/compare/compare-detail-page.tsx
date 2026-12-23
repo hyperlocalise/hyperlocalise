@@ -278,7 +278,6 @@ function DetailHero({
             <Button
               shape="pill"
               className="px-5"
-              nativeButton={false}
               render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
               size="lg"
             >
@@ -287,7 +286,6 @@ function DetailHero({
             {integrationHref ? (
               <Button
                 className={ON_MESH_SECONDARY_BUTTON_CLASS}
-                nativeButton={false}
                 render={<Link href={integrationHref} />}
                 size="lg"
                 variant="outline"

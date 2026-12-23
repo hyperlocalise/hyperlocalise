@@ -352,7 +352,7 @@ export function HyperlabAudienceLibrary({ organizationSlug, projectId, canWrite 
   const query = useHyperlabAudiencesQuery(organizationSlug);
   const paths = libraryPaths(organizationSlug, "audiences", projectId);
   const createAction = canWrite ? (
-    <Button size="sm" nativeButton={false} render={<Link href={paths.item("new")} />}>
+    <Button size="sm" render={<Link href={paths.item("new")} />}>
       <PlusIcon data-icon="inline-start" />
       <FormattedMessage {...messages.newAudienceTitle} />
     </Button>
@@ -524,7 +524,6 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
           <Button
             size="sm"
             variant="link"
-            nativeButton={false}
             render={<Link href={buildHyperlabKeysPath(organizationSlug)} />}
           >
             <FormattedMessage {...messages.manageKeys} />

@@ -57,7 +57,7 @@ import {
   ReportSection,
   ReportSectionState,
 } from "./report-section";
-import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import { ReportSelect } from "./reports-filter-bar";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import { aiUsageQuery, useReportCsv, useAiUsage, type SectionInput } from "./reports-queries";
@@ -170,7 +170,7 @@ export function AiUsageTab({
         onChange={onChange}
       />
       {usage.isPending && !usage.data ? (
-        <ReportStatCardsSkeleton count={5} />
+        <StatGroupSkeleton count={5} />
       ) : (
         <ReportSectionState query={usage}>
           {(data) => <AiUsageCards data={data} organizationSlug={input.organizationSlug} />}
@@ -265,8 +265,8 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
     );
   return (
     <Rows spacing="1u">
-      <ReportStatCards>
-        <ReportStatCard
+      <StatGroup>
+        <Stat
           featured
           label={intl.formatMessage(messages.charge)}
           value={chargeLabel(intl, totals).text}
@@ -275,13 +275,13 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
           )}
           hint={intl.formatMessage(messages.chargeDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.calls)}
           value={formatCount(intl, totals.calls)}
           {...change(totals.calls, previous.calls)}
           hint={intl.formatMessage(messages.callsDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.tokens)}
           value={formatCompact(intl, tokenTotal(totals))}
           {...change(tokenTotal(totals), tokenTotal(previous), (value) =>
@@ -293,17 +293,17 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
             other: formatCompact(intl, totals.cacheAndReasoningTokens),
           })}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.images)}
           value={formatCount(intl, totals.images)}
           {...change(totals.images, previous.images)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.videos)}
           value={formatCount(intl, totals.videos)}
           {...change(totals.videos, previous.videos)}
         />
-      </ReportStatCards>
+      </StatGroup>
       <div className="flex flex-col gap-1 text-sm text-muted-foreground">
         {totals.unrecordedCharges > 0 ? (
           <p>{intl.formatMessage(messages.unrecordedNote, { count: totals.unrecordedCharges })}</p>

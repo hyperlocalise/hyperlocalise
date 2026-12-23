@@ -17,7 +17,7 @@ import {
   CircleDashedIcon,
   DotsThreeCircleIcon,
   RobotIcon,
-  SparkleIcon,
+  SortAscendingIcon,
   TranslateIcon,
   UserCircleIcon,
   WarningCircleIcon,
@@ -408,7 +408,7 @@ export const ContentEditorQueueFilterMenu = observer(function ContentEditorQueue
                   contentEditorQueuePanelMessages.filterAllUntranslatedFirst,
                 ),
                 active: untranslatedFirstActive,
-                icon: <SparkleIcon className="size-3" weight="duotone" aria-hidden />,
+                icon: <SortAscendingIcon className="size-3" weight="duotone" aria-hidden />,
                 onToggle: () =>
                   untranslatedFirstActive
                     ? showAll()

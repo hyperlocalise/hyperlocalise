@@ -367,13 +367,13 @@ function ChangeFooter({
       <Button
         type="button"
         variant={isDestructive ? "destructive" : "default"}
-        disabled={isDisabled || isRunning}
-        aria-busy={isRunning}
+        pending={isRunning}
+        pendingLabel={<FormattedMessage {...running} />}
+        disabled={isDisabled}
+
         onClick={onConfirm}
       >
-        <FormattedMessage
-          {...(isRunning ? running : state.kind === "failed" ? messages.retry : confirm)}
-        />
+        <FormattedMessage {...(state.kind === "failed" ? messages.retry : confirm)} />
       </Button>
     </>
   );

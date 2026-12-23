@@ -110,7 +110,6 @@ export function ProjectNativeConnectCliPanel({
           type="button"
           variant="outline"
           size="sm"
-          nativeButton={false}
           render={
             <a
               href="https://hyperlocalise.dev/cli/commands/sync-push"
@@ -125,7 +124,6 @@ export function ProjectNativeConnectCliPanel({
           type="button"
           variant="outline"
           size="sm"
-          nativeButton={false}
           render={
             <a
               href="https://hyperlocalise.dev/cli/commands/sync-pull"
@@ -140,7 +138,6 @@ export function ProjectNativeConnectCliPanel({
           type="button"
           variant="outline"
           size="sm"
-          nativeButton={false}
           render={<a href={`/org/${organizationSlug}/settings/api-keys`} />}
         >
           <FormattedMessage {...projectNativeConnectCliPanelMessages.apiKeys} />

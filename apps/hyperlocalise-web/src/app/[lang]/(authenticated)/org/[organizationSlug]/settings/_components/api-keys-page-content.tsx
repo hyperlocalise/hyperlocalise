@@ -538,15 +538,13 @@ export function ApiKeySettingsPageContent({
                 <Button
                   type="button"
                   onClick={handleCreateSubmit}
-                  disabled={!newKeyName.trim() || permissions.length === 0 || createKey.isPending}
+                  pending={createKey.isPending}
+                  pendingLabel={<FormattedMessage {...apiKeysPageContentMessages.creating} />}
+                  disabled={!newKeyName.trim() || permissions.length === 0}
                   width="full-on-mobile"
                 >
                   <PlusIcon data-icon="inline-start" />
-                  {createKey.isPending ? (
-                    <FormattedMessage {...apiKeysPageContentMessages.creating} />
-                  ) : (
-                    <FormattedMessage {...apiKeysPageContentMessages.createKey} />
-                  )}
+                  <FormattedMessage {...apiKeysPageContentMessages.createKey} />
                 </Button>
               </>
             )}
@@ -580,12 +578,12 @@ export function ApiKeySettingsPageContent({
             >
               <FormattedMessage {...apiKeysPageContentMessages.cancel} />
             </Button>
-            <Button onClick={() => updateKey.mutate()} disabled={updateKey.isPending}>
-              <FormattedMessage
-                {...(updateKey.isPending
-                  ? apiKeysPageContentMessages.saving
-                  : apiKeysPageContentMessages.save)}
-              />
+            <Button
+              onClick={() => updateKey.mutate()}
+              pending={updateKey.isPending}
+              pendingLabel={<FormattedMessage {...apiKeysPageContentMessages.saving} />}
+            >
+              <FormattedMessage {...apiKeysPageContentMessages.save} />
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -619,15 +617,12 @@ export function ApiKeySettingsPageContent({
               onClick={() => {
                 if (revokingKeyId) revokeKey.mutate(revokingKeyId);
               }}
-              disabled={revokeKey.isPending}
+              pending={revokeKey.isPending}
+              pendingLabel={<FormattedMessage {...apiKeysPageContentMessages.revoking} />}
               width="full-on-mobile"
             >
               <ProhibitIcon data-icon="inline-start" />
-              {revokeKey.isPending ? (
-                <FormattedMessage {...apiKeysPageContentMessages.revoking} />
-              ) : (
-                <FormattedMessage {...apiKeysPageContentMessages.revokeKey} />
-              )}
+              <FormattedMessage {...apiKeysPageContentMessages.revokeKey} />
             </Button>
           </DialogFooter>
         </DialogContent>

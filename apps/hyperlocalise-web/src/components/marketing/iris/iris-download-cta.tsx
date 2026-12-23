@@ -42,7 +42,6 @@ export function IrisDownloadCta({ source }: { source: string }) {
     <ButtonGroup>
       <Button
         className="h-12 px-6 text-base"
-        nativeButton={false}
         render={<a download href={irisMacDownloadUrl("arm64")} />}
         size="lg"
         onClick={handleDownload("arm64")}

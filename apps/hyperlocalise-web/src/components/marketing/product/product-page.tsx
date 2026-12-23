@@ -81,7 +81,7 @@ function ProductHero({ content }: ProductPageProps) {
   //       </div>
   //       <Button
   //         size="lg"
-  //         nativeButton={false}
+  //
   //         render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
   //       >
   //         <ProductMessage messageKey="ctaJoinWaitlist" />
@@ -111,7 +111,6 @@ function ProductHero({ content }: ProductPageProps) {
           <div className="flex justify-center lg:justify-start">
             <Button
               size="lg"
-              nativeButton={false}
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             >
               <ProductMessage messageKey="ctaJoinWaitlist" />
@@ -231,7 +230,6 @@ function ProductDetailsSection({ content }: ProductPageProps) {
                 variant="outline"
                 size="sm"
                 shape="pill"
-                nativeButton={false}
                 render={<Link href={rewriteAppLocalePath(link.href, locale)} />}
               >
                 <ProductMessage messageKey={link.labelKey} />
@@ -252,10 +250,7 @@ function ProductCta({ content }: ProductPageProps) {
         <ProductMessage messageKey={content.cta.headlineKey} />
       </h2>
       <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <Button
-          nativeButton={false}
-          render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
-        >
+        <Button render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}>
           <ProductMessage messageKey="ctaJoinEarlyAccess" />
         </Button>
       </div>

@@ -75,12 +75,6 @@ export const reportsPageMessages = defineMessages({
     defaultMessage: "Days and weeks use UTC.",
     description: "Note on the Reports page: days and weeks are UTC days",
   },
-  aboutMetric: {
-    id: "b6UF6S7WO5",
-    defaultMessage: "About {metric}",
-    description:
-      "Accessible name of the info button beside a Reports figure, such as Words finished",
-  },
   groupOverview: {
     id: "kzB29vPyzq",
     defaultMessage: "Overview",

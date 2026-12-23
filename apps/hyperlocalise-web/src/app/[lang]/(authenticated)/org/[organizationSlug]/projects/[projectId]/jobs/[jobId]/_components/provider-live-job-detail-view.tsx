@@ -211,7 +211,6 @@ export function ProviderLiveJobDetailView({
           })
         ) : (
           <Button
-            nativeButton={false}
             render={
               <a href={job.externalUrl} target="_blank" rel="noreferrer noopener">
                 <ArrowSquareOutIcon />
@@ -230,29 +229,25 @@ export function ProviderLiveJobDetailView({
         <Button
           size="sm"
           variant="outline"
-          disabled={isRefreshing || isDeleting}
+          pending={isRefreshing}
+          pendingLabel={<FormattedMessage {...messages.refreshing} />}
+          disabled={isDeleting}
           onClick={onRefresh}
         >
-          <ArrowClockwiseIcon />
-          {isRefreshing ? (
-            <FormattedMessage {...messages.refreshing} />
-          ) : (
-            <FormattedMessage {...messages.refresh} />
-          )}
+          <ArrowClockwiseIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.refresh} />
         </Button>
       ) : null}
       {onDelete ? (
         <Button
           size="sm"
           variant="destructive"
-          disabled={isRefreshing || isDeleting}
+          pending={isDeleting}
+          pendingLabel={<FormattedMessage {...messages.deleting} />}
+          disabled={isRefreshing}
           onClick={onDelete}
         >
-          {isDeleting ? (
-            <FormattedMessage {...messages.deleting} />
-          ) : (
-            <FormattedMessage {...messages.deleteTask} />
-          )}
+          <FormattedMessage {...messages.deleteTask} />
         </Button>
       ) : null}
       {showViewStrings && contentEditorHref ? (
