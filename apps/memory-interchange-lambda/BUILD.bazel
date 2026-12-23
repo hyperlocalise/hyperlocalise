@@ -52,6 +52,7 @@ go_integration_test(
         "import-batch_test.go",
         "integration_test.go",
         "log_test.go",
+        "lost-connection_test.go",
         "worker_test.go",
     ],
     embed = [":memory-interchange-lambda_lib"],

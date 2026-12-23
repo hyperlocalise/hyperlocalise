@@ -78,7 +78,7 @@ type Media struct {
 // Recognizer transcribes images and scanned PDFs. Implementations must not
 // retain Data after returning.
 type Recognizer interface {
-	Recognize(context.Context, Media) (string, error)
+	Recognize(context.Context, Media) (text string, truncated bool, err error)
 }
 
 // Options bounds untrusted input. Zero values select the package defaults.
@@ -145,6 +145,7 @@ func (e *Extractor) Extract(ctx context.Context, in Input) (Result, error) {
 	}
 	result := Result{Format: format, MediaType: mediaType, Method: MethodNative}
 	var text string
+	cut := false
 	switch format {
 	case FormatMarkdown, FormatText:
 		text = string(data)
@@ -156,32 +157,33 @@ func (e *Extractor) Extract(ctx context.Context, in Input) (Result, error) {
 		// One sparse page is enough: a text-heavy neighbour must not hide it.
 		// Replace the layer only when a recognizer can transcribe the scan.
 		if err == nil && e.vision != nil && scanned {
-			text, err = e.recognize(ctx, in.Filename, mediaType, data)
+			text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
 			result.Method = MethodVision
 		}
 	case FormatImage:
-		text, err = e.recognize(ctx, in.Filename, mediaType, data)
+		text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
 		result.Method = MethodVision
 	}
 	if err != nil {
 		return Result{}, err
 	}
 	result.Text, result.Truncated = truncateRunes(normalize(text), e.maxRunes)
+	result.Truncated = result.Truncated || cut
 	if strings.TrimSpace(result.Text) == "" {
 		return Result{}, ErrNoText
 	}
 	return result, nil
 }
 
-func (e *Extractor) recognize(ctx context.Context, filename, mediaType string, data []byte) (string, error) {
+func (e *Extractor) recognize(ctx context.Context, filename, mediaType string, data []byte) (string, bool, error) {
 	if e.vision == nil {
-		return "", ErrNoText
+		return "", false, ErrNoText
 	}
-	text, err := e.vision.Recognize(ctx, Media{Filename: path.Base(filename), MediaType: mediaType, Data: data})
+	text, cut, err := e.vision.Recognize(ctx, Media{Filename: path.Base(filename), MediaType: mediaType, Data: data})
 	if err != nil {
-		return "", fmt.Errorf("recognize document: %w", err)
+		return "", false, fmt.Errorf("recognize document: %w", err)
 	}
-	return text, nil
+	return text, cut, nil
 }
 
 var imageMediaTypes = map[string]bool{"image/png": true, "image/jpeg": true, "image/gif": true, "image/webp": true}

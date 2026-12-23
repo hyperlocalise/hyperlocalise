@@ -60,6 +60,7 @@ go_integration_test(
         "integration_test.go",
         "locale_test.go",
         "log_test.go",
+        "lost-connection_test.go",
         "main_test.go",
         "preview_test.go",
         "tbx2-repeat_test.go",

@@ -806,7 +806,8 @@ func (p *irisGatewayProvider) Complete(ctx context.Context, req irisChatRequest)
 	}
 	var parsed struct {
 		Choices []struct {
-			Message struct {
+			FinishReason string `json:"finish_reason"`
+			Message      struct {
 				Content json.RawMessage `json:"content"`
 			} `json:"message"`
 		} `json:"choices"`
@@ -821,6 +822,10 @@ func (p *irisGatewayProvider) Complete(ctx context.Context, req irisChatRequest)
 	reply := irisChatReply{Model: req.Model, InputTokens: parsed.Usage.PromptTokens, OutputTokens: parsed.Usage.CompletionTokens}
 	if len(parsed.Choices) == 0 {
 		return reply, fmt.Errorf("gateway chat returned no reply")
+	}
+	// The model stopped partway, and the text it had so far comes with a 200.
+	if reason := parsed.Choices[0].FinishReason; reason == "error" || reason == "content_filter" || reason == "length" {
+		return reply, fmt.Errorf("gateway chat reply is not complete (finish_reason=%s)", reason)
 	}
 	reply.Text = irisChatContentText(parsed.Choices[0].Message.Content)
 	if reply.Text == "" {

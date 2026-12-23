@@ -5,9 +5,12 @@
 package projectmemory
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
@@ -72,7 +75,9 @@ func (e Entry) metadataJSON() ([]byte, error) {
 }
 
 // dedupeEntries keeps the last entry per unit (target locale, normalized source, context key):
-// one statement may write each unit once. Entries with an empty side are dropped.
+// one statement may write each unit once. Entries with an empty side are dropped. The units come
+// back in one fixed order: PostgreSQL locks them in the order they are written, so two approvals
+// of the same strings then wait for each other's turn instead of deadlocking.
 func dedupeEntries(entries []Entry) []Entry {
 	index := make(map[string]int, len(entries))
 	out := make([]Entry, 0, len(entries))
@@ -100,6 +105,13 @@ func dedupeEntries(entries []Entry) []Entry {
 		}
 		owner[entry.ExternalKey] = i
 	}
+	slices.SortFunc(out, func(a, b Entry) int {
+		return cmp.Or(
+			cmp.Compare(a.TargetLocale, b.TargetLocale),
+			cmp.Compare(a.normalized(), b.normalized()),
+			cmp.Compare(a.ContextKey(), b.ContextKey()),
+		)
+	})
 	return out
 }
 
@@ -268,6 +280,8 @@ func WriteEntries(ctx context.Context, db Querier, organizationID, projectID, so
 	if err != nil {
 		return 0, err
 	}
+	// Projects that share memories can each have them in another order; see dedupeEntries.
+	slices.Sort(memoryIDs)
 	written := 0
 	for _, memoryID := range memoryIDs {
 		n, err := UpsertApproved(ctx, db, memoryID, sourceLocale, entries)
@@ -383,7 +397,29 @@ func WriteEntriesBestEffort(ctx context.Context, db DB, organizationID, projectI
 	return written
 }
 
+// nestedAttempts is how often a nested write is tried when it clashes with another writer.
+const nestedAttempts = 3
+
+// clashed reports a write that PostgreSQL stopped because of another writer of the same units: a
+// deadlock, as an import writes in the order of its file, or a unique violation when both add one
+// new unit at the same moment. Trying again finds what the other one wrote.
+func clashed(err error) bool {
+	var failure *pgconn.PgError
+	return errors.As(err, &failure) && (failure.Code == "40P01" || failure.Code == "23505")
+}
+
+// runNested runs write in a nested transaction. A clash rolls back only the nested transaction,
+// so it is safe to try again.
 func runNested(ctx context.Context, db DB, write func(pgx.Tx) (int, error)) (int, error) {
+	for attempt := 1; ; attempt++ {
+		written, err := runNestedOnce(ctx, db, write)
+		if attempt == nestedAttempts || !clashed(err) {
+			return written, err
+		}
+	}
+}
+
+func runNestedOnce(ctx context.Context, db DB, write func(pgx.Tx) (int, error)) (int, error) {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return 0, err
