@@ -40,6 +40,8 @@ type fakeLaraServer struct {
 
 	mu     sync.Mutex
 	bodies []laraTranslateBody
+	// noTrace holds the X-No-Trace header of each translate request.
+	noTrace []string
 
 	authStatus int
 	translate  func(w http.ResponseWriter, body laraTranslateBody)
@@ -65,6 +67,7 @@ func (f *fakeLaraServer) handler(t *testing.T) http.HandlerFunc {
 			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
 			f.mu.Lock()
 			f.bodies = append(f.bodies, body)
+			f.noTrace = append(f.noTrace, r.Header.Get("X-No-Trace"))
 			f.mu.Unlock()
 			if f.translate != nil {
 				f.translate(w, body)
@@ -98,7 +101,12 @@ func writeLaraResult(t *testing.T, w http.ResponseWriter, translations []string)
 
 func newLaraTestClient(t *testing.T, server *fakeLaraServer) *LaraClient {
 	t.Helper()
-	cfg := newTestServer(t, server.handler(t))
+	return newLaraTestClientWithConfig(t, server, Config{})
+}
+
+func newLaraTestClientWithConfig(t *testing.T, server *fakeLaraServer, cfg Config) *LaraClient {
+	t.Helper()
+	cfg.BaseURL = newTestServer(t, server.handler(t)).BaseURL
 	cfg.AccessKeyID = "key-id"
 	cfg.AccessKeySecret = "key-secret"
 	client, err := NewLaraClient(cfg)
@@ -142,6 +150,29 @@ func TestLaraTranslateSendsLocalesAndReturnsTranslations(t *testing.T) {
 	require.NotNil(t, body.StrictLanguages)
 	require.False(t, *body.StrictLanguages)
 	require.Positive(t, body.Timeout)
+}
+
+func TestLaraTranslateSendsNoTraceOnEveryRequestWhenAsked(t *testing.T) {
+	sources := make([]string, laraMaxTextsPerRequest+1)
+	for i := range sources {
+		sources[i] = fmt.Sprintf("s%d", i)
+	}
+	for name, tt := range map[string]struct {
+		noTrace bool
+		want    []string
+	}{
+		"on":  {noTrace: true, want: []string{"true", "true"}},
+		"off": {noTrace: false, want: []string{"", ""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := &fakeLaraServer{}
+			client := newLaraTestClientWithConfig(t, server, Config{NoTrace: tt.noTrace})
+
+			_, err := client.Translate(context.Background(), Request{SourceLocale: "en", TargetLocale: "de", Sources: sources})
+			require.NoError(t, err)
+			require.Equal(t, tt.want, server.noTrace)
+		})
+	}
 }
 
 func TestLaraTranslateChunksAt128AndReusesToken(t *testing.T) {

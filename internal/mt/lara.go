@@ -36,6 +36,7 @@ type laraTranslator interface {
 // does not apply.
 type LaraClient struct {
 	timeout       time.Duration
+	noTrace       bool
 	pool          chan laraTranslator
 	newTranslator func() laraTranslator
 }
@@ -61,6 +62,7 @@ func NewLaraClient(cfg Config) (*LaraClient, error) {
 
 	return &LaraClient{
 		timeout: defaultHTTPTimeout,
+		noTrace: cfg.NoTrace,
 		pool:    make(chan laraTranslator, laraMaxPooledTranslators),
 		newTranslator: func() laraTranslator {
 			return lara.NewTranslator(
@@ -105,6 +107,7 @@ func (c *LaraClient) translateChunk(ctx context.Context, source, target string, 
 	opts := lara.TranslateOptions{
 		StrictLanguages: &strict,
 		TimeoutMs:       int(c.callTimeout(ctx) / time.Millisecond),
+		NoTrace:         &c.noTrace,
 	}
 
 	translator := c.acquire()
