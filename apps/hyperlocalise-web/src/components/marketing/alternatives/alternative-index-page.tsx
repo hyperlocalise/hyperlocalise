@@ -23,6 +23,8 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 
 import type { AlternativeEntry } from "./alternative-content";
 import { ALTERNATIVE_SECTION_INNER_CLASS, AlternativeBand } from "./alternative-page";
@@ -183,7 +185,7 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <section className="relative isolate -mt-16 overflow-hidden px-5 pb-20 pt-28 sm:px-8 sm:pt-32 lg:px-10 lg:pb-24">
         <SectionMeshBackground src={ALTERNATIVES_INDEX_MESH.hero} priority />
         <div
@@ -236,7 +238,7 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
         </AlternativeBand>
 
         <AlternativeBand dots className="bg-muted/30">
-          <div className="flex flex-col gap-12">
+          <Rows spacing="6u">
             <SectionIntro
               align="center"
               eyebrow={<FormattedMessage {...shared.indexPathsEyebrow} />}
@@ -283,7 +285,7 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
                 );
               })}
             </div>
-          </div>
+          </Rows>
         </AlternativeBand>
 
         <AlternativeBand bordered={false} className="pb-20 pt-4 lg:pt-4">
@@ -294,12 +296,12 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
           />
         </AlternativeBand>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className={cn(ALTERNATIVE_SECTION_INNER_CLASS, "pt-16")}>
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
+        </Box>
       </main>
-    </div>
+    </Box>
   );
 }

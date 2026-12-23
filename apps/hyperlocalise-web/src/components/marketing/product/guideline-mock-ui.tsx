@@ -20,6 +20,8 @@ import { SAGE_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-mesh-s
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { guidelineMockMessages } from "./guideline-mock-ui.messages";
 import {
@@ -66,16 +68,16 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
   return (
     <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="border-b border-border/50 px-4 py-3">
-        <div className="text-sm font-semibold text-foreground">
+        <Text tagName="div" size="small" weight="semibold" tone="content">
           <FormattedMessage {...guidelineMockMessages.styleGuidePanelTitle} />
-        </div>
-        <div className="text-xs text-muted-foreground">
+        </Text>
+        <Text tagName="div" size="xsmall" tone="subtle">
           <FormattedMessage {...guidelineMockMessages.styleGuidePanelSubtitle} />
-        </div>
+        </Text>
       </div>
 
       <div className="space-y-4 p-4">
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           {rules.map((rule, index) => (
             <motion.span
               key={rule.label}
@@ -95,7 +97,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
               {rule.label}
             </motion.span>
           ))}
-        </div>
+        </Row>
 
         <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -123,11 +125,11 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
                 <p className="text-sm leading-relaxed text-muted-foreground">{activeRule.before}</p>
               </div>
 
-              <div className="flex justify-center">
+              <Row spacing="0" alignX="center" width="auto">
                 <span className="text-muted-foreground/60" aria-hidden>
                   ↓
                 </span>
-              </div>
+              </Row>
 
               <div className="rounded-lg border border-primary-border bg-primary-muted px-3 py-2.5">
                 <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-primary/80">
@@ -176,16 +178,16 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
   return (
     <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="border-b border-border/50 px-4 py-3">
-        <div className="text-sm font-semibold text-foreground">
+        <Text tagName="div" size="small" weight="semibold" tone="content">
           <FormattedMessage {...guidelineMockMessages.marketPanelTitle} />
-        </div>
-        <div className="text-xs text-muted-foreground">
+        </Text>
+        <Text tagName="div" size="xsmall" tone="subtle">
           <FormattedMessage {...guidelineMockMessages.marketPanelSubtitle} />
-        </div>
+        </Text>
       </div>
 
       <div className="space-y-4 p-4">
-        <div className="flex gap-2">
+        <Row spacing="1u">
           {markets.map((market, index) => (
             <div
               key={market.flag}
@@ -196,13 +198,15 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
                   : "border-border/60 bg-background/80 opacity-60",
               )}
             >
-              <div className="text-xs font-medium text-foreground">{market.flag}</div>
+              <Text tagName="div" size="xsmall" weight="medium" tone="content">
+                {market.flag}
+              </Text>
               <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
                 {market.title}
               </div>
             </div>
           ))}
-        </div>
+        </Row>
 
         <AnimatePresence mode="wait">
           <motion.div
@@ -213,12 +217,12 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
             transition={{ duration: 0.28 }}
             className="space-y-3"
           >
-            <div className="text-sm font-semibold text-foreground">
+            <Text tagName="div" size="small" weight="semibold" tone="content">
               <FormattedMessage
                 {...guidelineMockMessages.marketActiveLabel}
                 values={{ market: activeMarket.title }}
               />
-            </div>
+            </Text>
 
             <div className="rounded-lg border border-success-border bg-success-muted px-3 py-2.5">
               <div className="mb-1 text-[10px] font-semibold tracking-wide uppercase text-success">
@@ -258,12 +262,12 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
     <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
         <div>
-          <div className="text-sm font-semibold text-foreground">
+          <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...guidelineMockMessages.compliancePanelTitle} />
-          </div>
-          <div className="text-xs text-muted-foreground">
+          </Text>
+          <Text tagName="div" size="xsmall" tone="subtle">
             <FormattedMessage {...guidelineMockMessages.compliancePanelSubtitle} />
-          </div>
+          </Text>
         </div>
         {isReady ? (
           <span className="rounded-full bg-success-muted px-2.5 py-1 text-[10px] font-medium text-success">

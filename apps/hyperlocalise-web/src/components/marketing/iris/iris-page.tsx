@@ -22,6 +22,7 @@ import { irisPageMessages } from "./iris-page.messages";
 import { IrisVideoBackground, type IrisYoutubePlayerHandle } from "./iris-video-background";
 import type { HomepageFaqItem } from "@/components/marketing/homepage-faq-content";
 import { Button } from "@/components/ui/button";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 export function IrisPage({ faqItems }: { faqItems: readonly HomepageFaqItem[] }) {
   const intl = useIntl();
@@ -38,9 +39,9 @@ export function IrisPage({ faqItems }: { faqItems: readonly HomepageFaqItem[] })
         className="relative left-1/2 -mt-16 w-screen min-h-[100svh] -translate-x-1/2 overflow-hidden bg-background"
         data-testid="page-iris"
       >
-        <h1 className="sr-only">
+        <VisuallyHidden tagName="h1">
           <FormattedMessage {...irisPageMessages.pageHeading} />
-        </h1>
+        </VisuallyHidden>
         <IrisVideoBackground onPlaybackReady={handlePlaybackReady} playerRef={playerRef} />
         <div
           aria-hidden="true"

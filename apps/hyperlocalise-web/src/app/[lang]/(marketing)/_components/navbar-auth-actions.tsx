@@ -13,6 +13,8 @@
  * Version 2.0 or later.
  */
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { SheetClose } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
@@ -47,10 +49,10 @@ export function NavbarDesktopAuthActions({
 }) {
   if (auth.loading) {
     return (
-      <div className="flex items-center gap-2" aria-hidden="true">
+      <Row spacing="1u" alignY="center" width="auto" aria-hidden="true">
         <Skeleton shape="tile" height={9} width={20} />
         <Skeleton shape="tile" height={9} width={28} />
-      </div>
+      </Row>
     );
   }
 
@@ -118,10 +120,10 @@ export function NavbarMobileAuthFooter({
 
   if (auth.loading) {
     return (
-      <div className="flex w-full flex-col gap-2" aria-hidden="true">
+      <Box display="flex" width="full" flexDirection="column" spacing="1u" aria-hidden="true">
         <Skeleton shape="tile" height={11} width="full" />
         <Skeleton shape="tile" height={11} width="full" />
-      </div>
+      </Box>
     );
   }
 

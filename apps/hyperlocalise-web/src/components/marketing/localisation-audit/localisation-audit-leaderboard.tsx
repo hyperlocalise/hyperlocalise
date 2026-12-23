@@ -16,7 +16,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { leaderboardScoreTone } from "@/lib/localisation-audit/score-tone";
 import { LOCALISATION_AUDIT_LEADERBOARD_PAGE_SIZE } from "@/lib/localisation-audit/types";
 import { cn } from "@/lib/primitives/cn";
@@ -116,7 +116,9 @@ export function LocalisationAuditLeaderboard({
                   "py-3.5 transition-colors hover:bg-muted/40 sm:py-4",
                 )}
               >
-                <span className="text-sm tabular-nums text-muted-foreground">#{entry.rank}</span>
+                <Text tagName="span" size="small" numeric="tabular" tone="subtle">
+                  #{entry.rank}
+                </Text>
                 <span className="flex min-w-0 items-center gap-3">
                   <LocalisationAuditSiteMark
                     domainKey={entry.domainKey}
@@ -124,11 +126,25 @@ export function LocalisationAuditLeaderboard({
                     logoUrl={entry.logoUrl}
                   />
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">{siteLabel(entry)}</span>
+                    <Text
+                      tagName="span"
+                      display="block"
+                      lineClamp={1}
+                      weight="medium"
+                      size="inherit"
+                    >
+                      {siteLabel(entry)}
+                    </Text>
                     {entry.companyName ? (
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <Text
+                        tagName="span"
+                        display="block"
+                        lineClamp={1}
+                        size="xsmall"
+                        tone="subtle"
+                      >
                         {entry.domainKey}
-                      </span>
+                      </Text>
                     ) : null}
                   </span>
                 </span>
@@ -154,7 +170,7 @@ export function LocalisationAuditLeaderboard({
                 </span>
                 <span
                   className={cn(
-                    "text-right text-sm font-semibold tabular-nums",
+                    "text-end text-sm font-semibold tabular-nums",
                     scoreTextClass(entry.score),
                   )}
                 >

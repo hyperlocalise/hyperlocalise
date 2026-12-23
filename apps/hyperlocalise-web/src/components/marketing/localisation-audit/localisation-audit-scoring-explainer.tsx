@@ -12,7 +12,9 @@
  */
 import { CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
 
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import {
   LOCALISATION_AUDIT_CRITERION_PASS_SCORE,
   LOCALISATION_AUDIT_CRITERION_WATCH_SCORE,
@@ -83,13 +85,17 @@ export function LocalisationAuditThresholdLegend({
           >
             {item.icon}
           </span>
-          <div className="min-w-0">
+          <Box minWidth="0">
             <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-              <span className="font-medium">{item.label}</span>
-              <span className="text-muted-foreground tabular-nums">{item.range}</span>
+              <Text tagName="span" weight="medium" size="inherit">
+                {item.label}
+              </Text>
+              <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
+                {item.range}
+              </Text>
             </p>
             <p className="mt-1 text-pretty text-sm text-muted-foreground">{item.body}</p>
-          </div>
+          </Box>
         </li>
       ))}
     </ul>
@@ -127,20 +133,22 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
               key={dimension.dimension}
               className="flex flex-col rounded-2xl border border-border p-5"
             >
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="font-medium">{notice.title}</p>
-                <p className="text-xs text-muted-foreground">
+              <Row spacing="1.5u" alignX="spaceBetween" alignY="baseline">
+                <Text weight="medium" size="inherit">
+                  {notice.title}
+                </Text>
+                <Text size="xsmall" tone="subtle">
                   {copy.scoringDimensionChecks({ checks: dimension.checks })}
-                </p>
-              </div>
+                </Text>
+              </Row>
               <p className="mt-2 flex-1 text-pretty text-sm text-muted-foreground">{notice.body}</p>
               <div className="mt-5">
                 <p className="font-sans text-3xl font-semibold tracking-tight tabular-nums">
                   {percent}%
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   {copy.scoringDimensionShare({ percent })}
-                </p>
+                </Text>
                 <span
                   className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted"
                   aria-hidden
@@ -162,8 +170,10 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background tabular-nums">
               {index + 1}
             </span>
-            <div className="min-w-0">
-              <p className="font-medium">{step.title}</p>
+            <Box minWidth="0">
+              <Text weight="medium" size="inherit">
+                {step.title}
+              </Text>
               <p className="mt-1 text-pretty text-sm text-muted-foreground">{step.body}</p>
               {index === steps.length - 1 ? (
                 <ul className="mt-4 space-y-1.5">
@@ -172,11 +182,11 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
                       key={coverage.localeCount}
                       className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.75rem] items-center gap-3 text-xs"
                     >
-                      <span className="text-muted-foreground">
+                      <Text tagName="span" tone="subtle" size="inherit">
                         {stepIndex === lastStep
                           ? copy.scoringCoverageLocalesPlus({ count: coverage.localeCount })
                           : copy.scoringCoverageLocales({ count: coverage.localeCount })}
-                      </span>
+                      </Text>
                       <span
                         className="block h-1.5 overflow-hidden rounded-full bg-muted"
                         aria-hidden
@@ -186,14 +196,20 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
                           style={{ width: `${coverage.factor * PERCENT}%` }}
                         />
                       </span>
-                      <span className="text-end font-medium tabular-nums">
+                      <Text
+                        tagName="span"
+                        alignment="end"
+                        weight="medium"
+                        numeric="tabular"
+                        size="inherit"
+                      >
                         ×{coverage.factor.toFixed(2)}
-                      </span>
+                      </Text>
                     </li>
                   ))}
                 </ul>
               ) : null}
-            </div>
+            </Box>
           </li>
         ))}
       </ol>

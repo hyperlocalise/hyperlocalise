@@ -52,6 +52,10 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 type CompareIndexPageProps = {
   pages: ComparePage[];
@@ -150,32 +154,36 @@ function CompareCard({
           className="opacity-0 transition-opacity duration-500 group-hover:opacity-100"
           fade="radial"
         />
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
+          <Row spacing="1u" alignY="center" width="auto">
             <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="md" />
             <ArrowsLeftRightIcon aria-hidden className="size-4 text-muted-foreground" />
             <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="md" />
-          </div>
+          </Row>
           {page.integrationSlug ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-primary-muted px-2.5 py-1 text-xs font-semibold text-primary">
               <PlugsConnectedIcon aria-hidden className="size-3.5" weight="bold" />
               {worksWithBadge}
             </span>
           ) : null}
-        </div>
-        <div className="flex flex-col gap-2">
+        </Row>
+        <Rows spacing="1u">
           <h3 className="text-xl font-semibold tracking-[-0.025em] text-balance">
             {page.headline}
           </h3>
           <p className="text-sm leading-6 text-muted-foreground">{page.cardSummary}</p>
-        </div>
+        </Rows>
         <div className="mt-auto grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-muted/30 p-4 text-xs">
-          <span className="font-semibold">{COMPARE_BRAND_NAME}</span>
+          <Text tagName="span" weight="semibold" size="inherit">
+            {COMPARE_BRAND_NAME}
+          </Text>
           <SupportBar className="h-2" supports={hyperlocaliseSupports(page.pillars)} />
-          <span className="font-semibold tabular-nums text-success">
+          <Text tagName="span" weight="semibold" numeric="tabular" tone="positive" size="inherit">
             {counts.total}/{counts.total}
-          </span>
-          <span className="font-semibold">{page.competitorName}</span>
+          </Text>
+          <Text tagName="span" weight="semibold" size="inherit">
+            {page.competitorName}
+          </Text>
           <SupportBar className="h-2" supports={supports} />
           <span
             className={cn(
@@ -202,7 +210,7 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
   })).filter((group) => group.pages.length > 0);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <CompareHeroShell meshSrc={mesh.hero}>
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
           <div className="flex flex-col gap-6 text-white">
@@ -238,7 +246,7 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
       </CompareHeroShell>
 
       <CompareBand bordered={false} className="pt-6 lg:pt-10">
-        <div className="flex flex-col gap-12">
+        <Rows spacing="6u">
           <SectionIntro title={copy.pillarsHeading} />
           <ul className="grid gap-4 md:grid-cols-3">
             {copy.pillars.map((pillar, index) => {
@@ -252,7 +260,7 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
                     className="opacity-0 transition-opacity duration-500 group-hover:opacity-100"
                     fade="radial"
                   />
-                  <div className="flex items-center justify-between">
+                  <Row spacing="0" alignX="spaceBetween" alignY="center">
                     <span className="relative isolate flex size-11 items-center justify-center overflow-hidden rounded-xl text-white shadow-raised">
                       <Image
                         alt=""
@@ -265,17 +273,23 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
                       <span aria-hidden className="absolute inset-0 -z-10 bg-black/25" />
                       <PillarIcon aria-hidden className="size-5" weight="duotone" />
                     </span>
-                    <span className="text-sm font-semibold text-muted-foreground tabular-nums">
+                    <Text
+                      tagName="span"
+                      size="small"
+                      weight="semibold"
+                      tone="subtle"
+                      numeric="tabular"
+                    >
                       {String(index + 1).padStart(2, "0")}
-                    </span>
-                  </div>
+                    </Text>
+                  </Row>
                   <h3 className="text-lg font-semibold tracking-[-0.02em]">{pillar.title}</h3>
                   <p className="text-sm leading-6 text-muted-foreground">{pillar.summary}</p>
                 </li>
               );
             })}
           </ul>
-        </div>
+        </Rows>
       </CompareBand>
 
       {groups.map((group, index) => (
@@ -284,7 +298,7 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
           className={index % 2 === 0 ? "bg-muted/30" : undefined}
           dots={index % 2 === 0}
         >
-          <div className="flex flex-col gap-12">
+          <Rows spacing="6u">
             <SectionIntro title={group.pages[0]?.categoryLabel ?? ""} />
             <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {group.pages.map((page) => (
@@ -296,7 +310,7 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
                 />
               ))}
             </ul>
-          </div>
+          </Rows>
         </CompareBand>
       ))}
 
@@ -316,11 +330,11 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
         </MeshPanel>
       </CompareBand>
 
-      <section className="border-t border-border">
+      <Box tagName="section" border="top">
         <div className={cn(COMPARE_SECTION_INNER_CLASS, "pt-16")}>
           <MarketingFooter columns={footerColumns} />
         </div>
-      </section>
-    </div>
+      </Box>
+    </Box>
   );
 }

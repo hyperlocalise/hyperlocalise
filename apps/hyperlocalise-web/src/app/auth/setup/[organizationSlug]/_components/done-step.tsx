@@ -25,6 +25,8 @@ import {
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
   WorkspaceSetupHeadline,
@@ -140,7 +142,7 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
         title={<FormattedMessage {...messages.doneTitle} />}
         detail={<FormattedMessage {...messages.doneDetail} values={{ workspace: workspaceName }} />}
       />
-      <section className="flex flex-col gap-3">
+      <Rows tagName="section" spacing="1.5u">
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.activityHeading} />
         </WorkspaceSetupSectionHeading>
@@ -151,7 +153,7 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
             </ActivityLine>
           ))}
         </ul>
-      </section>
+      </Rows>
       <section className="flex w-full max-w-[460px] flex-col gap-3">
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.nextHeading} />
@@ -184,7 +186,7 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           />
         </ul>
       </section>
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {project ? (
           <Button size="lg" nativeButton={false} render={<Link href={projectPath} />}>
             <FormattedMessage {...messages.openProject} values={{ project: project.name }} />
@@ -198,7 +200,7 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
         >
           <FormattedMessage {...messages.goToDashboard} />
         </Button>
-      </div>
+      </Row>
     </>
   );
 });

@@ -218,7 +218,10 @@ export const SavePendingDisablesDelete: Story = {
     await userEvent.type(nameInput, "Nightly translation sync");
     await expect(canvas.getByRole("button", { name: "More actions" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await expect(canvas.getByRole("button", { name: /Saving/ })).toHaveAttribute("aria-disabled", "true");
+    await expect(canvas.getByRole("button", { name: /Saving/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await expect(canvas.getByRole("button", { name: "More actions" })).toBeDisabled();
   },
 };

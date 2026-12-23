@@ -14,6 +14,7 @@
  */
 import type { MessageDescriptor } from "@formatjs/intl";
 import { FormattedMessage } from "react-intl";
+import { Box } from "@/components/ui/layout/box";
 
 import { productHowItWorksNarrativeSectionMessages } from "./product-how-it-works-narrative-section.messages";
 
@@ -29,7 +30,7 @@ export function ProductHowItWorksNarrativeSection({
       aria-labelledby="product-how-it-works-narrative"
       className="border-t border-border bg-muted/30 px-5 py-20 sm:px-8 lg:px-10 lg:py-24"
     >
-      <div className="mx-auto max-w-3xl">
+      <Box centered maxWidth="article">
         <p
           id="product-how-it-works-narrative"
           className="text-xs font-semibold tracking-[0.18em] text-primary uppercase"
@@ -41,7 +42,7 @@ export function ProductHowItWorksNarrativeSection({
             <FormattedMessage {...narrative} />
           </p>
         </div>
-      </div>
+      </Box>
     </section>
   );
 }

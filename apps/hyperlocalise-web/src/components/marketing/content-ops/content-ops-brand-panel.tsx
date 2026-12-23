@@ -28,6 +28,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Tool, ToolHeader } from "@/components/ai-elements/tool";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 
 import { CONTENT_OPS_MOCK_INNER_CLASSNAME } from "./content-ops-mock-stage.constants";
 import { contentOpsMockStageMessages } from "./content-ops-mock-stage.messages";
@@ -160,7 +164,7 @@ export function ContentOpsBrandPanel({
 
   return (
     <div className={cn(CONTENT_OPS_MOCK_INNER_CLASSNAME, "lg:grid lg:grid-cols-2")}>
-      <div className="flex min-h-0 max-h-56 flex-col overflow-y-auto border-b border-border/50 lg:max-h-none lg:border-b-0 lg:border-r">
+      <div className="flex min-h-0 max-h-56 flex-col overflow-y-auto border-b border-border/50 lg:max-h-none lg:border-b-0 lg:border-e">
         <div className="border-b border-border/50 px-5 py-4">
           <div className="text-base font-semibold text-foreground">
             <FormattedMessage {...contentOpsMockStageMessages.brandStyleTitle} />
@@ -171,7 +175,7 @@ export function ContentOpsBrandPanel({
         </div>
 
         <div className="space-y-4 p-4">
-          <div className="flex flex-wrap gap-2">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {[
               contentOpsMockStageMessages.brandRuleTone,
               contentOpsMockStageMessages.brandRuleCta,
@@ -183,7 +187,7 @@ export function ContentOpsBrandPanel({
                 <FormattedMessage {...rule} />
               </span>
             ))}
-          </div>
+          </Row>
 
           <div className="space-y-4 rounded-xl border border-border/60 bg-muted/20 p-4">
             {guidelineSections.map((section) => (
@@ -201,14 +205,14 @@ export function ContentOpsBrandPanel({
           <div className="overflow-hidden rounded-xl border border-border/60 bg-background">
             <div className="flex items-center gap-2 border-b border-border/50 px-3 py-2.5">
               <FileIcon className="size-4 shrink-0 text-primary" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-foreground">
+              <Column alignY="center">
+                <Text lineClamp={1} size="xsmall" weight="medium" tone="content">
                   <FormattedMessage {...contentOpsMockStageMessages.brandUploadedGuideFilename} />
-                </p>
+                </Text>
                 <p className="text-[10px] text-muted-foreground">
                   <FormattedMessage {...contentOpsMockStageMessages.brandUploadedGuideSize} />
                 </p>
-              </div>
+              </Column>
               <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                 PDF
               </span>
@@ -264,19 +268,26 @@ export function ContentOpsBrandPanel({
             </Button>
           </header>
 
-          <div ref={transcriptRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <Box
+            ref={transcriptRef}
+            display="flex"
+            minHeight="0"
+            flexSize="grow"
+            flexDirection="column"
+            overflow="scrollY"
+          >
             {phase === "idle" ? (
               <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-5 py-8 text-center">
                 <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                   <ChatCircleIcon className="size-5" />
                 </div>
                 <div className="max-w-sm space-y-1">
-                  <h3 className="text-balance text-sm font-semibold text-foreground">
+                  <Title tagName="h3" wrapStyle="balance" size="xxsmall" tone="content">
                     <FormattedMessage {...contentOpsMockStageMessages.brandChatEmptyTitle} />
-                  </h3>
-                  <p className="text-pretty text-sm text-muted-foreground">
+                  </Title>
+                  <Text wrapStyle="pretty" size="small" tone="subtle">
                     <FormattedMessage {...contentOpsMockStageMessages.brandChatEmptySubtitle} />
-                  </p>
+                  </Text>
                 </div>
                 <Button
                   type="button"
@@ -291,7 +302,7 @@ export function ContentOpsBrandPanel({
                 </Button>
               </div>
             ) : (
-              <div className="flex flex-col gap-4 px-4 py-5">
+              <Box display="flex" flexDirection="column" spacing="2u" paddingX="2u" paddingY="2.5u">
                 <div className="ms-auto max-w-[90%] rounded-2xl bg-muted px-3.5 py-2.5 text-pretty text-sm leading-6 text-foreground">
                   {prompt}
                 </div>
@@ -332,35 +343,35 @@ export function ContentOpsBrandPanel({
                       className="space-y-4 text-sm leading-6 text-foreground"
                     >
                       <div className="space-y-1">
-                        <p className="font-medium text-foreground">
+                        <Text weight="medium" tone="content" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandVerdictLabel} />
-                        </p>
-                        <p className="text-pretty text-muted-foreground">
+                        </Text>
+                        <Text wrapStyle="pretty" tone="subtle" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandVerdictBody} />
-                        </p>
+                        </Text>
                       </div>
                       <div className="space-y-1">
-                        <p className="font-medium text-foreground">
+                        <Text weight="medium" tone="content" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandGuidelineLabel} />
-                        </p>
-                        <p className="text-pretty text-muted-foreground">
+                        </Text>
+                        <Text wrapStyle="pretty" tone="subtle" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandGuidelineBody} />
-                        </p>
+                        </Text>
                       </div>
                       <div className="space-y-1">
-                        <p className="font-medium text-foreground">
+                        <Text weight="medium" tone="content" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandSuggestLabel} />
-                        </p>
-                        <p className="text-pretty text-muted-foreground">
+                        </Text>
+                        <Text wrapStyle="pretty" tone="subtle" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandSuggestBody} />
-                        </p>
+                        </Text>
                       </div>
                     </motion.div>
                   ) : null}
                 </div>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           <form
             className="shrink-0 border-t border-border bg-background p-3"
@@ -374,7 +385,7 @@ export function ContentOpsBrandPanel({
             }}
           >
             <div className="overflow-hidden rounded-xl border border-border bg-muted/30 shadow-resting">
-              <div className="flex flex-wrap gap-1.5 px-3 pt-3">
+              <Box display="flex" flexWrap="wrap" spacing="0.75u" paddingX="1.5u" paddingTop="1.5u">
                 <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[0.7rem] text-muted-foreground">
                   {MENTION_GLYPH}
                 </span>
@@ -382,15 +393,15 @@ export function ContentOpsBrandPanel({
                   <BookOpenTextIcon className="size-3" />
                   <FormattedMessage {...contentOpsMockStageMessages.brandContextPill} />
                 </span>
-              </div>
-              <div className="flex items-end gap-2 px-3 py-3">
+              </Box>
+              <Box display="flex" alignY="end" spacing="1u" paddingX="1.5u" paddingY="1.5u">
                 <p className="min-w-0 flex-1 text-pretty text-sm leading-5 text-foreground">
                   {phase === "idle" ? (
                     prompt
                   ) : (
-                    <span className="text-muted-foreground">
+                    <Text tagName="span" tone="subtle" size="inherit">
                       <FormattedMessage {...contentOpsMockStageMessages.brandComposerPlaceholder} />
-                    </span>
+                    </Text>
                   )}
                 </p>
                 {phase === "done" ? (
@@ -410,7 +421,7 @@ export function ContentOpsBrandPanel({
                     <FormattedMessage {...contentOpsMockStageMessages.brandSend} />
                   </Button>
                 )}
-              </div>
+              </Box>
             </div>
           </form>
         </div>

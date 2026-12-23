@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { OauthConsentCard } from "@/components/oauth-consent/oauth-consent-card";
 import { Button } from "@/components/ui/button";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
 
 import { figmaOauthCallbackMessages as messages } from "./figma-oauth-callback.messages";
@@ -76,11 +77,11 @@ export function FigmaOauthCallbackContent({ state }: { state: FigmaOauthCallback
       title={<FormattedMessage {...copy.title} />}
       description={<FormattedMessage {...copy.description} />}
     >
-      <div role="status" aria-live="polite" className="sr-only">
+      <VisuallyHidden tagName="div" role="status" aria-live="polite">
         {intl.formatMessage(copy.title)}
-      </div>
+      </VisuallyHidden>
       {state.kind === "failed" && state.detail ? (
-        <p className="mt-4 rounded-lg border border-border bg-muted/40 px-3 py-2 text-left text-xs break-words text-muted-foreground">
+        <p className="mt-4 rounded-lg border border-border bg-muted/40 px-3 py-2 text-start text-xs break-words text-muted-foreground">
           <FormattedMessage {...messages.errorDetail} values={{ detail: state.detail }} />
         </p>
       ) : null}

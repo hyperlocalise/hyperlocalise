@@ -25,6 +25,10 @@ import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import type { ProductPageContent } from "./product-page-content";
 import { AutomationEditorMock } from "./automation-editor-mock";
@@ -93,17 +97,17 @@ function ProductHero({ content }: ProductPageProps) {
   }
 
   return (
-    <div className="flex flex-col gap-16">
+    <Rows spacing="8u">
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-12 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex max-w-xl flex-col gap-8 text-center lg:text-left">
-          <div className="flex flex-col gap-8">
+        <div className="flex max-w-xl flex-col gap-8 text-center lg:text-start">
+          <Rows spacing="4u">
             <h1 className="font-heading text-[clamp(2.5rem,5vw,4.75rem)] leading-[1] font-semibold tracking-normal text-balance">
               <ProductMessage messageKey={content.hero.headlineKey} />
             </h1>
             <p className="max-w-lg text-md leading-8 text-muted-foreground text-balance sm:text-lg">
               <ProductMessage messageKey={content.hero.subcopyKey} />
             </p>
-          </div>
+          </Rows>
           <div className="flex justify-center lg:justify-start">
             <Button
               size="lg"
@@ -122,7 +126,7 @@ function ProductHero({ content }: ProductPageProps) {
           <IntegrationStripSection />
         </div>
       )}
-    </div>
+    </Rows>
   );
 }
 
@@ -206,9 +210,9 @@ function ProductDetailsSection({ content }: ProductPageProps) {
         ))}
 
         {content.visualKind === "automation" ? (
-          <div className="py-8">
+          <Box paddingY="4u">
             <AutomationHowItWorksIntegrations />
-          </div>
+          </Box>
         ) : null}
 
         <div className="flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between">
@@ -220,7 +224,7 @@ function ProductDetailsSection({ content }: ProductPageProps) {
               <ProductMessage messageKey="exploreRestDescription" />
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
             {content.related.map((link) => (
               <Button
                 key={link.href}
@@ -234,7 +238,7 @@ function ProductDetailsSection({ content }: ProductPageProps) {
                 <ArrowRightIcon data-icon="inline-end" className="size-3.5" />
               </Button>
             ))}
-          </div>
+          </Row>
         </div>
       </div>
     </div>
@@ -243,7 +247,7 @@ function ProductDetailsSection({ content }: ProductPageProps) {
 
 function ProductCta({ content }: ProductPageProps) {
   return (
-    <div id="waitlist" className="text-center">
+    <Text tagName="div" id="waitlist" alignment="center" size="inherit">
       <h2 className="font-heading text-4xl leading-[1.04] font-semibold tracking-normal text-balance sm:text-5xl">
         <ProductMessage messageKey={content.cta.headlineKey} />
       </h2>
@@ -255,7 +259,7 @@ function ProductCta({ content }: ProductPageProps) {
           <ProductMessage messageKey="ctaJoinEarlyAccess" />
         </Button>
       </div>
-    </div>
+    </Text>
   );
 }
 
@@ -263,8 +267,8 @@ export function ProductPage({ content, faqItems, faqHeading, faqSubheading }: Pr
   const showFaq = faqItems && faqHeading && faqSubheading;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <main className="mx-auto max-w-7xl">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
+      <Box tagName="main" centered maxWidth="page">
         <section className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10 lg:py-20">
           <ProductHero content={content} />
         </section>
@@ -308,7 +312,7 @@ export function ProductPage({ content, faqItems, faqHeading, faqSubheading }: Pr
         <section className="border-t border-border px-5 pt-16 sm:px-8 lg:px-10">
           <MarketingFooter columns={footerColumns} />
         </section>
-      </main>
-    </div>
+      </Box>
+    </Box>
   );
 }

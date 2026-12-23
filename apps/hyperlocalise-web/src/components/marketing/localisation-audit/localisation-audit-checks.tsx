@@ -19,7 +19,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Text, TypographyP } from "@/components/ui/typography";
 import {
   groupLocalisationAuditCriteria,
   type LocalisationAuditCriterion,
@@ -124,10 +127,12 @@ function FindingEvidence({
 
 function FindingDetail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+    <Box minWidth="0">
+      <Text size="xsmall" weight="medium" tone="subtle">
+        {label}
+      </Text>
       <div className="mt-1 min-w-0">{children}</div>
-    </div>
+    </Box>
   );
 }
 
@@ -141,7 +146,11 @@ export function FindingList({
   domainKey: string;
 }) {
   if (findings.length === 0) {
-    return <p className="text-sm text-muted-foreground">{copy.checkNoFindings}</p>;
+    return (
+      <Text size="small" tone="subtle">
+        {copy.checkNoFindings}
+      </Text>
+    );
   }
 
   return (
@@ -154,7 +163,7 @@ export function FindingList({
             id={findingAnchorId(finding)}
             className="min-w-0 scroll-mt-24 rounded-xl border border-border bg-background p-4"
           >
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge
                 variant="outline"
                 className={cn("capitalize", auditToneBadgeClass(severityTone(finding.severity)))}
@@ -162,23 +171,27 @@ export function FindingList({
                 {finding.severity}
               </Badge>
               {finding.confidence != null ? (
-                <span className="text-xs text-muted-foreground">
+                <Text tagName="span" size="xsmall" tone="subtle">
                   {copy.findingConfidence({ confidence: finding.confidence })}
-                </span>
+                </Text>
               ) : null}
-            </div>
+            </Row>
             <p className="mt-2 font-medium text-pretty">{finding.title}</p>
             <p className="mt-1 text-pretty text-sm text-muted-foreground">{finding.summary}</p>
             <div className="mt-3 grid gap-3">
               {finding.advice ? (
                 <FindingDetail label={copy.findingAdviceLabel}>
-                  <p className="text-pretty text-sm wrap-break-word">{finding.advice}</p>
+                  <Text wrapStyle="pretty" size="small" breakBehavior="word">
+                    {finding.advice}
+                  </Text>
                 </FindingDetail>
               ) : null}
               {finding.where || findingHref ? (
                 <FindingDetail label={copy.findingWhereLabel}>
                   {finding.where ? (
-                    <p className="text-sm wrap-break-word">{finding.where}</p>
+                    <Text size="small" breakBehavior="word">
+                      {finding.where}
+                    </Text>
                   ) : null}
                   {findingHref ? (
                     <a
@@ -245,10 +258,12 @@ function CheckRow({
       >
         <CriterionStatusIcon status={criterion.status} />
         <span className="min-w-0 flex-1">
-          <span className="block font-medium text-pretty">{criterion.title}</span>
+          <Text tagName="span" display="block" weight="medium" wrapStyle="pretty" size="inherit">
+            {criterion.title}
+          </Text>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             <span>{dimensionLabel}</span>
-            <span className="sr-only">{statusLabel}</span>
+            <VisuallyHidden>{statusLabel}</VisuallyHidden>
             {criterion.scored ? null : (
               <span className="inline-flex items-center gap-1">
                 <SparkleIcon className="size-3" aria-hidden />
@@ -294,7 +309,9 @@ function CheckRow({
           >
             <div className="space-y-4 px-4 pb-5 sm:ps-13">
               <div>
-                <p className="text-xs font-medium text-muted-foreground">{copy.checkRubricLabel}</p>
+                <Text size="xsmall" weight="medium" tone="subtle">
+                  {copy.checkRubricLabel}
+                </Text>
                 <p className="mt-1 text-pretty text-sm">{criterion.rubric}</p>
               </div>
               <FindingList findings={criterion.findings} copy={copy} domainKey={domainKey} />
@@ -350,13 +367,20 @@ function CheckGroup({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="mt-8 first:mt-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <h3 className="font-medium">{heading}</h3>
         <CollapsibleTrigger className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           {open ? collapseLabel : expandLabel}
           <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
         </CollapsibleTrigger>
-      </div>
+      </Row>
       {description ? (
         <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
           {description}

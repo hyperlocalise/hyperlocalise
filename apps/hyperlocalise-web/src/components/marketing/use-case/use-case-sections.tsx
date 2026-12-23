@@ -49,7 +49,10 @@ import {
 } from "@/components/marketing/homepage/product-preview";
 import { BlogArticles } from "@/components/marketing/blog/blog-articles";
 import { marketingPageMessages } from "@/components/marketing/marketing-page-content.messages";
+import { Box } from "@/components/ui/layout/box";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
+  Text,
   TypographyH1,
   TypographyH2,
   TypographyH3,
@@ -245,7 +248,7 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
         visual.kind === "composition" && "lg:grid-cols-2 lg:items-center",
       )}
     >
-      <div className="grid gap-8">
+      <Box display="grid" spacing="4u">
         {[story.shift.before, story.shift.after].map((items, index) => {
           const Icon = index === 0 ? XIcon : CheckIcon;
           return (
@@ -274,11 +277,11 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
             </div>
           );
         })}
-      </div>
+      </Box>
       {visual.kind === "composition" && (
-        <div className="min-w-0">
+        <Box minWidth="0">
           <UseCaseMockVisualView visual={visual.floating} />
-        </div>
+        </Box>
       )}
     </div>
   );
@@ -331,12 +334,12 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
                   className="group flex w-full cursor-pointer flex-col gap-4 text-start"
                 >
                   <span className="flex w-full items-center gap-4 text-primary">
-                    <span className="sr-only">
+                    <VisuallyHidden>
                       <FormattedMessage {...shared.guideStepLabel} values={{ number: index + 1 }} />
-                    </span>
-                    <span className="font-mono" aria-hidden>
+                    </VisuallyHidden>
+                    <Text tagName="span" font="mono" size="inherit" aria-hidden>
                       {String(index + 1).padStart(2, "0")}
-                    </span>
+                    </Text>
                     <span className="h-px flex-1 bg-primary/25 group-hover:bg-primary group-aria-pressed:h-0.5 group-aria-pressed:bg-primary" />
                   </span>
                   <TypographyH3
@@ -360,7 +363,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
         id="guide-panel"
         className="scroll-mt-20 mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,64fr)_minmax(0,45fr)] lg:gap-x-[9%] lg:px-10 lg:py-[110px]"
       >
-        <div className="min-w-0">
+        <Box minWidth="0">
           {visual.kind === "creative" ? (
             <CreativeVariants visual={visual} />
           ) : (
@@ -388,7 +391,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
               {playing ? <PauseIcon aria-hidden /> : <PlayIcon aria-hidden />}
             </Button>
           </div>
-        </div>
+        </Box>
         <div className="space-y-6">
           <SectionIntro
             eyebrow={<FormattedMessage {...shared.scenarioSectionLabel} />}

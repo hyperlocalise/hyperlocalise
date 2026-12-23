@@ -19,6 +19,7 @@ import { SAGE_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-mesh-s
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 import { reportsMockMessages } from "./reports-mock-ui.messages";
 import {
@@ -91,9 +92,9 @@ function ReportsDashboard({ focus }: { focus: ReportFocus }) {
     <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
         <div>
-          <div className="text-sm font-semibold text-foreground">
+          <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...reportsMockMessages.panelTitle} />
-          </div>
+          </Text>
           <div className="mt-1 text-xs text-muted-foreground">
             <FormattedMessage {...reportsMockMessages.panelRange} />
           </div>
@@ -122,9 +123,15 @@ function ReportsDashboard({ focus }: { focus: ReportFocus }) {
               row.highlight ? "bg-primary-muted" : undefined,
             )}
           >
-            <span className="font-medium text-foreground">{row.locale}</span>
-            <span className="text-muted-foreground">{row.step}</span>
-            <span className="tabular-nums text-foreground">{row.value}</span>
+            <Text tagName="span" weight="medium" tone="content" size="inherit">
+              {row.locale}
+            </Text>
+            <Text tagName="span" tone="subtle" size="inherit">
+              {row.step}
+            </Text>
+            <Text tagName="span" numeric="tabular" tone="content" size="inherit">
+              {row.value}
+            </Text>
           </li>
         ))}
       </ul>

@@ -16,6 +16,8 @@ import { siClaude, siCursor } from "simple-icons";
 
 import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 function CodexBrandIcon({ className }: { className?: string }) {
   return (
@@ -39,7 +41,7 @@ const MCP_CLIENTS = [
 
 export function McpClientLogos() {
   return (
-    <div className="flex shrink-0 gap-2">
+    <Box display="flex" flexSize="fixed" spacing="1u">
       {MCP_CLIENTS.map((client) => (
         <span
           key={client.name}
@@ -47,9 +49,9 @@ export function McpClientLogos() {
           className="flex size-11 items-center justify-center rounded-xl border border-border/70 bg-muted/40"
         >
           {client.icon}
-          <span className="sr-only">{client.name}</span>
+          <VisuallyHidden>{client.name}</VisuallyHidden>
         </span>
       ))}
-    </div>
+    </Box>
   );
 }

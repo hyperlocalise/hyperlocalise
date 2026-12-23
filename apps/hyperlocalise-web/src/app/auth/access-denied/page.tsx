@@ -16,6 +16,7 @@ import Link from "next/link";
 import { SignOutLink } from "@/components/app-shell/sign-out-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
@@ -222,7 +223,7 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
             {copy.body}
           </TypographyP>
 
-          <div className="flex flex-wrap gap-3">
+          <Row spacing="1.5u" wrap="wrap" constrainChildren={false} width="auto">
             {reason === "pending-invite" ? (
               <Button nativeButton={false} render={<Link href="/dashboard" />}>
                 {tryAgainLabel}
@@ -241,7 +242,7 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
             <Button variant="outline" nativeButton={false} render={<Link href="/" />}>
               {backToSiteLabel}
             </Button>
-          </div>
+          </Row>
         </CardContent>
       </Card>
     </main>

@@ -20,6 +20,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
+import { Box } from "@/components/ui/layout/box";
 
 import { buildIrisJsonLd } from "./build-iris-json-ld";
 import { getIrisRouteMetadata } from "./iris-route-metadata";
@@ -56,11 +57,11 @@ export default async function IrisRoutePage({ params }: IrisRouteProps) {
       <JsonLd data={buildIrisJsonLd(locale)} />
       <IrisPage faqItems={getIrisFaqItems(locale)} />
       <div className="mx-auto max-w-7xl">
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className="px-5 pt-20 sm:px-8 sm:pt-24 lg:px-10">
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
+        </Box>
       </div>
     </>
   );

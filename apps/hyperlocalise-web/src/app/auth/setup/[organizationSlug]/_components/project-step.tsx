@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { WorkspaceSetupHeadline } from "@/components/workspace-setup/workspace-setup-layout";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   useWorkspaceSetupController,
@@ -98,13 +99,13 @@ export const ProjectStep = observer(function ProjectStep() {
             }
           />
         </div>
-        <div className="flex items-center gap-2">
+        <Row spacing="1u" alignY="center">
           <Button type="submit" size="lg" disabled={store.isCreatingProject}>
             <FormattedMessage
               {...(store.isCreatingProject ? messages.creatingProject : messages.createProject)}
             />
           </Button>
-        </div>
+        </Row>
       </form>
     </>
   );

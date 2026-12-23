@@ -21,6 +21,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text, TypographyP } from "@/components/ui/typography";
 import {
   WORKSPACE_SETUP_SCENES,
@@ -175,7 +177,7 @@ const WorkspaceForm = observer(function WorkspaceForm({ cancelHref }: { cancelHr
         </FieldContent>
       </Field>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {cancelHref ? (
           <Button
             size="lg"
@@ -193,7 +195,7 @@ const WorkspaceForm = observer(function WorkspaceForm({ cancelHref }: { cancelHr
               : onboardingWizardMessages.createWorkspace)}
           />
         </Button>
-      </div>
+      </Row>
     </form>
   );
 });
@@ -240,7 +242,7 @@ export function OnboardingWizard({
         scene={WORKSPACE_SETUP_SCENES.workspace}
         signedInAs={signedInAs}
       >
-        <div className="flex flex-col gap-4">
+        <Rows spacing="2u">
           <WorkspaceSetupHeadline
             title={
               <FormattedMessage
@@ -258,7 +260,7 @@ export function OnboardingWizard({
                 : onboardingWizardMessages.description)}
             />
           </TypographyP>
-        </div>
+        </Rows>
 
         <WorkspaceForm cancelHref={cancelHref} />
       </WorkspaceSetupLayout>
