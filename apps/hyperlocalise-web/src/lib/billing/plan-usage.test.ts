@@ -18,6 +18,7 @@ import {
   buildPlanUsageHref,
   formatCompactUsageValue,
   formatPrimaryUsageSummary,
+  formatRenewalDate,
   getUsageProgressPercent,
   hasPlanUsageMeter,
   isPlanUsageBillingPath,
@@ -62,13 +63,19 @@ describe("plan usage helpers", () => {
   });
 
   it("formats compact usage values", () => {
-    expect(formatCompactUsageValue(1_200_000)).toMatch(/1\.2M|1,2M/);
-    expect(formatCompactUsageValue(2_000_000)).toMatch(/2M/);
+    expect(formatCompactUsageValue(1_200_000, "en")).toBe("1.2M");
+    expect(formatCompactUsageValue(2_000_000, "en")).toBe("2M");
+  });
+
+  it("writes amounts and dates in the given language", () => {
+    const usage = formatPrimaryUsageSummary({ usage: 12.5, granted: 20, locale: "de" });
+    expect(usage).toContain("12,50");
+    expect(formatRenewalDate(Date.UTC(2027, 7, 24, 12), "de")).toBe("24.08.2027");
   });
 
   it("computes usage progress and summary copy", () => {
     expect(getUsageProgressPercent({ usage: 12, granted: 20 })).toBe(60);
-    expect(formatPrimaryUsageSummary({ usage: 12, granted: 20 })).toMatch(
+    expect(formatPrimaryUsageSummary({ usage: 12, granted: 20, locale: "en" })).toMatch(
       /\$12\.00.*\$20\.00.*AI credit used/,
     );
   });
@@ -90,6 +97,7 @@ describe("plan usage helpers", () => {
         },
       },
       plans: [{ id: "enterprise", name: "Enterprise" }],
+      locale: "en",
     });
 
     expect(summary.activePlanName).toBe("Enterprise");
@@ -115,6 +123,7 @@ describe("plan usage helpers", () => {
         },
       },
       plans: [{ id: "enterprise", name: "Enterprise" }],
+      locale: "en",
     });
 
     expect(cancelingSummary.renewalCopy).toMatch(/^Access until /);

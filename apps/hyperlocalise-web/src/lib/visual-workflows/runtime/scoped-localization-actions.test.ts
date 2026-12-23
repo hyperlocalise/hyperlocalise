@@ -152,10 +152,21 @@ async function jobTypes(jobIds: string[]) {
   return new Map(rows.map((row) => [row.jobId, row.type]));
 }
 
+type ActionOutput = {
+  jobId: string;
+  jobIds: string[];
+  count: number;
+  status: string;
+  assigned: boolean;
+  scanCoversScopeOnly: boolean;
+  tasks: { jobId: string; jobIds: string[]; language: string }[];
+  work: { files: unknown[] };
+};
+
 function outputOf(result: Awaited<ReturnType<typeof runScopedCreateTaskAction>>) {
   if (!result.ok)
     throw new Error(`expected success, got ${result.error.code}: ${result.error.message}`);
-  return result.output as Record<string, any>;
+  return result.output as unknown as ActionOutput;
 }
 
 describe("runScopedMachineTranslateAction", () => {

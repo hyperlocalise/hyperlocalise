@@ -93,4 +93,16 @@ export const webflowConnectionPanelMessages = defineMessages({
     defaultMessage: "Test token",
     description: "Button that validates the site token and discovers Webflow sites.",
   },
+  showToken: {
+    defaultMessage: "Show token",
+    id: "ODjRZDfbin",
+    description:
+      "Screen reader name of the icon button that reveals the hidden Webflow site API token.",
+  },
+  hideToken: {
+    defaultMessage: "Hide token",
+    id: "rsO4uCZ3Kf",
+    description:
+      "Screen reader name of the icon button that masks the visible Webflow site API token.",
+  },
 });

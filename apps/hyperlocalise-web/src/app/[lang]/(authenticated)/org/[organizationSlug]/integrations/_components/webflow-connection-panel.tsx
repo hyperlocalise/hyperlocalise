@@ -282,6 +282,11 @@ export function WebflowConnectionPanel({
               variant="outline"
               size="icon"
               disabled={disabled}
+              aria-label={intl.formatMessage(
+                showSiteToken
+                  ? webflowConnectionPanelMessages.hideToken
+                  : webflowConnectionPanelMessages.showToken,
+              )}
               onClick={() => setShowSiteToken((current) => !current)}
             >
               {showSiteToken ? <EyeSlashIcon /> : <EyeIcon />}

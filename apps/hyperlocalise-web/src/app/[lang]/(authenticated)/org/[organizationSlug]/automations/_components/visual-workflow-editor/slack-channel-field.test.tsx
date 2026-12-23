@@ -102,6 +102,7 @@ describe("SlackChannelField", () => {
 
     await user.click(picker);
     expect(await screen.findByRole("option", { name: /#general/ })).toBeInTheDocument();
+    expect(picker).toHaveAttribute("aria-controls", screen.getByRole("listbox").id);
     expect(screen.getByRole("option", { name: /#loc-leads/ })).toContainElement(
       screen.getByLabelText("Private channel"),
     );

@@ -2182,6 +2182,12 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "B6FNmz1hFv",
     description: "Set node field value placeholder",
   },
+  removeKeyValuePair: {
+    defaultMessage: "Remove row {number}",
+    id: "ei4R+ePmou",
+    description:
+      "Screen reader name of the trash button beside one row of the key-value editor. {number} is the position of the row.",
+  },
   keyValueKey: {
     defaultMessage: "Key",
     id: "Is9VBW0Pl3",
