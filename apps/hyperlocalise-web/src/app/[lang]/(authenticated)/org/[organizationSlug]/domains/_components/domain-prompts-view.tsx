@@ -69,7 +69,7 @@ export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }
             id={promptId}
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
-            className="min-h-20"
+            minHeight="medium"
           />
         </Field>
         <Row spacing="0" alignX="end" width="auto">

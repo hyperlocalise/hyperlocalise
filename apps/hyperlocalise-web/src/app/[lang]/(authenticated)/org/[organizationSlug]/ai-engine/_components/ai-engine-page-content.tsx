@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import { engineNote } from "@/components/model-picker/engine-note";
 import { PageHeader } from "@/components/ui/page-header";
@@ -172,15 +173,11 @@ export function AiEnginePageContent({
                           : t(m.keyHint, { provider: name })}
                       </Text>
                     </Text>
-                    <span
-                      className={
-                        connection
-                          ? "hidden rounded-full bg-success-muted px-2 py-1 text-xs text-success sm:block"
-                          : "hidden rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground sm:block"
-                      }
-                    >
-                      {t(connection ? m.connected : m.notConnected)}
-                    </span>
+                    <Box hideBelow="small">
+                      <Badge intent={connection ? "success" : "neutral"} appearance="muted">
+                        {t(connection ? m.connected : m.notConnected)}
+                      </Badge>
+                    </Box>
                     {settings.canManage && (
                       <Button
                         variant="outline"

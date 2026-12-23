@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IconTileTone } from "@/components/ui/icon-tile";
 import {
   AlarmIcon,
@@ -54,37 +55,29 @@ const inboxBadgeIconRed = "text-destructive";
 /** The colour family a list item's type is drawn in, shared by the list and the detail panel. */
 export type InboxTone = "blue" | "purple" | "amber" | "green" | "red" | "neutral";
 
-/** Tinted surfaces for each tone: `tile` for icon squares and avatars, `chip` for small pills. */
-export const INBOX_TONE_CLASS_NAMES: Record<
-  InboxTone,
-  { tile: string; chip: string; text: string }
-> = {
+/** Tinted surfaces for each tone: `tile` for avatars, `text` for bare icons. */
+export const INBOX_TONE_CLASS_NAMES: Record<InboxTone, { tile: string; text: string }> = {
   blue: {
     tile: "bg-info-muted text-info",
-    chip: "bg-info-muted text-info",
     text: "text-info",
   },
   purple: {
     tile: "bg-category-2-muted text-category-2",
-    chip: "bg-category-2-muted text-category-2",
     text: "text-category-2",
   },
   amber: {
     tile: "bg-warning-muted text-warning",
-    chip: "bg-warning-muted text-warning",
     text: "text-warning",
   },
   green: {
     tile: "bg-success-muted text-success",
-    chip: "bg-success-muted text-success",
     text: "text-success",
   },
   red: {
     tile: "bg-destructive-muted text-destructive",
-    chip: "bg-destructive-muted text-destructive",
     text: "text-destructive",
   },
-  neutral: { tile: "bg-muted text-foreground", chip: "bg-muted text-muted-foreground", text: "" },
+  neutral: { tile: "bg-muted text-foreground", text: "" },
 };
 
 /** The same tones on an `IconTile`. */
@@ -96,6 +89,16 @@ export const INBOX_ICON_TILE_TONES = {
   red: "destructive",
   neutral: "content",
 } as const satisfies Record<InboxTone, IconTileTone>;
+
+/** The same tones on a `Badge`, which has no purple. */
+export const INBOX_BADGE_INTENTS = {
+  blue: "info",
+  purple: "neutral",
+  amber: "warning",
+  green: "success",
+  red: "destructive",
+  neutral: "neutral",
+} as const satisfies Record<InboxTone, SemanticIntent>;
 
 export type InboxListItemVisual = {
   typeIcon: Icon;

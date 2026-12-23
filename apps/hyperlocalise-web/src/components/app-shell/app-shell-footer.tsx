@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -210,9 +211,11 @@ export function AppShellFooter({
                     ) : (
                       <>
                         {glossaryGuidanceStatus.matchCount > 0 ? (
-                          <span
+                          <Badge
                             data-glossary-guidance-match-count
-                            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-muted px-1.5 text-xs font-semibold tabular-nums text-warning"
+                            intent="warning"
+                            appearance="muted"
+                            numeric="tabular"
                           >
                             <Text tagName="span" size="inherit" aria-hidden="true">
                               {glossaryGuidanceStatus.matchCount}
@@ -223,12 +226,14 @@ export function AppShellFooter({
                                 values={{ count: glossaryGuidanceStatus.matchCount }}
                               />
                             </VisuallyHidden>
-                          </span>
+                          </Badge>
                         ) : null}
                         {glossaryGuidanceStatus.notRecommendedCount > 0 ? (
-                          <span
+                          <Badge
                             data-glossary-guidance-not-recommended-count
-                            className="inline-flex h-5 items-center gap-0.5 rounded-full bg-destructive-muted pe-1.5 ps-1 text-xs font-semibold tabular-nums text-destructive"
+                            intent="destructive"
+                            appearance="muted"
+                            numeric="tabular"
                           >
                             <MinusCircleIcon className="size-3.5" aria-hidden="true" />
                             <Text tagName="span" size="inherit" aria-hidden="true">
@@ -240,7 +245,7 @@ export function AppShellFooter({
                                 values={{ count: glossaryGuidanceStatus.notRecommendedCount }}
                               />
                             </VisuallyHidden>
-                          </span>
+                          </Badge>
                         ) : null}
                       </>
                     )}

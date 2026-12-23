@@ -17,7 +17,6 @@ import { createRoot } from "react-dom/client";
 import type { PptxSlideText } from "@/components/content-editor/file-view/content-editor-pptx-text";
 import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/primitives/cn";
 
 export type ContentEditorPptxTextFormHandle = {
   /** Text that differs from the file, by unit id. */
@@ -57,7 +56,7 @@ export function PptxTextForm({
                 placeholder={unit.text}
                 defaultValue={unit.text}
                 readOnly={readOnly}
-                className={cn("min-h-9 rounded-md py-2", readOnly && "bg-transparent")}
+                minHeight="line"
                 onChange={(event) => onChange(unit.id, event.target.value)}
                 onFocus={() => onFocusSlide?.(slide.partName)}
                 {...{ [PPTX_UNIT_ID_ATTRIBUTE]: unit.id }}

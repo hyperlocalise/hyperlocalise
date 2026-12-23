@@ -138,7 +138,8 @@ export function ContentEditorKeyContextEditor({
           placeholder={intl.formatMessage(messages.contextPlaceholder)}
           aria-invalid={error || isTooLong ? true : undefined}
           aria-describedby={hintId}
-          className="max-h-60 min-h-20"
+          minHeight="medium"
+          maxHeight="large"
           readOnly={isPending}
           onChange={(event) => {
             setDraft(event.target.value);

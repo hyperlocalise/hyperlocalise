@@ -82,7 +82,7 @@ export function DomainResearchTextareaDialog({
               value={value}
               onChange={(event) => setValue(event.target.value)}
               placeholder={placeholder}
-              className="min-h-28"
+              minHeight="large"
             />
           </Field>
           <DialogFooter>

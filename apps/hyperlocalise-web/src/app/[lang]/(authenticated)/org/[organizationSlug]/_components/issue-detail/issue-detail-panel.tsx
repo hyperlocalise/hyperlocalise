@@ -115,10 +115,7 @@ import { type IssueDetailSidebarScope } from "./issue-detail-sidebar-state";
 import { useIssueDetailSidebarOpen } from "./use-issue-detail-sidebar-open";
 import { issueSheetSharedMessages as sharedMessages } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
 import { useProjectPageQuery } from "../../projects/[projectId]/_components/project-page-shell";
-import {
-  issueContentFieldClassName,
-  issuePropertyControlClassName,
-} from "./issue-property-control";
+import { issuePropertyControlClassName } from "./issue-property-control";
 
 export type IssueDetailPanelHandle = {
   isDirty: () => boolean;
@@ -582,10 +579,7 @@ const IssueDetailPanelView = observer(
                 disabled={isSaving}
                 aria-label={intl.formatMessage(messages.fieldTitle)}
                 rows={1}
-                className={cn(
-                  issueContentFieldClassName,
-                  "min-h-10 shrink-0 overflow-hidden text-lg font-semibold md:min-h-10 md:text-xl",
-                )}
+                variant="title"
               />
             ) : (
               <TypographyH2 className="px-2 text-lg font-semibold md:text-xl">

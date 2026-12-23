@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { readableEnumLabel } from "@/components/glossary/glossary-term-property-pickers";
@@ -24,20 +25,20 @@ export type GlossaryHistoryChange = GlossaryHistoryEventRecord["changes"][number
 
 export const CATEGORY_BADGES: Record<
   GlossaryHistoryCategory,
-  { message: MessageDescriptor; className: string }
+  { message: MessageDescriptor; intent: SemanticIntent }
 > = {
-  review: { message: messages.categoryReview, className: "bg-success-muted text-success" },
-  proposal: { message: messages.categoryProposal, className: "bg-warning-muted text-warning" },
-  import: { message: messages.categoryImport, className: "bg-primary-muted text-primary" },
-  projects: { message: messages.categoryProjects, className: "bg-muted text-foreground" },
-  settings: { message: messages.categorySettings, className: "bg-muted text-foreground" },
+  review: { message: messages.categoryReview, intent: "success" },
+  proposal: { message: messages.categoryProposal, intent: "warning" },
+  import: { message: messages.categoryImport, intent: "primary" },
+  projects: { message: messages.categoryProjects, intent: "neutral" },
+  settings: { message: messages.categorySettings, intent: "neutral" },
   delete: {
     message: messages.categoryDelete,
-    className: "bg-destructive-muted text-destructive",
+    intent: "destructive",
   },
-  concept: { message: messages.categoryConcept, className: "bg-muted text-foreground" },
-  status: { message: messages.categoryStatus, className: "bg-warning-muted text-warning" },
-  term: { message: messages.categoryTerm, className: "bg-muted text-foreground" },
+  concept: { message: messages.categoryConcept, intent: "neutral" },
+  status: { message: messages.categoryStatus, intent: "warning" },
+  term: { message: messages.categoryTerm, intent: "neutral" },
 };
 
 const FIELD_MESSAGES: Record<string, MessageDescriptor> = {

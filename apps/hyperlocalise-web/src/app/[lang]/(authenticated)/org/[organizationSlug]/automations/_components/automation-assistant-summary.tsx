@@ -17,7 +17,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
+import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
 import type { WorkspaceAutomationSetupStep } from "@/lib/agents/workspace-automation-setup-steps";
 import type { WorkspaceAutomationSkillIntegration } from "@/lib/agents/workspace-automation-skills";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";

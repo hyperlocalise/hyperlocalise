@@ -444,7 +444,7 @@ function TmSegmentRecordField({
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
         rows={3}
-        className="max-h-48 overflow-y-auto"
+        maxHeight="medium"
       />
     </Field>
   );

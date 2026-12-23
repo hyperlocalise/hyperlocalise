@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Badge } from "@/components/ui/badge";
 import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import { createElement, useMemo } from "react";
 import {
@@ -64,11 +66,9 @@ type KindVisual = {
   icon: Icon;
   /** Icon circle, built from the semantic colour tokens. */
   iconTone: IconTileTone;
-  badgeClassName: string;
+  badgeIntent: SemanticIntent;
   label: MessageDescriptor;
 };
-
-const NEUTRAL_BADGE = "border-border bg-muted text-muted-foreground";
 
 function kindVisual(kind: SegmentActivityKind): KindVisual {
   switch (kind) {
@@ -76,63 +76,63 @@ function kindVisual(kind: SegmentActivityKind): KindVisual {
       return {
         icon: CheckCircleIcon,
         iconTone: "success",
-        badgeClassName: "border-success-border bg-success-muted text-success",
+        badgeIntent: "success",
         label: messages.kindApproval,
       };
     case "send_back":
       return {
         icon: ArrowUUpLeftIcon,
         iconTone: "warning",
-        badgeClassName: "border-warning-border bg-warning-muted text-warning",
+        badgeIntent: "warning",
         label: messages.kindSendBack,
       };
     case "qa_override":
       return {
         icon: ShieldWarningIcon,
         iconTone: "destructive",
-        badgeClassName: "border-destructive-border bg-destructive-muted text-destructive",
+        badgeIntent: "destructive",
         label: messages.kindQaOverride,
       };
     case "lock":
       return {
         icon: LockSimpleIcon,
         iconTone: "content",
-        badgeClassName: NEUTRAL_BADGE,
+        badgeIntent: "neutral",
         label: messages.kindLock,
       };
     case "visibility":
       return {
         icon: EyeSlashIcon,
         iconTone: "content",
-        badgeClassName: NEUTRAL_BADGE,
+        badgeIntent: "neutral",
         label: messages.kindVisibility,
       };
     case "edit":
       return {
         icon: PencilSimpleIcon,
         iconTone: "subtle",
-        badgeClassName: NEUTRAL_BADGE,
+        badgeIntent: "neutral",
         label: messages.kindEdit,
       };
     case "comment":
       return {
         icon: ChatCircleIcon,
         iconTone: "info",
-        badgeClassName: "border-info-border bg-info-muted text-info",
+        badgeIntent: "info",
         label: messages.kindComment,
       };
     case "qa":
       return {
         icon: WarningIcon,
         iconTone: "subtle",
-        badgeClassName: NEUTRAL_BADGE,
+        badgeIntent: "neutral",
         label: messages.kindQa,
       };
     case "other":
       return {
         icon: TextTIcon,
         iconTone: "subtle",
-        badgeClassName: NEUTRAL_BADGE,
+        badgeIntent: "neutral",
         label: messages.kindOther,
       };
   }
@@ -221,23 +221,18 @@ function ActivityEntry({
         </Column>
         <Column width="fluid">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <span
-              className={cn(
-                "rounded-full border px-1.5 text-2xs leading-4 font-medium",
-                visual.badgeClassName,
-              )}
-            >
+            <Badge intent={visual.badgeIntent} appearance="muted" size="xs">
               {intl.formatMessage(visual.label)}
-            </span>
+            </Badge>
             {editedAfterApproval ? (
-              <span className="rounded-full border border-warning-border bg-warning-muted px-1.5 text-2xs leading-4 font-medium text-warning">
+              <Badge intent="warning" appearance="muted" size="xs">
                 {intl.formatMessage(messages.editedAfterApproval)}
-              </span>
+              </Badge>
             ) : null}
             {origin && origin !== "unknown" ? (
-              <span className="rounded-full border border-border px-1.5 text-2xs leading-4 text-muted-foreground">
+              <Badge variant="outline" size="xs" weight="regular">
                 {intl.formatMessage(translationOriginMessages[origin])}
-              </span>
+              </Badge>
             ) : null}
             <span className="ms-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground">
               <RelativeTime value={item.createdAt} now={now} />

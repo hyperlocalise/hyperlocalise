@@ -16,13 +16,19 @@ import { CheckCircleIcon, CircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { AgentPulse } from "./agent-pulse";
-import type { AgentTodoItem } from "@/lib/agent-contracts/tool-context";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 
 import { agentTodoProgressMessages } from "./agent-todo-progress.messages";
+
+/** One step of the plan an agent shares while it works. */
+export type AgentTodoItem = {
+  id: string;
+  content: string;
+  status: "todo" | "in-progress" | "completed";
+};
 
 const TODO_STATUSES = new Set<AgentTodoItem["status"]>(["todo", "in-progress", "completed"]);
 

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -674,7 +675,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         />
       ) : null}
 
-      <div className="grid min-w-0 gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(15rem,17.5rem)]">
+      <Grid
+        columns={{ base: 1, extraLarge: ["fill", { min: "15rem", max: "17.5rem" }] }}
+        spacing="3u"
+      >
         <section className="grid min-w-0 content-start gap-4">
           <Box display="grid" spacing="0.5u">
             <Title tagName="h2" typographyRole="section-title" tone="content">
@@ -880,7 +884,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             }
           />
         </DictionaryProjectsPanel>
-      </div>
+      </Grid>
 
       {dictionary ? (
         <>
