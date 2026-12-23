@@ -191,6 +191,7 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 	if h.projects != nil {
 		h.projects.register(mux, verifier)
+		h.projects.registerInternal(mux)
 	}
 	if h.conversations != nil {
 		h.conversations.register(mux, verifier)

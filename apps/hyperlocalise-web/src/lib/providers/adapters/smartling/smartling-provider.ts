@@ -45,6 +45,9 @@ import {
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
 import type { ExternalTmsFileKeyFetcher } from "@/lib/providers/jobs/tms-provider-types";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
+import type { SaveTmsTranslationsRequest } from "@/lib/go-svc/go-svc-tms-api";
 import type { TmsProviderLiveFile } from "@/lib/providers/jobs/tms-provider-live";
 import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-feedback-types";
 import { buildFindingId } from "@/lib/providers/provider-job-qa/build-finding-id";
@@ -70,7 +73,6 @@ import {
   SmartlingApiClient,
   SmartlingApiError,
   uniqueLocales,
-  type SmartlingAsyncProcessStatus,
   type SmartlingContextBinding,
   type SmartlingFileLocaleStatus,
   type SmartlingGlossaryEntry,
@@ -100,8 +102,6 @@ const unsupported = { state: "unsupported" } as const satisfies TmsProviderFeatu
 
 const PROJECT_DETAIL_FETCH_CONCURRENCY = 15;
 const TRANSLATION_MEMORY_FETCH_CONCURRENCY = 5;
-const DEFAULT_POLL_INTERVAL_MS = 1_000;
-const DEFAULT_MAX_POLL_ATTEMPTS = 60;
 const MAX_SMARTLING_SCREENSHOTS_PER_SEGMENT = 8;
 
 const HYPERLOCALISE_FINDING_MARKER_PREFIX = "[hyperlocalise:finding=";
@@ -163,14 +163,10 @@ type SmartlingQueueSegmentDraft = {
   type: string | null;
 };
 
-type LocaleUploadGroup = {
+type FileLocaleUploadGroup = {
+  fileUri: string;
   locale: string;
-  entries: Array<{
-    hashcode: string;
-    translation: string;
-    stringText?: string | null;
-    instruction?: string | null;
-  }>;
+  translations: Array<{ externalStringId: string; text: string }>;
 };
 
 /**
@@ -288,71 +284,6 @@ export class SmartlingTmsProvider extends TmsProvider {
     } catch {
       return null;
     }
-  }
-
-  /** Polls a Smartling async process until a terminal state or timeout. */
-  private async pollAsyncProcess(input: {
-    client: SmartlingApiClient;
-    projectId: string;
-    processUid: string;
-    pollIntervalMs?: number;
-    maxAttempts?: number;
-  }) {
-    const pollIntervalMs = input.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
-    const maxAttempts = input.maxAttempts ?? DEFAULT_MAX_POLL_ATTEMPTS;
-
-    let lastStatus: SmartlingAsyncProcessStatus = { processUid: input.processUid };
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      lastStatus = await input.client.getAsyncProcessStatus(input.projectId, input.processUid);
-      if (isTerminalProcessState(lastStatus)) {
-        if (isFailedProcessState(lastStatus)) {
-          throw new Error(
-            `smartling_async_process_failed:${lastStatus.processState ?? lastStatus.processStatus ?? "unknown"}`,
-          );
-        }
-        return lastStatus;
-      }
-      await sleep(pollIntervalMs);
-    }
-
-    throw new Error("smartling_async_process_timeout");
-  }
-
-  /** Polls Smartling job progress until completion or timeout. */
-  private async pollJobProgress(input: {
-    client: SmartlingApiClient;
-    projectId: string;
-    translationJobUid: string;
-    targetLocaleId?: string;
-    pollIntervalMs?: number;
-    maxAttempts?: number;
-  }): Promise<Record<string, unknown>> {
-    const pollIntervalMs = input.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
-    const maxAttempts = input.maxAttempts ?? DEFAULT_MAX_POLL_ATTEMPTS;
-
-    let lastProgress: Record<string, unknown> = {};
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      const progress = await input.client.getJobProgress(
-        input.projectId,
-        input.translationJobUid,
-        input.targetLocaleId,
-      );
-      lastProgress = progress as Record<string, unknown>;
-      const percent =
-        typeof progress.percentComplete === "number"
-          ? progress.percentComplete
-          : progress.totalWordCount && progress.completedWordCount
-            ? (progress.completedWordCount / progress.totalWordCount) * 100
-            : null;
-
-      if (percent != null && percent >= 100) {
-        return lastProgress;
-      }
-
-      await sleep(pollIntervalMs);
-    }
-
-    throw new Error("smartling_job_progress_timeout");
   }
 
   /** Lists discoverable Smartling projects and enriches locale metadata when summaries are sparse. */
@@ -968,29 +899,15 @@ export class SmartlingTmsProvider extends TmsProvider {
   }
 
   /**
-   * Writes approved translations to Smartling and authorizes the linked translation job.
+   * Writes approved translations to Smartling through go-svc, one file and locale at a time.
    *
-   * Polls job progress per locale after authorization when uploads succeed.
+   * They land in the workflow step after translation. The job is not authorized: that starts
+   * Smartling's workflow, which can cost money, so it stays with the people who run the job.
    */
   async pushTranslations(scope: TmsProviderPushTranslationsScope) {
-    const client = new SmartlingApiClient({
-      credentials: scope.secretMaterial,
-      authBaseUrl: scope.credential.baseUrl ?? undefined,
-    });
-
     const projectId = scope.externalProjectId.trim();
-    const jobUid = scope.externalJobId.trim();
-    if (!projectId || !jobUid) {
+    if (!projectId || !scope.externalJobId.trim()) {
       throw new Error("invalid_smartling_project_or_job_id");
-    }
-
-    try {
-      await client.getJob(projectId, jobUid);
-    } catch (error) {
-      if (error instanceof SmartlingApiError && error.status === 401) {
-        throw new Error("smartling_auth_invalid");
-      }
-      throw this.mapSmartlingFetcherError(error);
     }
 
     let uploaded = 0;
@@ -998,139 +915,66 @@ export class SmartlingTmsProvider extends TmsProvider {
     const failures: Array<{ locale: string; message: string; fileId?: string | null }> = [];
     const asyncOperations: Array<Record<string, unknown>> = [];
 
-    const groups = new Map<string, LocaleUploadGroup>();
+    const groups = new Map<string, FileLocaleUploadGroup>();
     for (const translation of scope.translations) {
       const locale = translation.locale.trim();
       const hashcode = translation.externalStringId?.trim();
-      if (!locale) {
+      const fileUri = translation.fileId?.trim();
+      const missing = !locale
+        ? "locale"
+        : !hashcode
+          ? "hashcode"
+          : !fileUri
+            ? "file"
+            : !translation.text.trim()
+              ? "text"
+              : null;
+      if (missing || !hashcode || !fileUri) {
         failed += 1;
         failures.push({
-          locale: translation.locale,
+          locale: locale || translation.locale,
           fileId: translation.fileId ?? null,
-          message: "smartling_translation_missing_locale",
-        });
-        continue;
-      }
-      if (!hashcode) {
-        failed += 1;
-        failures.push({
-          locale,
-          fileId: translation.fileId ?? null,
-          message: "smartling_translation_missing_hashcode",
-        });
-        continue;
-      }
-
-      const text = translation.text.trim();
-      if (!text) {
-        failed += 1;
-        failures.push({
-          locale,
-          fileId: translation.fileId ?? null,
-          message: "smartling_translation_missing_text",
+          message: `smartling_translation_missing_${missing}`,
         });
         continue;
       }
 
-      const existing = groups.get(locale) ?? { locale, entries: [] };
-      existing.entries.push({
-        hashcode,
-        translation: text,
-        stringText: translation.key ?? null,
-      });
-      groups.set(locale, existing);
+      const groupKey = JSON.stringify([fileUri, locale]);
+      const group = groups.get(groupKey) ?? { fileUri, locale, translations: [] };
+      group.translations.push({ externalStringId: hashcode, text: translation.text });
+      groups.set(groupKey, group);
     }
 
-    if (groups.size === 0) {
-      return { uploaded, failed, failures, asyncOperations };
-    }
-
-    const localesToAuthorize = new Set<string>();
-    for (const group of groups.values()) {
+    for (const { fileUri, locale, translations } of groups.values()) {
+      const operation = { type: "smartling_import_translations", fileUri, locale };
       try {
-        await client.upsertLocaleTranslations(projectId, group.locale, group.entries);
-        uploaded += group.entries.length;
-        localesToAuthorize.add(group.locale);
+        const result = await saveSmartlingTranslations({
+          organizationId: scope.organizationId,
+          credentialId: scope.credential.id,
+          externalProjectId: projectId,
+          externalFileId: fileUri,
+          targetLocale: locale,
+          translations,
+        });
+        const notSaved = new Map(
+          result.failures.map((failure) => [failure.externalStringId, failure.message]),
+        );
+        failed += notSaved.size;
+        uploaded += translations.length - notSaved.size;
+        for (const message of notSaved.values()) {
+          failures.push({ locale, fileId: fileUri, message });
+        }
         asyncOperations.push({
-          type: "smartling_upsert_translations",
-          locale: group.locale,
-          count: group.entries.length,
-          status: "succeeded",
+          ...operation,
+          count: translations.length - notSaved.size,
+          status: notSaved.size > 0 ? "failed" : "succeeded",
         });
       } catch (error) {
-        failed += group.entries.length;
-        failures.push({
-          locale: group.locale,
-          fileId: null,
-          message: error instanceof Error ? error.message : "smartling translation upload failed",
-        });
-        asyncOperations.push({
-          type: "smartling_upsert_translations",
-          locale: group.locale,
-          status: "failed",
-          error: error instanceof Error ? error.message : "smartling translation upload failed",
-        });
-      }
-    }
-
-    if (localesToAuthorize.size > 0) {
-      try {
-        const authorizeResult = await client.authorizeJob(projectId, jobUid, [
-          ...localesToAuthorize,
-        ]);
-        asyncOperations.push({
-          type: "smartling_authorize_job",
-          translationJobUid: jobUid,
-          targetLocaleIds: [...localesToAuthorize],
-          result: authorizeResult,
-        });
-
-        for (const locale of localesToAuthorize) {
-          try {
-            const progress = await this.pollJobProgress({
-              client,
-              projectId,
-              translationJobUid: jobUid,
-              targetLocaleId: locale,
-            });
-            asyncOperations.push({
-              type: "smartling_job_progress",
-              translationJobUid: jobUid,
-              locale,
-              status: "succeeded",
-              progress,
-            });
-          } catch (error) {
-            asyncOperations.push({
-              type: "smartling_job_progress",
-              translationJobUid: jobUid,
-              locale,
-              status: "failed",
-              error:
-                error instanceof Error ? error.message : "smartling job progress polling failed",
-            });
-            failures.push({
-              locale,
-              fileId: null,
-              message:
-                error instanceof Error ? error.message : "smartling job progress polling failed",
-            });
-          }
-        }
-      } catch (error) {
-        asyncOperations.push({
-          type: "smartling_authorize_job",
-          translationJobUid: jobUid,
-          status: "failed",
-          error: error instanceof Error ? error.message : "smartling job authorization failed",
-        });
-        for (const locale of localesToAuthorize) {
-          failures.push({
-            locale,
-            fileId: null,
-            message: error instanceof Error ? error.message : "smartling job authorization failed",
-          });
-        }
+        const message =
+          error instanceof Error ? error.message : "smartling translation upload failed";
+        failed += translations.length;
+        failures.push({ locale, fileId: fileUri, message });
+        asyncOperations.push({ ...operation, status: "failed", error: message });
       }
     }
 
@@ -1662,38 +1506,54 @@ export class SmartlingTmsProvider extends TmsProvider {
     return issues.map(mapSmartlingIssueToComment);
   }
 
-  /** Saves an approved target translation for one CAT segment via Smartling upsert API. */
+  /** Saves a target translation for one content editor segment through go-svc. */
   async saveLiveCatTranslation(input: {
-    secretMaterial: string;
-    authBaseUrl?: string | null;
+    organizationId: string;
+    credentialId: string;
     externalProjectId: string;
     file: TmsProviderLiveFile;
     targetLocale: string;
     externalStringId: string;
     text: string;
   }) {
-    const scope = resolveSmartlingLiveCatContext({
-      secretMaterial: input.secretMaterial,
-      externalProjectId: input.externalProjectId,
-      authBaseUrl: input.authBaseUrl,
-    });
     const hashcode = input.externalStringId.trim();
-    if (!hashcode) {
+    const { fileUri } = resolveSmartlingResourceScope(input.file);
+    if (!hashcode || !fileUri) {
       throw new SmartlingLiveCatError(
         "invalid_smartling_string_id",
         "Smartling string identifier is invalid.",
       );
     }
+    if (!input.text.trim()) {
+      throw new SmartlingLiveCatError(
+        "smartling_translation_empty",
+        "Smartling can't save an empty translation.",
+      );
+    }
 
+    let result;
     try {
-      await scope.client.upsertLocaleTranslations(scope.projectId, input.targetLocale, [
-        {
-          hashcode,
-          translation: input.text,
-        },
-      ]);
+      result = await saveSmartlingTranslations({
+        organizationId: input.organizationId,
+        credentialId: input.credentialId,
+        externalProjectId: input.externalProjectId,
+        externalFileId: fileUri,
+        targetLocale: input.targetLocale,
+        translations: [{ externalStringId: hashcode, text: input.text }],
+      });
     } catch (error) {
-      mapSmartlingLiveCatApiError(error);
+      if (
+        error instanceof GoSvcClientError &&
+        error.status !== null &&
+        error.code !== "internal_error"
+      ) {
+        throw new SmartlingLiveCatError("smartling_translation_not_saved", error.message);
+      }
+      throw error;
+    }
+    const failure = result.failures[0];
+    if (failure) {
+      throw new SmartlingLiveCatError("smartling_translation_not_saved", failure.message);
     }
 
     return {
@@ -1898,29 +1758,8 @@ export class SmartlingTmsProvider extends TmsProvider {
 /** Shared Smartling TMS provider instance registered in the provider registry. */
 export const smartlingTmsProvider = new SmartlingTmsProvider();
 
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function isTerminalProcessState(status: {
-  processState?: string | null;
-  processStatus?: string | null;
-}) {
-  const state = `${status.processState ?? status.processStatus ?? ""}`.toLowerCase();
-  if (!state) {
-    return false;
-  }
-  return ["completed", "complete", "finished", "success", "succeeded", "failed", "cancelled"].some(
-    (terminal) => state.includes(terminal),
-  );
-}
-
-function isFailedProcessState(status: {
-  processState?: string | null;
-  processStatus?: string | null;
-}) {
-  const state = `${status.processState ?? status.processStatus ?? ""}`.toLowerCase();
-  return state.includes("fail") || state.includes("cancel");
+function saveSmartlingTranslations(request: Omit<SaveTmsTranslationsRequest, "providerKind">) {
+  return createGoSvcServerClient().tms.saveTranslations({ providerKind: "smartling", ...request });
 }
 
 async function mapInBatches<T, R>(

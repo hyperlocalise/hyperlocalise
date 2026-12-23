@@ -36,6 +36,12 @@ What each TMS can do with a job:
   has no job list.
 - A base URL from the mint route is the root that go-svc appends paths to:
   Lokalise's holds `/api2`, Smartling's holds no API path.
+- Translations are saved to Smartling with its Files API import, in
+  `POST /internal/tms/translations`. Smartling has no call to write one string, so
+  go-svc imports a file with only the changed keys. They land in the workflow step
+  after translation. The job is not authorized, because that can start paid work.
+  Only JSON, YAML, Java properties, ARB, iOS strings and Android strings (no plurals
+  or arrays) can be saved. Other file types get an error.
 
 ## Consequences
 

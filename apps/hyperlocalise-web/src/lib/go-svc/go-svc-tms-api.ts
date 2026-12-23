@@ -35,6 +35,16 @@ export type GoSvcTmsUpdateJobBody = {
   dueDate?: string;
 };
 
+export type SaveTmsTranslationsRequest = {
+  organizationId: string;
+  providerKind: "smartling";
+  credentialId: string;
+  externalProjectId: string;
+  externalFileId: string;
+  targetLocale: string;
+  translations: Array<{ externalStringId: string; text: string }>;
+};
+
 export class GoSvcTmsApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -152,6 +162,17 @@ export class GoSvcTmsApi {
     return this.request.json<{ members: T[] }>(
       orgPath(organizationSlug, "projects", projectId, "members"),
       options,
+    );
+  }
+
+  /**
+   * Saves translations of one file and locale to the TMS. Server only: it needs the service token,
+   * and the caller checks access. Strings the TMS did not take come back in `failures`.
+   */
+  saveTranslations(body: SaveTmsTranslationsRequest, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ failures: Array<{ externalStringId: string; message: string }> }>(
+      "/internal/tms/translations",
+      { method: "POST", body, ...options },
     );
   }
 }

@@ -517,23 +517,9 @@ export interface SmartlingLocaleTranslation {
   publishStatus?: string | null;
 }
 
-export interface SmartlingUpsertTranslationItem {
-  hashcode: string;
-  translation: string;
-  stringText?: string | null;
-  instruction?: string | null;
-}
-
 export interface SmartlingJobProgress {
   totalWordCount?: number;
   completedWordCount?: number;
-  percentComplete?: number;
-}
-
-export interface SmartlingAsyncProcessStatus {
-  processUid?: string;
-  processState?: string;
-  processStatus?: string;
   percentComplete?: number;
 }
 
@@ -1166,36 +1152,6 @@ export class SmartlingApiClient {
     return translations;
   }
 
-  async upsertLocaleTranslations(
-    projectId: string,
-    localeId: string,
-    items: SmartlingUpsertTranslationItem[],
-  ): Promise<void> {
-    if (items.length === 0) {
-      return;
-    }
-
-    const token = await this.getAccessToken();
-    await this.put(
-      `${this.stringsBaseUrl}/projects/${encodeURIComponent(projectId)}/locales/${encodeURIComponent(localeId)}/translations`,
-      token,
-      { items },
-    );
-  }
-
-  async authorizeJob(
-    projectId: string,
-    translationJobUid: string,
-    targetLocaleIds: string[],
-  ): Promise<Record<string, unknown>> {
-    const token = await this.getAccessToken();
-    return this.post<Record<string, unknown>>(
-      `${this.jobsBaseUrl}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(translationJobUid)}/authorize`,
-      token,
-      { targetLocaleIds },
-    );
-  }
-
   async getJobProgress(
     projectId: string,
     translationJobUid: string,
@@ -1224,17 +1180,6 @@ export class SmartlingApiClient {
       completedWordCount: data.completedWordCount,
       percentComplete: data.percentComplete,
     };
-  }
-
-  async getAsyncProcessStatus(
-    projectId: string,
-    processUid: string,
-  ): Promise<SmartlingAsyncProcessStatus> {
-    const token = await this.getAccessToken();
-    return this.get<SmartlingAsyncProcessStatus>(
-      `${this.filesBaseUrl}/projects/${encodeURIComponent(projectId)}/processes/${encodeURIComponent(processUid)}`,
-      token,
-    );
   }
 
   async listAccountGlossaries(accountUid: string): Promise<SmartlingGlossarySummary[]> {

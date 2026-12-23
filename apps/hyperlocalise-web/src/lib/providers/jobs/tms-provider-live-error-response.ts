@@ -79,6 +79,8 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "invalid_smartling_project_id":
     case "invalid_smartling_string_id":
     case "invalid_smartling_comment_id":
+    case "smartling_translation_empty":
+    case "smartling_translation_not_saved":
     case "phrase_target_locale_not_found":
     case "invalid_job_update":
     case "unsupported_job_field_update":

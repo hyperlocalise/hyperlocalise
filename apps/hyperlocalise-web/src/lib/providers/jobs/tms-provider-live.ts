@@ -2850,8 +2850,8 @@ export async function saveTmsProviderLiveCatTranslation(
   if (context.providerKind === "smartling") {
     try {
       return await smartlingTmsProvider.saveLiveCatTranslation({
-        secretMaterial: context.secretMaterial,
-        authBaseUrl: context.credential.baseUrl,
+        organizationId,
+        credentialId: context.credential.id,
         externalProjectId,
         file,
         targetLocale: input.targetLocale,
