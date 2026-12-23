@@ -44,6 +44,8 @@ export const XLSX_SHEET_SEPARATOR = "!";
 const XLSX_MAX_UNZIPPED_BYTES = 256 * 1024 * 1024;
 const LETTER_PATTERN = /\p{L}/u;
 const HIDDEN_SHEET_STATE_NONE = 0;
+/** Zero-based index of XFD, the last column Excel has. */
+export const MAX_COLUMN_INDEX = 16_383;
 
 export type XlsxWorkbookError = { code: "invalid_xlsx" } | { code: "xlsx_too_large" };
 
@@ -107,6 +109,27 @@ export class XlsxMergedCells {
       }
     }
     return found && row <= found.end.row ? found.start : undefined;
+  }
+
+  /**
+   * The first column from `column` on that no range covers in the rows `isWritten` accepts.
+   * Ranges up to the sheet's last column are left out, because nothing is free after them.
+   */
+  freeColumn(column: number, rowCount: number, isWritten: (row: number) => boolean): number {
+    let free = column;
+    const ranges = this.ranges.toSorted((left, right) => left.start.col - right.start.col);
+    for (const { start, end } of ranges) {
+      if (start.col > free || free > end.col || end.col >= MAX_COLUMN_INDEX) {
+        continue;
+      }
+      for (let row = start.row; row <= Math.min(end.row, rowCount - 1); row += 1) {
+        if (isWritten(row)) {
+          free = end.col + 1;
+          break;
+        }
+      }
+    }
+    return free;
   }
 
   private columnRanges(column: number): XlsxMergeRange[] {

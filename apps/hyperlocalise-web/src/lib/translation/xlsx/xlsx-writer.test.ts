@@ -119,6 +119,32 @@ describe("applyXlsxTranslations", () => {
     expect(xml).toContain(`<col min="7" max="7" width="${sourceWidth}" customWidth="1"/>`);
   });
 
+  it.each([
+    { merged: "source text", ranges: ["B2:D2"], column: "E" },
+    { merged: "source header", ranges: ["B1:C1"], column: "D" },
+    { merged: "a row without text to translate", ranges: ["A3:F3"], column: "C" },
+    { merged: "a row up to the last column", ranges: ["A2:XFD2"], column: "C" },
+  ])(
+    "appends a locale column where merged $merged does not hide it",
+    async ({ ranges, column }) => {
+      const ws = XLSX.utils.aoa_to_sheet([["Key", "English"], ["a", "Hello"], ["Section"]]);
+      ws["!merges"] = ranges.map((range) => XLSX.utils.decode_range(range));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Strings");
+      const out = await apply({
+        template: new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" })),
+        values: { a: "Bonjour" },
+        sourceLocale: "en",
+        targetLocale: "fr",
+      });
+      const sheet = XLSX.read(out, { type: "array" }).Sheets.Strings!;
+      expect(sheet.B1?.v).toBe("English");
+      expect(sheet.B2?.v).toBe("Hello");
+      expect(sheet[`${column}1`]?.v).toBe("fr");
+      expect(sheet[`${column}2`]?.v).toBe("Bonjour");
+    },
+  );
+
   it("produces identical bytes for identical input", async () => {
     const template = multilingualXlsxFixture();
     const input = {

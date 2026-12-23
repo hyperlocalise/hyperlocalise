@@ -19,6 +19,7 @@ import { xlsxLocaleColumn, xlsxMappedTargetColumn } from "./xlsx-columns";
 import {
   isTranslatableXlsxCell,
   loadXlsxWorkbook,
+  MAX_COLUMN_INDEX,
   readXlsxEntries,
   XLSX_SHEET_SEPARATOR,
   type XlsxEntry,
@@ -71,7 +72,6 @@ const INVALID_XML_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\
 /** ST_Xstring decodes `_xHHHH_`; a literal match must escape its leading underscore. */
 const XSTRING_ESCAPE_PATTERN = /_(x[0-9A-Fa-f]{4}_)/g;
 const CELL_REFERENCE_PATTERN = /^([A-Z]{1,3})([1-9]\d*)$/;
-const MAX_COLUMN_INDEX = 16_383;
 
 function attributeValue(attributes: string, name: string): string | null {
   const pattern = new RegExp(String.raw`(?:^|\s)${name}\s*=\s*(?:"([^"]*)"|'([^']*)')`);
@@ -282,7 +282,12 @@ function cellWritesForRows(
   const writes: CellWrite[] = [];
   let appended: SheetPatch["appended"];
   if (targetColumn < 0) {
-    targetColumn = sheet.columnCount;
+    // A merged range over the new column would hide its header or a translation.
+    targetColumn = sheet.mergedCells.freeColumn(
+      sheet.columnCount,
+      sheet.rowCount,
+      (row) => row === 0 || Boolean(sheet.rows.get(row)?.get(sourceColumn)?.value),
+    );
     if (targetColumn > MAX_COLUMN_INDEX) {
       return { writes };
     }
@@ -531,7 +536,8 @@ export function patchWorksheetXml(xml: string, patch: SheetPatch): string {
 
 /**
  * Writes `values` into a copy of `template`. Multilingual sheets receive values in the
- * `targetLocale` column, appended after the last used column when row 1 has none.
+ * `targetLocale` column, appended after the last used column, and after merged ranges that
+ * would hide it, when row 1 has none.
  * Non-formula cells in an existing target column are cleared when no ready value is
  * supplied, so stale or unapproved text does not survive a patch of the original
  * workbook. Cell-layout sheets receive values in place of the source text. Empty
