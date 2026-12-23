@@ -20,6 +20,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
@@ -91,7 +92,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
   ) {
     const { listRef, selectedIndex, setSelectedIndex, moveSelection } =
       useMarkdownSuggestionHighlight(items);
-    const users = useMemo(() => items.filter((item) => item.kind === "user"), [items]);
+    const users = useMemo(() => items.filter((item) => item.kind !== "issue"), [items]);
     const issues = useMemo(() => items.filter((item) => item.kind === "issue"), [items]);
 
     useImperativeHandle(ref, () => ({
@@ -171,6 +172,28 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
                   {agentLabel}
                 </Badge>
               ) : null}
+            </>
+          ) : item.kind === "agent" ? (
+            <>
+              <AgentAvatar />
+              <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                <Text
+                  tagName="span"
+                  display="block"
+                  lineClamp={1}
+                  size="inherit"
+                  weight="medium"
+                  tone="content"
+                >
+                  {item.displayName}
+                </Text>
+                <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
+                  {item.description}
+                </Text>
+              </Text>
+              <Badge variant="secondary" size="sm">
+                {agentLabel}
+              </Badge>
             </>
           ) : (
             <>

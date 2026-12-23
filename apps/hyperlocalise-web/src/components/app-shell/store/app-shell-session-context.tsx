@@ -17,6 +17,8 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
 
 export type AppShellSession = {
+  /** The workspace has the agent in queries, and this person may run it. */
+  canAskAgentInQueries?: boolean;
   canDeleteQueries: boolean;
   /** Admins and localization managers select jobs in the list to assign, cancel or delete. */
   canManageJobs?: boolean;
@@ -35,6 +37,7 @@ export type AppShellSession = {
 const AppShellSessionContext = createContext<AppShellSession | null>(null);
 
 export function AppShellSessionProvider({
+  canAskAgentInQueries = false,
   canDeleteQueries,
   canManageGuidelines = false,
   canManageJobs = false,
@@ -48,12 +51,21 @@ export function AppShellSessionProvider({
     () => ({
       canDeleteQueries,
       // Present only when true, so the session is unchanged for everyone else.
+      ...(canAskAgentInQueries ? { canAskAgentInQueries } : {}),
       ...(canManageJobs ? { canManageJobs } : {}),
       ...(canManageGuidelines ? { canManageGuidelines } : {}),
       currentUser,
       ...(isVendor ? { isVendor, vendorUserId } : {}),
     }),
-    [canDeleteQueries, canManageGuidelines, canManageJobs, currentUser, isVendor, vendorUserId],
+    [
+      canAskAgentInQueries,
+      canDeleteQueries,
+      canManageGuidelines,
+      canManageJobs,
+      currentUser,
+      isVendor,
+      vendorUserId,
+    ],
   );
 
   return (

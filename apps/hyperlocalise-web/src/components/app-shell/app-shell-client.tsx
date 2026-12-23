@@ -75,6 +75,7 @@ type AppShellClientProps = {
   canWriteProjects?: boolean;
   /** Admins and localization managers; the Guideline pages are closed to everyone else. */
   canManageGuidelines?: boolean;
+  canAskAgentInQueries?: boolean;
   canDeleteQueries?: boolean;
   /** Admins and localization managers act on many jobs at once from the jobs list. */
   canManageJobs?: boolean;
@@ -102,6 +103,7 @@ export function AppShellClient({
   canInviteMembers = false,
   canWriteProjects = false,
   canManageGuidelines = false,
+  canAskAgentInQueries = false,
   canDeleteQueries = false,
   canManageJobs = false,
   capabilities = NO_CAPABILITIES,
@@ -143,6 +145,7 @@ export function AppShellClient({
 
   return (
     <AppShellSessionProvider
+      canAskAgentInQueries={canAskAgentInQueries}
       canDeleteQueries={canDeleteQueries}
       canManageGuidelines={canManageGuidelines}
       canManageJobs={canManageJobs}

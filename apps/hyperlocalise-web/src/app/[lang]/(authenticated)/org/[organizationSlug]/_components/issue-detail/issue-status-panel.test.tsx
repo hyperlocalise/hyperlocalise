@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -21,6 +21,7 @@ import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 
 import { issueSheetIssuesFixture } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet.fixture";
 import { IssueStatusPanel } from "./issue-status-panel";
+import type { IssueCommentAgentReply } from "./use-issue-comments";
 import type { IssueRelationship } from "./use-issue-relationships-query";
 
 vi.mock("next/link", () => ({
@@ -54,6 +55,7 @@ function renderPanel(
   relationships: IssueRelationship[] = [],
   canEdit = false,
   contentEditorHref: string | null = null,
+  agentReply: IssueCommentAgentReply | null = null,
 ) {
   render(
     <IntlProvider locale="en" messages={{}} onError={() => {}}>
@@ -63,6 +65,7 @@ function renderPanel(
         contentEditorHref={contentEditorHref}
         externalLink={null}
         relationships={relationships}
+        agentReply={agentReply}
         members={[]}
         membersLoading={false}
         canEdit={canEdit}
@@ -125,6 +128,26 @@ describe("the status panel of a query", () => {
       "/editor",
     );
     expect(within(row("home.json")).getByRole("link", { name: "Open in editor" })).toBeTruthy();
+  });
+
+  it("shows the agent only when someone asked it, and settles once it replied", () => {
+    renderPanel();
+    expect(screen.queryByText("Agent")).toBeNull();
+    cleanup();
+
+    const reply = { errorCode: null, replyCommentId: null };
+    let row = renderPanel({}, [], false, null, { ...reply, status: "running" });
+    expect(row("Agent").dataset.status).toBe("working");
+    expect(row("Agent").textContent).toContain("Finding context");
+    cleanup();
+
+    row = renderPanel({}, [], false, null, {
+      ...reply,
+      status: "done",
+      replyCommentId: "comment_2",
+    });
+    expect(row("Agent").dataset.status).toBe("finished");
+    expect(within(row("Agent")).getByRole("img", { name: "Replied in the comments" })).toBeTruthy();
   });
 
   it("offers the status and assignee controls to someone who may change them", () => {
