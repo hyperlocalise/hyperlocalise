@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -155,12 +156,13 @@ export function LogTimeDialog({
           <div className="grid gap-4 sm:grid-cols-3">
             <Field>
               <FieldLabel htmlFor={ids.date}>{intl.formatMessage(messages.date)}</FieldLabel>
-              <Input
+              <DateInput
                 id={ids.date}
-                type="date"
                 value={workDate}
                 max={settings.today}
-                onChange={(event) => event.target.value && setWorkDate(event.target.value)}
+                today={settings.today}
+                clearable={false}
+                onValueChange={setWorkDate}
               />
             </Field>
             <Field>

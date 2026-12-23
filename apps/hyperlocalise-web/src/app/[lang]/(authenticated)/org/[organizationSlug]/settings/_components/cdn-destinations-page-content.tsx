@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, type ReactNode } from "react";
 import { CaretRightIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +51,7 @@ import {
   RemoveCdnDestinationDialog,
 } from "./cdn-destination-usage-dialogs";
 import { cdnDestinationsPageContentMessages as messages } from "./cdn-destinations-page-content.messages";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 
 const STATUSES: Partial<
   Record<string, { label: MessageDescriptor; variant: "success" | "warning" }>
@@ -160,34 +161,29 @@ export function CdnDestinationsPageContent({
           />
         ) : selectedId ? (
           <div className="grid justify-items-start gap-3">
-            <SettingsPageHeader visible title={intl.formatMessage(messages.notFoundTitle)} />
+            <PageHeader
+              titleVisibility="visible"
+              title={intl.formatMessage(messages.notFoundTitle)}
+            />
             <Button variant="outline" render={<Link href={listPath} />}>
               <FormattedMessage {...messages.backToList} />
             </Button>
           </div>
         ) : (
           <>
-            <Row
-              spacing="2u"
-              alignX="spaceBetween"
-              alignY="start"
-              wrap="wrap"
-              constrainChildren={false}
-            >
-              <div className="min-w-0 flex-1 basis-72">
-                <SettingsPageHeader
-                  visible
-                  title={intl.formatMessage(messages.pageTitle)}
-                  description={intl.formatMessage(messages.pageDescription)}
-                />
-              </div>
-              {canManage ? (
-                <Button type="button" onClick={() => setIsCreateOpen(true)}>
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.addButton} />
-                </Button>
-              ) : null}
-            </Row>
+            <PageHeader
+              titleVisibility="visible"
+              title={intl.formatMessage(messages.pageTitle)}
+              description={intl.formatMessage(messages.pageDescription)}
+              actions={
+                canManage ? (
+                  <Button type="button" onClick={() => setIsCreateOpen(true)}>
+                    <PlusIcon data-icon="inline-start" />
+                    <FormattedMessage {...messages.addButton} />
+                  </Button>
+                ) : null
+              }
+            />
             {canManage ? null : (
               <Alert announce="static" intent="info">
                 <AlertDescription>
@@ -326,34 +322,24 @@ function DestinationDetail({
 
   return (
     <Box display="grid" spacing="3u">
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="start"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div className="grid min-w-0 flex-1 basis-72 gap-2">
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] break-words">
-            {destination.name}
-          </h1>
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            <DestinationStatus destination={destination} />
-          </Row>
-        </div>
-        {canManage ? (
-          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-            <Button type="button" variant="outline" onClick={() => setOpen("test")}>
-              <FormattedMessage {...messages.testConnection} />
-            </Button>
-            <Button type="button" onClick={() => setOpen("edit")}>
-              <PencilSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.editDestination} />
-            </Button>
-          </Row>
-        ) : null}
-      </Row>
+      <PageHeader
+        titleVisibility="visible"
+        title={destination.name}
+        badge={<DestinationStatus destination={destination} />}
+        actions={
+          canManage ? (
+            <>
+              <Button type="button" variant="outline" onClick={() => setOpen("test")}>
+                <FormattedMessage {...messages.testConnection} />
+              </Button>
+              <Button type="button" onClick={() => setOpen("edit")}>
+                <PencilSimpleIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.editDestination} />
+              </Button>
+            </>
+          ) : null
+        }
+      />
 
       {destination.validationStatus === "invalid" ? (
         <Alert announce="static" intent="warning">

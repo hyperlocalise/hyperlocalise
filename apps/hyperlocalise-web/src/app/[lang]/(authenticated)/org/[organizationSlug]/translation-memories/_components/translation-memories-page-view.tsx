@@ -209,7 +209,6 @@ export function TranslationMemoriesPageView({
     <WorkspacePageShell className="gap-6" data-testid="page-translation-memories">
       <WorkspaceListHeader
         title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
-        showTitle
         searchAlwaysOpen
         actions={
           allowCreateMemories ? (

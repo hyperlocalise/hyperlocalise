@@ -336,8 +336,8 @@ describe("requests to the public jobs API", () => {
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const dueDate = page.getByRole("button", {
+        // The date follows the label in the name.
         name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
-        exact: true,
       });
       expect(await dueDate.textContent()).toMatch(/\b15\b.*\b2027\b/);
       // The picker's name is "Select assignee"; the person it shows is its text.

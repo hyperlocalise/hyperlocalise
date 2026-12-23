@@ -21,7 +21,8 @@ import { cn } from "@/lib/primitives/cn";
 import { apiClient } from "@/lib/api-client-instance";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import {
   mapProjectToListRow,

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
 import type { ReactNode } from "react";
@@ -30,7 +31,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
+import { Text, TypographyH2 } from "@/components/ui/typography";
 import type { GlossaryImportMode, TmsGlossariesResponse } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -213,24 +214,15 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
       className="mx-auto grid w-full max-w-3xl gap-6 py-8"
       data-testid="page-glossary-import-new"
     >
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="end"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div>
-          <TypographyH1>
-            <FormattedMessage {...messages.title} />
-          </TypographyH1>
-          <Text tone="subtle">{glossary.name}</Text>
-        </div>
-        <Button variant="outline" render={<OrgNavLink href={store.glossaryHref} />}>
-          <FormattedMessage {...messages.backToGlossary} />
-        </Button>
-      </Row>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToGlossary} />,
+          link: <OrgNavLink href={store.glossaryHref} />,
+        }}
+        title={<FormattedMessage {...messages.title} />}
+        description={glossary.name}
+      />
 
       {!canManage ? (
         <Alert announce="polite">

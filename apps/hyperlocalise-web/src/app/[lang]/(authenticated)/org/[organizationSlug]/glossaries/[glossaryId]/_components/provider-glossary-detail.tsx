@@ -12,20 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, BookOpenTextIcon } from "@phosphor-icons/react";
+import { BookOpenTextIcon } from "@phosphor-icons/react";
 
 import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
 import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -38,7 +36,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
@@ -117,36 +115,30 @@ export function ProviderGlossaryDetail({
       className="mx-auto flex w-full max-w-7xl flex-col gap-6"
       data-testid="page-provider-glossary"
     >
-      <Rows tagName="section" spacing="1.5u">
-        <div>
-          <Button
-            render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
-            variant="quiet"
-            size="sm"
-            className="-ms-2"
-          >
-            <ArrowLeftIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.backToList} />
-          </Button>
-        </div>
-        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <BookOpenTextIcon className="size-5 text-muted-foreground" />
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToList} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/glossaries`} />,
+        }}
+        icon={BookOpenTextIcon}
+        title={glossary.name}
+        badge={
           <Badge variant="outline">
             <FormattedMessage {...messages.sourceProvider} />
           </Badge>
-          {glossary.languages.map((language) => (
-            <Badge key={language.locale} variant="outline">
-              {language.name} <span className="ms-1 text-2xs opacity-70">{language.locale}</span>
-            </Badge>
-          ))}
-        </Row>
-        <TypographyH1 className="text-3xl md:text-4xl" weight="bold" wrapStyle="balance">
-          {glossary.name}
-        </TypographyH1>
-        <Text className="max-w-3xl leading-6" size="small" tone="subtle">
-          {glossary.description || intl.formatMessage(messages.descriptionFallback)}
-        </Text>
-      </Rows>
+        }
+        description={glossary.description || intl.formatMessage(messages.descriptionFallback)}
+        meta={
+          <>
+            {glossary.languages.map((language) => (
+              <Badge key={language.locale} variant="outline">
+                {language.name} <span className="ms-1 text-2xs opacity-70">{language.locale}</span>
+              </Badge>
+            ))}
+          </>
+        }
+      />
 
       {isLiveCrowdin ? (
         <Box

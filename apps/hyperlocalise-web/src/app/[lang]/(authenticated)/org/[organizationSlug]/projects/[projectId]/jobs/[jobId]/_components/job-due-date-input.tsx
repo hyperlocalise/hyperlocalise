@@ -12,26 +12,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
-import { Row } from "@/components/ui/layout/row";
+import { DatePickerButton } from "@/components/ui/date-input";
 import { Text } from "@/components/ui/typography";
+import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
 
-const FIRST_COMPLETE_YEAR = "1000";
+/** Catches a year typed one digit short. */
+const FIRST_DAY = "2000-01-01";
 
-function toDateInputValue(dueAt: string | null | undefined, timeZone: string) {
+function toDay(dueAt: string | null | undefined, timeZone: string) {
   if (!dueAt || Number.isNaN(Date.parse(dueAt))) return "";
   return calendarDay(dueAt, timeZone);
 }
 
-/** A job's due date: text until clicked, then a date picker. */
+/** A job's due date as text, which opens a calendar. */
 export function JobDueDateInput({
   dueAt,
   disabled,
@@ -46,81 +44,33 @@ export function JobDueDateInput({
 }) {
   const intl = useIntl();
   const timeZone = displayTimeZone(intl);
-  const value = toDateInputValue(dueAt, timeZone);
-  const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
-  const stopEditing = () => {
-    setIsEditing(false);
-    setDraft(null);
-  };
-
-  // Text until clicked, so a job without a date reads "No due date" rather
-  // than showing an empty dd/mm/yyyy picker.
-  if (!isEditing) {
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="-ms-2 -my-1 h-auto px-2 py-1 font-normal"
-        disabled={disabled}
-        aria-label={intl.formatMessage(messages.dueDateAriaLabel)}
-        onClick={() => setIsEditing(true)}
-      >
-        {dueAt ? (
-          intl.formatDate(dueAt, { dateStyle: "medium" })
-        ) : (
-          <Text tagName="span" tone="subtle" size="inherit">
-            {intl.formatMessage(messages.noDueDate)}
-          </Text>
-        )}
-      </Button>
-    );
-  }
-
   return (
-    <Row spacing="0.5u" alignY="center" width="auto">
-      <Input
-        type="date"
-        size="sm"
-        className="w-40"
-        aria-label={intl.formatMessage(messages.dueDateAriaLabel)}
-        value={draft ?? value}
-        disabled={disabled}
-        autoFocus
-        onBlur={stopEditing}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") stopEditing();
-        }}
-        onChange={(event) => {
-          const next = event.target.value;
-          setDraft(next);
-          // Typing a year passes through 0002 and 0020 on its way to 2026.
-          if (next === value || (next && next < FIRST_COMPLETE_YEAR)) return;
-          if (next) {
-            onSave(endOfCalendarDay(next, timeZone));
-          } else {
-            onClear?.();
-          }
-        }}
-      />
-      {value && onClear ? (
+    <DatePickerButton
+      label={intl.formatMessage(messages.dueDateAriaLabel)}
+      value={toDay(dueAt, timeZone)}
+      min={FIRST_DAY}
+      clearable={Boolean(onClear)}
+      disabled={disabled}
+      onValueChange={(day) => {
+        if (day) onSave(endOfCalendarDay(day, timeZone));
+        else onClear?.();
+      }}
+      trigger={
         <Button
           type="button"
-          size="icon-sm"
           variant="ghost"
-          aria-label={intl.formatMessage(messages.clearDueDate)}
-          disabled={disabled}
-          // Keep the picker focused so the click lands before blur closes it.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            onClear();
-            stopEditing();
-          }}
-        >
-          <XIcon />
-        </Button>
-      ) : null}
-    </Row>
+          size="sm"
+          className="-ms-2 -my-1 h-auto px-2 py-1 font-normal"
+        />
+      }
+    >
+      {dueAt ? (
+        intl.formatDate(dueAt, { dateStyle: "medium" })
+      ) : (
+        <Text tagName="span" tone="subtle" size="inherit">
+          {intl.formatMessage(messages.noDueDate)}
+        </Text>
+      )}
+    </DatePickerButton>
   );
 }

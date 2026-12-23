@@ -41,7 +41,8 @@ import {
 } from "@/lib/members/role-permission-matrix";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 
 import { getRoleLabel } from "./members-settings-view-model";
 import { rolePermissionsPageViewMessages as messages } from "./role-permissions-page-view.messages";

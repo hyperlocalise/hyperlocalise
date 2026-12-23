@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,112 +12,132 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-"use client";
-
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
-import type * as React from "react";
-import { DayPicker } from "react-day-picker";
+import * as SDK from "@ui-sdk/react/calendar";
+import type { ComponentProps } from "react";
 import { useIntl } from "react-intl";
 
-import { buttonVariants } from "@/components/ui/button";
-import { useDirection } from "@/components/ui/direction";
 import { cn } from "@/lib/primitives/cn";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
+import { Button } from "./button";
 import { calendarMessages as messages } from "./calendar.messages";
 
+const DAY_CLASS_NAME = cn(
+  "relative size-8 cursor-default rounded-md p-0 text-center align-middle tabular-nums outline-none select-none hover:bg-muted focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:size-10",
+  "data-today:font-semibold",
+  "data-outside:text-muted-foreground",
+  "data-disabled:pointer-events-none data-disabled:text-muted-foreground data-disabled:opacity-40",
+  // Written out, because shadcn's `data-selected:` only matches the value "true".
+  "not-data-range-middle:not-data-outside:data-[selected]:bg-primary-solid not-data-range-middle:not-data-outside:data-[selected]:text-primary-foreground not-data-range-middle:not-data-outside:data-[selected]:hover:bg-primary-solid-hover",
+  // In a range the ends stand out, and the days between are a band.
+  "not-data-range-end:data-range-start:rounded-e-none not-data-range-start:data-range-end:rounded-s-none",
+  "data-range-middle:rounded-none not-data-outside:data-range-middle:bg-accent not-data-outside:data-range-middle:text-accent-foreground not-data-outside:data-range-middle:hover:bg-accent",
+);
+
 /**
- * A month calendar for picking days (react-day-picker), in the app's styles, with its names and
- * what screen readers hear in the viewer's language. Pass `timeZone` when the days are not the
- * viewer's own, such as Reports' UTC days.
+ * The header and the months of a calendar, for a `Calendar` or a date picker's popup. Both hand
+ * their state down, so this needs only the number of months.
  */
-function Calendar({
-  className,
-  classNames,
-  showOutsideDays = true,
-  timeZone,
-  ...props
-}: React.ComponentProps<typeof DayPicker>) {
+export function CalendarMonths({ months = 1 }: { months?: 1 | 2 }) {
   const intl = useIntl();
-  const direction = useDirection();
-  const longDate = (date: Date) =>
-    intl.formatDate(date, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone,
-    });
   return (
-    <DayPicker
-      lang={intl.locale}
-      dir={direction}
-      showOutsideDays={showOutsideDays}
-      timeZone={timeZone}
-      className={cn("w-fit text-sm", className)}
-      formatters={{
-        formatCaption: (month) =>
-          intl.formatDate(month, { month: "long", year: "numeric", timeZone }),
-        formatWeekdayName: (day) => intl.formatDate(day, { weekday: "short", timeZone }),
-      }}
-      labels={{
-        labelPrevious: () => intl.formatMessage(messages.previousMonth),
-        labelNext: () => intl.formatMessage(messages.nextMonth),
-        labelGrid: (month) => intl.formatDate(month, { month: "long", year: "numeric", timeZone }),
-        labelWeekday: (day) => intl.formatDate(day, { weekday: "long", timeZone }),
-        labelDayButton: (day, modifiers) => {
-          const date = longDate(day);
-          const named = modifiers.today ? intl.formatMessage(messages.today, { date }) : date;
-          return modifiers.selected
-            ? intl.formatMessage(messages.selected, { date: named })
-            : named;
-        },
-      }}
-      classNames={{
-        root: "relative",
-        months: "relative flex flex-col gap-4 sm:flex-row",
-        month: "flex flex-col gap-2",
-        month_caption: "flex h-8 items-center justify-center font-medium",
-        caption_label: "text-sm",
-        nav: "absolute inset-x-0 top-0 z-10 flex items-center justify-between",
-        // At the first or last month allowed the arrows are only marked aria-disabled.
-        button_previous: cn(
-          buttonVariants({ variant: "ghost", size: "icon-sm" }),
-          "aria-disabled:pointer-events-none aria-disabled:opacity-40",
-        ),
-        button_next: cn(
-          buttonVariants({ variant: "ghost", size: "icon-sm" }),
-          "aria-disabled:pointer-events-none aria-disabled:opacity-40",
-        ),
-        month_grid: "border-collapse",
-        weekdays: "flex",
-        weekday: "w-8 text-xs font-normal text-muted-foreground",
-        week: "mt-1 flex",
-        day: "relative size-8 p-0 text-center",
-        day_button:
-          "inline-flex size-8 items-center justify-center rounded-md hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none",
-        selected: "bg-accent text-accent-foreground first:rounded-s-md last:rounded-e-md",
-        range_start:
-          "rounded-s-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid-hover",
-        range_middle: "rounded-none bg-accent text-accent-foreground",
-        range_end:
-          "rounded-e-md bg-primary-solid text-primary-foreground [&>button]:hover:bg-primary-solid-hover",
-        today: "font-semibold",
-        outside: "text-muted-foreground",
-        disabled: "text-muted-foreground opacity-40",
-        hidden: "invisible",
-        ...classNames,
-      }}
-      components={{
-        Chevron: ({ orientation }) =>
-          orientation === "left" ? (
-            <CaretLeftIcon aria-hidden className="size-4" />
-          ) : (
-            <CaretRightIcon aria-hidden className="size-4" />
-          ),
-      }}
-      {...props}
-    />
+    <div className="flex flex-col gap-2 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <SDK.CalendarPrevious
+          aria-label={intl.formatMessage(messages.previousMonth)}
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="aria-disabled:pointer-events-none aria-disabled:opacity-40"
+            />
+          }
+        >
+          <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
+        </SDK.CalendarPrevious>
+        <SDK.CalendarHeading className="font-medium" />
+        <SDK.CalendarNext
+          aria-label={intl.formatMessage(messages.nextMonth)}
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="aria-disabled:pointer-events-none aria-disabled:opacity-40"
+            />
+          }
+        >
+          <CaretRightIcon aria-hidden className="rtl:rotate-180" />
+        </SDK.CalendarNext>
+      </div>
+      <div className="flex flex-col gap-4 sm:flex-row">
+        {Array.from({ length: months }, (_, offset) => (
+          <SDK.CalendarGrid
+            key={offset}
+            offset={offset}
+            className="h-fit border-separate border-spacing-x-0 border-spacing-y-0.5"
+          >
+            <SDK.CalendarWeekdays>
+              {(index) => (
+                <SDK.CalendarWeekday
+                  index={index}
+                  className="w-8 px-0 py-1 text-center text-xs font-normal text-muted-foreground pointer-coarse:w-10"
+                />
+              )}
+            </SDK.CalendarWeekdays>
+            <SDK.CalendarWeeks>
+              {(cell) => <SDK.CalendarDay value={cell.date} className={DAY_CLASS_NAME} />}
+            </SDK.CalendarWeeks>
+          </SDK.CalendarGrid>
+        ))}
+      </div>
+    </div>
   );
 }
 
-export { Calendar };
+type CalendarProps = Pick<
+  ComponentProps<typeof SDK.Calendar>,
+  "min" | "max" | "weekStartsOn" | "defaultMonth" | "onAnchorChange" | "today" | "aria-label"
+> & {
+  months?: 1 | 2;
+} & (
+    | {
+        mode?: "single";
+        /** An ISO day such as "2026-10-16", without a time or a time zone. */
+        value: string | null;
+        onValueChange: (value: string) => void;
+      }
+    | {
+        mode: "range";
+        value: readonly [from: string, to: string] | null;
+        /** Once both ends are picked, the earlier first. */
+        onValueChange: (value: [from: string, to: string]) => void;
+      }
+  );
+
+/**
+ * A calendar on the page for picking a day or a range, in the viewer's language. For a field with
+ * a calendar in a popup, use `DateInput`.
+ */
+export function Calendar({ months = 1, value, onValueChange, ...props }: CalendarProps) {
+  const intl = useIntl();
+  return (
+    <SDK.Calendar
+      locale={intl.locale}
+      timeZone={displayTimeZone(intl)}
+      months={months}
+      // Two months side by side would show the days where they meet twice.
+      showOutsideDays={months === 1}
+      value={value as SDK.CalendarValue}
+      onValueChange={(next) => {
+        if (next) (onValueChange as (value: SDK.CalendarValue) => void)(next);
+      }}
+      className="w-fit"
+      {...props}
+    >
+      <CalendarMonths months={months} />
+    </SDK.Calendar>
+  );
+}

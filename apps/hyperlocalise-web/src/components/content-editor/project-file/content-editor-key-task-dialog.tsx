@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DateInput } from "@/components/ui/date-input";
 import { LoadError } from "@/components/ui/load-error";
 import { JobModelField } from "@/components/model-picker/model-picker";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
@@ -383,12 +384,7 @@ export function ContentEditorKeyTaskDialog({
                   <Label htmlFor="key-task-due">
                     <FormattedMessage {...messages.dueDate} />
                   </Label>
-                  <Input
-                    id="key-task-due"
-                    type="date"
-                    value={dueDate}
-                    onChange={(event) => setDueDate(event.target.value)}
-                  />
+                  <DateInput id="key-task-due" value={dueDate} onValueChange={setDueDate} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="key-task-description">

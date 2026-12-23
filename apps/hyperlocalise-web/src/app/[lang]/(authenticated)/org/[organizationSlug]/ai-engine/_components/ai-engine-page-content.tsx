@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import { CaretDownIcon } from "@phosphor-icons/react";
@@ -21,7 +22,7 @@ import { toast } from "sonner";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Text, Title } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
@@ -92,14 +93,7 @@ export function AiEnginePageContent({
       className="mx-auto flex w-full max-w-[860px] flex-col gap-7"
       data-testid={settings || !canManageAiEngine ? "page-ai-engine" : undefined}
     >
-      <header className="space-y-2">
-        <Title tagName="h1" typographyRole="page-title">
-          {t(m.title)}
-        </Title>
-        <Text size="small" tone="subtle">
-          {t(m.intro)}
-        </Text>
-      </header>
+      <PageHeader titleVisibility="visible" title={t(m.title)} description={t(m.intro)} />
       {!canManageAiEngine ? (
         <p>{t(m.noAccess)}</p>
       ) : query.isLoading ? (

@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,8 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-"use client";
-
 import { defineMessages } from "react-intl";
 
 export const calendarMessages = defineMessages({
@@ -19,16 +19,6 @@ export const calendarMessages = defineMessages({
     defaultMessage: "Previous month",
     id: "TmsxbZMIfi",
     description: "Accessible name of the calendar button that shows the month before",
-  },
-  today: {
-    defaultMessage: "Today, {date}",
-    id: "Xsh+x2oIBp",
-    description: "What a screen reader hears for today's day in a calendar; date is the full date",
-  },
-  selected: {
-    defaultMessage: "{date}, selected",
-    id: "j9LmfBHPxj",
-    description: "What a screen reader hears for a chosen day in a calendar; date is the full date",
   },
   nextMonth: {
     defaultMessage: "Next month",

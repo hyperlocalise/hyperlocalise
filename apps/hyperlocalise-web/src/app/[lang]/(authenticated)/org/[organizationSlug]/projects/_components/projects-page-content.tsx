@@ -34,7 +34,8 @@ import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/proje
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { Table } from "@/components/ui/table";
 
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { fetchTmsLiveProjects, tmsLiveProjectsQueryKey } from "../../_hooks/use-tms-live-projects";
 import { DeleteProjectDialog } from "./delete-project-dialog";

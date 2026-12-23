@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -23,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -155,28 +156,20 @@ export function GlossaryInterchangeReport({
     run.operation === "import" && run.status === "completed" && run.backupReady;
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="end"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div>
-          <TypographyH1>{runName}</TypographyH1>
-          <Text tone="subtle">
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToHistory} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}/imports`} />,
+        }}
+        title={runName}
+        description={
+          <>
             {glossaryQuery.data?.glossary.name ? `${glossaryQuery.data.glossary.name} · ` : ""}
             {run.operation} · {run.format.toUpperCase()} · {run.status}
-          </Text>
-        </div>
-        <Button
-          variant="outline"
-          render={<OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}/imports`} />}
-        >
-          <FormattedMessage {...messages.backToHistory} />
-        </Button>
-      </Row>
+          </>
+        }
+      />
       <Box
         tagName="section"
         display="grid"

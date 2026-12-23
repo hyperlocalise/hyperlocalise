@@ -14,41 +14,7 @@
  */
 import type { ReactNode } from "react";
 
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
-
-export function SettingsPageHeader({
-  title,
-  description,
-  visible = false,
-}: {
-  title: string;
-  description?: string;
-  visible?: boolean;
-}) {
-  if (!visible) {
-    return <VisuallyHidden tagName="h1">{title}</VisuallyHidden>;
-  }
-
-  return (
-    <Box
-      tagName="header"
-      display="flex"
-      width="full"
-      flexDirection="column"
-      alignY="start"
-      spacing="1u"
-    >
-      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">{title}</h1>
-      {description ? (
-        <Text size="small" tone="subtle">
-          {description}
-        </Text>
-      ) : null}
-    </Box>
-  );
-}
 
 export function SettingsPageBody({
   children,

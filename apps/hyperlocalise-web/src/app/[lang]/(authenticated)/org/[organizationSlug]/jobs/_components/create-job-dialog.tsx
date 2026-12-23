@@ -41,7 +41,7 @@ import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-te
 import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { DatePickerButton } from "@/components/ui/date-input";
 import {
   Command,
   CommandEmpty,
@@ -185,20 +185,6 @@ const kindTriggerClassName = {
   translation: "text-info hover:text-info",
   proofread: "text-category-2 hover:text-category-2",
 } as const;
-
-/** The end of the day picked in the calendar, in the viewer's time zone. */
-function endOfPickedDay(date: Date, timeZone: string) {
-  // The calendar gives a day as its midnight in the browser's own time zone.
-  const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map((part) => String(part).padStart(2, "0"))
-    .join("-");
-  return endOfCalendarDay(day, timeZone);
-}
-
-/** Today in the viewer's time zone, as the calendar gives a day. */
-function calendarToday(timeZone: string) {
-  return new Date(`${calendarDay(new Date(), timeZone)}T00:00:00`);
-}
 
 const scopeNeeding = {
   untranslated: "translation",
@@ -430,10 +416,9 @@ export function CreateJobDialog({
   const [model, setModel] = useState<ModelChoice | null>(null);
   const [agentAssigned, setAgentAssigned] = useState(true);
   const [kind, setKind] = useState<"translation" | "proofread">("translation");
-  const [dueDate, setDueDate] = useState<Date | undefined>();
+  const [dueDate, setDueDate] = useState("");
   const timeZone = displayTimeZone(intl);
-  const dueAt = dueDate ? endOfPickedDay(dueDate, timeZone) : undefined;
-  const [dueDateOpen, setDueDateOpen] = useState(false);
+  const dueAt = dueDate ? endOfCalendarDay(dueDate, timeZone) : undefined;
   const [scope, setScope] = useState<CreateJobStringScope>("all");
   const [withReviewStep, setWithReviewStep] = useState(false);
   const [reviewerIds, setReviewerIds] = useState<string[]>([]);
@@ -458,7 +443,7 @@ export function CreateJobDialog({
     setAgentAssigned(true);
     setModel(null);
     setKind("translation");
-    setDueDate(undefined);
+    setDueDate("");
     setScope("all");
     setWithReviewStep(false);
     setReviewerIds([]);
@@ -1504,60 +1489,27 @@ export function CreateJobDialog({
                 />
 
                 {!isProviderProject ? (
-                  <Popover open={dueDateOpen} onOpenChange={setDueDateOpen}>
-                    <PopoverTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          disabled={createJob.isPending}
-                          aria-label={intl.formatMessage(createJobDialogMessages.dueDateLabel)}
-                          className={cn(propertyTriggerClassName, dueDate && "text-foreground")}
-                        />
-                      }
-                    >
-                      <CalendarBlankIcon data-icon="inline-start" />
-                      {dueAt
-                        ? intl.formatMessage(createJobDialogMessages.dueDateValue, {
-                            date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
-                          })
-                        : intl.formatMessage(createJobDialogMessages.noDueDate)}
-                    </PopoverTrigger>
-                    <PopoverContent
-                      align="start"
-                      width="auto"
-                      padding="0"
-                      spacing="0"
-                      sideOffset={6}
-                    >
-                      <Calendar
-                        mode="single"
-                        selected={dueDate}
-                        defaultMonth={dueDate}
-                        disabled={{ before: calendarToday(timeZone) }}
-                        onSelect={(date) => {
-                          setDueDate(date);
-                          setDueDateOpen(false);
-                        }}
+                  <DatePickerButton
+                    label={intl.formatMessage(createJobDialogMessages.dueDateLabel)}
+                    value={dueDate}
+                    min={calendarDay(new Date(), timeZone)}
+                    disabled={createJob.isPending}
+                    onValueChange={setDueDate}
+                    trigger={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className={cn(propertyTriggerClassName, dueDate && "text-foreground")}
                       />
-                      {dueDate ? (
-                        <Box border="top" padding="0.75u">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            width="full"
-                            onClick={() => {
-                              setDueDate(undefined);
-                              setDueDateOpen(false);
-                            }}
-                          >
-                            {intl.formatMessage(createJobDialogMessages.clearDueDate)}
-                          </Button>
-                        </Box>
-                      ) : null}
-                    </PopoverContent>
-                  </Popover>
+                    }
+                  >
+                    <CalendarBlankIcon data-icon="inline-start" />
+                    {dueAt
+                      ? intl.formatMessage(createJobDialogMessages.dueDateValue, {
+                          date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
+                        })
+                      : intl.formatMessage(createJobDialogMessages.noDueDate)}
+                  </DatePickerButton>
                 ) : null}
 
                 {!isProviderProject && kind === "translation" && humanSteps === "none" ? (

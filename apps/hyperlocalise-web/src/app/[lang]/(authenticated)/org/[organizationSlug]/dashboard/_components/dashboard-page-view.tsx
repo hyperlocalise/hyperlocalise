@@ -56,7 +56,8 @@ import { OverviewConnectAgentCard } from "../../_components/overview/overview-co
 import { OverviewDeveloperResources } from "../../_components/overview/overview-developer-resources";
 import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
 import { formatCompactRelativeTimestamp } from "../../_components/workspace-files-shared";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/jobs-page-view";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";

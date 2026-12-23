@@ -116,7 +116,8 @@ function assigneesButton(page: Page, names: readonly string[]) {
 }
 
 function dueDateButton(page: Page) {
-  return page.getByRole("button", { name: uiText(dueDateMessages.dueDateAriaLabel), exact: true });
+  // The date follows the label in the name.
+  return page.getByRole("button", { name: uiText(dueDateMessages.dueDateAriaLabel) });
 }
 
 /** Opens a job's editor from its page, and closes the questions of a first visit. */
@@ -250,7 +251,12 @@ describe("TMS jobs", () => {
 
       const before = await dueDateButton(page).innerText();
       await dueDateButton(page).click();
-      await page.locator("input[type='date']").fill("2027-03-15");
+      const typedDate = page.getByRole("textbox", {
+        name: uiText(dueDateMessages.dueDateAriaLabel),
+        exact: true,
+      });
+      await typedDate.fill("2027-03-15");
+      await typedDate.press("Enter");
       await expectToast(page, uiText(dueDateMessages.saveSuccess));
       expect(await patches()).toEqual([
         [{ op: "replace", path: "/deadline", value: expect.any(String) }],

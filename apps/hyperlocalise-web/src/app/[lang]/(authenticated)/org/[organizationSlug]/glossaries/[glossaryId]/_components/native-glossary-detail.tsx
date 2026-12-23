@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { LoadError } from "@/components/ui/load-error";
@@ -92,7 +93,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { Text, Title, TypographyH1 } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { readApiError } from "@/lib/api-error";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
@@ -745,13 +746,16 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-5" data-testid="page-glossary">
       <Rows tagName="section" spacing="1.5u">
-        <OrgNavLink
-          href={`/org/${organizationSlug}/glossaries`}
-          className="inline-flex w-fit items-center gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        <Button
+          variant="ghost"
+          size="sm"
+          width="content"
+          className="-ms-2"
+          render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
         >
-          <ArrowLeftIcon className="size-3.5" />
+          <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
           <FormattedMessage {...messages.backToList} />
-        </OrgNavLink>
+        </Button>
         <Row
           spacing="2u"
           alignX="spaceBetween"
@@ -762,7 +766,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.5u">
             {canManage ? (
               <>
-                <TypographyH1 className="sr-only">{glossary.name}</TypographyH1>
+                <PageHeaderTitle visibility="shell">{glossary.name}</PageHeaderTitle>
                 <Textarea
                   value={store.nameDraft}
                   onChange={(event) => store.setNameDraft(event.currentTarget.value)}
@@ -791,15 +795,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 />
               </>
             ) : (
-              <Title
-                tagName="h1"
-                typographyRole="page-title"
-                className="tracking-tight"
-                weight="bold"
-                wrapStyle="balance"
-              >
-                {glossary.name}
-              </Title>
+              <PageHeaderTitle visibility="visible">{glossary.name}</PageHeaderTitle>
             )}
             {glossary.description ? (
               <Text className="max-w-3xl" size="small" tone="subtle">

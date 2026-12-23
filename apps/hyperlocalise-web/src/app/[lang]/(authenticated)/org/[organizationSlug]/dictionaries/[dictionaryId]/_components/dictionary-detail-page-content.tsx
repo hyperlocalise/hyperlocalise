@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
   ArchiveIcon,
   ArrowCounterClockwiseIcon,
-  ArrowLeftIcon,
   ClockCounterClockwiseIcon,
   CopyIcon,
   DotsThreeIcon,
@@ -512,127 +513,115 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       data-testid={dictionary ? "page-dictionary" : undefined}
     >
       <Rows tagName="section" spacing="1.5u">
-        <Button
-          render={<OrgNavLink href={dictionariesHref} />}
-          variant="ghost"
-          size="sm"
-          width="content"
-          className="-ms-2 text-primary"
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.backToDictionaries} />
-        </Button>
-        <Row
-          spacing="1.5u"
-          alignX="spaceBetween"
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-        >
-          {dictionary ? (
-            <Row
-              spacing="1.5u"
-              alignY="center"
-              wrap="wrap"
-              constrainChildren={false}
-              width="auto"
-              minWidth="0"
-            >
-              <Title tagName="h1" typographyRole="page-title">
-                {dictionary.name}
-              </Title>
+        <PageHeader
+          titleVisibility="visible"
+          back={{
+            label: <FormattedMessage {...messages.backToDictionaries} />,
+            link: <OrgNavLink href={dictionariesHref} />,
+          }}
+          title={
+            dictionary?.name ??
+            (dictionaryQuery.isLoading ? (
+              <>
+                <VisuallyHidden>{intl.formatMessage(messages.backToDictionaries)}</VisuallyHidden>
+                <Skeleton height={8} width={64} />
+              </>
+            ) : (
+              intl.formatMessage(messages.backToDictionaries)
+            ))
+          }
+          badge={
+            dictionary ? (
               <DictionaryStatusMenu
                 status={status}
                 canChange={canWriteDictionaries}
                 pending={updateDictionary.isPending}
                 onChange={(next) => updateDictionary.mutate({ status: next })}
               />
-            </Row>
-          ) : dictionaryQuery.isLoading ? (
-            <Skeleton height={10} width={64} />
-          ) : null}
-          {dictionary ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label={intl.formatMessage(messages.moreActions)}
-                  />
-                }
-              >
-                <DotsThreeIcon weight="bold" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-56">
-                <DropdownMenuGroup>
-                  {canEdit ? (
-                    <DropdownMenuItem onClick={() => store.openDetailDialog("edit")}>
-                      <PencilSimpleIcon />
-                      <FormattedMessage {...messages.editDetails} />
-                    </DropdownMenuItem>
-                  ) : null}
-                  {canWriteDictionaries ? (
-                    <DropdownMenuItem
-                      disabled={duplicateDictionary.isPending}
-                      onClick={() => duplicateDictionary.mutate(dictionary)}
-                    >
-                      <CopyIcon />
-                      <FormattedMessage {...messages.duplicate} />
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem onClick={() => void exportWords(true)}>
-                    <DownloadSimpleIcon />
-                    <FormattedMessage {...messages.exportAll} />
-                  </DropdownMenuItem>
-                  {canWriteDictionaries ? (
-                    <DropdownMenuItem onClick={() => store.openDetailDialog("activity")}>
-                      <ClockCounterClockwiseIcon />
-                      <FormattedMessage {...messages.activity} />
-                    </DropdownMenuItem>
-                  ) : null}
-                </DropdownMenuGroup>
-                {canWriteDictionaries ? (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem
-                        disabled={updateDictionary.isPending}
-                        onClick={() =>
-                          updateDictionary.mutate({
-                            status: status === "archived" ? "active" : "archived",
-                          })
-                        }
-                      >
-                        {status === "archived" ? <ArrowCounterClockwiseIcon /> : <ArchiveIcon />}
-                        <FormattedMessage
-                          {...(status === "archived" ? messages.restore : messages.archive)}
-                        />
+            ) : null
+          }
+          description={dictionary?.description || intl.formatMessage(messages.descriptionFallback)}
+          actions={
+            dictionary ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={intl.formatMessage(messages.moreActions)}
+                    />
+                  }
+                >
+                  <DotsThreeIcon weight="bold" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-56">
+                  <DropdownMenuGroup>
+                    {canEdit ? (
+                      <DropdownMenuItem onClick={() => store.openDetailDialog("edit")}>
+                        <PencilSimpleIcon />
+                        <FormattedMessage {...messages.editDetails} />
                       </DropdownMenuItem>
+                    ) : null}
+                    {canWriteDictionaries ? (
                       <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => store.setDeleteDictionaryDialogOpen(true)}
-                        disabled={deleteDictionary.isPending}
+                        disabled={duplicateDictionary.isPending}
+                        onClick={() => duplicateDictionary.mutate(dictionary)}
                       >
-                        <TrashIcon />
-                        <FormattedMessage {...messages.deleteDictionary} />
+                        <CopyIcon />
+                        <FormattedMessage {...messages.duplicate} />
                       </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                  </>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-        </Row>
+                    ) : null}
+                    <DropdownMenuItem onClick={() => void exportWords(true)}>
+                      <DownloadSimpleIcon />
+                      <FormattedMessage {...messages.exportAll} />
+                    </DropdownMenuItem>
+                    {canWriteDictionaries ? (
+                      <DropdownMenuItem onClick={() => store.openDetailDialog("activity")}>
+                        <ClockCounterClockwiseIcon />
+                        <FormattedMessage {...messages.activity} />
+                      </DropdownMenuItem>
+                    ) : null}
+                  </DropdownMenuGroup>
+                  {canWriteDictionaries ? (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuGroup>
+                        <DropdownMenuItem
+                          disabled={updateDictionary.isPending}
+                          onClick={() =>
+                            updateDictionary.mutate({
+                              status: status === "archived" ? "active" : "archived",
+                            })
+                          }
+                        >
+                          {status === "archived" ? <ArrowCounterClockwiseIcon /> : <ArchiveIcon />}
+                          <FormattedMessage
+                            {...(status === "archived" ? messages.restore : messages.archive)}
+                          />
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => store.setDeleteDictionaryDialogOpen(true)}
+                          disabled={deleteDictionary.isPending}
+                        >
+                          <TrashIcon />
+                          <FormattedMessage {...messages.deleteDictionary} />
+                        </DropdownMenuItem>
+                      </DropdownMenuGroup>
+                    </>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null
+          }
+        />
         {dictionaryQuery.isError ? (
           <TypographyP tone="critical" size="small">
             {dictionaryQuery.error.message}
           </TypographyP>
         ) : null}
-        <TypographyP className="max-w-3xl leading-6" size="small" tone="subtle">
-          {dictionary?.description || intl.formatMessage(messages.descriptionFallback)}
-        </TypographyP>
         {dictionary ? (
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Text tagName="span" size="xsmall" tone="subtle">
