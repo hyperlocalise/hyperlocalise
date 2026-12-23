@@ -716,6 +716,9 @@ export async function executeProviderAgentTranslation(input: {
         ...(fileTranslationResult.tokenUsage
           ? { tokenUsage: fileTranslationResult.tokenUsage }
           : {}),
+        ...(Object.keys(fileTranslationResult.laraCharacters).length > 0
+          ? { laraCharacters: fileTranslationResult.laraCharacters }
+          : {}),
         ...pullDiagnosticsSummary,
       },
       changedItems: fileTranslationResult.changedItems,
