@@ -185,7 +185,16 @@ import {
 import {
   isParseBackDocumentPath,
   saveDocumentParseBackDrafts,
+  type DocumentParseBackResult,
 } from "./content-editor-document-parse-back";
+import type { CatDocumentParseBackResponse } from "@/lib/go-svc/go-svc-cat-document.types";
+import {
+  ContentEditorStaleFileError,
+  storedFileIdFromAssetSrc,
+  type ContentEditorFileSaveOptions,
+  type ContentEditorFileSaveResult,
+} from "@/components/content-editor/shared/content-editor-file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
 import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-workspace.messages";
 import { buildSaveQaReport } from "./content-editor-save-qa-report";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
@@ -1400,51 +1409,99 @@ export function ProjectFileContentEditorWorkspace({
     isCatDocumentFileViewSegmentId(segmentId, contentEditorFile?.documentView) &&
     Boolean(contentEditorFile?.segments.some((segment) => segment.contentKind !== "document"));
 
-  const writeDocumentEditsToSegments = async (file: File) => {
-    try {
-      const content = await file.text();
-      const result = await saveDocumentParseBackDrafts({
-        parse: () =>
-          goSvcClient.cat.parseBackDocument(
-            organizationSlug,
-            projectId,
-            {
-              sourcePath,
-              targetLocale,
-              content,
-            },
-            withCatBranch(branch),
+  const reportDocumentDrafts = (result: DocumentParseBackResult) => {
+    const notSaved = [
+      ...result.unmapped.map((entry) => entry.key),
+      ...result.failed.map((entry) => entry.key),
+    ];
+    if (notSaved.length > 0) {
+      toast.warning(
+        intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsNotSaved, {
+          count: notSaved.length,
+        }),
+        {
+          description: intl.formatMessage(
+            projectFileCatWorkspaceMessages.documentDraftsNotSavedDetail,
+            { keys: notSaved.slice(0, DOCUMENT_PARSE_BACK_LISTED_KEYS).join(", ") },
           ),
-        saveDraft: (externalStringId, targetText) =>
-          handleSaveDraft(externalStringId, targetText, { allowQaOverride: false }),
-      });
-      const notSaved = [
-        ...result.unmapped.map((entry) => entry.key),
-        ...result.failed.map((entry) => entry.key),
-      ];
-      if (notSaved.length > 0) {
-        toast.warning(
-          intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsNotSaved, {
-            count: notSaved.length,
-          }),
-          {
-            description: intl.formatMessage(
-              projectFileCatWorkspaceMessages.documentDraftsNotSavedDetail,
-              { keys: notSaved.slice(0, DOCUMENT_PARSE_BACK_LISTED_KEYS).join(", ") },
-            ),
-          },
-        );
-      }
-      if (result.saved > 0) {
-        toast.success(
-          intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsSaved, {
-            count: result.saved,
-          }),
-        );
-      }
-    } catch {
-      toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.documentParseBackFailed));
+        },
+      );
     }
+    if (result.saved > 0) {
+      toast.success(
+        intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsSaved, {
+          count: result.saved,
+        }),
+      );
+    }
+  };
+
+  /** Saves the file, and for a document written from its strings, the strings it changes. */
+  const saveTranslatedFile = async (
+    segmentId: string,
+    file: File,
+    options: ContentEditorFileSaveOptions = {},
+  ): Promise<ContentEditorFileSaveResult> => {
+    if (!isKeyedDocumentFileView(segmentId)) {
+      const saved = await uploadImage({
+        externalStringId: segmentId,
+        file,
+        baseFileId: storedFileIdFromAssetSrc(options.shownSrc),
+      });
+      return { targetAssetUrl: saved.imageVariant?.targetAssetUrl };
+    }
+
+    // No base: the strings are compared one by one, so two people can save different paragraphs.
+    const uploadCopy = (copy: File) => uploadImage({ externalStringId: segmentId, file: copy });
+    let parsed: CatDocumentParseBackResponse;
+    try {
+      parsed = await goSvcClient.cat.parseBackDocument(
+        organizationSlug,
+        projectId,
+        {
+          sourcePath,
+          targetLocale,
+          content: await file.text(),
+          baseContent: options.baseContent,
+          openedContent: options.openedContent,
+          keepMine: options.keepMine,
+        },
+        withCatBranch(branch),
+      );
+    } catch (error) {
+      const isUnreadable =
+        error instanceof GoSvcClientError && error.code === "document_parse_failed";
+      if (options.baseContent !== undefined && !isUnreadable) {
+        // Nothing was compared, so saving the copy could put back text someone else changed.
+        throw error;
+      }
+      await uploadCopy(file);
+      toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.documentParseBackFailed));
+      return { hasUnsavedParagraphs: true };
+    }
+
+    // The file goes first: a string saved after it is what makes the download use the strings.
+    await uploadCopy(
+      parsed.content ? new File([parsed.content], file.name, { type: file.type }) : file,
+    );
+    const result = await saveDocumentParseBackDrafts({
+      parsed,
+      saveDraft: (externalStringId, targetText, baseVersion) =>
+        handleSaveDraft(externalStringId, targetText, { allowQaOverride: false, baseVersion }),
+    });
+    reportDocumentDrafts(result);
+    if (result.conflicts > 0) {
+      throw new ContentEditorStaleFileError(
+        intl.formatMessage(contentEditorStaleFileNoticeMessages.paragraphsChanged, {
+          count: result.conflicts,
+        }),
+        {
+          theirsSrc: contentEditorFile?.documentView?.targetAssetUrl ?? null,
+          paragraphCount: result.conflicts,
+        },
+      );
+    }
+    return { hasUnsavedParagraphs: result.failed.length > 0 };
   };
 
   const handleSaveDraft = useCallback(
@@ -1454,6 +1511,7 @@ export function ProjectFileContentEditorWorkspace({
       options?: {
         formatChecks?: readonly ContentEditorFormatCheck[];
         allowQaOverride?: boolean;
+        baseVersion?: number;
       },
     ) => {
       if (!contentEditorFile?.canEditTranslations) {
@@ -1477,6 +1535,7 @@ export function ProjectFileContentEditorWorkspace({
         text: targetText,
         approve: false,
         qa,
+        baseVersion: options?.baseVersion,
       });
       return "needs_review" as const;
     },
@@ -2612,12 +2671,7 @@ export function ProjectFileContentEditorWorkspace({
                                               onSetMaxLength: handleSetMaxLength,
                                             }
                                           : {}),
-                                        onUploadImage: async (segmentId, file) => {
-                                          await uploadImage({ externalStringId: segmentId, file });
-                                          if (isKeyedDocumentFileView(segmentId)) {
-                                            await writeDocumentEditsToSegments(file);
-                                          }
-                                        },
+                                        onUploadImage: saveTranslatedFile,
                                         ...(!contentEditorFile?.provider?.kind ||
                                         contentEditorFile.provider.kind === "native"
                                           ? {

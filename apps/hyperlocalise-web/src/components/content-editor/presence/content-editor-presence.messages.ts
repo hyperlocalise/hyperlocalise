@@ -46,8 +46,8 @@ export const contentEditorPresenceMessages = defineMessages({
   },
   alsoEditingWholeFile: {
     defaultMessage:
-      "{names} {count, plural, one {is} other {are}} also editing this document. The last save replaces the whole file.",
-    id: "bxAQK8RHG/",
+      "{names} {count, plural, one {is} other {are}} also editing this document. If you both save, you may have to choose which version to keep.",
+    id: "sPxtN3eubL",
     description:
       "Warning under a document that is saved as one file when someone else has changed it. {names} is a list of people",
   },

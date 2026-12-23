@@ -57,6 +57,16 @@ On native projects, the context panel also shows a string's **Tags** and its des
 
 When a string's source text changes, from a new file upload, a repository sync, an integration import or the API, its approved translations stay approved unless the project's **When source text changes** setting is **Needs review**. Then they go back to **Needs review** with their text kept, so a reviewer can update it to the new source and approve it again. See [Update source content safely](/platform/guides/update-source-content#recheck-approved-wording).
 
+### When someone else saved first
+
+If someone saves a file after you open it in **File view**, your next save does not replace theirs. Your edits stay on screen, unsaved, and a notice asks which version you want:
+
+- **Keep mine** saves your version over theirs.
+- **Take theirs** opens their version and drops your unsaved edits.
+- **Download theirs** gives you their file to compare first.
+
+Markdown and HTML documents are saved paragraph by paragraph. If you and someone else edit different paragraphs, both edits are kept. The notice appears only when you both changed the same one.
+
 ### Edit source text
 
 In a project with **Allow source text editing** turned on, administrators, localization managers and developers can change a string's source text from the **Source text** section of the side panel: select the pencil, edit the text, and select **Save source text** (or press ⌘↵). In a project set to send approved translations to review when source text changes, tick **Keep translations approved** for a typo or punctuation fix. The section appears on strings in JSON, JSONC and ARB files, not on hidden strings or in the merged-strings view; a string locked in any language can't be edited. An upload or repository sync keeps the edit, and a GitLab sync sends it back to the repository; see [Edit source text in Hyperlocalise](/platform/guides/update-source-content#edit-source-text-in-hyperlocalise).

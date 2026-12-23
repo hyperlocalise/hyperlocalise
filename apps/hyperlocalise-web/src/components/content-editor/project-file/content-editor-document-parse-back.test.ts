@@ -12,6 +12,8 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
+
 import {
   isParseBackDocumentPath,
   saveDocumentParseBackDrafts,
@@ -32,17 +34,42 @@ describe("saveDocumentParseBackDrafts", () => {
     const unmapped = [{ key: "md.h1", text: "Nouveau", reason: "unknown_key" as const }];
 
     const result = await saveDocumentParseBackDrafts({
-      parse: async () => ({ changes, unmapped }),
+      parsed: { changes, unmapped },
       saveDraft,
     });
 
     expect(saveDraft).toHaveBeenCalledTimes(6);
-    expect(saveDraft).toHaveBeenCalledWith("id-0", "Texte 0");
+    expect(saveDraft).toHaveBeenCalledWith("id-0", "Texte 0", undefined);
     expect(result).toEqual({
       saved: 5,
       failed: [{ key: "md.p.4", message: "Target is missing placeholders (MD#0)." }],
       unmapped,
+      conflicts: 0,
     });
+  });
+
+  it("counts paragraphs someone else changed, before or during the save", async () => {
+    const saveDraft = vi.fn(async (id: string) => {
+      if (id === "b") throw new ContentEditorStaleTranslationError("changed");
+    });
+
+    const result = await saveDocumentParseBackDrafts({
+      parsed: {
+        changes: [
+          { externalStringId: "a", key: "md.p", targetText: "Un", baseVersion: 3 },
+          { externalStringId: "b", key: "md.p.2", targetText: "Deux", baseVersion: 0 },
+        ],
+        unmapped: [],
+        conflicts: [{ key: "md.h1", text: "Salut" }],
+      },
+      saveDraft,
+    });
+
+    expect(saveDraft.mock.calls).toEqual([
+      ["a", "Un", 3],
+      ["b", "Deux", 0],
+    ]);
+    expect(result).toEqual({ saved: 1, failed: [], unmapped: [], conflicts: 2 });
   });
 });
 

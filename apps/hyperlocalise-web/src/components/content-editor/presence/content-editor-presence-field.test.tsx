@@ -177,7 +177,7 @@ describe("ContentEditorPresenceField", () => {
       expect(screen.getByRole("status").textContent).toBe("");
       graceEditsDocument(true);
       expect(screen.getByRole("status").textContent).toBe(
-        "Grace Hopper is also editing this document. The last save replaces the whole file.",
+        "Grace Hopper is also editing this document. If you both save, you may have to choose which version to keep.",
       );
       rerender(documentField({ savesStrings: true }));
       expect(screen.getByRole("status").textContent).toContain("choose which to keep");

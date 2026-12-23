@@ -31,6 +31,7 @@ import {
   EyeSlashIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
 
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
@@ -38,6 +39,13 @@ import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
 } from "@/components/content-editor/segment/content-editor-segment-status";
+import {
+  ContentEditorStaleFileError,
+  type ContentEditorFileSaveOptions,
+  type ContentEditorSaveFile,
+  type ContentEditorStaleFile,
+} from "@/components/content-editor/shared/content-editor-file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import type { ContentEditorImageEditInput } from "@/components/content-editor/shared/dependencies";
@@ -200,7 +208,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   onPrevious?: () => void;
   onNext?: () => void;
   onApprove?: () => void;
-  onUpload?: (file: File) => void | Promise<void>;
+  onUpload?: ContentEditorSaveFile;
   selectionAi?: MarkdownSelectionAiConfig;
   documentAssistant?: DocumentAssistantServices;
   onRegenerate?: (input: { instructions?: string }) => void | Promise<void>;
@@ -283,6 +291,38 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
       : undefined;
   const generateMode = hasTarget ? "regenerate" : "generate";
 
+  // Kept here: a pane starts again when a string of its document is saved.
+  const documentKey = `${segment.id}:${segment.targetLocale}`;
+  const [refusedSave, setRefusedSave] = useState<
+    (ContentEditorStaleFile & { documentKey: string }) | null
+  >(null);
+  const staleFile = refusedSave?.documentKey === documentKey ? refusedSave : null;
+  const clearStaleFile = () => setRefusedSave(null);
+  const saveFile = useCallback(
+    async (file: File, options?: ContentEditorFileSaveOptions) => {
+      try {
+        const result = await onUpload?.(file, options);
+        setRefusedSave((current) => (current?.documentKey === documentKey ? null : current));
+        return result;
+      } catch (error) {
+        if (error instanceof ContentEditorStaleFileError) {
+          setRefusedSave({ ...error.staleFile, documentKey });
+        }
+        throw error;
+      }
+    },
+    [documentKey, onUpload],
+  );
+
+  async function uploadPickedFile(file: File) {
+    try {
+      await onUpload?.(file, { shownSrc: targetSrc });
+    } catch (error) {
+      if (!(error instanceof ContentEditorStaleFileError)) throw error;
+      toast.warning(intl.formatMessage(contentEditorStaleFileNoticeMessages.uploadRefused));
+    }
+  }
+
   async function handleGenerateSubmit(instructions: string) {
     if (!onRegenerate) {
       return;
@@ -328,7 +368,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) {
-                void onUpload(file);
+                void uploadPickedFile(file);
               }
               event.currentTarget.value = "";
             }}
@@ -568,7 +608,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           <ContentEditorHtmlEditorPane
             // A saved string changes the generated file: load it again.
             key={`${segment.id}:${savedTranslationsRevision}`}
-            documentKey={`${segment.id}:${segment.targetLocale}`}
+            documentKey={documentKey}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
             filename={displayName}
@@ -577,7 +617,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             isLoading={isSegmentTargetLoading}
             canEdit={canEdit}
             splitView={sourcePaneVisible}
-            onSave={onUpload}
+            onSave={onUpload ? saveFile : undefined}
+            staleFile={staleFile}
+            onStaleFileResolved={clearStaleFile}
             saveActionsContainer={saveActionsContainer}
             onReviewBlockedChange={setDocumentReviewBlocked}
             onBlockClick={onDocumentBlockClick}
@@ -586,7 +628,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
         ) : isDocumentViewer ? (
           <ContentEditorDocumentEditorPane
             key={`${segment.id}:${savedTranslationsRevision}`}
-            documentKey={`${segment.id}:${segment.targetLocale}`}
+            documentKey={documentKey}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
             filename={displayName}
@@ -595,7 +637,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             isLoading={isSegmentTargetLoading}
             canEdit={canEdit}
             splitView={sourcePaneVisible}
-            onSave={onUpload}
+            onSave={onUpload ? saveFile : undefined}
+            staleFile={staleFile}
+            onStaleFileResolved={clearStaleFile}
             saveActionsContainer={saveActionsContainer}
             onReviewBlockedChange={setDocumentReviewBlocked}
             selectionAi={selectionAi}
@@ -738,6 +782,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                       >
                         {officeKind ? (
                           <ContentEditorOfficeFileViewerPane
+                            key={documentKey}
                             kind={officeKind}
                             role="target"
                             src={targetSrc}
@@ -746,7 +791,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                             isLoading={isSegmentTargetLoading}
                             canEdit={canEdit}
                             isBusy={isImageBusy}
-                            onSave={onUpload}
+                            onSave={onUpload ? saveFile : undefined}
+                            staleFile={staleFile}
+                            onStaleFileResolved={clearStaleFile}
                             saveActionsContainer={saveActionsContainer}
                           />
                         ) : (
@@ -771,7 +818,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           disabled={!canEdit || isImageBusy}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) void onUpload(file);
+            if (file) void uploadPickedFile(file);
             event.currentTarget.value = "";
           }}
         />

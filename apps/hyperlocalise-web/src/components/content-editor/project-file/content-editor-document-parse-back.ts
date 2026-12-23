@@ -14,6 +14,7 @@ import type {
   CatDocumentParseBackResponse,
   CatDocumentUnmapped,
 } from "@/lib/go-svc/go-svc-cat-document.types";
+import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import {
   inferSupportedTranslationFileFormat,
   type SupportedTranslationFileFormat,
@@ -37,26 +38,44 @@ export type DocumentParseBackResult = {
   saved: number;
   failed: { key: string; message: string }[];
   unmapped: CatDocumentUnmapped[];
+  /** Paragraphs not saved because someone else changed them. */
+  conflicts: number;
 };
 
 /**
  * Saves each segment the edited document changed as a draft. A failed save, for example one
- * blocked by QA, is reported with the edits that did not map to a segment.
+ * blocked by QA, is reported with the edits that did not map to a segment. One refused because
+ * the string has a newer translation counts as a conflict.
  */
 export async function saveDocumentParseBackDrafts(input: {
-  parse: () => Promise<CatDocumentParseBackResponse>;
-  saveDraft: (externalStringId: string, targetText: string) => Promise<unknown>;
+  parsed: CatDocumentParseBackResponse;
+  saveDraft: (
+    externalStringId: string,
+    targetText: string,
+    baseVersion?: number,
+  ) => Promise<unknown>;
 }): Promise<DocumentParseBackResult> {
-  const { changes, unmapped } = await input.parse();
-  const result: DocumentParseBackResult = { saved: 0, failed: [], unmapped };
+  const { changes, unmapped, conflicts = [] } = input.parsed;
+  const result: DocumentParseBackResult = {
+    saved: 0,
+    failed: [],
+    unmapped,
+    conflicts: conflicts.length,
+  };
   for (let start = 0; start < changes.length; start += DOCUMENT_DRAFT_SAVE_CONCURRENCY) {
     const batch = changes.slice(start, start + DOCUMENT_DRAFT_SAVE_CONCURRENCY);
     const outcomes = await Promise.allSettled(
-      batch.map((change) => input.saveDraft(change.externalStringId, change.targetText)),
+      batch.map((change) =>
+        input.saveDraft(change.externalStringId, change.targetText, change.baseVersion),
+      ),
     );
     outcomes.forEach((outcome, index) => {
       if (outcome.status === "fulfilled") {
         result.saved += 1;
+        return;
+      }
+      if (outcome.reason instanceof ContentEditorStaleTranslationError) {
+        result.conflicts += 1;
         return;
       }
       result.failed.push({

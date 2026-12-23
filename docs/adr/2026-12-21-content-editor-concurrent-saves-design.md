@@ -20,9 +20,20 @@ A translator, a reviewer and a manager can have the same string open at once, in
 - The browser editor shows the toast `useContentEditorMutationsMessages.translationChangedSinceLoaded`, keeps the typed text in the field, and reloads the row so the newer text is in front of the person. Bulk approve shows one toast however many rows were refused, and counts them as failed. Saving again, now on the newer version, goes through ([`use-content-editor-mutations.ts`](../../apps/hyperlocalise-web/src/components/content-editor/project-file/use-content-editor-mutations.ts)).
 - Harmonia sync turns `stale_base` into a conflict that carries the current record, so the client can show it ([`mutator.go`](../../internal/harmoniaservice/mutator.go)).
 
+### Whole files
+
+File view saves a document, an Office file, an image or a video as one file. The same rule applies.
+
+- **A file saved as one piece** (AsciiDoc, plain text, Word, Excel or PowerPoint without strings, an uploaded image or video). The upload names the stored file the person started from as `baseFileId`, or an empty value when there was none. The stored file's ID is the version: every save stores a new one. If another file is stored and its bytes differ, the server answers **409 `stale_base`** with its address in `details.targetAssetUrl`, and stores nothing. Both servers check it: the web app's upload route, which the browser editor uses ([`file-variant-base.ts`](../../apps/hyperlocalise-web/src/lib/projects/files/file-variant-base.ts)), and go-svc, which Iris uses ([`editor-cat-images.go`](../../apps/go-svc/editor-cat-images.go)).
+- **A document written from its strings** (Markdown, MDX, HTML). Two people may change different paragraphs, so the file itself is not compared. The parse-back request carries `baseContent`, the document before the edit, and go-svc compares three texts: a paragraph the person did not touch is left alone, one only they changed is saved with its `baseVersion`, and one both changed is returned in `conflicts` and not saved ([`editor-cat-document-parse-back.go`](../../apps/go-svc/editor-cat-document-parse-back.go)). `keepMine` saves it after the person chose.
+- The editor keeps the person's edits on screen, stops autosaving and offers **Keep mine**, **Take theirs** and **Download theirs**. Keep mine names the newer file as its base, so a third person's save is still not replaced.
+- A draft kept for later remembers what it was typed into. Restored over a newer version, it is refused like any other old edit.
+
+Paragraphs added to or removed from a Markdown document have no string. They are only in the stored copy, where the last save still wins. An image replaced from the queue or the image grid sends no base.
+
 ### Compatibility
 
-`baseVersion` is optional. Older Iris copies and API clients that leave it out get the old behaviour: their save replaces whatever is stored. Do not make it required; installed Iris copies would then fail every save.
+`baseVersion`, `baseFileId` and `baseContent` are optional. Older Iris copies and API clients that leave them out get the old behaviour: their save replaces whatever is stored. Do not make them required; installed Iris copies would then fail every save.
 
 ## Consequences
 

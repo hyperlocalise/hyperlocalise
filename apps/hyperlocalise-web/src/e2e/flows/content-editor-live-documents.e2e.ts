@@ -17,12 +17,14 @@
  * Each step leaves a picture in test-results/e2e/content-editor-live-documents/.
  */
 import { eq } from "drizzle-orm";
-import type { Locator, Page } from "playwright";
+import type { Locator, Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { contentEditorPresenceMessages as presenceMessages } from "@/components/content-editor/presence/content-editor-presence.messages";
+import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { documentEditorMessages } from "@/components/document-editor/document-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
@@ -162,6 +164,94 @@ async function marksParagraph(page: Page, paragraph: Locator) {
   }, LIVE);
 }
 
+/** Types in a document and saves it at once. */
+async function typeAndSave(page: Page, place: Locator, text: string) {
+  await place.click(UI);
+  await page.keyboard.press("End");
+  await page.keyboard.type(text);
+  await page.keyboard.press("ControlOrMeta+s");
+}
+
+const staleNotice = (page: Page) => page.getByTestId("content-editor-stale-file-notice");
+const isUpload = (response: Response) => response.url().includes("/cat/images/upload");
+/** Runs `save` and waits until the server stored the file. */
+async function storesFile(page: Page, save: () => Promise<void>) {
+  const [response] = await Promise.all([page.waitForResponse(isUpload, UI), save()]);
+  expect(response.status()).toBe(200);
+}
+const savesParagraph = (page: Page) =>
+  visible(
+    page.getByText(uiText(projectFileCatWorkspaceMessages.documentDraftsSaved, { count: 1 })),
+    UI,
+  );
+
+describe("two people saving one document", () => {
+  useE2eBrowser();
+
+  it(
+    "refuses the second save of a whole file, and lets the person choose",
+    async () => {
+      const { page, tess, close } = await openForTwo({
+        extension: ".adoc",
+        content: `= Guide\n\n${PARAGRAPHS.join("\n\n")}\n`,
+      });
+      try {
+        await visible(codeBox(page), UI);
+        await visible(codeBox(tess), UI);
+        await storesFile(tess, () => typeAndSave(tess, codeBox(tess), " Bonjour"));
+
+        await typeAndSave(page, codeBox(page), " Salut");
+        await visible(staleNotice(page), UI);
+        expect(await codeBox(page).inputValue()).toContain("Salut");
+        await picture(page, "asciidoc-03-refused");
+
+        await staleNotice(page)
+          .getByRole("button", { name: uiText(conflictMessages.takeTheirs) })
+          .click();
+        await vi.waitFor(async () => {
+          const text = await codeBox(page).inputValue();
+          expect(text).toContain("Bonjour");
+          expect(text).not.toContain("Salut");
+        }, UI);
+
+        await storesFile(page, () => typeAndSave(page, codeBox(page), " Merci"));
+        await picture(page, "asciidoc-04-taken");
+      } finally {
+        await close();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "keeps both edits of a markdown document when they are in different paragraphs",
+    async () => {
+      const { page, tess, close } = await openForTwo({
+        extension: ".md",
+        content: markdownDocument(PARAGRAPHS),
+        segments: PARAGRAPHS,
+      });
+      try {
+        await visible(editable(page).getByText(WELCOME), UI);
+        await visible(editable(tess).getByText(THANKS), UI);
+        await typeAndSave(tess, editable(tess).getByText(THANKS), " Bonjour");
+        await savesParagraph(tess);
+        await typeAndSave(page, editable(page).getByText(WELCOME), " Salut");
+        await savesParagraph(page);
+
+        await page.reload();
+        await visible(editable(page).getByText("Bonjour"), UI);
+        await visible(editable(page).getByText("Salut"), UI);
+        expect(await staleNotice(page).count()).toBe(0);
+        await picture(page, "markdown-04-both-saved");
+      } finally {
+        await close();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
 describe("two people in one document, live", () => {
   useE2eBrowser();
 
@@ -197,7 +287,7 @@ describe("two people in one document, live", () => {
   );
 
   it(
-    "warns that the last save of a document without strings replaces the whole file",
+    "warns that two saves of a document without strings mean choosing a version",
     async () => {
       const { page, tess, close } = await openForTwo({
         extension: ".adoc",

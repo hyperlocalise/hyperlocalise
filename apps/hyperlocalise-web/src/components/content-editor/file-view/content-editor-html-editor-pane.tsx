@@ -19,6 +19,12 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { FileViewPaneState } from "@/components/content-editor/file-view/content-editor-file-view-layout";
+import { ContentEditorStaleFileNotice } from "@/components/content-editor/conflicts/content-editor-stale-file-notice";
+import type {
+  ContentEditorSaveFile,
+  ContentEditorStaleFile,
+} from "@/components/content-editor/shared/content-editor-file-save";
+import { useContentEditorDocumentSave } from "@/components/content-editor/file-view/use-content-editor-document-save";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import {
   readPreviewBlockClick,
@@ -35,7 +41,9 @@ import {
   serializeDesignModeDocument,
 } from "@/components/content-editor/file-view/content-editor-html-design-mode";
 import {
+  forgetDocumentAutosaveDraft,
   peekDocumentAutosaveDraft,
+  settleDocumentAutosave,
   useDocumentAutosave,
 } from "@/components/document-editor/document-editor-autosave";
 import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
@@ -87,6 +95,8 @@ export function ContentEditorHtmlEditorPane({
   canEdit = true,
   splitView = false,
   onSave,
+  staleFile = null,
+  onStaleFileResolved,
   saveActionsContainer,
   onReviewBlockedChange,
   onBlockClick,
@@ -101,7 +111,11 @@ export function ContentEditorHtmlEditorPane({
   isLoading?: boolean;
   canEdit?: boolean;
   splitView?: boolean;
-  onSave?: (file: File) => void | Promise<void>;
+  onSave?: ContentEditorSaveFile;
+  /** Someone else saved the file first, so the last save was refused. */
+  staleFile?: ContentEditorStaleFile | null;
+  /** The person took the other version, so there is nothing left to choose. */
+  onStaleFileResolved?: () => void;
   saveActionsContainer?: HTMLElement | null;
   onReviewBlockedChange?: (blocked: boolean) => void;
   /** Called with the block of the translated document the reader clicked. */
@@ -120,11 +134,17 @@ export function ContentEditorHtmlEditorPane({
   const rootRef = useRef<HTMLDivElement>(null);
   const targetPreviewRef = useRef<HtmlPreviewFrameHandle>(null);
   const targetSrcRef = useRef(targetSrc);
+  /** Bumped to load the document again, from `theirsSrcRef`. */
+  const [reloads, setReloads] = useState(0);
+  const theirsSrcRef = useRef<string | null>(null);
+  const documentSave = useContentEditorDocumentSave({ onSave, staleFile });
+  const { save: saveDocument, setOpened } = documentSave;
   const saveNowRef = useRef(async () => {});
   const openedKeyRef = useRef<string | null>(null);
   const readyRef = useRef(false);
   const bodyRef = useRef(body);
   const baselineRef = useRef(baseline);
+  const hasUnsavedChangesRef = useRef(false);
   const sentSnapshotsRef = useRef(new Set<string>());
   targetSrcRef.current = targetSrc;
   bodyRef.current = body;
@@ -144,9 +164,13 @@ export function ContentEditorHtmlEditorPane({
       setLoad({ status: "loading" });
       setBaseline(null);
       setRestoreSaveError(false);
+      await settleDocumentAutosave(documentKey);
+      if (cancelled) return;
+      const shownSrc = theirsSrcRef.current ?? targetSrcRef.current;
+      theirsSrcRef.current = null;
       const [source, target] = await Promise.all([
         loadDocumentText(sourceSrc),
-        loadDocumentText(targetSrcRef.current),
+        loadDocumentText(shownSrc),
       ]);
       if (cancelled) return;
       if (source.status !== "ok" || !source.text) {
@@ -165,6 +189,10 @@ export function ContentEditorHtmlEditorPane({
       }
       const serverText = target.status === "ok" ? target.text : source.text;
       const draft = peekDocumentAutosaveDraft(documentKey);
+      setOpened(
+        { text: target.status === "ok" ? target.text : source.text, src: shownSrc },
+        draft?.base,
+      );
       if (draft) {
         setBody(draft.value);
         setBaseline(serverText);
@@ -181,7 +209,7 @@ export function ContentEditorHtmlEditorPane({
     };
     // Own-save URL bumps are handled below so generate/upload still reloads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentKey, isLoading, sourceSrc]);
+  }, [documentKey, isLoading, reloads, sourceSrc]);
 
   useEffect(() => {
     if (isLoading || !readyRef.current) {
@@ -199,28 +227,34 @@ export function ContentEditorHtmlEditorPane({
         sentSnapshotsRef.current.has(target.text)
       ) {
         sentSnapshotsRef.current.delete(target.text);
+        setOpened({ text: target.text, src: targetSrc });
         setBaseline(target.text);
         return;
       }
+      if (hasUnsavedChangesRef.current) {
+        // Someone else's version. Unsaved edits stay, and saving them asks which one to keep.
+        return;
+      }
+      setOpened({ text: target.text, src: targetSrc });
       setBody(target.text);
       setBaseline(target.text);
     })();
     return () => {
       cancelled = true;
     };
-  }, [targetSrc, isLoading]);
+  }, [targetSrc, isLoading, setOpened]);
 
   const save = useCallback(
-    async (text: string) => {
+    async (text: string, saved: string) => {
       sentSnapshotsRef.current.add(text);
       try {
-        await onSave?.(new File([text], filename, { type: "text/html" }));
+        await saveDocument(new File([text], filename, { type: "text/html" }), saved);
       } catch (error) {
         sentSnapshotsRef.current.delete(text);
         throw error;
       }
     },
-    [filename, onSave],
+    [filename, saveDocument],
   );
   const autosave = useDocumentAutosave({
     id: documentKey,
@@ -229,11 +263,21 @@ export function ContentEditorHtmlEditorPane({
     save,
     enabled: editable,
     restoreError: restoreSaveError,
+    draftBase: documentSave.draftBase,
     onAbandonedSaveError: () => {
       toast.error(intl.formatMessage(messages.saveAbandoned));
     },
   });
   saveNowRef.current = autosave.saveNow;
+  hasUnsavedChangesRef.current = autosave.hasUnsavedChanges;
+  // With no unsaved edits left there is nothing to choose between.
+  const asksWhichVersion = staleFile !== null && autosave.hasUnsavedChanges;
+  const takeTheirs = () => {
+    forgetDocumentAutosaveDraft(documentKey);
+    theirsSrcRef.current = staleFile?.theirsSrc ?? null;
+    setReloads((count) => count + 1);
+    onStaleFileResolved?.();
+  };
   useReportPresenceEdited(editable && baseline !== null && body !== baseline);
 
   useEffect(() => {
@@ -271,7 +315,7 @@ export function ContentEditorHtmlEditorPane({
   }, [onReviewBlockedChange, reviewBlocked]);
 
   const saveStatus =
-    editable && load.status === "ready" && baseline !== null ? (
+    !asksWhichVersion && editable && load.status === "ready" && baseline !== null ? (
       <DocumentSaveStatus status={autosave.status} onRetry={() => void autosave.retry()} />
     ) : null;
 
@@ -297,6 +341,13 @@ export function ContentEditorHtmlEditorPane({
     <Box ref={rootRef} display="flex" minHeight="0" flexSize="grow">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
       <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
+        {asksWhichVersion ? (
+          <ContentEditorStaleFileNotice
+            staleFile={staleFile}
+            onKeepMine={() => documentSave.keepMine(autosave.saveNow)}
+            onTakeTheirs={takeTheirs}
+          />
+        ) : null}
         <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border-faint bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
           <Row spacing="0.5u" pushToEnd alignY="center" width="auto">

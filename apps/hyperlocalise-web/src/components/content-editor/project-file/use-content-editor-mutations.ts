@@ -39,6 +39,8 @@ import {
   isSessionExpiredError,
   signInAgainUrl,
 } from "@/components/content-editor/shared/content-editor-session-expired-error";
+import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import type {
   ContentEditorIssueType,
@@ -101,6 +103,17 @@ function isUnreachable(error: unknown) {
 }
 
 const TRANSLATION_CHANGED_TOAST_ID = "content-editor-translation-changed";
+
+/** The newer file a refused save names, or `undefined` when it was refused for another reason. */
+async function readStaleFileSrc(response: Response): Promise<string | null | undefined> {
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { error?: unknown; details?: { targetAssetUrl?: unknown } } | null;
+  if (body?.error !== "stale_base") return undefined;
+  const src = body.details?.targetAssetUrl;
+  return typeof src === "string" ? src : null;
+}
 const SESSION_EXPIRED_TOAST_ID = "content-editor-session-expired";
 
 type RowMutationContext = { handle: ContentEditorPendingRowMutationHandle } | undefined;
@@ -504,6 +517,8 @@ export function useContentEditorMutations(input: {
       variant?: { sourcePath: string; occurrenceIds: string[] };
       /** The save gate's outcome, recorded by go-svc on the new revision. */
       qa?: TranslationSaveQaReport;
+      /** The version the text was compared with, when that is not the one the editor loaded. */
+      baseVersion?: number;
       /**
        * The string's file, for a string the queue does not hold, such as a plural form only
        * another language uses that All languages shows.
@@ -542,7 +557,7 @@ export function useContentEditorMutations(input: {
             externalStringId: mutationInput.externalStringId,
           };
       const baseVersion = targetInput
-        ? loadedSegmentTargetVersion(queryClient, targetInput)
+        ? (mutationInput.baseVersion ?? loadedSegmentTargetVersion(queryClient, targetInput))
         : undefined;
 
       const cell = {
@@ -1220,6 +1235,8 @@ export function useContentEditorMutations(input: {
       externalStringId: string;
       file: File;
       force?: boolean;
+      /** The file the person started from. See `storedFileIdFromAssetSrc`. */
+      baseFileId?: string;
     }) => {
       const { sourcePath, externalResourceId } = resolveCatMutationFileIdentity(
         input,
@@ -1240,10 +1257,27 @@ export function useContentEditorMutations(input: {
           externalStringId: mutationInput.externalStringId,
           file: mutationInput.file,
           ...(mutationInput.force ? { force: "true" } : {}),
+          ...(mutationInput.baseFileId !== undefined
+            ? { baseFileId: mutationInput.baseFileId }
+            : {}),
           ...(externalResourceId ? { externalResourceId } : {}),
         },
       } as never);
 
+      if (response.status === 409) {
+        const theirsSrc = await readStaleFileSrc(response);
+        if (theirsSrc !== undefined) {
+          try {
+            await invalidateAfterImageChange(mutationInput.externalStringId);
+          } catch {
+            // The refusal below matters more than a failed refresh.
+          }
+          throw new ContentEditorStaleFileError(
+            intl.formatMessage(contentEditorStaleFileNoticeMessages.uploadRefused),
+            { theirsSrc },
+          );
+        }
+      }
       if (response.status !== 200) {
         throw new Error(
           await readApiError(
@@ -1253,7 +1287,9 @@ export function useContentEditorMutations(input: {
         );
       }
 
-      return response.json();
+      return (await response.json()) as {
+        imageVariant?: { targetAssetUrl?: string | null };
+      };
     },
     onSuccess: async (_data, variables) => {
       await invalidateAfterImageChange(variables.externalStringId);
