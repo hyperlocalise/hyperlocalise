@@ -13,6 +13,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
+import { projectFileCatRecommendationBodySchema } from "@/api/routes/project/project.schema";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { createStoredFile } from "@/lib/file-storage/records";
@@ -55,6 +56,8 @@ import {
 } from "@/lib/projects/files/translation-import-policy";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { isErr } from "@/lib/primitives/result/results";
+import { generateContentEditorAiRecommendation } from "@/lib/translation/content-editor-core";
+import type { ContentEditorAiRecommendationError } from "@/lib/translation/domain";
 
 type ActionResult = { status: number; body: Record<string, unknown> };
 
@@ -150,7 +153,7 @@ async function loadAccessibleNativeProject(
 
 /**
  * What a person reaching the project in part (through grants, or an owning team limited to some
- * languages) may run. Downloads need read and imports need edit on the file's language;
+ * languages) may run. Downloads need read, and imports and suggestions need edit, on the file's language;
  * everything else changes the project and needs a manager grant on every language. The person's role is checked by each action too.
  */
 function grantAllowsProjectAction(
@@ -169,6 +172,10 @@ function grantAllowsProjectAction(
     case "import_bilingual": {
       // Imported translations land in one language, which the access must let them edit.
       const locale = asString(payload.locale).trim();
+      return locale ? grantScopeAllowsLocales(scope, "edit", [locale]) : false;
+    }
+    case "editor_suggestion": {
+      const locale = asString(payload.targetLocale).trim();
       return locale ? grantScopeAllowsLocales(scope, "edit", [locale]) : false;
     }
     default:
@@ -201,6 +208,7 @@ export async function runIrisProjectAction(
     case "import_bilingual":
     case "translation_as_source_build":
     case "queue_source_ingest":
+    case "editor_suggestion":
       break;
     default:
       return fail(400, "unknown_project_action", "Unknown project action");
@@ -221,6 +229,10 @@ export async function runIrisProjectAction(
     return fail(403, "forbidden", "Your role cannot import translations.");
   }
 
+  if (action === "editor_suggestion" && !hasCapability(role, "ai_actions:run")) {
+    return fail(403, "forbidden", "Your role cannot ask for suggestions.");
+  }
+
   switch (action) {
     case "download_file":
       return download(organizationId, projectId, payload);
@@ -233,9 +245,46 @@ export async function runIrisProjectAction(
       return buildTranslation(organizationId, userId, project, payload);
     case "queue_source_ingest":
       return queueSourceIngest(organizationId, projectId, payload);
+    case "editor_suggestion":
+      return suggestTranslation(organizationId, userId, projectId, payload);
     default:
       return fail(400, "unknown_project_action", "Unknown project action");
   }
+}
+
+const SUGGESTION_FAILURE_STATUS: Partial<
+  Record<ContentEditorAiRecommendationError["code"], number>
+> = {
+  ai_features_check_failed: 503,
+  ai_features_required: 403,
+  ai_credit_exhausted: 402,
+};
+
+/** The suggestion the web editor would show for a string, for Iris in a workspace on Lara. */
+async function suggestTranslation(
+  organizationId: string,
+  userId: string,
+  projectId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const body = projectFileCatRecommendationBodySchema.safeParse(payload);
+  if (!body.success) {
+    return fail(400, "invalid_request_body", "The string to suggest a translation for is invalid");
+  }
+  const suggestion = await generateContentEditorAiRecommendation({
+    ...body.data,
+    projectId,
+    organizationId,
+    actorUserId: userId,
+    filename: body.data.sourcePath.split("/").pop() ?? body.data.sourcePath,
+    // Iris only asks for translations of a string, never for rewrites.
+    acceptsMachineTranslation: true,
+  });
+  if (isErr(suggestion)) {
+    const { code, message } = suggestion.error;
+    return fail(SUGGESTION_FAILURE_STATUS[code] ?? 400, code, message);
+  }
+  return ok(suggestion.value);
 }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
