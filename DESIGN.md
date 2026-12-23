@@ -33,6 +33,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`project-screenshots-page-content-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content-view.tsx).
   <!-- 2026-12-23: "we would like to use Unicorn for AI related, just like iris, can you look at some of the lint that Iris has" -->
 
+- **The whole unicorn appears on an empty screen at five moments: the first visit to a feature (`WorkspaceEmptyState`), a page with nothing yet, all done, a new chat, and page not found (all four with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when loading fails, and when people have no access.**
+  Why: people see these screens rarely, so the mascot stays a treat. Standing still keeps it apart from the unicorn's face, which means AI, and from movement and the rainbow, which mean an agent is working.
+  Example: [`my-jobs-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.tsx).
+  <!-- 2026-12-23: "let's review all the empty screen design pattern, I would love to incorporate our unicorn mascot in someway", then chose "All five moments in the mock-up" -->
+
 ## Interaction
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**

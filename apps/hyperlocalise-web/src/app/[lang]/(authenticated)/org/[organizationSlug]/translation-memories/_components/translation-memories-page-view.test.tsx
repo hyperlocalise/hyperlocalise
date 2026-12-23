@@ -30,6 +30,10 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("../../_components/tms-live-project-picker", () => ({
+  TmsLiveProjectPicker: () => <div>Project picker</div>,
+}));
+
 function renderPage(overrides: Partial<Parameters<typeof TranslationMemoriesPageView>[0]> = {}) {
   const ui: ReactElement = (
     <IntlProvider locale="en" messages={{}}>
@@ -87,15 +91,35 @@ function renderPage(overrides: Partial<Parameters<typeof TranslationMemoriesPage
 }
 
 describe("TranslationMemoriesPageView", () => {
-  it("keeps a Provider section and Integrations link when nothing is connected", () => {
+  it("explains the feature once on a first visit, with every way to start", () => {
     renderPage();
 
-    expect(screen.getByText("TMS")).toBeInTheDocument();
-    expect(screen.getByText("Connect a TMS provider")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Translate each sentence once" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Connect a provider" })).toHaveAttribute(
       "href",
       "/org/acme/integrations",
     );
+  });
+
+  it("keeps the lists for people who can't create a memory", () => {
+    renderPage({ allowCreateMemories: false });
+
+    expect(screen.queryByText("Translate each sentence once")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("table").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the project picker for a live provider with no memories", () => {
+    renderPage({
+      hasConnectedProvider: true,
+      connectedProviderKinds: ["phrase"],
+      useLiveProviderMemories: true,
+    });
+
+    expect(screen.queryByText("Translate each sentence once")).not.toBeInTheDocument();
+    expect(screen.getByText("Project picker")).toBeInTheDocument();
   });
 
   it("keeps the Provider view selected when there are no matches", () => {
@@ -117,5 +141,6 @@ describe("TranslationMemoriesPageView", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Clear filters" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });
