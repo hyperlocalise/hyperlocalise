@@ -376,7 +376,7 @@ function GuidelineDocumentList({
 
   return (
     <GuidelinePanel>
-      <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+      <ScrollArea overscroll="contain" height="fill">
         <ul className="divide-y divide-border">
           {documents.map((document) => (
             <GuidelineDocumentRow
@@ -502,7 +502,7 @@ export function ContentEditorGuidelineSheet({
               />
             ) : styleGuide.content.trim() ? (
               <GuidelinePanel>
-                <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+                <ScrollArea overscroll="contain" height="fill">
                   <Box paddingX="2.5u" paddingY="2.5u">
                     <MarkdownPreview
                       value={styleGuide.content}

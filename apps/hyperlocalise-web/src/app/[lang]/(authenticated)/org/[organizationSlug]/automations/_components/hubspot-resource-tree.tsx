@@ -215,7 +215,7 @@ export function HubspotResourceTree({
   const library = libraryQuery.data;
 
   return (
-    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+    <ScrollArea maxHeight="medium" frame="outline">
       <Box paddingY="0.5u">
         {GROUPS.map((group) => (
           <Box key={group.kind} paddingStart="2u">

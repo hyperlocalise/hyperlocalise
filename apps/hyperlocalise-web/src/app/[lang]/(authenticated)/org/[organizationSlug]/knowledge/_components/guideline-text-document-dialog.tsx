@@ -297,7 +297,7 @@ export function GuidelineTextDocumentDialog({
             />
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ScrollArea overscroll="contain" height="fill">
           <Box display="grid" spacing="2u" paddingX="1u">
             <Field className="gap-1.5">
               <FieldLabel htmlFor="guideline-text-title">

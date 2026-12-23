@@ -59,6 +59,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog";
+import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
   Sheet,
   SheetBody,
@@ -216,6 +217,23 @@ describe("components without className", () => {
       </DropdownMenu>,
     );
     expect(screen.getByTestId("area")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a scroll area", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <ScrollArea data-testid="class" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <ScrollBar data-testid="bar" keepMounted orientation="horizontal" className="p-9" />
+        </ScrollArea>
+        {/* @ts-expect-error style is not a prop */}
+        <ScrollArea data-testid="style" style={{ color: "red" }} />
+      </>,
+    );
+    expect(screen.getByTestId("class")).not.toHaveClass("p-9");
+    expect(screen.queryByTestId("bar")?.className ?? "").not.toContain("p-9");
+    expect(screen.getByTestId("style").style.color).toBe("");
   });
 
   it("ignores styling passed to a spinner", () => {

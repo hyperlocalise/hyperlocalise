@@ -217,7 +217,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
             )}
           </SheetDescription>
         </SheetHeader>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ScrollArea overscroll="contain" height="fill">
           <form
             id={formId}
             noValidate

@@ -662,7 +662,7 @@ function OwningTeamLanguagesDialog({
             <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48">
+            <ScrollArea overscroll="contain" maxHeight="small">
               <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
@@ -890,7 +890,7 @@ function ProjectGrantDialog({
             <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48">
+            <ScrollArea overscroll="contain" maxHeight="small">
               <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">

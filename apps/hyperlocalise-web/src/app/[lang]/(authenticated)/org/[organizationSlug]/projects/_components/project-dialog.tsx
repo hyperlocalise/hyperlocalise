@@ -163,7 +163,7 @@ export function ProjectDialog({
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <ScrollArea overscroll="contain" height="fill">
             <Box display="grid" spacing="2u" paddingX="3u" paddingY="2u">
               {showTemplatePicker ? (
                 <Field className="gap-1.5">

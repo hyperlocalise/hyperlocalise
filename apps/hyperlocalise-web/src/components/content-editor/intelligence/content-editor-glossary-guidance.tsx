@@ -402,7 +402,7 @@ export function ContentEditorGlossaryGuidance({
         )}
       </header>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <div className="space-y-3 p-4">
           {addingConceptTeamId &&
           canOpenAddConcept &&

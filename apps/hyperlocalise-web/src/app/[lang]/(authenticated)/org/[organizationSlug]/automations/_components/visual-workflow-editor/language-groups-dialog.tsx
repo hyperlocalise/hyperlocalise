@@ -247,7 +247,7 @@ function GroupsBody({
           <FormattedMessage {...messages.groupsDialogDescription} />
         </DialogDescription>
       </DialogHeader>
-      <ScrollArea overscroll="contain" className="max-h-[60vh]">
+      <ScrollArea overscroll="contain" maxHeight="screen">
         <Box display="grid" spacing="2u">
           {groupsQuery.isPending ? (
             <Spinner />

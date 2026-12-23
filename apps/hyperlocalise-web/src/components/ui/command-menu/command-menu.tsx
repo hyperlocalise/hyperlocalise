@@ -260,7 +260,7 @@ const CommandMenuBody = observer(function CommandMenuBody({
       </div>
       <ScrollArea
         overscroll="contain"
-        className="min-h-0 flex-1 has-[>[data-slot=command-list]:empty]:hidden"
+        height="fill"
         list={
           <CommandList className="p-1.5">
             <CommandPage value={store.currentPageId ?? undefined}>

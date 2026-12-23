@@ -153,7 +153,7 @@ function SheetContent({
         <ModalPortalContext value>
           <ModalPanelContext value={panel}>
             {scroll === "content" ? (
-              <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+              <ScrollArea overscroll="contain" height="fill">
                 <div className="relative flex flex-col">
                   {children}
                   {closeButton}
@@ -194,7 +194,7 @@ function SheetHeader({ divider = false, ...props }: SheetSectionProps) {
 /** The part between the header and the footer. It scrolls while they stay in place. */
 function SheetBody(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
-    <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+    <ScrollArea overscroll="contain" height="fill">
       <div {...withoutLayoutOverrides(props)} data-slot="sheet-body" className="px-6 pb-6" />
     </ScrollArea>
   );

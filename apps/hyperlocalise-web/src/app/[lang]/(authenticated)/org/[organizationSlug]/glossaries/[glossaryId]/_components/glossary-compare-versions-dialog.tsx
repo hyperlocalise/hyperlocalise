@@ -115,7 +115,7 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
     before?.data && after?.data ? compareGlossaryVersions(before.data, after.data, intl) : null;
 
   return (
-    <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+    <ScrollArea overscroll="contain" height="fill">
       <Box display="grid" spacing="2u">
         <div className="grid gap-3 px-0.5 sm:grid-cols-2">
           <VersionSelect

@@ -237,8 +237,8 @@ export function CreateDistributionDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
-            <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
+          <ScrollArea overscroll="contain" bleed="3u" height="fill">
+            <Box display="flex" flexDirection="column" spacing="2u">
               {step === "content" ? (
                 <>
                   <Grid columns={{ base: 1, small: 3 }} spacing="2u">
@@ -717,7 +717,7 @@ function SelectionList({
           {empty}
         </TypographyP>
       ) : (
-        <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
+        <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
           <div className="divide-y">
             {visible.length > 0 ? (
               <label className="flex items-center gap-2 px-3 py-2 text-sm font-medium">

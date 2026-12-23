@@ -357,7 +357,7 @@ export function WebflowConnectionPanel({
             <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...webflowConnectionPanelMessages.collectionsLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48 rounded-md border">
+            <ScrollArea overscroll="contain" maxHeight="small" frame="outline">
               <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
                 {collections.map((collection) => {
                   const checked = collectionIds.includes(collection.id);

@@ -49,7 +49,7 @@ const ContentEditorActivityView = observer(function ContentEditorActivityView() 
 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
-      <ScrollArea className="h-full min-h-0">
+      <ScrollArea height="fill">
         <Box paddingX="2u" paddingY="1u" data-inspector-activity>
           {canShowActivity ? (
             <ContentEditorSegmentActivityTab
