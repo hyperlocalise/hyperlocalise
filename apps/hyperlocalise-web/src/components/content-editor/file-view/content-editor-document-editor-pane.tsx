@@ -728,8 +728,8 @@ export function ContentEditorDocumentEditorPane({
           >
             {codeMode ? (
               splitView ? (
-                <div className="rounded-xl bg-muted/30 px-6 py-4">
-                  <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground">
+                <div className="flex flex-col gap-2 rounded-xl bg-muted/30 px-6 py-4">
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground">
                     {intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                       locale: targetLocale,
                     })}

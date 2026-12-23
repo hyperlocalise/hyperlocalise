@@ -162,13 +162,13 @@ export function ContentOpsBrandPanel({
   return (
     <div className={cn(CONTENT_OPS_MOCK_INNER_CLASSNAME, "lg:grid lg:grid-cols-2")}>
       <div className="flex min-h-0 max-h-56 flex-col overflow-y-auto border-b border-border/50 lg:max-h-none lg:border-b-0 lg:border-e">
-        <div className="border-b border-border/50 px-5 py-4">
+        <div className="flex flex-col gap-1 border-b border-border/50 px-5 py-4">
           <div className="text-base font-semibold text-foreground">
             <FormattedMessage {...contentOpsMockStageMessages.brandStyleTitle} />
           </div>
-          <p className="mt-1 text-pretty text-xs text-muted-foreground">
+          <Text wrapStyle="pretty" size="xsmall" tone="subtle">
             <FormattedMessage {...contentOpsMockStageMessages.brandStyleSubtitle} />
-          </p>
+          </Text>
         </div>
 
         <div className="space-y-4 p-4">

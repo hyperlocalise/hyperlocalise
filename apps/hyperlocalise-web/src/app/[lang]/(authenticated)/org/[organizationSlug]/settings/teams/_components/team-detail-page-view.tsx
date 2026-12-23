@@ -430,11 +430,11 @@ export function TeamDetailPageView({
             </Text>
           </Box>
         ) : pageState.members.length === 0 ? (
-          <div className="py-10">
+          <div className="flex flex-col gap-2 py-10">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.emptyTitle} />
             </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...teamDetailPageViewMessages.emptyDescription} />
             </Text>
           </div>

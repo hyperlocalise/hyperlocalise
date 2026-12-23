@@ -202,9 +202,9 @@ export function CustomerIoConnectionPanel({
             })}
           </Text>
         ) : (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...customerIoConnectionPanelMessages.connectIntro} />
-          </p>
+          </Text>
         )}
         <Field>
           <FieldLabel htmlFor={apiKeyFieldId}>

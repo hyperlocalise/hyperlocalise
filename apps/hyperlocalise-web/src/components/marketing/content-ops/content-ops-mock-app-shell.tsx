@@ -278,7 +278,9 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
           <div className="ms-auto max-w-[92%] rounded-2xl bg-muted px-3 py-2 text-pretty text-xs leading-5 text-foreground">
             {suggestion}
           </div>
-          <p className="text-pretty text-xs leading-5 text-foreground">{answer}</p>
+          <Text lineHeight="loose" wrapStyle="pretty" size="xsmall" tone="content">
+            {answer}
+          </Text>
         </Box>
       ) : (
         <Box
@@ -297,9 +299,9 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...chatDockMessages.emptyTitle} />
             </Text>
-            <p className="text-pretty text-xs leading-5 text-muted-foreground">
+            <Text lineHeight="loose" wrapStyle="pretty" size="xsmall" tone="subtle">
               <FormattedMessage {...chatDockMessages.emptySubtitle} />
-            </p>
+            </Text>
           </div>
           <Button
             type="button"

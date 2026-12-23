@@ -247,9 +247,9 @@ export function MarkdownSelectionAi({
                   {result.suggestion}
                 </p>
                 {result.reasoning ? (
-                  <p className="text-xs leading-5 text-muted-foreground" dir="auto">
+                  <Text lineHeight="loose" size="xsmall" tone="subtle" dir="auto">
                     {result.reasoning}
-                  </p>
+                  </Text>
                 ) : null}
               </Rows>
             ) : null}

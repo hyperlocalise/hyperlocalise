@@ -33,6 +33,7 @@ import {
   ComboboxValue,
 } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -608,10 +609,10 @@ export function WorkspaceAutomationSanitySettings({
           <FormattedMessage {...connectorSettingsMessages.sanityProject} />
         </Label>
         {canLoad && projectsQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingProjects} />
-          </div>
+          </Row>
         ) : (
           <Select
             value={form.sanityProjectId || undefined}
@@ -662,10 +663,10 @@ export function WorkspaceAutomationSanitySettings({
           <FormattedMessage {...connectorSettingsMessages.dataset} />
         </Label>
         {canLoadDatasets && datasetsQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingDatasets} />
-          </div>
+          </Row>
         ) : (
           <Select
             value={form.sanityDataset || undefined}
@@ -716,10 +717,10 @@ export function WorkspaceAutomationSanitySettings({
             <FormattedMessage {...connectorSettingsMessages.selectDatasetFirst} />
           </Text>
         ) : canLoadDataset && translatableDocumentTypesQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingDocumentTypes} />
-          </div>
+          </Row>
         ) : translatableDocumentTypesQuery.isError ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.documentTypesLoadError} />
@@ -799,7 +800,7 @@ export function WorkspaceAutomationSanitySettings({
         className="rounded-lg border border-border p-3"
       >
         <CollapsibleTrigger className="flex w-full items-start justify-between gap-3 text-start">
-          <span className="flex min-w-0 items-start gap-2">
+          <Row tagName="span" spacing="1u" alignY="start" width="auto" minWidth="0">
             <CaretRightIcon
               className={cn(
                 "mt-0.5 size-4 shrink-0 text-muted-foreground",
@@ -814,7 +815,7 @@ export function WorkspaceAutomationSanitySettings({
                 {localeCatalogSummary}
               </Text>
             </span>
-          </span>
+          </Row>
           {!isDefaultLocaleCatalog(form) ? (
             <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
               <FormattedMessage {...connectorSettingsMessages.customLocalesCollection} />
@@ -1099,7 +1100,7 @@ export function WorkspaceAutomationSanitySettings({
           </Text>
         ) : null}
         {localeMappingRows.length > 0 ? (
-          <ul className="space-y-1 text-xs text-muted-foreground">
+          <List size="xsmall" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => {
               const unsupportedTypes = unsupportedTypesForSanityLocale(row.sanityLocale);
               return (
@@ -1130,7 +1131,7 @@ export function WorkspaceAutomationSanitySettings({
                 </li>
               );
             })}
-          </ul>
+          </List>
         ) : null}
       </Rows>
 

@@ -21,6 +21,7 @@ import {
   OauthConsentSelectField,
 } from "@/components/oauth-consent/oauth-consent-card";
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -54,33 +55,35 @@ function sortWorkspaces(
 
 function PermissionList() {
   return (
-    <div className="rounded-lg border border-border bg-muted/40 p-3 text-start">
-      <Text size="xsmall" weight="medium" tone="subtle">
-        <FormattedMessage {...figmaOauthConsentMessages.permissionsTitle} />
-      </Text>
-      <ul className="mt-2 flex flex-col gap-1.5">
-        {PERMISSIONS.map((message) => (
-          <Row
-            tagName="li"
-            key={message.id}
-            spacing="1u"
-            alignY="start"
-            textSize="small"
-            textTone="content"
-            width="auto"
-          >
-            <CheckIcon
-              aria-hidden
-              weight="bold"
-              className="mt-0.5 size-3.5 shrink-0 text-primary"
-            />
-            <FormattedMessage {...message} />
-          </Row>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs text-muted-foreground">
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3 text-start">
+      <Rows spacing="1u">
+        <Text size="xsmall" weight="medium" tone="subtle">
+          <FormattedMessage {...figmaOauthConsentMessages.permissionsTitle} />
+        </Text>
+        <List spacing="0.75u">
+          {PERMISSIONS.map((message) => (
+            <Row
+              tagName="li"
+              key={message.id}
+              spacing="1u"
+              alignY="start"
+              textSize="small"
+              textTone="content"
+              width="auto"
+            >
+              <CheckIcon
+                aria-hidden
+                weight="bold"
+                className="mt-0.5 size-3.5 shrink-0 text-primary"
+              />
+              <FormattedMessage {...message} />
+            </Row>
+          ))}
+        </List>
+      </Rows>
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...figmaOauthConsentMessages.roleNote} />
-      </p>
+      </Text>
     </div>
   );
 }

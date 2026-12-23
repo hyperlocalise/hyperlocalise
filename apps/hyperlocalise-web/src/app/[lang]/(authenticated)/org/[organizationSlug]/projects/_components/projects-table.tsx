@@ -71,7 +71,7 @@ function NativeEmptyState({
 }) {
   if (compact) {
     return (
-      <TypographyP className="leading-6" size="small" tone="subtle">
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
         <FormattedMessage
           {...projectsTableMessages.nativeEmptyCompact}
           values={{
@@ -100,7 +100,7 @@ function NativeEmptyState({
       <TypographyP size="small" weight="medium" tone="content">
         <FormattedMessage {...projectsTableMessages.nativeEmptyTitle} />
       </TypographyP>
-      <TypographyP className="leading-6" size="small" tone="subtle">
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
         <FormattedMessage {...projectsTableMessages.nativeEmptyDescription} />
       </TypographyP>
     </div>

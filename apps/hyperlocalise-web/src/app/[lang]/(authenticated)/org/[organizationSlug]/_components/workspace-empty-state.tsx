@@ -103,9 +103,9 @@ export function WorkspaceEmptyState({
                 <Text size="small" weight="medium" tone="content">
                   {featureTitle}
                 </Text>
-                <p className="text-sm leading-6 text-pretty text-muted-foreground">
+                <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                   {featureDescription}
-                </p>
+                </Text>
               </Rows>
             </Rows>
           ),

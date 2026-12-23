@@ -59,6 +59,9 @@ export type TypographyFlexSize = (typeof typographyFlexSizes)[number];
 export const typographyLineHeights = ["none", "snug", "relaxed"] as const;
 export type TypographyLineHeight = (typeof typographyLineHeights)[number];
 
+/** Text also has `loose`, one step (4px) above the size's own line height. */
+export type TextLineHeight = TypographyLineHeight | "loose";
+
 export const typographySizes = [
   "xxlarge",
   "xlarge",
@@ -100,7 +103,12 @@ export type SharedTypographyProps = TypographyHtmlProps & {
   wrapStyle?: TypographyWrapStyle;
 };
 
-export type TextProps = SharedTypographyProps & {
+export type TextProps = Omit<SharedTypographyProps, "lineHeight"> & {
+  /**
+   * Each size has its own line height. `loose` adds 4px per line for copy that needs air, `relaxed`
+   * suits long passages, `snug` and `none` labels.
+   */
+  lineHeight?: TextLineHeight;
   /** `block` puts a `span` on its own line, which it also needs to truncate. */
   display?: "block";
   /** `mono` is for code, keys, IDs and file paths. */
@@ -227,6 +235,17 @@ const lineHeightClasses = {
   snug: "leading-snug",
   relaxed: "leading-relaxed",
 } as const satisfies Record<TypographyLineHeight, string>;
+
+const looseLineHeightClasses = {
+  xxlarge: "leading-9",
+  xlarge: "leading-8",
+  large: "leading-8",
+  medium: "leading-8",
+  small: "leading-6",
+  xsmall: "leading-5",
+  xxsmall: "leading-5",
+  inherit: "leading-loose",
+} as const satisfies Record<TextTypographySize, string>;
 
 const lineClampClasses = {
   1: "truncate",
@@ -370,12 +389,13 @@ function Text({
           capitalization,
           flexSize,
           lineClamp,
-          lineHeight,
+          lineHeight: lineHeight === "loose" ? undefined : lineHeight,
           minWidth,
           numeric,
           tone,
           wrapStyle,
         }),
+        lineHeight === "loose" ? looseLineHeightClasses[size] : undefined,
         className,
       )}
       style={lineClampStyle(lineClamp, style)}

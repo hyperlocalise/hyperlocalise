@@ -765,9 +765,9 @@ export function AlternativeKeepGainSection({
                 <h3 className="text-lg font-semibold tracking-[-0.02em]">
                   <FormattedMessage {...item.title} />
                 </h3>
-                <p className="text-sm leading-6 text-muted-foreground">
+                <Text lineHeight="loose" size="small" tone="subtle">
                   <FormattedMessage {...item.body} />
-                </p>
+                </Text>
               </li>
             );
           })}
@@ -928,9 +928,9 @@ export function AlternativeTimelineSection({ story }: { story: AlternativeStory 
               <h3 className="text-lg font-semibold tracking-[-0.02em]">
                 <FormattedMessage {...event.title} />
               </h3>
-              <p className="text-sm leading-6 text-muted-foreground">
+              <Text lineHeight="loose" size="small" tone="subtle">
                 <FormattedMessage {...event.body} />
-              </p>
+              </Text>
             </div>
           </li>
         ))}
@@ -1461,17 +1461,17 @@ function PricingWorkedExample({
             <CompetitorLogo entry={entry} className="size-6 rounded-md" />
             {entry.competitorName}
           </p>
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...story.pricing.example} />
-          </p>
+          </Text>
         </div>
         <div className="flex flex-col gap-3 rounded-2xl bg-primary-solid/[0.06] p-5 ring-1 ring-primary/20 sm:p-6">
           <p className="text-sm font-semibold text-primary">
             <FormattedMessage {...shared.pricingHyperlocaliseLabel} />
           </p>
-          <p className="text-sm leading-6 font-medium">
+          <Text lineHeight="loose" size="small" weight="medium">
             <FormattedMessage {...shared.pricingExampleHyperlocalise} />
-          </p>
+          </Text>
         </div>
       </div>
 

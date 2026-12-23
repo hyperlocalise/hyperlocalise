@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -196,10 +198,10 @@ export function WorkspaceAutomationStoryblokSettings({
             <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
           </Text>
         ) : isDiscovering ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingFolders} />
-          </div>
+          </Row>
         ) : discoverQuery.isError ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.storyblokSpaceLoadError} />
@@ -209,7 +211,7 @@ export function WorkspaceAutomationStoryblokSettings({
             <FormattedMessage {...connectorSettingsMessages.noFolders} />
           </Text>
         ) : (
-          <ul className="space-y-1.5">
+          <List spacing="0.75u">
             {folders.map((folder) => (
               <li key={folder.id}>
                 <label className="flex items-center gap-2 text-sm">
@@ -227,7 +229,7 @@ export function WorkspaceAutomationStoryblokSettings({
                 </label>
               </li>
             ))}
-          </ul>
+          </List>
         )}
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.foldersHint} />
@@ -243,16 +245,16 @@ export function WorkspaceAutomationStoryblokSettings({
             <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
           </Text>
         ) : isDiscovering ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingLanguages} />
-          </div>
+          </Row>
         ) : languages.length === 0 ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.noStoryblokLanguages} />
           </Text>
         ) : localeMappingRows.length > 0 ? (
-          <ul className="space-y-1 text-xs text-muted-foreground">
+          <List size="xsmall" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
               <li key={row.projectLocale}>
                 {formatLocaleOptionLabel(intl, row.projectLocale)}
@@ -262,7 +264,7 @@ export function WorkspaceAutomationStoryblokSettings({
                   : intl.formatMessage(connectorSettingsMessages.noMatchingStoryblokLanguage)}
               </li>
             ))}
-          </ul>
+          </List>
         ) : (
           <Text size="small" tone="subtle">
             <FormattedMessage {...connectorSettingsMessages.pickProjectWithTargets} />

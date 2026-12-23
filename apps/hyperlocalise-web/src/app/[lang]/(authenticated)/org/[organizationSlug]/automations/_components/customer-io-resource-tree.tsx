@@ -239,10 +239,18 @@ function CustomerIoTreeActions({
 
   if (actionsQuery.isLoading || goSvcLoading) {
     return (
-      <div className="flex items-center gap-2 py-1 ps-12 text-sm text-muted-foreground">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        paddingY="0.5u"
+        paddingStart="6u"
+        textSize="small"
+        textTone="subtle"
+      >
         <Spinner className="size-4" />
         <FormattedMessage {...connectorSettingsMessages.loadingActions} />
-      </div>
+      </Box>
     );
   }
 

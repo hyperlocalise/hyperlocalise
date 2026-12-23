@@ -24,7 +24,9 @@ import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
-import { Title } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 import { updateAnnouncerMessages } from "./update-announcer.messages";
@@ -174,20 +176,29 @@ export function UpdateAnnouncer({
           <XIcon />
         </Button>
       </Box>
-      <Box paddingX="2.5u" paddingTop="2u" paddingBottom="2.5u">
-        <Title
-          tagName="h2"
-          id={titleId}
-          typographyRole="card-title"
-          lineHeight="snug"
-          wrapStyle="balance"
-        >
-          <FormattedMessage {...announcement.title} />
-        </Title>
-        <p className="mt-1.5 text-sm leading-6 text-pretty text-muted-foreground">
-          <FormattedMessage {...announcement.description} />
-        </p>
-        <div className="mt-5 flex items-center justify-end gap-2">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="2.5u"
+        paddingX="2.5u"
+        paddingTop="2u"
+        paddingBottom="2.5u"
+      >
+        <Rows spacing="0.75u">
+          <Title
+            tagName="h2"
+            id={titleId}
+            typographyRole="card-title"
+            lineHeight="snug"
+            wrapStyle="balance"
+          >
+            <FormattedMessage {...announcement.title} />
+          </Title>
+          <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
+            <FormattedMessage {...announcement.description} />
+          </Text>
+        </Rows>
+        <Row spacing="1u" alignX="end" alignY="center">
           <Button variant="ghost" onClick={dismiss}>
             <FormattedMessage {...updateAnnouncerMessages.notNow} />
           </Button>
@@ -196,7 +207,7 @@ export function UpdateAnnouncer({
             cta={announcement.cta ?? updateAnnouncerMessages.tryNow}
             onClick={dismiss}
           />
-        </div>
+        </Row>
       </Box>
     </aside>
   );

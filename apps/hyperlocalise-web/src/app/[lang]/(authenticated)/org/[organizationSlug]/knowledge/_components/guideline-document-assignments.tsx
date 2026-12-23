@@ -267,7 +267,7 @@ export function GuidelineDocumentAssignments({
         </Title>
         <ScopeBadge isGlobal={isGlobal} projectIds={projectIds} />
       </Row>
-      <TypographyP size="small" tone="subtle" className="max-w-2xl leading-6">
+      <TypographyP size="small" tone="subtle" lineHeight="loose" className="max-w-2xl">
         <FormattedMessage {...messages.sectionDescription} />
       </TypographyP>
       {canUpdate ? (

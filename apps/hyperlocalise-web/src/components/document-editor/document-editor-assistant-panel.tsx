@@ -345,14 +345,14 @@ export function DocumentEditorAssistantPanel({
                   {intl.formatMessage(messages.translateBlock)}
                 </Button>
               ) : ai.status === "ok" ? (
-                <div className="rounded-lg border border-category-2-border bg-category-2-muted p-2.5">
+                <div className="flex flex-col gap-2 rounded-lg border border-category-2-border bg-category-2-muted p-2.5">
                   <p className="text-sm leading-6 whitespace-pre-wrap">{ai.value}</p>
                   {canEdit ? (
-                    <div className="mt-2 flex justify-end">
+                    <Row spacing="0" alignX="end">
                       <Button size="xs" onClick={() => onReplaceBlock(ai.value)}>
                         {intl.formatMessage(messages.assistantInsert)}
                       </Button>
-                    </div>
+                    </Row>
                   ) : null}
                 </div>
               ) : (

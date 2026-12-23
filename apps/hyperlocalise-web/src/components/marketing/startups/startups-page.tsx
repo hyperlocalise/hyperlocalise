@@ -18,6 +18,7 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
@@ -156,49 +157,51 @@ export function StartupsPage({ locale }: StartupsPageProps) {
         </Box>
 
         <Box tagName="section" border="top" aria-labelledby="startups-proof-heading">
-          <div className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
-            <TypographyH2
-              id="startups-proof-heading"
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
-            >
-              {copy.proofHeading}
-            </TypographyH2>
+          <div className="flex flex-col gap-16 px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
+            <Rows spacing="6u">
+              <TypographyH2
+                id="startups-proof-heading"
+                className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
+              >
+                {copy.proofHeading}
+              </TypographyH2>
 
-            <div className="mt-12 space-y-8">
-              <ul className="flex flex-wrap items-center gap-2 sm:gap-3">
-                {trustedByLogos.map((logo) => (
-                  <li key={logo.id}>
-                    <a
-                      href={logo.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center rounded-lg px-4 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                    >
-                      <Image
-                        src={logo.src}
-                        alt={logoAltById[logo.id]}
-                        width={logo.width}
-                        height={logo.height}
-                        unoptimized={logo.src.endsWith(".svg")}
-                        className={cn(
-                          "w-auto opacity-70 brightness-0 transition-[opacity,filter] duration-300 group-hover:opacity-100 dark:invert",
-                          logo.className,
-                        )}
-                      />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              <TypographyP className="max-w-2xl" size="large" tone="subtle">
-                {copy.tourfinderResult}
-              </TypographyP>
-            </div>
+              <div className="space-y-8">
+                <ul className="flex flex-wrap items-center gap-2 sm:gap-3">
+                  {trustedByLogos.map((logo) => (
+                    <li key={logo.id}>
+                      <a
+                        href={logo.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group inline-flex items-center rounded-lg px-4 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      >
+                        <Image
+                          src={logo.src}
+                          alt={logoAltById[logo.id]}
+                          width={logo.width}
+                          height={logo.height}
+                          unoptimized={logo.src.endsWith(".svg")}
+                          className={cn(
+                            "w-auto opacity-70 brightness-0 transition-[opacity,filter] duration-300 group-hover:opacity-100 dark:invert",
+                            logo.className,
+                          )}
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <TypographyP className="max-w-2xl" size="large" tone="subtle">
+                  {copy.tourfinderResult}
+                </TypographyP>
+              </div>
+            </Rows>
 
-            <div className="mt-16 border-t border-border pt-10">
+            <div className="flex flex-col gap-6 border-t border-border pt-10">
               <p className="text-[0.7rem] font-medium tracking-[0.18em] text-muted-foreground uppercase">
                 {copy.recognitionHeading}
               </p>
-              <ul className="mt-6 grid gap-6 sm:grid-cols-2">
+              <ul className="grid gap-6 sm:grid-cols-2">
                 <li>
                   <a
                     href={startmateUrl}
@@ -270,11 +273,11 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                 </Button>
               </Box>
             </Rows>
-            <div className="rounded-2xl border border-border bg-muted/40 px-6 py-8 sm:px-8">
+            <div className="flex flex-col gap-6 rounded-2xl border border-border bg-muted/40 px-6 py-8 sm:px-8">
               <h3 className="font-heading text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                 {copy.eligibilityHeading}
               </h3>
-              <ul className="mt-6 space-y-4">
+              <List spacing="2u">
                 {copy.eligibility.map((item) => (
                   <li
                     key={item}
@@ -287,7 +290,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                     <span>{item}</span>
                   </li>
                 ))}
-              </ul>
+              </List>
             </div>
           </div>
         </Box>

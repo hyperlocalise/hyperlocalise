@@ -225,7 +225,7 @@ export const LineHeight: Story = {
   render: () => (
     <Box maxWidth="form">
       <Rows spacing="2u">
-        {(["none", "snug", undefined, "relaxed"] as const).map((lineHeight) => (
+        {(["none", "snug", undefined, "relaxed", "loose"] as const).map((lineHeight) => (
           <Text key={lineHeight ?? "default"} lineHeight={lineHeight} size="small">
             Translators see this note next to the string, so keep it short and say where the text
             appears, who reads it and what must stay in English.

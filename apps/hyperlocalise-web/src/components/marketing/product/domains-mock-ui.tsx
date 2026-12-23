@@ -148,10 +148,10 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
           })}
         </Rows>
 
-        <div className="border-t border-border/50 pt-3">
-          <div className="mb-2 text-xs font-semibold text-foreground">
+        <div className="flex flex-col gap-2 border-t border-border/50 pt-3">
+          <Text tagName="div" size="xsmall" weight="semibold" tone="content">
             <FormattedMessage {...domainsMockMessages.issuesTitle} />
-          </div>
+          </Text>
           <ul className="space-y-2 text-xs leading-relaxed">
             {issues.map((issue) => (
               <li

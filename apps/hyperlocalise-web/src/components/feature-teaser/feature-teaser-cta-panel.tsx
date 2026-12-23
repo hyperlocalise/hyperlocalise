@@ -51,7 +51,7 @@ export function FeatureTeaserCtaPanel({
         <TypographyH2 className="md:text-2xl" size="xlarge" weight="medium" tone="content">
           <FormattedMessage {...title} />
         </TypographyH2>
-        <TypographyP className="leading-6 sm:text-base" size="small" tone="subtle">
+        <TypographyP lineHeight="loose" className="sm:text-base" size="small" tone="subtle">
           <FormattedMessage {...description} />
         </TypographyP>
       </Rows>

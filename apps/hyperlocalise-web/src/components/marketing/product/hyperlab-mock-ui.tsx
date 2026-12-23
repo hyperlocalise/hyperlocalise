@@ -217,10 +217,10 @@ export function HyperlabAudiencesPanel({ showEvaluate }: { showEvaluate: boolean
       <MockNav active="audiences" />
 
       <div className="space-y-4 p-4">
-        <div className="rounded-lg border border-primary-border bg-primary-muted px-3 py-2.5">
-          <div className="mb-2 text-sm font-medium text-foreground">
+        <div className="flex flex-col gap-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2.5">
+          <Text tagName="div" size="small" weight="medium" tone="content">
             <FormattedMessage {...hyperlabMockMessages.audienceProUsers} />
-          </div>
+          </Text>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
             <span className="rounded border border-border/60 bg-background px-1.5 py-0.5">
               {intl.formatMessage(hyperlabMockMessages.criterionAttribute)}

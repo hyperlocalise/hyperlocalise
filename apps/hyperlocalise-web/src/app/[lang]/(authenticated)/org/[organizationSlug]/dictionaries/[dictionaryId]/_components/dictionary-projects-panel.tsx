@@ -168,9 +168,9 @@ export function DictionaryProjectsPanel({
       )}
 
       {showPriority ? (
-        <p className="text-xs leading-5 text-muted-foreground">
+        <Text lineHeight="loose" size="xsmall" tone="subtle">
           <FormattedMessage {...messages.priorityHelp} />
-        </p>
+        </Text>
       ) : null}
 
       {canManage ? (

@@ -408,7 +408,13 @@ export function ApiKeySettingsPageContent({
                 <Text size="small" weight="medium" tone="content">
                   <FormattedMessage {...apiKeysPageContentMessages.emptyTitle} />
                 </Text>
-                <Text className="max-w-xl leading-6" wrapStyle="pretty" size="small" tone="subtle">
+                <Text
+                  lineHeight="loose"
+                  className="max-w-xl"
+                  wrapStyle="pretty"
+                  size="small"
+                  tone="subtle"
+                >
                   <FormattedMessage {...apiKeysPageContentMessages.emptyDescription} />
                 </Text>
               </Rows>
