@@ -2,13 +2,12 @@ package main
 
 import (
 	"net/http"
-	"time"
 
 	"golang.org/x/sync/errgroup"
 )
 
 func (api *overviewAPI) metricsHandler(r *http.Request, actor overviewActor) (any, int, error) {
-	now := time.Now()
+	now := api.currentTime()
 	since := overviewSince(now)
 	includeAutomations := api.includeAutomations(r.Context(), actor)
 
@@ -40,14 +39,22 @@ func (api *overviewAPI) metricsHandler(r *http.Request, actor overviewActor) (an
 		return nil
 	})
 	g.Go(func() error {
+		// Count each visible project by day first, then add the projects up. Formatting the day
+		// for every translation costs more than reading them.
 		rows, err := api.queryDayCounts(ctx, `
-            select to_char(date_trunc('day', pt.updated_at at time zone 'utc'), 'YYYY-MM-DD'), count(*)::int
-            from project_translations pt
-            join projects p on p.id = pt.project_id and p.organization_id = pt.organization_id
-            where pt.organization_id = $1
+            select to_char(daily.day, 'YYYY-MM-DD'), sum(daily.translations)::int
+            from projects p
+            cross join lateral (
+                select date_trunc('day', pt.updated_at at time zone 'utc') as day, count(*) as translations
+                from project_translations pt
+                where pt.organization_id = $1
+                  and pt.project_id = p.id
+                  and pt.updated_at >= $4
+                group by 1
+            ) daily
+            where p.organization_id = $1
               and `+formatProjectReadAccessSQL(2, 3, 1)+`
-              and pt.updated_at >= $4
-            group by 1`,
+            group by daily.day`,
 			actor.organizationID, actor.canReadAllTeams(), actor.userID, since)
 		if err != nil {
 			return err
