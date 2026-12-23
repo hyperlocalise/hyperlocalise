@@ -16,6 +16,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
+import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
@@ -453,7 +454,7 @@ describe("comments, mentions and linked issues on a string", () => {
 
       const [editor] = await Promise.all([
         page.context().waitForEvent("page", { timeout: UI_TIMEOUT }),
-        linkButton(page, issueDetailPanelMessages.openInContentEditor).click(),
+        linkButton(page, issueStatusPanelMessages.openInEditor).click(),
       ]);
       try {
         await editorRow(editor, CANCEL)

@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
+import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
 import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaFindingsTableMessages } from "@/components/qa/qa-findings-table.messages";
@@ -260,7 +260,7 @@ describe("QA scan findings", () => {
           name: uiText(qaMessages.linkedIssue, { identifier: issue!.identifier! }),
         })
         .click({ timeout: UI_TIMEOUT_MS });
-      const openInEditor = { name: uiText(issueDetailPanelMessages.openInContentEditor) };
+      const openInEditor = { name: uiText(issueStatusPanelMessages.openInEditor) };
       const [editor] = await Promise.all([
         page.context().waitForEvent("page", { timeout: 60_000 }),
         page
