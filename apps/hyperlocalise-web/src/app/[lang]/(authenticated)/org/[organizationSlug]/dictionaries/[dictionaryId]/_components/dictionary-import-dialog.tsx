@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { Text } from "@/components/ui/typography";
 
+import type { DictionaryImportSummary } from "../store/dictionary-detail-store";
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
 import {
   DictionaryImportProgress,
@@ -43,7 +44,6 @@ import {
   parseDictionaryImportFile,
   type DictionaryImportChunk,
   type DictionaryImportFile,
-  type DictionaryImportSummary,
 } from "./dictionary-word-input";
 
 type ChosenFile = { name: string; parsed: DictionaryImportFile };

@@ -822,8 +822,11 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
         from organization_memberships m
         join users u on u.id = m.user_id
         join projects p on p.id = $2 and p.organization_id = $1
+        join jobs j on j.id = $4
         where m.organization_id = $1
           and `+activeOrgMembershipSQL+`
+          -- Whoever has it stays listed, so the page can name them.
+          and (j.owner_user_id = m.user_id or not `+taskaudience.ExcludedOwnerSQLFor("m.user_id")+`)
           and (
             ($3 and m.role::text in `+jobWorkerRolesSQL+`)
             or (not `+publicauth.VendorTeamMemberSQLFor("m.user_id", "$1")+` and (
@@ -839,7 +842,7 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
                 or `+projectGrantAccessSQL("p.id", "m.user_id", "$1")+`
             ))
           )
-        order by u.email asc`, actor.organizationID, *projectID, fileTask)
+        order by u.email asc`, actor.organizationID, *projectID, fileTask, jobID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list assignable owners: %w", err)
 	}

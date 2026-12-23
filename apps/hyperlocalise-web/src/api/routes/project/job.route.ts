@@ -888,6 +888,7 @@ export function createWorkspaceJobRoutes() {
           case "vendor_owner_not_allowed":
           case "team_not_assignable":
           case "assignee_not_in_task_audience":
+          case "assignee_same_as_previous_review":
           case "project_required":
             return badRequestResponse(c, result.error.code, result.error.message);
           default:

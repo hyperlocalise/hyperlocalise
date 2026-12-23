@@ -316,7 +316,7 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 
 // assignableJobOwnerByWorkosID resolves who a job is given to and checks they may hold it: a
 // workspace member; not a vendor unless the job is a task on a file; someone in the task's
-// audience when it has one; and an active member who works on jobs for a task on a file, or
+// audience when it has one, and otherwise nobody it leaves out; and an active member who works on jobs for a task on a file, or
 // someone who can open the project otherwise (job-owner.ts).
 func assignableJobOwnerByWorkosID(ctx context.Context, tx pgx.Tx, actor projectActor, jobID, projectID, workosUserID string,
 	fileTask bool, assignmentMode string, currentOwner *string,
@@ -347,6 +347,18 @@ func assignableJobOwnerByWorkosID(ctx context.Context, tx pgx.Tx, actor projectA
 		}
 		if !eligible {
 			return "", jobUpdateFailure{"assignee_not_in_task_audience"}
+		}
+	}
+	// A task for one named person has no audience, but still never goes to someone left out of it,
+	// or who did an earlier step it asks a different reviewer for.
+	if assignmentMode == "direct" && (currentOwner == nil || *currentOwner != ownerID) {
+		var excluded bool
+		if err := tx.QueryRow(ctx, `select `+taskaudience.ExcludedOwnerSQLFor("$2::uuid")+` from jobs j where j.id = $1`,
+			jobID, ownerID).Scan(&excluded); err != nil {
+			return "", fmt.Errorf("check job owner exclusions: %w", err)
+		}
+		if excluded {
+			return "", jobUpdateFailure{"assignee_same_as_previous_review"}
 		}
 	}
 	if fileTask && activeWorker {

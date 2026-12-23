@@ -17,16 +17,22 @@ import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
+import { myJobsViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
+import type { TaskAutoStrategy } from "@/lib/projects/jobs/auto-assign-task";
+import {
+  differentReviewerColumns,
+  type DifferentReviewer,
+} from "@/lib/projects/jobs/different-reviewer";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage } from "../fixtures/browser";
 import { seedSourceFile } from "./content-editor-fixture";
 import { runCron } from "./cron";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { confirmInDialog, jobButton, jobPath } from "./job-page-fixture";
+import { confirmInDialog, jobButton, jobPath, readJob } from "./job-page-fixture";
 import { orgRequest, type GoSvcMethod } from "./members";
 import { emulatorAccessToken } from "./session-cookie";
 import type { Teammate } from "./job-template-fixture";
@@ -35,6 +41,8 @@ import { uiText } from "./ui-text";
 const PAGE_TIMEOUT_MS = 60_000;
 const UI_TIMEOUT_MS = 30_000;
 const TARGET_LOCALE = "fr-FR";
+/** Time for a click to reach the database. */
+const SAVED = { timeout: 15_000, interval: 250 };
 
 type JobInsert = typeof schema.jobs.$inferInsert;
 type NoticeType = (typeof schema.issueNotifications.$inferSelect)["type"];
@@ -47,20 +55,27 @@ export type PersonTaskStep = {
   ownerUserId?: string;
   /** The team whose members may claim the task. */
   claimTeamId?: string;
+  /** The people one of whom gets the task when it opens, in this order. */
+  autoAssign?: { strategy: TaskAutoStrategy; people: readonly Pick<Teammate, "userId">[] };
+  /** The people who may claim the task. */
+  claimPeople?: readonly Pick<Teammate, "userId">[];
+  /** Whose earlier work rules them out. Leave it out to rule out nobody. */
+  differentReviewer?: DifferentReviewer;
   /** Tell the task's maker when nobody claimed it this long after it opened. */
   claimWithinHours?: number;
   dueAt?: Date;
 };
 
 /**
- * Seeds tasks for people on one new file, in French, all made by `makerUserId`: a post-edit, then
- * proofreads. Each waits for the one before it; the first is open. Every string has a
- * translation, so the tasks can be marked done.
+ * Seeds tasks for people on one new file, in French or `targetLocale`, all made by `makerUserId`:
+ * a post-edit, then proofreads. Each waits for the one before it; the first is open. Every string
+ * has a French translation, so French tasks can be marked done.
  */
 export async function seedPersonTasks(
   { organizationId, projectId }: NativeProjectFixture,
   makerUserId: string,
   steps: readonly PersonTaskStep[],
+  targetLocale = TARGET_LOCALE,
 ): Promise<PersonTask[]> {
   const name = randomUUID().slice(0, 8);
   const file = await seedSourceFile({ organizationId, projectId }, `locales/${name}.json`, [
@@ -69,6 +84,12 @@ export async function seedPersonTasks(
   const tasks: PersonTask[] = [];
   for (const [index, step] of steps.entries()) {
     const id = `job_${randomUUID()}`;
+    const people = step.autoAssign?.people ?? step.claimPeople ?? [];
+    const audience = [
+      ...(step.claimTeamId ? [{ kind: "team" as const, teamId: step.claimTeamId }] : []),
+      ...people.map(({ userId }) => ({ kind: "user" as const, userId })),
+    ];
+    const afterJobId = tasks.at(-1)?.id ?? null;
     const values: JobInsert = {
       id,
       organizationId,
@@ -76,16 +97,18 @@ export async function seedPersonTasks(
       createdByUserId: makerUserId,
       ownerUserId: step.ownerUserId ?? null,
       assigneeType: step.ownerUserId ? "user" : null,
-      assignmentMode: step.claimTeamId ? "claim" : "direct",
+      assignmentMode: step.autoAssign ? "auto" : audience.length > 0 ? "claim" : "direct",
+      autoStrategy: step.autoAssign?.strategy ?? null,
+      ...differentReviewerColumns(step.differentReviewer, afterJobId),
       claimWithinHours: step.claimWithinHours ?? null,
       kind: "proofread",
       status: index === 0 ? "waiting_for_review" : "queued",
-      afterJobId: tasks.at(-1)?.id ?? null,
+      afterJobId,
       dueAt: step.dueAt ?? null,
       inputPayload: {
         sourceFileId: file.storedFileId,
         sourceLocale: "en-US",
-        targetLocales: [TARGET_LOCALE],
+        targetLocales: [targetLocale],
         metadata: {
           title: step.title,
           workflowTaskStep: index === 0 ? "edit" : "proofread",
@@ -101,14 +124,12 @@ export async function seedPersonTasks(
         type: "file",
         sourceFileVersionId: file.versionId,
       });
-      if (step.claimTeamId) {
-        await tx.insert(schema.jobAudienceEntries).values({
-          organizationId,
-          jobId: id,
-          kind: "team",
-          teamId: step.claimTeamId,
-          position: 0,
-        });
+      if (audience.length > 0) {
+        await tx
+          .insert(schema.jobAudienceEntries)
+          .values(
+            audience.map((entry, position) => ({ organizationId, jobId: id, position, ...entry })),
+          );
       }
     });
     tasks.push({ id, title: step.title });
@@ -233,6 +254,50 @@ export async function openTaskFromInbox(
     .getByText(task.title)
     .first()
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+/** Opens My jobs and returns the person's link to this task under Available to claim. */
+async function openAvailable(page: Page, organizationSlug: string, task: PersonTask) {
+  // The list shows nothing at all while it loads, so wait for its answer.
+  const [answer] = await Promise.all([
+    page.waitForResponse(
+      (response) => {
+        const url = new URL(response.url());
+        return (
+          response.request().method() === "GET" &&
+          url.pathname === `/v1/orgs/${organizationSlug}/jobs` &&
+          url.searchParams.get("relationship") === "available"
+        );
+      },
+      { timeout: UI_TIMEOUT_MS },
+    ),
+    openPage(page, organizationPath(organizationSlug, "/my-jobs"), "page-my-jobs"),
+  ]);
+  const { jobs } = (await answer.json()) as { jobs: { id: string }[] };
+  const link = page
+    .getByRole("region", { name: uiText(myJobsViewMessages.availableTitle), exact: true })
+    .getByRole("listitem")
+    .filter({ hasText: task.title });
+  return { listed: jobs.some(({ id }) => id === task.id), link };
+}
+
+export async function expectAvailable(page: Page, organizationSlug: string, task: PersonTask) {
+  const { listed, link } = await openAvailable(page, organizationSlug, task);
+  expect(listed).toBe(true);
+  await link.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+export async function expectNotAvailable(page: Page, organizationSlug: string, task: PersonTask) {
+  const { listed, link } = await openAvailable(page, organizationSlug, task);
+  expect(listed).toBe(false);
+  expect(await link.count()).toBe(0);
+}
+
+/** Expects this person to have the task, or nobody, once a change has reached the database. */
+export async function expectOwner(task: PersonTask, owner: Pick<Teammate, "userId"> | null) {
+  await expect
+    .poll(async () => (await readJob(task.id)).ownerUserId, SAVED)
+    .toBe(owner?.userId ?? null);
 }
 
 /** Opens a task's page. */

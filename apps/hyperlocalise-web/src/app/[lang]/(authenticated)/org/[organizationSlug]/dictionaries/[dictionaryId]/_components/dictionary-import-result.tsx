@@ -21,13 +21,13 @@ import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
+import type {
+  DictionaryImportSummary,
+  DictionarySkipReason,
+  DictionarySkippedLine,
+} from "../store/dictionary-detail-store";
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
-import {
-  csvCell,
-  type DictionaryImportSummary,
-  type DictionarySkipReason,
-  type DictionarySkippedLine,
-} from "./dictionary-word-input";
+import { csvCell } from "./dictionary-word-input";
 
 const SHOWN_SKIPPED_LINES = 4;
 

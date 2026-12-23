@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, count, desc, eq, inArray, isNotNull, isNull, max, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { enqueueJobUpdatedActivity } from "@/lib/activity-log/job-automation-events";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -266,9 +266,16 @@ async function pickOwner(input: {
     });
   }
   // No workflow step to keep the turn: whoever was last given an `auto` task longest ago, and
-  // anyone never given one first.
+  // anyone never given one first. When a task was given is when its owner last changed: its
+  // `updatedAt` also moves with every edit, and when it is marked done. Change events are deleted
+  // after a while, and the job's creation then stands in.
+  const givenAt = sql`max(coalesce((
+    select max(given.occurred_at) from job_change_events given
+    where given.job_id = "jobs"."id"
+      and given.type = 'job.assignee_changed' and given.assignee_type = 'user'
+  ), "jobs"."created_at"))`.mapWith(schema.jobs.createdAt);
   const lastGiven = await database
-    .select({ ownerUserId: schema.jobs.ownerUserId, at: max(schema.jobs.updatedAt) })
+    .select({ ownerUserId: schema.jobs.ownerUserId, at: givenAt })
     .from(schema.jobs)
     .where(
       and(
@@ -277,9 +284,8 @@ async function pickOwner(input: {
         inArray(schema.jobs.ownerUserId, pool),
       ),
     )
-    .groupBy(schema.jobs.ownerUserId)
-    .orderBy(desc(sql`max(${schema.jobs.updatedAt})`));
-  const given = new Map(lastGiven.map((row) => [row.ownerUserId!, row.at?.getTime() ?? 0]));
+    .groupBy(schema.jobs.ownerUserId);
+  const given = new Map(lastGiven.map((row) => [row.ownerUserId!, row.at.getTime()]));
   const never = pool.find((userId) => !given.has(userId));
   if (never) {
     return never;

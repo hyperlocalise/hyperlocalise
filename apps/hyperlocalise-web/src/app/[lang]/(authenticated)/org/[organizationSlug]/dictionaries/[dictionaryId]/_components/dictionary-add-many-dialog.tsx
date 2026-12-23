@@ -32,6 +32,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 
+import type { DictionaryImportSummary } from "../store/dictionary-detail-store";
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
 import { SkippedLineRow } from "./dictionary-import-result";
 import {
@@ -45,7 +46,6 @@ import {
   mergeImportResults,
   splitPastedWords,
   type DictionaryImportChunk,
-  type DictionaryImportSummary,
 } from "./dictionary-word-input";
 
 const PREVIEW_DELAY_MS = 350;

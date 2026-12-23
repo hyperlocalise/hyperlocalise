@@ -25,6 +25,7 @@ import {
   contentEditorQueuePanelMessages as queueMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
@@ -41,9 +42,11 @@ import { editTargets, exportXliff, importXliff, toast } from "../helpers/bilingu
 import {
   approveButton,
   approveTranslation,
+  chooseFilesPanelAction,
   editorRow,
   filterQueue,
   mergeIdenticalStrings,
+  openContentEditor,
   openRow,
   rowTextBox,
   saveDraft,
@@ -53,6 +56,7 @@ import {
   scrollUntilNextPage,
   seedSourceFile,
   seedStringsTask,
+  showFilesPanel,
   signInMember,
   type SeededString,
 } from "../helpers/content-editor-fixture";
@@ -67,7 +71,7 @@ import {
 import { provisionMultiFileFixture, type MultiFileSpec } from "../helpers/find-replace-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createBranch } from "../helpers/project-branches";
-import { uploadFileInBrowser } from "../helpers/project-files";
+import { readFileHidden, uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
@@ -511,6 +515,63 @@ describe("the editor on every file of a project", () => {
           [APP]: { title: { text: "Panier", status: "approved" } },
           [SITE]: { title: { text: "Livraison", status: "approved" } },
         }),
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "leaves the strings of a hidden file out of the list, Approve and merged rows",
+    async () => {
+      const { page, project } = await provisionProject([
+        {
+          path: APP,
+          strings: [
+            { key: "save", sourceText: "Save", text: "Garder" },
+            { key: "title", sourceText: "Basket", text: "Panier" },
+          ],
+        },
+        {
+          path: MAIL,
+          strings: [
+            { key: "save", sourceText: "Save", text: "Garder" },
+            { key: "title", sourceText: "Old newsletter", text: "Ancien bulletin" },
+          ],
+        },
+        { path: SITE, strings: [{ key: "save", sourceText: "Save", text: "Garder" }] },
+      ]);
+      await openContentEditor(page, project, APP);
+      await showFilesPanel(page, MAIL);
+      await chooseFilesPanelAction(page, MAIL, projectFileTreeContextMenuMessages.hideFile);
+      await vi.waitFor(async () => {
+        expect(await readFileHidden(project.projectId, MAIL)).toBe(true);
+      }, SAVED);
+      const before = await readTranslationsByFile(project.projectId, [APP, MAIL, SITE]);
+
+      const { firstPage } = await openAllFiles(page, project);
+      expect(listed(firstPage)).toEqual([`${APP}: Save`, `${APP}: Basket`, `${SITE}: Save`]);
+      expect(firstPage.pagination?.totalCount).toBe(3);
+      await tickAllLoaded(page);
+      await bulkApprove(
+        page,
+        uiText(projectFileCatWorkspaceMessages.bulkApproveDone, { approved: 3 }),
+      );
+      const approved = withChanges(before, {
+        [APP]: {
+          save: { text: "Garder", status: "approved" },
+          title: { text: "Panier", status: "approved" },
+        },
+        [SITE]: { save: { text: "Garder", status: "approved" } },
+      });
+      await expectTranslations(project, approved);
+
+      // The copy in the hidden file is not one of the merged row's.
+      await leaveSelection(page);
+      await saveDraft(page, await mergeIdenticalStrings(page, 2), "Enregistrer");
+      const saved = { text: "Enregistrer", status: "draft" };
+      await expectTranslations(
+        project,
+        withChanges(approved, { [APP]: { save: saved }, [SITE]: { save: saved } }),
       );
     },
     TEST_TIMEOUT_MS,
