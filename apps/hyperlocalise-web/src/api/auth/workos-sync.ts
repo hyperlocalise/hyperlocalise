@@ -278,21 +278,40 @@ export async function syncWorkosIdentity(
     const user = await saveWorkosUser(tx, identity.user, now);
     const organization = await saveWorkosOrganization(tx, identity.organization, now);
 
-    const [previousMembership] = options.recordActivity
-      ? await tx
-          .select({
-            role: schema.organizationMemberships.role,
-            workosMembershipId: schema.organizationMemberships.workosMembershipId,
-          })
-          .from(schema.organizationMemberships)
-          .where(
-            and(
-              eq(schema.organizationMemberships.organizationId, organization.id),
-              eq(schema.organizationMemberships.userId, user.id),
-            ),
-          )
-          .limit(1)
-      : [];
+    const readMembership = async () => {
+      const [saved] = await tx
+        .select({
+          role: schema.organizationMemberships.role,
+          workosMembershipId: schema.organizationMemberships.workosMembershipId,
+        })
+        .from(schema.organizationMemberships)
+        .where(
+          and(
+            eq(schema.organizationMemberships.organizationId, organization.id),
+            eq(schema.organizationMemberships.userId, user.id),
+          ),
+        )
+        .limit(1);
+      return saved;
+    };
+
+    const savedMembership = await readMembership();
+    if (
+      savedMembership &&
+      savedMembership.role === identity.membership.role &&
+      savedMembership.workosMembershipId === (identity.membership.workosMembershipId ?? null)
+    ) {
+      return { user, organization, membership: savedMembership };
+    }
+
+    // Several requests can bring the same change at once. They take turns on the user's row, which
+    // exists even before the membership does, and read again, so only the first records the change.
+    await tx
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.id, user.id))
+      .for("no key update");
+    const previousMembership = await readMembership();
 
     const [membership] = await tx
       .insert(schema.organizationMemberships)

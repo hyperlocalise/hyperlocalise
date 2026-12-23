@@ -150,6 +150,28 @@ describe("first sign-in on several requests at once", () => {
     }
   });
 
+  it("records a join and a role change once", async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const identity = createWorkosIdentity();
+      const syncTogether = (membership: typeof identity.membership) =>
+        Promise.all(
+          Array.from({ length: 4 }, () =>
+            syncWorkosIdentity(db, { ...identity, membership }, { recordActivity: true }),
+          ),
+        );
+      await syncWorkosUser(db, identity.user);
+      enqueueActivityLogEventsMock.mockClear();
+
+      await syncTogether({ ...identity.membership, role: "translator" });
+      await syncTogether({ ...identity.membership, role: "reviewer" });
+
+      expect(enqueuedActivityEvents().map(({ eventType }) => eventType)).toEqual([
+        "member_joined",
+        "member_role_changed",
+      ]);
+    }
+  });
+
   it("still refuses an email that belongs to someone else", async () => {
     const { user } = createWorkosIdentity();
     const other = createWorkosIdentity();
