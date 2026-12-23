@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -248,13 +249,13 @@ export function ContentEditorHubspotPushDialog({
                 frame="none"
               />
             ) : visibleItems.length === 0 ? (
-              <p className="p-6 text-center text-sm text-muted-foreground">
+              <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="subtle">
                 <FormattedMessage
                   {...(items.length === 0 ? messages.noItems : messages.noMatchingItems)}
                 />
-              </p>
+              </Box>
             ) : (
-              <div className="divide-y divide-border">
+              <Rows spacing="0" dividers>
                 {visibleItems.map((item) => (
                   <HubspotPushItemRow
                     key={`${item.resourceKind}-${item.sourceId}`}
@@ -264,7 +265,7 @@ export function ContentEditorHubspotPushDialog({
                     onCheckedChange={(checked) => toggleSourcePath(item.sourcePath, checked)}
                   />
                 ))}
-              </div>
+              </Rows>
             )}
           </ScrollArea>
         </Box>
@@ -366,15 +367,30 @@ function HubspotPushItemRow({
         <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
           {item.name}
         </Text>
-        <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
-          {item.sourcePath}
-        </span>
+        <Box tagName="span" display="block" paddingTop="0.25u">
+          <Text
+            tagName="span"
+            display="block"
+            lineClamp={1}
+            font="mono"
+            size="xsmall"
+            tone="subtle"
+          >
+            {item.sourcePath}
+          </Text>
+        </Box>
         <ContentEditorPushLocaleProgressRows locales={item.locales ?? []} />
         {item.status === "push_failed" ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <Box
+            tagName="span"
+            display="block"
+            textSize="xsmall"
+            textTone="critical"
+            paddingTop="0.5u"
+          >
             <FormattedMessage {...messages.lastPushFailed} />
             {item.lastError ? ` · ${item.lastError}` : null}
-          </span>
+          </Box>
         ) : null}
       </Box>
     </label>

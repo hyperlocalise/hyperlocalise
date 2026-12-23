@@ -477,7 +477,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
                 )}
               >
-                <div>
+                <Box>
                   <Box
                     display="flex"
                     flexWrap="wrap"
@@ -540,8 +540,8 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       />
                     </Box>
                   ) : null}
-                </div>
-                <div>
+                </Box>
+                <Box>
                   {showGenerationCard ? (
                     <div className="bg-muted-faint p-4 sm:p-6">
                       <ImageGenerationLoadingCard
@@ -574,14 +574,21 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       }
                     />
                   ) : (
-                    <p className="p-6 text-sm text-muted-foreground">
+                    <Box tagName="p" padding="3u" textSize="small" textTone="subtle">
                       {intl.formatMessage(messages.emptyTarget)}
-                    </p>
+                    </Box>
                   )}
                   {wipe && !showGenerationCard ? (
-                    <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+                    <Box
+                      tagName="p"
+                      border="top"
+                      paddingX="2u"
+                      paddingY="1u"
+                      textSize="xsmall"
+                      textTone="subtle"
+                    >
                       {intl.formatMessage(messages.dividerHint)}
-                    </p>
+                    </Box>
                   ) : null}
                   {failedInstructions !== null && !showGenerationCard ? (
                     <Box
@@ -613,25 +620,39 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     </Box>
                   ) : null}
                   {editFailed && !showGenerationCard ? (
-                    <p role="alert" className="border-t p-4 text-sm text-destructive">
+                    <Box
+                      tagName="p"
+                      role="alert"
+                      border="top"
+                      padding="2u"
+                      textSize="small"
+                      textTone="critical"
+                    >
                       {intl.formatMessage(
                         editFailed.refused
                           ? aiCreditExhaustedMessages.exhausted
                           : imageEditMessages.editError,
                       )}
-                    </p>
+                    </Box>
                   ) : null}
                   {previewOutdated ? (
-                    <p role="status" className="border-t p-4 text-sm text-muted-foreground">
+                    <Box
+                      tagName="p"
+                      role="status"
+                      border="top"
+                      padding="2u"
+                      textSize="small"
+                      textTone="subtle"
+                    >
                       {intl.formatMessage(messages.previewOutdated)}
-                    </p>
+                    </Box>
                   ) : null}
                   {!props.targetSrc && !showGenerationCard ? (
-                    <p className="border-t p-4 text-sm text-muted-foreground">
+                    <Box tagName="p" border="top" padding="2u" textSize="small" textTone="subtle">
                       {intl.formatMessage(messages.noTarget)}
-                    </p>
+                    </Box>
                   ) : null}
-                </div>
+                </Box>
               </motion.section>
             </AnimatePresence>
           </div>

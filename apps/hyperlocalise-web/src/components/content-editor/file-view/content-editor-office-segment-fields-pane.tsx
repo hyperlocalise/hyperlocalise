@@ -22,6 +22,7 @@ import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segme
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -164,9 +165,9 @@ export function ContentEditorOfficeSegmentFieldsPane({
         <List ordered spacing="2u">
           {groupOfficeSegments(segments).map((run, runIndex) => (
             <Rows tagName="li" key={`${run.group.id}:${runIndex}`} spacing="1u">
-              <h3 className="text-xs font-medium text-muted-foreground">
+              <Title tagName="h3" typographyRole="label-title" tone="subtle">
                 {groupHeading(intl, run.group)}
-              </h3>
+              </Title>
               <ol className="flex flex-col gap-3 border-s border-border ps-3">
                 {run.segments.map((segment) => {
                   const readOnly = !canEdit || isContentEditorSegmentReadOnly(segment) || isSaving;
@@ -174,7 +175,15 @@ export function ContentEditorOfficeSegmentFieldsPane({
                   const sourceText = officeFieldText(segment.sourceText);
                   return (
                     <Rows tagName="li" key={segment.id} spacing="0.5u">
-                      <span className="flex items-center gap-1.5 text-2xs font-medium text-muted-foreground tabular-nums">
+                      <Row
+                        tagName="span"
+                        spacing="0.75u"
+                        alignY="center"
+                        textSize="xxsmall"
+                        textWeight="medium"
+                        textTone="subtle"
+                        textNumeric="tabular"
+                      >
                         {label}
                         {/* Grouped, this field saves to every identical paragraph. */}
                         {contentEditorRepeatCount(segment) > 0 ? (
@@ -188,10 +197,10 @@ export function ContentEditorOfficeSegmentFieldsPane({
                         {canEdit && segment.outsideTask && !segment.isLocked ? (
                           <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-2xs" />
                         ) : null}
-                      </span>
-                      <p className="text-xs whitespace-pre-wrap text-muted-foreground">
+                      </Row>
+                      <Text size="xsmall" preserveWhitespace tone="subtle">
                         {sourceText}
-                      </p>
+                      </Text>
                       <ContentEditorPresenceField
                         segmentIds={[segment.id]}
                         targetLocale={segment.targetLocale}

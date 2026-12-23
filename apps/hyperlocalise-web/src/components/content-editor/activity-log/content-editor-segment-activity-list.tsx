@@ -34,6 +34,7 @@ import {
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -171,7 +172,9 @@ function RevisionChange({ before, after }: { before: string; after: string }) {
             {part.text}
           </ins>
         ) : (
-          <span key={index}>{part.text}</span>
+          <Text tagName="span" size="inherit" key={index}>
+            {part.text}
+          </Text>
         ),
       )}
     </p>
@@ -204,7 +207,7 @@ function ActivityEntry({
     : undefined;
 
   return (
-    <li className="py-2.5" data-activity-kind={kind}>
+    <Box tagName="li" paddingY="1.25u" data-activity-kind={kind}>
       <Columns spacing="1u" alignY="start">
         <Column width="content">
           <div
@@ -263,7 +266,7 @@ function ActivityEntry({
           {change ? <RevisionChange before={change.before} after={change.after} /> : null}
         </Column>
       </Columns>
-    </li>
+    </Box>
   );
 }
 
@@ -351,12 +354,18 @@ export function ContentEditorSegmentActivityList({
             </Text>
           </p>
           {status.kind === "approved" && editsSinceApproval > 0 ? (
-            <p className="mt-0.5 text-xs font-medium text-warning">
+            <Box
+              tagName="p"
+              textSize="xsmall"
+              textWeight="medium"
+              textTone="warn"
+              paddingTop="0.25u"
+            >
               {intl.formatMessage(messages.editedAfterApproval)} ·{" "}
               {intl.formatMessage(messages.summaryEditedAfterApproval, {
                 count: editsSinceApproval,
               })}
-            </p>
+            </Box>
           ) : null}
         </div>
       ) : null}
@@ -381,9 +390,9 @@ export function ContentEditorSegmentActivityList({
       </ToggleGroup>
 
       {visible.length === 0 ? (
-        <p className="py-4 text-sm text-muted-foreground">
+        <Box tagName="p" paddingY="2u" textSize="small" textTone="subtle">
           {intl.formatMessage(messages.filterEmpty)}
-        </p>
+        </Box>
       ) : (
         <ol className="divide-y divide-border">
           {visible.map((item) => (

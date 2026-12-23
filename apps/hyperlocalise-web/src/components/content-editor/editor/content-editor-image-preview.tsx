@@ -19,6 +19,7 @@ import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 export function ContentEditorImagePreview({
@@ -55,9 +56,9 @@ export function ContentEditorImagePreview({
           textAlign="center"
         >
           <ImageIcon className="size-6 opacity-60" aria-hidden />
-          <span>
+          <Text tagName="span" size="inherit">
             {emptyLabel ?? <FormattedMessage {...contentEditorEditorPanelMessages.imageEmpty} />}
-          </span>
+          </Text>
         </Box>
       </div>
     );

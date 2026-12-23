@@ -106,10 +106,19 @@ export function ContentEditorEditorPanelSkeleton() {
             </Row>
             <List spacing="1.5u">
               {[0, 1].map((item) => (
-                <li key={item} className="space-y-2 rounded-lg border border-border p-3">
+                <Box
+                  tagName="li"
+                  key={item}
+                  borderRadius="medium"
+                  border="standard"
+                  padding="1.5u"
+                  display="flex"
+                  flexDirection="column"
+                  spacing="1u"
+                >
                   <Skeleton shape="round" height={3} width={24} />
                   <Skeleton shape="round" height={4} width="full" />
-                </li>
+                </Box>
               ))}
             </List>
           </Box>
@@ -134,14 +143,22 @@ export function ContentEditorIntelligencePanelSkeleton() {
           <Skeleton shape="round" height={3} width="full" maxWidth={80} />
         </Box>
       </Box>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+      <Box
+        minHeight="0"
+        flexSize="grow"
+        overflow="scrollY"
+        padding="2u"
+        display="flex"
+        flexDirection="column"
+        spacing="2.5u"
+      >
         {[0, 1, 2].map((item) => (
           <Rows key={item} spacing="1u">
             <Skeleton shape="round" height={3} width={28} />
             <Skeleton height={16} width="full" />
           </Rows>
         ))}
-      </div>
+      </Box>
     </div>
   );
 }

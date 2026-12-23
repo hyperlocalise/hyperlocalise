@@ -211,7 +211,13 @@ export function SegmentRevisions({
           {items.map((revision, index) => {
             const previous = items[index + 1];
             return (
-              <li key={revision.id} className="rounded-md border p-3">
+              <Box
+                tagName="li"
+                key={revision.id}
+                borderRadius="standard"
+                border="standard"
+                padding="1.5u"
+              >
                 <Row
                   spacing="1u"
                   alignY="center"
@@ -241,16 +247,16 @@ export function SegmentRevisions({
                   ) : null}
                 </Row>
                 {revision.restoredFromRevisionId ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
                     <FormattedMessage {...messages.restoredLabel} />
-                  </p>
+                  </Box>
                 ) : revision.operationId?.startsWith(UNDO_OPERATION_PREFIX) ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
                     <FormattedMessage {...messages.undoneLabel} />
-                  </p>
+                  </Box>
                 ) : null}
                 <RevisionText text={revision.text} previousText={previous?.text} />
-                <div className="mt-2 flex flex-wrap gap-2">
+                <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="1u">
                   {!revision.isCurrent ? (
                     <Button
                       size="sm"
@@ -275,8 +281,8 @@ export function SegmentRevisions({
                       <FormattedMessage {...messages.undo} />
                     </Button>
                   ) : null}
-                </div>
-              </li>
+                </Box>
+              </Box>
             );
           })}
         </List>

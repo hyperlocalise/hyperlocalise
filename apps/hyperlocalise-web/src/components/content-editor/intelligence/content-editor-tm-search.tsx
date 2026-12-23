@@ -30,7 +30,7 @@ import { InputGroupButton } from "@/components/ui/input-group";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SearchField } from "@/components/ui/search-field";
@@ -124,7 +124,15 @@ function SearchResultRow({
   const displaySource = formatInternalMarkupForDisplay(source);
 
   return (
-    <li className="space-y-2 px-3 py-3" data-testid="tm-search-result">
+    <Box
+      tagName="li"
+      paddingX="1.5u"
+      paddingY="1.5u"
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+      data-testid="tm-search-result"
+    >
       <Rows spacing="0.5u">
         {hasTarget ? (
           <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="content">
@@ -141,7 +149,9 @@ function SearchResultRow({
         </Text>
       </Rows>
       <Row spacing="1u" alignX="spaceBetween" alignY="end">
-        <div className="min-w-0 space-y-0.5 text-xs text-subtle-foreground">{meta}</div>
+        <Rows spacing="0.25u" minWidth="0" textSize="xsmall" textTone="subtlest">
+          {meta}
+        </Rows>
         {hasTarget ? (
           <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
             <CopyButton value={target} variant="ghost">
@@ -167,7 +177,7 @@ function SearchResultRow({
           </Box>
         ) : null}
       </Row>
-    </li>
+    </Box>
   );
 }
 
@@ -201,7 +211,9 @@ function ResultGroup({
         paddingX="1.5u"
         paddingY="0.75u"
       >
-        <h4 className="text-xs font-medium text-foreground">{title}</h4>
+        <Title tagName="h4" typographyRole="label-title" tone="content">
+          {title}
+        </Title>
         <Badge variant="outline" size="sm">
           {intl.formatMessage(messages.resultCount, { count })}
         </Badge>
@@ -226,7 +238,7 @@ function SearchResults({
   const formatDate = (value: string) => intl.formatDate(value, { dateStyle: "medium" });
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <ResultGroup
         title={intl.formatMessage(messages.groupTranslationMemory)}
         count={results.translationMemoryEntries.length}
@@ -322,7 +334,7 @@ function SearchResults({
           />
         ))}
       </ResultGroup>
-    </div>
+    </Rows>
   );
 }
 
@@ -453,7 +465,7 @@ function ContentEditorTmSearchForm({
   }
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <form className="space-y-2" onSubmit={handleSubmit} role="search">
         <SearchField
           ref={inputRef}
@@ -530,7 +542,7 @@ function ContentEditorTmSearchForm({
           onInsert={onInsert}
         />
       ) : null}
-    </div>
+    </Rows>
   );
 }
 

@@ -27,8 +27,10 @@ import {
   IssueTypePicker,
   type IssueTypeValue,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-type-picker";
+import { List } from "@/components/ui/list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
@@ -84,7 +86,16 @@ function ContentEditorEditorCommentItem({
   onResolveComment?: (commentId: string) => void | Promise<void>;
 }) {
   return (
-    <li className="space-y-1 rounded-lg border border-border bg-background p-3">
+    <Box
+      tagName="li"
+      borderRadius="medium"
+      border="standard"
+      background="canvas"
+      padding="1.5u"
+      display="flex"
+      flexDirection="column"
+      spacing="0.5u"
+    >
       <Row spacing="1.25u">
         <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
         <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
@@ -110,7 +121,9 @@ function ContentEditorEditorCommentItem({
               </Text>
             ) : null}
             {comment.createdAt ? (
-              <span>{formatCommentTimestamp(intl, comment.createdAt)}</span>
+              <Text tagName="span" size="inherit">
+                {formatCommentTimestamp(intl, comment.createdAt)}
+              </Text>
             ) : null}
             {comment.status ? <span className="capitalize">{comment.status}</span> : null}
           </Row>
@@ -137,7 +150,7 @@ function ContentEditorEditorCommentItem({
           </Button>
         </Box>
       ) : null}
-    </li>
+    </Box>
   );
 }
 
@@ -162,14 +175,20 @@ function ContentEditorEditorCommentsList({
     return (
       <ul className="animate-skeleton-reveal space-y-3" aria-busy="true">
         {Array.from({ length: 2 }, (_, index) => (
-          <li
+          <Box
+            tagName="li"
             key={`comment-skeleton-${index}`}
-            className="space-y-2 rounded-lg border border-border p-3"
+            borderRadius="medium"
+            border="standard"
+            padding="1.5u"
+            display="flex"
+            flexDirection="column"
+            spacing="1u"
           >
             <Skeleton shape="round" height={3} width={24} />
             <Skeleton shape="round" height={4} width="full" />
             <Skeleton shape="round" height={3} width={32} />
-          </li>
+          </Box>
         ))}
       </ul>
     );
@@ -184,7 +203,7 @@ function ContentEditorEditorCommentsList({
   }
 
   return (
-    <ul className="space-y-3">
+    <List spacing="1.5u">
       {comments.map((comment) => (
         <ContentEditorEditorCommentItem
           key={comment.id}
@@ -196,7 +215,7 @@ function ContentEditorEditorCommentsList({
           onResolveComment={onResolveComment}
         />
       ))}
-    </ul>
+    </List>
   );
 }
 
@@ -235,7 +254,7 @@ function ThreadCommentBody({
   return (
     <Row spacing="1.25u" width="auto">
       <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
-      <div className="min-w-0 flex-1 space-y-1">
+      <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
         <Row
           spacing="1u"
           alignY="center"
@@ -250,7 +269,9 @@ function ThreadCommentBody({
             </Text>
           ) : null}
           {comment.createdAt ? (
-            <span>{formatCommentTimestamp(intl, comment.createdAt)}</span>
+            <Text tagName="span" size="inherit">
+              {formatCommentTimestamp(intl, comment.createdAt)}
+            </Text>
           ) : null}
         </Row>
         <MarkdownPreview
@@ -258,7 +279,7 @@ function ThreadCommentBody({
           chrome="minimal"
           className="border-0 bg-transparent p-0 text-sm leading-relaxed"
         />
-      </div>
+      </Box>
     </Row>
   );
 }
@@ -352,14 +373,14 @@ function ContentEditorCommentThreadItem({
       {replies.length > 0 ? (
         <ul className="space-y-3 border-s border-border ps-3">
           {replies.map((reply) => (
-            <li key={reply.id}>
+            <Box tagName="li" key={reply.id}>
               <ThreadCommentBody comment={reply} intl={intl} />
-            </li>
+            </Box>
           ))}
         </ul>
       ) : null}
       {replyOpen ? (
-        <div className="space-y-2">
+        <Rows spacing="1u">
           <ContentEditorCommentMentionComposer
             key={replyKey}
             organizationSlug={threads.organizationSlug}
@@ -387,7 +408,7 @@ function ContentEditorCommentThreadItem({
               <FormattedMessage {...threadMessages.sendReply} />
             </Button>
           </Row>
-        </div>
+        </Rows>
       ) : isThreadRoot && (canResolve || (canAddComment && !isResolved)) ? (
         <Row spacing="0.5u" alignX="end" width="auto">
           {!isResolved && canAddComment && onAddComment ? (
@@ -522,13 +543,23 @@ export const ContentEditorEditorCommentsSection = observer(
           {isLoading ? (
             <Skeleton shape="round" height={3} width={6} />
           ) : (
-            <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-foreground tabular-nums">
+            <Box
+              tagName="span"
+              borderRadius="full"
+              border="standard"
+              paddingX="1u"
+              paddingY="0.25u"
+              textSize="xsmall"
+              textWeight="medium"
+              textTone="content"
+              textNumeric="tabular"
+            >
               {segmentComments.length}
-            </span>
+            </Box>
           )}
         </Row>
         {threads && !isLoading && segmentComments.length > 0 ? (
-          <ul className="space-y-3">
+          <List spacing="1.5u">
             {groupCommentThreads(segmentComments).map((thread) =>
               thread.root.type === "issue" ? (
                 <ContentEditorEditorCommentItem
@@ -556,7 +587,7 @@ export const ContentEditorEditorCommentsSection = observer(
                 />
               ),
             )}
-          </ul>
+          </List>
         ) : (
           <ContentEditorEditorCommentsList
             comments={segmentComments}
@@ -640,7 +671,7 @@ export const ContentEditorEditorCommentsSection = observer(
               <FormattedMessage {...contentEditorEditorPanelMessages.addToIssueSheet} />
             </Button>
           ) : (
-            <span />
+            <Text tagName="span" size="inherit" />
           )}
           <Button
             variant={trimmedCommentDraft ? "default" : "outline"}

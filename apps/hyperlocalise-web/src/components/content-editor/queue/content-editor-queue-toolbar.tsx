@@ -610,12 +610,20 @@ function ContentEditorBulkBar({
       aria-label={intl.formatMessage(contentEditorBulkBarMessages.barAria)}
       className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted-faint px-2 py-px"
     >
-      <span role="status" className="px-1 text-xs font-medium text-foreground tabular-nums">
+      <Box
+        tagName="span"
+        role="status"
+        paddingX="0.5u"
+        textSize="xsmall"
+        textWeight="medium"
+        textTone="content"
+        textNumeric="tabular"
+      >
         <FormattedMessage
           {...contentEditorBulkBarMessages.selectedCount}
           values={{ count: selectedCount }}
         />
-      </span>
+      </Box>
       {selectAllButton}
       {onBulkApprove ? (
         <Button type="button" size="compact" onClick={onBulkApprove} disabled={!canMutate}>

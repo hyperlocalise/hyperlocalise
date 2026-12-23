@@ -39,6 +39,7 @@ import {
   type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
@@ -87,7 +88,7 @@ export function ContentEditorImportDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-2">
+        <Rows spacing="1u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.fileLabel} />
           </Text>
@@ -115,7 +116,7 @@ export function ContentEditorImportDialog({
               {selectedFile ? selectedFile.name : <FormattedMessage {...messages.noFileSelected} />}
             </Text>
           </Row>
-        </div>
+        </Rows>
 
         <TranslationImportStatusToggle
           value={status}

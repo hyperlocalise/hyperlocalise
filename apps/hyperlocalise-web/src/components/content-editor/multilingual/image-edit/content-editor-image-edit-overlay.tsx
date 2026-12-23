@@ -21,6 +21,7 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { IMAGE_EDIT_MARK_COLOR } from "@/lib/projects/files/image-edit";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -168,9 +169,9 @@ const PinEditor = observer(function PinEditor({
           ))}
         </ul>
       ) : (
-        <p className="px-1 pb-0.5 text-2xs text-muted-foreground">
+        <Box tagName="p" paddingX="0.5u" paddingBottom="0.25u" textSize="xxsmall" textTone="subtle">
           {intl.formatMessage(messages.referenceHint)}
-        </p>
+        </Box>
       )}
     </div>
   );

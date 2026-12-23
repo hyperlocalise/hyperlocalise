@@ -81,9 +81,9 @@ function ContentEditorPanelErrorFallback({
           <FormattedMessage {...panelTitleMessageByScope[scope]} />
         </AlertTitle>
         <AlertDescription className="space-y-3">
-          <p>
+          <Text size="inherit">
             <FormattedMessage {...contentEditorPanelErrorBoundaryMessages.description} />
-          </p>
+          </Text>
           {process.env.NODE_ENV !== "production" && errorMessage ? (
             <Text font="mono" size="xsmall" breakBehavior="word">
               {errorMessage}

@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
@@ -66,12 +67,12 @@ export const ContentEditorEditorVideoSourceSection = observer(
           {showKey ? (
             <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
           ) : null}
-          <h3 className="text-xs font-medium text-muted-foreground">
+          <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage
               {...contentEditorEditorPanelMessages.sourceHeading}
               values={{ locale: segment.sourceLocale }}
             />
-          </h3>
+          </Title>
         </Rows>
 
         {isVideoMode(segment) || treatAsVideo ? (
@@ -148,12 +149,12 @@ export const ContentEditorEditorVideoTargetSection = observer(
 
     return (
       <Rows tagName="section" spacing="1.5u">
-        <h3 className="text-xs font-medium text-muted-foreground">
+        <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
             values={{ locale: segment.targetLocale }}
           />
-        </h3>
+        </Title>
 
         {isLoading ? (
           <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">

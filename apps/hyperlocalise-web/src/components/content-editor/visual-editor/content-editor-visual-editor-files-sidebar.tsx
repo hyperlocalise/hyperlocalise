@@ -16,6 +16,8 @@ import { FormattedMessage } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { ContentEditorFilesSidebar } from "@/components/content-editor/files/content-editor-files-sidebar";
+import { Rows } from "@/components/ui/layout/rows";
+import { Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 
@@ -43,15 +45,15 @@ export function ContentEditorVisualEditorFilesSidebar({
       className={className}
       footer={
         <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="1.5u">
-          <div className="space-y-2">
-            <h3 className="text-xs font-medium text-muted-foreground">
+          <Rows spacing="1u">
+            <Title tagName="h3" typographyRole="label-title" tone="subtle">
               <FormattedMessage {...contentEditorVisualEditorMessages.progressTitle} />
-            </h3>
+            </Title>
             <Progress value={progress.percent} className="gap-1.5">
               <ProgressLabel className="text-xs text-foreground">{progress.locale}</ProgressLabel>
               <ProgressValue className="text-xs" />
             </Progress>
-          </div>
+          </Rows>
 
           <dl className="grid grid-cols-3 gap-2 text-center">
             <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">

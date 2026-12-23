@@ -14,6 +14,7 @@
  */
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import {
   ContentEditorDetailsTmSection,
@@ -36,12 +37,12 @@ function ContentEditorTmWithSearch(props: ContentEditorIntelligencePanelProps) {
   return (
     <>
       {props.segmentId ? <ContentEditorPanelLocaleNote segmentId={props.segmentId} /> : null}
-      <div className="mb-3">
+      <Box paddingBottom="1.5u">
         <ContentEditorTmSearchBody
           panel="tm"
           onInsert={canUseMatches ? props.onInsertCharacter : undefined}
         />
-      </div>
+      </Box>
       <ContentEditorDetailsTmSection {...props} />
       {/* The section hides itself without matches; the tab says why instead of standing empty. */}
       {!props.isConcordanceLoading && props.isConcordanceFailed ? (
