@@ -100,9 +100,9 @@ export function NavUser({
                     shape="pill"
                     className="p-0 data-open:bg-accent"
                   >
-                    <Avatar className="size-7 rounded-full">
+                    <Avatar size="md">
                       <AvatarImage src={user.avatar} alt={user.name} />
-                      <AvatarFallback className="rounded-full text-xs">{initials}</AvatarFallback>
+                      <AvatarFallback>{initials}</AvatarFallback>
                     </Avatar>
                     <VisuallyHidden>
                       <FormattedMessage
@@ -136,9 +136,9 @@ export function NavUser({
                 textAlign="start"
                 textSize="small"
               >
-                <Avatar className="size-8 rounded-full">
+                <Avatar>
                   <AvatarImage src={user.avatar} alt={user.name} />
-                  <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
+                  <AvatarFallback>{initials}</AvatarFallback>
                 </Avatar>
                 <div className="grid min-w-0 flex-1 text-start text-sm leading-tight">
                   <Text tagName="span" lineClamp={1} weight="medium" size="inherit">

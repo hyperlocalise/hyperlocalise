@@ -39,18 +39,9 @@ export function ProjectAvatar({
   return (
     <span className={cn("relative inline-flex shrink-0", className)} title={project.name}>
       {project.logoUrl ? (
-        <Avatar
-          className={cn(
-            compact ? "size-5 rounded-md after:rounded-md" : "size-8 rounded-lg after:rounded-lg",
-          )}
-        >
-          <AvatarImage
-            src={project.logoUrl}
-            alt=""
-            referrerPolicy="no-referrer"
-            className={cn("object-contain", compact ? "rounded-md" : "rounded-lg")}
-          />
-          <AvatarFallback className="rounded-[inherit] bg-transparent">
+        <Avatar size={compact ? "xs" : "default"} shape="square">
+          <AvatarImage src={project.logoUrl} alt="" referrerPolicy="no-referrer" fit="contain" />
+          <AvatarFallback tone="transparent">
             <ProjectIconTile icon={icon} size={size} />
           </AvatarFallback>
         </Avatar>

@@ -43,11 +43,10 @@ function PresenceAvatarGroup({
           key={person.userId}
           author={person.name}
           authorUserId={person.userId}
-          className="mt-0"
         />
       ))}
       {people.length > limit ? (
-        <AvatarGroupCount className="text-[10px]">
+        <AvatarGroupCount>
           {intl.formatMessage(messages.more, { count: people.length - limit })}
         </AvatarGroupCount>
       ) : null}

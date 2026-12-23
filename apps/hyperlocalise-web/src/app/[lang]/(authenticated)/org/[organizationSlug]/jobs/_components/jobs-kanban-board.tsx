@@ -308,12 +308,8 @@ export function JobAssignees({ job }: { job: JobRow }) {
   if (users.length === 0) {
     if (job.assigneeType !== "agent") return null;
     return (
-      <Avatar
-        size="sm"
-        className="size-5"
-        title={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}
-      >
-        <AvatarFallback className="bg-category-2-muted text-category-2">
+      <Avatar size="xs" title={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}>
+        <AvatarFallback tone="category2">
           <RobotIcon className="size-3" weight="bold" />
         </AvatarFallback>
       </Avatar>
@@ -324,14 +320,14 @@ export function JobAssignees({ job }: { job: JobRow }) {
   const hiddenCount = users.length - visible.length;
 
   return (
-    <AvatarGroup className="shrink-0 -space-x-1.5" title={users.join(", ")}>
+    <AvatarGroup title={users.join(", ")}>
       {visible.map((user) => (
-        <Avatar key={user} size="sm" className="size-5">
-          <AvatarFallback className="text-2xs font-medium">{getInitials(user)}</AvatarFallback>
+        <Avatar key={user} size="xs">
+          <AvatarFallback>{getInitials(user)}</AvatarFallback>
         </Avatar>
       ))}
       {hiddenCount > 0 ? (
-        <AvatarGroupCount className="size-5 text-2xs">
+        <AvatarGroupCount>
           {intl.formatMessage(jobsKanbanBoardMessages.moreAssignees, { count: hiddenCount })}
         </AvatarGroupCount>
       ) : null}

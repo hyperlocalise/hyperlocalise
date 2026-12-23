@@ -71,7 +71,7 @@ export function IssueAgentReplyStatus({
 
   return (
     <>
-      <AgentAvatar className="mt-0.5 size-6" />
+      <AgentAvatar />
       <Rows spacing="0.5u" minWidth="0">
         <Text tagName="span" size="small" weight="medium" tone="content">
           {AGENT_DISPLAY_NAME}

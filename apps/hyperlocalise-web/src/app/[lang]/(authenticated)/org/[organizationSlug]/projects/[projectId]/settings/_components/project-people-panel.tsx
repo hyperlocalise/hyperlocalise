@@ -56,8 +56,7 @@ import type {
 } from "@/lib/go-svc/go-svc-project-grant-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 
@@ -561,16 +560,11 @@ export function ProjectAccessPeopleSection({
               className="grid gap-1 border-t border-border px-3.5 py-3 max-md:nth-2:border-t-0 md:grid-cols-[minmax(0,1fr)_200px_140px] md:items-center md:gap-3"
             >
               <Row role="cell" spacing="1.25u" alignY="center" width="auto" minWidth="0">
-                <Avatar className="size-7 shrink-0 rounded-full border-0">
+                <Avatar size="md">
                   {person.avatarUrl ? (
                     <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />
                   ) : null}
-                  <AvatarFallback
-                    className={cn(
-                      "rounded-full text-2xs font-semibold",
-                      identityTintClass(person.workosUserId),
-                    )}
-                  >
+                  <AvatarFallback identity={person.workosUserId}>
                     {identityInitials(accessPersonName(person))}
                   </AvatarFallback>
                 </Avatar>

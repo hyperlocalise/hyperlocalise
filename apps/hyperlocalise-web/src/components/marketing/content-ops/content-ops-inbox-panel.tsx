@@ -108,7 +108,7 @@ function InboxListItemAvatar({
 }) {
   return (
     <Box position="relative" flexSize="fixed">
-      <Avatar className="bg-muted">{children}</Avatar>
+      <Avatar>{children}</Avatar>
       <span
         className="absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full bg-card shadow-resting ring-2 ring-background"
         aria-label={visual.typeIconLabel}
@@ -164,9 +164,7 @@ function MockInboxListItem({
   return (
     <div className={listItemClassName(selected, unread)}>
       <InboxListItemAvatar visual={visual}>
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-          {item.avatarLabel}
-        </AvatarFallback>
+        <AvatarFallback>{item.avatarLabel}</AvatarFallback>
       </InboxListItemAvatar>
       <InboxListItemContent
         title={item.title}
@@ -207,10 +205,8 @@ function ConversationThreadMessage({
   return (
     <Message align="end" className="max-w-[85%]">
       <MessageAvatar className="size-8 self-start">
-        <Avatar className="size-8 shrink-0 bg-muted">
-          <AvatarFallback className="bg-muted text-[10px] font-medium text-foreground">
-            {avatarLabel}
-          </AvatarFallback>
+        <Avatar>
+          <AvatarFallback>{avatarLabel}</AvatarFallback>
         </Avatar>
       </MessageAvatar>
       <MessageContent className="leading-6">
@@ -337,8 +333,8 @@ function IssueDetailMock({
 
           <section className="mt-2 grid gap-3 border-t border-border pt-4">
             <Row spacing="1u" alignY="start" width="auto">
-              <Avatar size="sm" className="mt-0.5 size-6">
-                <AvatarFallback className="text-[10px]">MC</AvatarFallback>
+              <Avatar size="sm">
+                <AvatarFallback>MC</AvatarFallback>
               </Avatar>
               <Column alignY="start">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

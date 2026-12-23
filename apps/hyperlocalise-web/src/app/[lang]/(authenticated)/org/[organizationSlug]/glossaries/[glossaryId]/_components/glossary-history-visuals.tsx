@@ -16,7 +16,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 
@@ -38,11 +38,9 @@ export function GlossaryPersonAvatar({
   avatarUrl?: string | null;
 }) {
   return (
-    <Avatar className="size-6 shrink-0" aria-hidden>
+    <Avatar size="sm" aria-hidden>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-      <AvatarFallback className={cn("text-2xs", identityTintClass(userId ?? name))}>
-        {identityInitials(name)}
-      </AvatarFallback>
+      <AvatarFallback identity={userId ?? name}>{identityInitials(name)}</AvatarFallback>
     </Avatar>
   );
 }
