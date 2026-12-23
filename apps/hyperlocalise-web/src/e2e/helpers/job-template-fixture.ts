@@ -38,6 +38,8 @@ import { uiText } from "./ui-text";
 
 const PAGE_TIMEOUT_MS = 60_000;
 
+type MessageDescriptor = Parameters<typeof uiText>[0];
+
 export type Teammate = { identity: EmulatorIdentity; userId: string; displayName: string };
 
 /** A new member of the project's team, who has not signed in yet. */
@@ -85,12 +87,17 @@ export function templateCard(templatesPage: Locator, name: string) {
   return templatesPage.getByRole("listitem").filter({ hasText: name });
 }
 
-/** Sets who does a step of the template dialog: one person, picked by name. */
-export async function assignStep(page: Page, dialog: Locator, index: number, person: Teammate) {
-  const step = dialog.getByRole("listitem", {
+/** A step of the template dialog, by its number. */
+export function templateStep(dialog: Locator, index: number) {
+  return dialog.getByRole("listitem", {
     name: uiText(jobTemplateDialogMessages.stepHeading, { index }),
     exact: true,
   });
+}
+
+/** Sets who does a step of the template dialog: one person, picked by name. */
+export async function assignStep(page: Page, dialog: Locator, index: number, person: Teammate) {
+  const step = templateStep(dialog, index);
   await chooseOption(
     page,
     step.getByLabel(uiText(jobTemplateAssignmentFieldsMessages.modeLabel), { exact: true }),
@@ -111,15 +118,10 @@ export async function saveTemplateDialog(dialog: Locator) {
 }
 
 /**
- * Makes a template on the settings page: AI translation, then one step per person, each given to
- * that person. A new template starts as MTPE: a post-edit, then a proofread.
+ * Opens the dialog for a new template on the settings page and names it. It starts as MTPE: AI
+ * translation, a post-edit, then a proofread, both **Choose when applying**.
  */
-export async function createTemplate(
-  page: Page,
-  organizationSlug: string,
-  name: string,
-  people: [postEditor: Teammate, proofreader: Teammate],
-) {
+export async function openNewTemplate(page: Page, organizationSlug: string, name: string) {
   await openJobTemplatesPage(page, organizationSlug);
   const dialog = await openDialog(
     page,
@@ -132,6 +134,57 @@ export async function createTemplate(
   await dialog
     .getByRole("textbox", { name: uiText(jobTemplateDialogMessages.nameLabel), exact: true })
     .fill(name);
+  return dialog;
+}
+
+/** Has a step of the template dialog given to one of these people automatically. */
+export async function autoAssignStep(
+  page: Page,
+  dialog: Locator,
+  index: number,
+  input: { strategy: MessageDescriptor; people: readonly Teammate[] },
+) {
+  const step = templateStep(dialog, index);
+  const messages = jobTemplateAssignmentFieldsMessages;
+  await chooseOption(
+    page,
+    step.getByLabel(uiText(messages.modeLabel), { exact: true }),
+    uiText(messages.modeAuto),
+  );
+  await chooseOption(
+    page,
+    step.getByLabel(uiText(messages.strategyLabel), { exact: true }),
+    uiText(input.strategy),
+  );
+  for (const [row, person] of input.people.entries()) {
+    // The first row is there already. Each new one starts as an empty team.
+    if (row > 0) {
+      await step.getByRole("button", { name: uiText(messages.addRow), exact: true }).click();
+    }
+    await chooseOption(
+      page,
+      step.getByLabel(uiText(messages.kindLabel, { index: row + 1 }), { exact: true }),
+      uiText(messages.person),
+    );
+    await chooseOption(
+      page,
+      step.getByLabel(uiText(messages.choosePerson), { exact: true }).nth(row),
+      person.displayName,
+    );
+  }
+}
+
+/**
+ * Makes a template on the settings page: AI translation, then one step per person, each given to
+ * that person. A new template starts as MTPE: a post-edit, then a proofread.
+ */
+export async function createTemplate(
+  page: Page,
+  organizationSlug: string,
+  name: string,
+  people: [postEditor: Teammate, proofreader: Teammate],
+) {
+  const dialog = await openNewTemplate(page, organizationSlug, name);
   for (const [index, person] of people.entries()) {
     await assignStep(page, dialog, index + 1, person);
   }
