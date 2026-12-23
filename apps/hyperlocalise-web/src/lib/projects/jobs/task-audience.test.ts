@@ -1056,6 +1056,62 @@ describe("different reviewer", () => {
     const refused = await claimTask({ organizationId: t.organizationId, jobId, userId: ana });
     expect(isErr(refused) && refused.error).toEqual({ code: "not_in_task_audience" });
   });
+
+  it("keeps the steps before it from someone who claimed it ahead of time, until they give it back", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const team = await t.team([ana, ben]);
+    const audience = [{ kind: "team" as const, teamId: team }];
+    const translate = await t.task(audience);
+    const edit = await t.task(audience, { status: "queued", afterJobId: translate });
+    const proofread = await t.task(audience, {
+      status: "queued",
+      afterJobId: edit,
+      excludeAfterJobOwner: true,
+    });
+    const claim = async (jobId: string, userId: string) => {
+      const result = await claimTask({ organizationId: t.organizationId, jobId, userId });
+      return isErr(result) ? result.error.code : "claimed";
+    };
+    const mayOwn = async (jobId: string) =>
+      (await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).sort();
+
+    expect(await claim(proofread, ana)).toBe("claimed");
+    expect(await mayOwn(edit)).toEqual([ben]);
+    expect(await claim(edit, ana)).toBe("not_in_task_audience");
+    // Two steps back is free with only the step right before ruled out, and not with every one.
+    expect(await mayOwn(translate)).toEqual([ana, ben].sort());
+    await db
+      .update(schema.jobs)
+      .set({ excludeAllEarlierOwners: true })
+      .where(eq(schema.jobs.id, proofread));
+    expect(await mayOwn(translate)).toEqual([ben]);
+
+    // A manager cannot hand it to her either.
+    await db
+      .update(schema.jobs)
+      .set({ assignmentMode: "direct" })
+      .where(eq(schema.jobs.id, translate));
+    const given = await updateNativeJob({
+      organizationId: t.organizationId,
+      jobId: translate,
+      accessWhere: eq(schema.jobs.organizationId, t.organizationId),
+      body: { ownerWorkosUserId: t.workosIdOf(ana) },
+    });
+    expect(isErr(given) && given.error.code).toBe("assignee_same_as_previous_review");
+
+    // A cancelled review keeps nobody out, and neither does one given back.
+    await db.update(schema.jobs).set({ status: "cancelled" }).where(eq(schema.jobs.id, proofread));
+    expect(await mayOwn(edit)).toEqual([ana, ben].sort());
+    await db.update(schema.jobs).set({ status: "queued" }).where(eq(schema.jobs.id, proofread));
+    expect(await mayOwn(edit)).toEqual([ben]);
+    expect(
+      isOk(await releaseTask({ organizationId: t.organizationId, jobId: proofread, userId: ana })),
+    ).toBe(true);
+    expect(await claim(edit, ana)).toBe("claimed");
+    expect(await claim(proofread, ana)).toBe("not_in_task_audience");
+  });
 });
 
 describe("managers", () => {

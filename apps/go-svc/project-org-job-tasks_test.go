@@ -288,6 +288,24 @@ func TestOrgJobClaimAndRelease(t *testing.T) {
 		require.Nil(t, jobOwner(t, f.scope, task))
 	})
 
+	t.Run("refuses the step before a review they already claimed, until they give the review back", func(t *testing.T) {
+		captureJobActions(t, nil)
+		f := newClaimFixture(t)
+		review := f.mustTask(t, taskSeed{})
+		giveTaskTo(t, f.scope, review, "claim", userEntry(f.scope.UserID), userEntry(f.other))
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            update jobs set status = 'queued', after_job_id = $2, exclude_after_job_owner = true where id = $1`, review, f.task)
+		require.NoError(t, err)
+
+		require.Equal(t, http.StatusOK, f.post(review, "claim").Code)
+		requireJobError(t, f.post(f.task, "claim"), http.StatusForbidden, "not_in_task_audience")
+		require.Nil(t, jobOwner(t, f.scope, f.task))
+
+		require.Equal(t, http.StatusOK, f.post(review, "release").Code)
+		require.Equal(t, http.StatusOK, f.post(f.task, "claim").Code)
+		requireJobError(t, f.post(review, "claim"), http.StatusForbidden, "not_in_task_audience")
+	})
+
 	t.Run("refuses a task in a language their project access leaves out", func(t *testing.T) {
 		f := newClaimFixture(t)
 		_, err := f.scope.Pool.Exec(t.Context(), `

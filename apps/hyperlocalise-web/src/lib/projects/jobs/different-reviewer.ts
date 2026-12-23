@@ -62,7 +62,7 @@ export function differentReviewerColumns(
  * True when `user` owns a job before `job` that `job`'s setting rules out. `job` is a `jobs` row
  * alias in the enclosing query; both arguments are SQL expressions.
  */
-export function excludedAsEarlierOwnerSql(input: { job: SQL; user: SQL }): SQL {
+function excludedAsEarlierOwnerSql(input: { job: SQL; user: SQL }): SQL {
   const { job, user } = input;
   return sql`(
       (${job}.exclude_after_job_owner and not ${job}.exclude_all_earlier_owners and exists (
@@ -81,12 +81,34 @@ export function excludedAsEarlierOwnerSql(input: { job: SQL; user: SQL }): SQL {
 }
 
 /**
- * True when `user` may never own `job`: left out by `excluded_user_ids`, or the owner of an earlier
- * job its setting rules out. For a task given to a named person, which has no audience to check.
- * The same rule as `ExcludedOwnerSQLFor` in internal/taskaudience/taskaudience.go.
+ * True when `user` owns a job after `job` whose setting rules out `job`'s owner. A waiting task can
+ * be claimed before it opens, so without this its owner could then take a step before it and review
+ * their own work. Giving the later task back makes them free again, and so does cancelling it.
+ */
+function excludedAsLaterOwnerSql(input: { job: SQL; user: SQL }): SQL {
+  const { job, user } = input;
+  return sql`exists (
+      with recursive later(id, depth) as (
+        select lj.id, 1 from jobs lj where lj.after_job_id = ${job}.id
+        union all
+        select lj.id, l.depth + 1 from jobs lj join later l on lj.after_job_id = l.id
+        where l.depth < ${sql.raw(String(MAX_EARLIER_STEPS))}
+      )
+      select 1 from later l join jobs lo on lo.id = l.id
+      where lo.owner_user_id = ${user} and lo.status <> 'cancelled'
+        and (lo.exclude_all_earlier_owners or (lo.exclude_after_job_owner and l.depth = 1))
+    )`;
+}
+
+/**
+ * True when `user` may never own `job`: left out by `excluded_user_ids`, the owner of an earlier
+ * job its setting rules out, or the owner of a later job whose setting rules this one out. The same
+ * rule as `ExcludedOwnerSQLFor` in internal/taskaudience/taskaudience.go.
  */
 export function excludedOwnerSql(input: { job: SQL; user: SQL }): SQL {
-  return sql`(${input.user} = any(${input.job}.excluded_user_ids) or ${excludedAsEarlierOwnerSql(input)})`;
+  return sql`(${input.user} = any(${input.job}.excluded_user_ids)
+    or ${excludedAsEarlierOwnerSql(input)}
+    or ${excludedAsLaterOwnerSql(input)})`;
 }
 
 /**

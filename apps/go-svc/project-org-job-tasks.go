@@ -159,7 +159,7 @@ func (api *projectAPI) orgJobHandOutHandler(r *http.Request, actor projectActor)
 		}
 		if excluded {
 			return nil, 0, projectFailure(http.StatusBadRequest, "assignee_same_as_previous_review",
-				"This person is left out of the task or worked on an earlier step. Choose someone else.")
+				"This person is left out of the task, or has another step of the same work. Choose someone else.")
 		}
 	}
 

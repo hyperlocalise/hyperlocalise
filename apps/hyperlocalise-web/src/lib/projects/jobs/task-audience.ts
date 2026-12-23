@@ -22,7 +22,7 @@ import {
   REPLACING_WORKOS_MEMBERSHIP_ID_PREFIX,
 } from "@/lib/workos/constants";
 
-import { excludedAsEarlierOwnerSql } from "./different-reviewer";
+import { excludedOwnerSql } from "./different-reviewer";
 import { openFileTaskWhere } from "./open-file-task";
 
 /**
@@ -98,8 +98,8 @@ function stringsTaskSql(job: SQL): SQL {
  *
  * - in the audience, directly or through a team they are in now, with a role the entry allows;
  * - an active member whose role works on jobs;
- * - not left out of the task, and not the owner of an earlier task when the task asks for a
- *   different reviewer (`different-reviewer.ts`);
+ * - not left out of the task, and not the owner of an earlier or later task when the later of the
+ *   two asks for a different reviewer (`different-reviewer.ts`);
  * - able to work in every language of the task (`coversTaskLocalesSql`);
  * - for a task on chosen strings (or a translate task with no file), someone who can work in its
  *   project (a role that sees every project, the project's team, or a project access grant that
@@ -119,8 +119,7 @@ function eligibilitySql(input: { job: SQL; user: SQL }): SQL {
     and coalesce(tam.workos_membership_id, '') <> ''
     and tam.workos_membership_id <> ${REPLACING_WORKOS_MEMBERSHIP_ID}
     and tam.workos_membership_id not like ${`${REPLACING_WORKOS_MEMBERSHIP_ID_PREFIX}%`}
-    and not (${user} = any(${job}.excluded_user_ids))
-    and not ${excludedAsEarlierOwnerSql({ job, user })}
+    and not ${excludedOwnerSql({ job, user })}
     and ${coversTaskLocalesSql({ job, user, role: sql`tam.role` })}
     and (not (${translateTaskWithoutFileSql(job)} or ${stringsTaskSql(job)}) or (
       not exists (

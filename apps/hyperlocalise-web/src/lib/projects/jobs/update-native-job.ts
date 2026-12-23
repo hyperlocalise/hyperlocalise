@@ -263,7 +263,7 @@ export async function updateNativeJob(input: {
             return err({
               code: "assignee_same_as_previous_review" as const,
               message:
-                "This person is left out of the task or worked on an earlier step. Choose someone else.",
+                "This person is left out of the task, or has another step of the same work. Choose someone else.",
             });
           }
         }

@@ -370,7 +370,7 @@ Every job type takes these optional top-level fields:
 
 [Get a job](#get-a-job) and [latest job](#latest-job-for-a-source-path) return `title`, `description`, `dueAt` and `ownerEmail`, `null` when unset. They also return `assignees` (empty for a task for one person), `assignment` (`null` for a task for one person) and `claimed`, `true` once someone has the task.
 
-Changing a task's owner with `PATCH /v1/jobs/{jobId}` keeps to its assignees: naming anyone else returns `400 assignee_not_in_task_audience`. A task that asks for a different reviewer can't go to whoever did an earlier step: `400 assignee_same_as_previous_review`. Setting `ownerEmail` to `null` leaves the task for its assignees to claim.
+Changing a task's owner with `PATCH /v1/jobs/{jobId}` keeps to its assignees: naming anyone else returns `400 assignee_not_in_task_audience`. A task that asks for a different reviewer can't go to whoever did an earlier step, and an earlier step can't go to whoever already has that task: `400 assignee_same_as_previous_review`. Setting `ownerEmail` to `null` leaves the task for its assignees to claim.
 
 #### Retries with `Idempotency-Key`
 

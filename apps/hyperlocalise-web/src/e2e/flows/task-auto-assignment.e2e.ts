@@ -577,6 +577,39 @@ describe("a task that asks for a different reviewer", () => {
   );
 
   it(
+    "keeps the step before it from someone who claimed the review ahead of time, until they give it back",
+    async () => {
+      const { page, project, admin, add } = await signIn();
+      const ana = await add("Ana", "translator");
+      const ben = await add("Ben", "translator");
+      const [postEdit, proofread] = (await seedPersonTasks(project, admin.userId, [
+        { title: "Post-edit the menu", claimPeople: [ana, ben] },
+        { title: "Proofread the menu", claimPeople: [ana, ben], differentReviewer: "previous" },
+      ])) as [PersonTask, PersonTask];
+
+      expect((await claimAs(ana, proofread)).status).toBe(200);
+      await expectOwner(proofread, ana);
+      expect(await claimAs(ana, postEdit)).toMatchObject({
+        status: 403,
+        body: { error: "not_in_task_audience" },
+      });
+      await expectOwner(postEdit, null);
+      await switchTo(page, ana);
+      await expectNotAvailable(page, project.organizationSlug, postEdit);
+      await switchTo(page, ben);
+      await expectAvailable(page, project.organizationSlug, postEdit);
+
+      expect((await requestAs(ana, "POST", `/jobs/${proofread.id}/release`)).status).toBe(200);
+      expect((await claimAs(ana, postEdit)).status).toBe(200);
+      await expectOwner(postEdit, ana);
+      expect((await claimAs(ana, proofread)).status).toBe(403);
+      expect((await claimAs(ben, proofread)).status).toBe(200);
+      await expectOwner(proofread, ben);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "rules out whoever did the first of three steps only when it asks for nobody from an earlier step",
     async () => {
       const { project, admin, add } = await signIn();
