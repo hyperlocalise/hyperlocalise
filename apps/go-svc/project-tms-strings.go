@@ -264,7 +264,10 @@ func (api *projectAPI) runTMSStringAction(r *http.Request) (any, error) {
 		return nil, asProjectFailure(err)
 	}
 	editor, err := tmscatalog.NewStringEditor(conn.ProviderKind, credentials, api.tms.http)
-	if err != nil {
+	// A file named by its id still opens on a connection without strings, such as
+	// Phrase TMS: nothing is read from the TMS.
+	named := r.PathValue("action") == "file" && payload.ExternalResourceID != ""
+	if err != nil && (!named || !errors.Is(err, tmscatalog.ErrUnsupported)) {
 		return nil, tmsStringFailure(conn, err)
 	}
 	if payload.SourcePath != "" {

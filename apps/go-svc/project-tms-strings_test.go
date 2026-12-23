@@ -106,4 +106,11 @@ func TestTMSStringRoutes(t *testing.T) {
 		require.Equal(t, test.status, rec.Code, rec.Body.String())
 		require.Contains(t, rec.Body.String(), `"`+test.code+`"`)
 	}
+
+	refusal = 0
+	api.tms.tokens = stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x", AuthMode: "oauth"}}
+	phraseTMS := send(serverCallToken(), "file", "phrase", file+`,"includeContent":true`)
+	require.Equal(t, http.StatusOK, phraseTMS.Code, phraseTMS.Body.String())
+	require.Contains(t, phraseTMS.Body.String(), `"content":null`)
+	require.Equal(t, http.StatusNotImplemented, send(serverCallToken(), "file", "phrase", `"sourcePath":"app/home.json"`).Code)
 }
