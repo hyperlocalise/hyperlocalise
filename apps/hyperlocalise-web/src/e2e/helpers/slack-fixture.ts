@@ -42,7 +42,12 @@ export type SlackWorkspace = {
   channels: { id: string; name: string }[];
 };
 
-export type SlackMessage = { user: string; text: string; ts: string };
+export type SlackMessage = {
+  user: string;
+  text: string;
+  ts: string;
+  reactions?: { name: string; users: string[] }[];
+};
 
 /** A channel in Hyperlocalise's own Slack workspace, with the people invited to share it. */
 export type SlackConnectChannel = {
@@ -133,11 +138,20 @@ export async function inviteSlackBot(
   });
 }
 
-/** Posts as this person, and returns the message's `ts`, which is also the id of its thread. */
-export async function postSlackMessage(person: SlackPerson, channelId: string, text: string) {
+/**
+ * Posts as this person, and returns the message's `ts`, which is also the id of its thread. With
+ * `threadTs`, the message is a reply in that thread.
+ */
+export async function postSlackMessage(
+  person: SlackPerson,
+  channelId: string,
+  text: string,
+  threadTs?: string,
+) {
   const { ts } = await callSlack<{ ts: string }>(person, "chat.postMessage", {
     channel: channelId,
     text,
+    ...(threadTs ? { thread_ts: threadTs } : {}),
   });
   return ts;
 }
@@ -163,6 +177,21 @@ export async function waitForSlackReplies(
     const replies = await readSlackReplies(person, channelId, threadTs);
     expect(replies).toHaveLength(count);
     return replies;
+  }, BOT_REPLY);
+}
+
+/** Waits until this reply in a thread has reactions, and returns them. */
+export async function waitForSlackReactions(
+  person: SlackPerson,
+  channelId: string,
+  threadTs: string,
+  replyTs: string,
+) {
+  return vi.waitFor(async () => {
+    const replies = await readSlackReplies(person, channelId, threadTs);
+    const reactions = replies.find(({ ts }) => ts === replyTs)?.reactions ?? [];
+    expect(reactions).not.toEqual([]);
+    return reactions;
   }, BOT_REPLY);
 }
 

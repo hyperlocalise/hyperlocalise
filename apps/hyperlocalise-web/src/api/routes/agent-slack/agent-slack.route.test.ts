@@ -434,6 +434,8 @@ describe("agentSlackRoutes", () => {
     expect(url.searchParams.get("scope")).toContain("app_mentions:read");
     expect(url.searchParams.get("scope")).toContain("files:read");
     expect(url.searchParams.get("scope")).toContain("files:write");
+    // The bot's 👀 and ❌ reactions.
+    expect(url.searchParams.get("scope")).toContain("reactions:write");
     expect(state).toBeTruthy();
     const verified = await verifySlackState(state ?? "", env.SLACK_OAUTH_STATE_SECRET ?? "");
     expect(verified).toMatchObject({ slug: organizationSlug });

@@ -12,7 +12,7 @@
  */
 import { Chat, emoji } from "chat";
 import { createSlackAdapter } from "@chat-adapter/slack";
-import type { Message, Thread, UserInfo } from "chat";
+import type { EmojiValue, Message, Thread, UserInfo } from "chat";
 
 import {
   classifyConversation,
@@ -116,12 +116,12 @@ async function warnUnauthorizedSlackSender(
   const warnedUsers = (state?.warnedNonMemberUsers as string[] | undefined) ?? [];
 
   if (warnedUsers.includes(message.author.userId)) {
-    await removeEyesReaction(thread, message);
-    await thread.adapter.addReaction(thread.id, message.id, emoji.x).catch(() => {});
+    await removeEyesReaction(thread, message, log);
+    await addSlackReaction(thread, message, emoji.x, log);
     return;
   }
 
-  await removeEyesReaction(thread, message);
+  await removeEyesReaction(thread, message, log);
   await thread.post({
     markdown:
       "I couldn't verify your account in this Hyperlocalise workspace. Please make sure your Slack email matches your Hyperlocalise account email.",
@@ -172,9 +172,49 @@ function getSlackChannelId(thread: Thread<SlackBotState>, message: Message): str
   return raw?.channel ?? null;
 }
 
-async function removeEyesReaction(thread: Thread<SlackBotState>, message: Message): Promise<void> {
-  await thread.adapter.removeReaction(thread.id, message.id, emoji.eyes).catch(() => {
-    // Ignore reaction failures
+type SlackLogger = ReturnType<typeof logger.child>;
+
+/** Slack's answers when the message already is as we want it, such as removing 👀 a second time. */
+const SETTLED_REACTION_ERRORS = new Set(["already_reacted", "no_reaction"]);
+
+/**
+ * A reaction is a courtesy, so a failed one never stops the reply. `missing_scope` means that the
+ * workspace connected Slack before the app asked for `reactions:write`, and has to reconnect.
+ */
+function logSlackReactionFailure(
+  log: SlackLogger,
+  action: "add" | "remove",
+  reaction: EmojiValue,
+  error: unknown,
+) {
+  const slackError = (error as { data?: { error?: string } } | null)?.data?.error;
+  if (slackError && SETTLED_REACTION_ERRORS.has(slackError)) {
+    return;
+  }
+  log.warn(
+    { action, reaction: reaction.name, slackError, err: serializeErrorForLog(error) },
+    "slack reaction failed",
+  );
+}
+
+async function addSlackReaction(
+  thread: Thread<SlackBotState>,
+  message: Message,
+  reaction: EmojiValue,
+  log: SlackLogger,
+): Promise<void> {
+  await thread.adapter.addReaction(thread.id, message.id, reaction).catch((error: unknown) => {
+    logSlackReactionFailure(log, "add", reaction, error);
+  });
+}
+
+async function removeEyesReaction(
+  thread: Thread<SlackBotState>,
+  message: Message,
+  log: SlackLogger,
+): Promise<void> {
+  await thread.adapter.removeReaction(thread.id, message.id, emoji.eyes).catch((error: unknown) => {
+    logSlackReactionFailure(log, "remove", emoji.eyes, error);
   });
 }
 
@@ -208,9 +248,7 @@ async function processSlackMessage(
   });
 
   try {
-    await thread.adapter.addReaction(thread.id, message.id, emoji.eyes).catch(() => {
-      // Ignore reaction failures so message processing continues
-    });
+    await addSlackReaction(thread, message, emoji.eyes, log);
 
     const slackUser = await getSlackUser(thread, message.author.userId);
     log.info(
@@ -274,7 +312,7 @@ async function processSlackMessage(
     }
 
     if (unsupportedFileAttachments.length > 0) {
-      await removeEyesReaction(thread, message);
+      await removeEyesReaction(thread, message, log);
       wrapThreadPost(thread, interactionId);
       await thread.post({
         markdown: buildUnsupportedSlackFilesMessage(unsupportedFileAttachments),
@@ -366,7 +404,7 @@ async function processSlackMessage(
     });
 
     if (repositoryResolution.clarificationFollowUp) {
-      await removeEyesReaction(thread, message);
+      await removeEyesReaction(thread, message, log);
       wrapThreadPost(thread, interactionId);
       await thread.post({ markdown: repositoryResolution.clarificationFollowUp });
       return;
@@ -394,7 +432,7 @@ async function processSlackMessage(
     const chatMessages = replaceLastUserMessage(loadedMessages, persistedUserText);
 
     if (imageAttachments.length > 0) {
-      await removeEyesReaction(thread, message);
+      await removeEyesReaction(thread, message, log);
       wrapThreadPost(thread, interactionId);
       await handleSlackImageAttachments(thread, message, {
         languageModel,
@@ -403,7 +441,7 @@ async function processSlackMessage(
         threadState,
         storage: imageStorageContext,
         beforePostGeneratedImage: async () => {
-          await removeEyesReaction(thread, message);
+          await removeEyesReaction(thread, message, log);
         },
       });
 
@@ -411,7 +449,7 @@ async function processSlackMessage(
         return;
       }
     } else if (threadHasStoredSlackImages(threadState)) {
-      await removeEyesReaction(thread, message);
+      await removeEyesReaction(thread, message, log);
       const followUpResult = await handleSlackImageFollowUp(thread, message, {
         languageModel,
         conversationMessages: imageIntentMessages,
@@ -421,7 +459,7 @@ async function processSlackMessage(
           wrapThreadPost(thread, interactionId);
         },
         beforePostGeneratedImage: async () => {
-          await removeEyesReaction(thread, message);
+          await removeEyesReaction(thread, message, log);
         },
       });
 
@@ -614,7 +652,7 @@ async function processSlackMessage(
       "slack conversation agent completed",
     );
 
-    await removeEyesReaction(thread, message);
+    await removeEyesReaction(thread, message, log);
     wrapThreadPost(thread, interactionId);
     const replyText = result.text.trim();
     if (replyText && screenshotFiles.length > 0) {
@@ -626,7 +664,7 @@ async function processSlackMessage(
     }
   } catch (error) {
     log.error({ err: serializeErrorForLog(error) }, "slack agent message processing failed");
-    await removeEyesReaction(thread, message);
+    await removeEyesReaction(thread, message, log);
     wrapThreadPost(thread, interactionId);
     await thread.post({
       markdown:

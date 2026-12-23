@@ -255,6 +255,7 @@ export function createAgentSlackRoutes() {
           "mpim:history",
           "mpim:read",
           "reactions:read",
+          "reactions:write",
           "users:read",
           "users:read.email",
         ].join(","),
