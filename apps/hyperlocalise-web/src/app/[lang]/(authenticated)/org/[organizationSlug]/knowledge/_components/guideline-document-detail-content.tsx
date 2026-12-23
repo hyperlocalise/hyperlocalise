@@ -247,7 +247,7 @@ export function GuidelineDocumentDetailContent({
         </Title>
         {preview ? (
           <Box borderRadius="panel" border="standard" paddingX="2u" paddingY="1.5u">
-            <MarkdownPreview chrome="minimal" value={document.content ?? ""} />
+            <MarkdownPreview variant="minimal" value={document.content ?? ""} />
           </Box>
         ) : isText ? (
           <Empty frame="dashed">

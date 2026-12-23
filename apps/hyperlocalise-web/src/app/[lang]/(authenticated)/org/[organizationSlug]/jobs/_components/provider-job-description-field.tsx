@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { MarkdownEditor, MarkdownPreview } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -70,7 +71,7 @@ export function ProviderJobDescriptionFieldView({
       );
     }
 
-    return <MarkdownPreview value={description} chrome="minimal" />;
+    return <MarkdownPreview value={description} variant="minimal" />;
   }
 
   if (!isEditing) {
@@ -79,7 +80,7 @@ export function ProviderJobDescriptionFieldView({
         <MarkdownPreview
           value={description}
           emptyMessage={noDescription}
-          chrome="minimal"
+          variant="minimal"
           className="min-h-8 pe-10"
         />
         <Button
@@ -107,7 +108,7 @@ export function ProviderJobDescriptionFieldView({
           setDraftState({ baseDescription: description, draft: nextDraft });
         }}
         disabled={savePending}
-        imageUpload={imageUpload}
+        images={imageUpload ? organizationImages(imageUpload) : null}
       />
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Button

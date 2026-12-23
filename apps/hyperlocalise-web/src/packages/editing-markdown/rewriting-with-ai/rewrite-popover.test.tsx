@@ -18,36 +18,38 @@ import StarterKit from "@tiptap/starter-kit";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import { ApiResponseError } from "@/lib/api-error";
+import { IntlProvider } from "react-intl";
 import { RewritePopover } from "./rewrite-popover";
 import type { MarkdownSelectionAiConfig } from "../markdown-editor.types";
 
 let editor: Editor;
 afterEach(() => editor?.destroy());
 
-function Host({ request }: { request: MarkdownSelectionAiConfig["request"] }) {
+function Host(settings: Pick<MarkdownSelectionAiConfig, "request" | "getErrorMessage">) {
   const [open, setOpen] = useState(false);
   return (
-    <ContentEditorTestProviders>
+    <IntlProvider locale="en">
       <RewritePopover
         editor={editor}
-        config={{ sourceLocale: "en", targetLocale: "fr", request }}
+        config={{ sourceLocale: "en", targetLocale: "fr", ...settings }}
         open={open}
         onOpenChange={setOpen}
       />
-    </ContentEditorTestProviders>
+    </IntlProvider>
   );
 }
 
-function setup(request: MarkdownSelectionAiConfig["request"]) {
+function setup(
+  request: MarkdownSelectionAiConfig["request"],
+  getErrorMessage?: MarkdownSelectionAiConfig["getErrorMessage"],
+) {
   editor = new Editor({
     element: document.createElement("div"),
     extensions: [StarterKit, Markdown],
     content: "<p>Before selected after</p>",
   });
   editor.commands.setTextSelection({ from: 8, to: 16 });
-  render(<Host request={request} />);
+  render(<Host request={request} getErrorMessage={getErrorMessage} />);
 }
 
 describe("RewritePopover", () => {
@@ -141,21 +143,13 @@ describe("RewritePopover", () => {
     expect(editor.getText()).toBe("New Before selected after");
   });
 
-  it("says the AI credit is used up when the request is refused for it, without a retry", async () => {
+  it("shows the app's own error message without a retry", async () => {
     const user = userEvent.setup();
-    setup(
-      vi
-        .fn()
-        .mockRejectedValue(
-          new ApiResponseError("used up", { code: "ai_credit_exhausted", status: 402 }),
-        ),
-    );
+    setup(vi.fn().mockRejectedValue(new Error("refused")), () => "Your credit is used up.");
     await user.click(screen.getByRole("button", { name: "Ask" }));
     await user.click(screen.getByRole("button", { name: "Rewrite" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Your workspace has used all of its AI credit.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your credit is used up.");
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     expect(editor.getText()).toBe("Before selected after");
   });

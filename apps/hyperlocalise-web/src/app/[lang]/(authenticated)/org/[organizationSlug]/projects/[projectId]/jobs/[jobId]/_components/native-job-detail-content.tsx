@@ -987,7 +987,7 @@ export function NativeJobDetailContent({
               )
             : description.trim().length > 0
               ? ({ description: fieldDescription }) => (
-                  <MarkdownPreview value={fieldDescription} chrome="minimal" />
+                  <MarkdownPreview value={fieldDescription} variant="minimal" />
                 )
               : undefined
         }

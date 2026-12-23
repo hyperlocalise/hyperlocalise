@@ -220,6 +220,11 @@ export const issueCommentMessages = defineMessages({
     id: "TMJ+v5h6o1",
     description: "Toast after updating an issue comment",
   },
+  agentName: {
+    defaultMessage: "Agent",
+    id: "+BIG9LZ8QO",
+    description: "Badge beside an AI agent in the @ mention popover",
+  },
   unknownAuthor: {
     defaultMessage: "Unknown",
     id: "2tdCS1JobP",

@@ -15,6 +15,7 @@
 import { useState } from "react";
 
 import { MarkdownEditor, MarkdownPreview } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 
@@ -50,7 +51,7 @@ export function IssueMarkdownField({
         <MarkdownPreview
           value={value}
           emptyMessage={emptyMessage ?? placeholder}
-          chrome="minimal"
+          variant="minimal"
         />
       </Box>
     );
@@ -68,9 +69,9 @@ export function IssueMarkdownField({
         disabled={disabled}
         placeholder={placeholder}
         ariaLabel={ariaLabel}
-        chrome="minimal"
+        variant="minimal"
         className={issueContentFieldClassName}
-        imageUpload={imageUpload}
+        images={imageUpload ? organizationImages(imageUpload) : null}
       />
     );
   }
@@ -102,7 +103,7 @@ export function IssueMarkdownField({
       <MarkdownPreview
         value={value}
         emptyMessage={emptyMessage ?? placeholder}
-        chrome="minimal"
+        variant="minimal"
         contentClassName="min-h-[3rem]"
       />
     </div>

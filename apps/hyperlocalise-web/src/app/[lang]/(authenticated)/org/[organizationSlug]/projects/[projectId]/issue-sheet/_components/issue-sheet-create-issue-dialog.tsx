@@ -35,6 +35,7 @@ import { toast } from "sonner";
 
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import {
   findIssueSheetTemplate,
   issueSheetTemplateLabel,
@@ -756,11 +757,11 @@ export function IssueSheetCreateIssueDialog({
                 disabled={createIssue.isPending}
                 placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
                 ariaLabel={intl.formatMessage(messages.descriptionLabel)}
-                chrome="minimal"
-                imageUpload={{
+                variant="minimal"
+                images={organizationImages({
                   organizationSlug,
                   projectId: resolvedProjectId || null,
-                }}
+                })}
                 className="min-h-28 bg-transparent px-0"
               />
 

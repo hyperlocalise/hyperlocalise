@@ -12,14 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
+import { useIntl } from "react-intl";
 
 import { ContentEditorFileViewPanel } from "@/components/content-editor/file-view/content-editor-file-view-panel";
 import { findPreviewSegment } from "@/components/content-editor/file-view/content-editor-preview-segment-link";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
+import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 
 import {
   overlayCatDocumentFileViewSegment,
@@ -44,6 +47,7 @@ const OFFICE_DRAFT_SAVE_CONCURRENCY = 4;
 
 /** Previews the translated file: an image, video, document or the text it renders to. */
 const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewView() {
+  const intl = useIntl();
   const store = useContentEditorWorkspace();
   const [savedTranslations] = useState(() => new SavedTranslationsTracker());
   const inputs = readViewInputs(store);
@@ -187,6 +191,10 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
                 );
                 return { suggestion: result.aiSuggestion, reasoning: result.aiReasoning ?? "" };
               },
+              getErrorMessage: (error) =>
+                isAiCreditExhaustedError(error)
+                  ? intl.formatMessage(aiCreditExhaustedMessages.exhausted)
+                  : null,
             }
           : undefined
       }

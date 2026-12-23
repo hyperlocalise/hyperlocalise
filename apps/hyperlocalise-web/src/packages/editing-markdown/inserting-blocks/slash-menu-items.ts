@@ -28,10 +28,7 @@ import {
 } from "@phosphor-icons/react";
 import type { IntlShape } from "react-intl";
 
-import {
-  type MarkdownEditorImageUploadConfig,
-  type MarkdownEditorUploadImageFiles,
-} from "../adding-images/image-upload";
+import { type MarkdownEditorUploadImageFiles } from "../adding-images/image-upload";
 import {
   getMarkdownEditorImageSourceLabels,
   insertMarkdownEditorImageViaSourceDialog,
@@ -80,12 +77,10 @@ export function formatMarkdownSlashShortcut(
 export function buildMarkdownSlashCommandItems(
   intl: IntlShape,
   options: {
-    imageUpload?: MarkdownEditorImageUploadConfig | null;
     uploadImageFiles?: MarkdownEditorUploadImageFiles | null;
   } = {},
 ): MarkdownSlashCommandItem[] {
   const linkLabels = getMarkdownEditorLinkLabels(intl);
-  const imageUpload = options.imageUpload ?? null;
   const uploadImageFiles = options.uploadImageFiles ?? null;
   const imageSourceLabels = getMarkdownEditorImageSourceLabels(intl);
 
@@ -183,7 +178,7 @@ export function buildMarkdownSlashCommandItems(
       keywords: ["image", "img", "picture", "photo", "upload"],
       run: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).run();
-        const allowUpload = Boolean(imageUpload && uploadImageFiles);
+        const allowUpload = Boolean(uploadImageFiles);
         void insertMarkdownEditorImageViaSourceDialog(editor, imageSourceLabels, {
           allowUpload,
           uploadImageFiles,

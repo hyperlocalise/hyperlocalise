@@ -132,6 +132,7 @@ export function DocumentEditor({
             }),
             query,
           ),
+        name: intlRef.current.formatMessage(messages.slashMenuName),
         emptyLabel: intlRef.current.formatMessage(messages.slashEmpty),
       })),
       DocumentSuggestions.configure({

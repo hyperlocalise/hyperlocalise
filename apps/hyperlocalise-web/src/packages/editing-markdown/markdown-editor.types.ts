@@ -10,6 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/** How the app stores an image that someone adds. Leave it out and only image addresses work. */
+export type MarkdownImages = {
+  /**
+   * Stores the file and returns its address. To explain a failure, throw an `Error` whose message
+   * is `unsupported_image_type` or `image_too_large`.
+   */
+  upload: (file: File) => Promise<{ url: string }>;
+};
+
 export type MarkdownSelectionAiRequest = {
   selectedText: string;
   instruction: string;
@@ -25,4 +34,6 @@ export type MarkdownSelectionAiConfig = {
   sourceLocale: string;
   targetLocale: string;
   request: (input: MarkdownSelectionAiRequest) => Promise<MarkdownSelectionAiResult>;
+  /** Text for a failure that trying again can't fix, or null for the usual message and a retry. */
+  getErrorMessage?: (error: unknown) => string | null;
 };

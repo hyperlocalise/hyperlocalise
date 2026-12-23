@@ -276,7 +276,7 @@ function ThreadCommentBody({
         </Row>
         <MarkdownPreview
           value={comment.text}
-          chrome="minimal"
+          variant="minimal"
           className="border-0 bg-transparent p-0 text-sm leading-relaxed"
         />
       </Box>

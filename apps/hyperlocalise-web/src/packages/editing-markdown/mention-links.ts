@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import type { ReactNode } from "react";
+
 export type MarkdownMentionUserSuggestion = {
   kind: "user";
   id: string;
@@ -28,7 +30,8 @@ export type MarkdownMentionIssueSuggestion = {
   projectId: string;
   displayKey: string;
   title: string;
-  status: string;
+  /** Shown before the issue's key, such as its status. */
+  icon?: ReactNode;
 };
 
 /** The Hyperlocalise agent, listed with the people. */
@@ -50,13 +53,11 @@ export type MarkdownMentionSearchResult = {
   issues: MarkdownMentionIssueSuggestion[];
 };
 
-export type MarkdownMentionConfig = {
+export type MarkdownMentions = {
+  /** Finds what to suggest while someone types after @. */
   search: (query: string) => Promise<MarkdownMentionSearchResult> | MarkdownMentionSearchResult;
-  emptyLabel: string;
-  usersSectionLabel: string;
-  issuesSectionLabel: string;
-  /** Badge on people who are agents. */
-  agentLabel: string;
+  /** Opens a mention that someone clicks. */
+  onOpen?: (mention: ParsedMarkdownMention) => void;
 };
 
 export type ParsedMarkdownMention =

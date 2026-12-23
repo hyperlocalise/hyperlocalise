@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -351,8 +352,7 @@ export function GuidelineTextDocumentDialog({
                     disabled={pending}
                     placeholder={intl.formatMessage(messages.contentPlaceholder)}
                     ariaLabel={intl.formatMessage(messages.contentLabel)}
-                    chrome="default"
-                    imageUpload={{ organizationSlug, projectId }}
+                    images={organizationImages({ organizationSlug, projectId })}
                     className="min-h-48"
                   />
                 )}

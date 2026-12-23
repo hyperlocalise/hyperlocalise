@@ -20,75 +20,35 @@ export const markdownEditorMessages = defineMessages({
     id: "Qe6R9CCAC7",
     description: "Tooltip and accessible label for the bold formatting toolbar button",
   },
-  boldLabel: {
-    defaultMessage: "B",
-    id: "O368wEYD1O",
-    description: "Visible abbreviation on the bold formatting toolbar button",
-  },
   italicTitle: {
     defaultMessage: "Italic",
     id: "2Ce/RC/wfJ",
     description: "Tooltip and accessible label for the italic formatting toolbar button",
-  },
-  italicLabel: {
-    defaultMessage: "I",
-    id: "2QU4QHjp8c",
-    description: "Visible abbreviation on the italic formatting toolbar button",
   },
   heading2Title: {
     defaultMessage: "Heading 2",
     id: "g9BGh+CmB5",
     description: "Tooltip and accessible label for the level-2 heading toolbar button",
   },
-  heading2Label: {
-    defaultMessage: "H2",
-    id: "ioubvwX5dG",
-    description: "Visible abbreviation on the level-2 heading toolbar button",
-  },
   heading3Title: {
     defaultMessage: "Heading 3",
     id: "JMPR7Ba6ot",
     description: "Tooltip and accessible label for the level-3 heading toolbar button",
-  },
-  heading3Label: {
-    defaultMessage: "H3",
-    id: "A2Qe3R87fV",
-    description: "Visible abbreviation on the level-3 heading toolbar button",
-  },
-  bulletListLabel: {
-    defaultMessage: "• List",
-    id: "L3ycwnosUv",
-    description: "Visible label for the bullet list toolbar button",
   },
   bulletListTitle: {
     defaultMessage: "Bullet list",
     id: "88gAEWUFj7",
     description: "Tooltip and accessible label for the bullet list toolbar button",
   },
-  orderedListLabel: {
-    defaultMessage: "1. List",
-    id: "K89oxCMVZA",
-    description: "Visible label for the numbered list toolbar button",
-  },
   orderedListTitle: {
     defaultMessage: "Numbered list",
     id: "dZcHfTdmF2",
     description: "Tooltip and accessible label for the numbered list toolbar button",
   },
-  blockquoteLabel: {
-    defaultMessage: "Quote",
-    id: "8w4ZXUPESp",
-    description: "Visible label for the blockquote toolbar button",
-  },
   blockquoteTitle: {
     defaultMessage: "Blockquote",
     id: "6ubkC6hfDe",
     description: "Tooltip and accessible label for the blockquote toolbar button",
-  },
-  codeLabel: {
-    defaultMessage: "Code",
-    id: "OnnGrPT4U5",
-    description: "Visible label for the inline code toolbar button",
   },
   codeTitle: {
     defaultMessage: "Inline code",
@@ -149,6 +109,16 @@ export const markdownEditorMessages = defineMessages({
     defaultMessage: "No matching people or issues",
     id: "Kw73KEGJmb",
     description: "Empty state when @ mention filter matches nothing",
+  },
+  slashMenuName: {
+    defaultMessage: "Blocks to insert",
+    id: "34bqxXCUzz",
+    description: "Name of the / menu in the text editor, for screen readers",
+  },
+  mentionListName: {
+    defaultMessage: "People and issues to mention",
+    id: "Di7rClauwB",
+    description: "Name of the @ menu in the text editor, for screen readers",
   },
   mentionUsersSection: {
     defaultMessage: "Users",
@@ -249,11 +219,6 @@ export const markdownEditorMessages = defineMessages({
     defaultMessage: "Cancel",
     id: "ze9bxcwl8T",
     description: "Cancel button on the insert-image dialog",
-  },
-  imageLabel: {
-    defaultMessage: "Img",
-    id: "ed4/NRs4Oy",
-    description: "Visible abbreviation on the image toolbar button",
   },
   imageTitle: {
     defaultMessage: "Insert image",

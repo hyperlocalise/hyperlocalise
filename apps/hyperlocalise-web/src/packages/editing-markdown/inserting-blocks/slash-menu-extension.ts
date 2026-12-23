@@ -21,13 +21,18 @@ import { createMarkdownSlashCommandSuggestionRender } from "./slash-menu";
 
 export type MarkdownSlashCommandConfig = {
   resolveItems: (query: string) => MarkdownSlashCommandItem[];
+  /** What screen readers call the list. */
+  name: string;
   emptyLabel: string;
 };
 
 const markdownSlashCommandPluginKey = new PluginKey("markdownSlashCommand");
 
 export function createMarkdownSlashCommandExtension(getConfig: () => MarkdownSlashCommandConfig) {
-  const renderSuggestion = createMarkdownSlashCommandSuggestionRender(() => getConfig().emptyLabel);
+  const renderSuggestion = createMarkdownSlashCommandSuggestionRender(() => {
+    const { name, emptyLabel } = getConfig();
+    return { name, emptyLabel };
+  });
 
   return Extension.create({
     name: "markdownSlashCommand",
