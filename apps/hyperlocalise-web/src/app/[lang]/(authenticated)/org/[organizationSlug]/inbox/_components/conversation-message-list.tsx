@@ -24,16 +24,28 @@ import type {
 import { memo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { ConversationEmptyState } from "@/components/ai-elements/conversation";
+import { ConversationEmptyState } from "@/packages/chatting-with-ai/conversation-empty-state";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
-import { AgentTodoProgress, getAgentTodoItems } from "@/components/ai-elements/agent-todo-progress";
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
-import { AiElementErrorBoundary } from "@/components/ai-elements/ai-element-error-boundary";
-import { MessageResponse } from "@/components/ai-elements/message";
-import { Reasoning, ReasoningContent, ReasoningTrigger } from "@/components/ai-elements/reasoning";
-import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources";
-import { ExploreToolActivity } from "@/components/ai-elements/explore-tool-activity";
+import {
+  AgentTodoProgress,
+  getAgentTodoItems,
+} from "@/packages/chatting-with-ai/agent-todo-progress";
+import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
+import { AiElementErrorBoundary } from "@/packages/chatting-with-ai/ai-element-error-boundary";
+import { MessageResponse } from "@/packages/chatting-with-ai/message-response";
+import {
+  Reasoning,
+  ReasoningContent,
+  ReasoningTrigger,
+} from "@/packages/chatting-with-ai/reasoning";
+import {
+  Source,
+  Sources,
+  SourcesContent,
+  SourcesTrigger,
+} from "@/packages/chatting-with-ai/sources";
+import { ExploreToolActivity } from "@/packages/chatting-with-ai/explore-tool-activity";
 import {
   getImageToolOutput,
   serializeToolJson,
@@ -42,8 +54,8 @@ import {
   ToolHeader,
   ToolInput,
   ToolOutput,
-} from "@/components/ai-elements/tool";
-import { groupToolActivityBlocks } from "@/components/ai-elements/tool-activity";
+} from "@/packages/chatting-with-ai/tool";
+import { groupToolActivityBlocks } from "@/packages/chatting-with-ai/tool-activity";
 import { fetchFullToolOutput } from "@/components/app-shell/chat-dock/chat-run-api";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -69,6 +81,7 @@ import type {
   InboxChatToolOutputTruncatedData,
   InboxChatToolProgressData,
 } from "@/lib/agent-contracts/inbox-chat-message";
+import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
 import { apiClient } from "@/lib/api-client-instance";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -82,6 +95,14 @@ import {
   type StreamedAssistantMessage,
 } from "./inbox-types";
 import { inboxTypesMessages } from "./inbox-types.messages";
+
+/** Part of a reply could not be drawn. The rest of the conversation still shows. */
+function reportReplyError(error: unknown) {
+  capturePostHogClientException(error, {
+    source: "component_error_boundary",
+    feature: "ai_element",
+  });
+}
 
 type SourcePart = SourceUrlUIPart | SourceDocumentUIPart;
 type ToolPart = ToolUIPart | DynamicToolUIPart;
@@ -324,7 +345,11 @@ const PersistedMessage = memo(function PersistedMessage({
             onSelectClarificationOption={onSelectClarificationOption}
           />
         ) : (
-          <AiElementErrorBoundary scope="message" resetKeys={[message.id, message.text]}>
+          <AiElementErrorBoundary
+            onError={reportReplyError}
+            scope="message"
+            resetKeys={[message.id, message.text]}
+          >
             <MessageResponse>{message.text}</MessageResponse>
           </AiElementErrorBoundary>
         )}
@@ -575,6 +600,7 @@ function AssistantMessageParts({
     <>
       {sourceParts.length > 0 ? (
         <AiElementErrorBoundary
+          onError={reportReplyError}
           scope="sources"
           resetKeys={sourceParts.map((part) =>
             part.type === "source-url"
@@ -588,6 +614,7 @@ function AssistantMessageParts({
       {reasoningParts.map((part, index) =>
         part.text?.trim() ? (
           <AiElementErrorBoundary
+            onError={reportReplyError}
             key={`${part.type}-${index}`}
             scope="reasoning"
             resetKeys={[part.text, part.state]}
@@ -603,6 +630,7 @@ function AssistantMessageParts({
         if (block.kind === "explore") {
           return (
             <AiElementErrorBoundary
+              onError={reportReplyError}
               key={`explore-${block.parts[0]?.toolCallId ?? blockIndex}`}
               scope="tool"
               resetKeys={block.parts.flatMap((part) => [
@@ -631,6 +659,7 @@ function AssistantMessageParts({
 
         return (
           <AiElementErrorBoundary
+            onError={reportReplyError}
             key={`${part.type}-${part.toolCallId}-${blockIndex}`}
             scope="tool"
             resetKeys={[
@@ -647,7 +676,11 @@ function AssistantMessageParts({
         );
       })}
       {text ? (
-        <AiElementErrorBoundary scope="message" resetKeys={[text, isStreaming]}>
+        <AiElementErrorBoundary
+          onError={reportReplyError}
+          scope="message"
+          resetKeys={[text, isStreaming]}
+        >
           <MessageResponse isAnimating={isStreaming}>{text}</MessageResponse>
         </AiElementErrorBoundary>
       ) : isStreaming && reasoningParts.length === 0 && visibleToolParts.length === 0 ? (
@@ -753,13 +786,22 @@ function AssistantToolPart({
       <ToolContent>
         {hasImageOutput ? (
           <>
-            <ToolOutput output={output} errorText={part.errorText} defaultOpen={false} />
-            <ToolInput input={part.input} defaultOpen={false} />
+            <ToolOutput
+              onRenderError={reportReplyError}
+              output={output}
+              errorText={part.errorText}
+              defaultOpen={false}
+            />
+            <ToolInput onRenderError={reportReplyError} input={part.input} defaultOpen={false} />
           </>
         ) : (
           <>
-            <ToolInput input={part.input} />
-            <ToolOutput output={output} errorText={part.errorText} />
+            <ToolInput onRenderError={reportReplyError} input={part.input} />
+            <ToolOutput
+              onRenderError={reportReplyError}
+              output={output}
+              errorText={part.errorText}
+            />
           </>
         )}
         {fullOutputSource && fullOutput.output === undefined ? (
