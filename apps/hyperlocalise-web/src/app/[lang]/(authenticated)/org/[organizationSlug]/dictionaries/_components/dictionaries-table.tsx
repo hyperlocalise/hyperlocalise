@@ -27,7 +27,7 @@ import {
   type WorkspaceGroupedTableStateContent,
   type WorkspaceGroupedTableQuery,
 } from "../../_components/workspace-grouped-table";
-import { ResourceIdentity } from "@/components/project-icon/resource-identity";
+import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionaryStatusBadge } from "./dictionary-status";
 import { dictionariesTableMessages } from "./dictionaries-table.messages";

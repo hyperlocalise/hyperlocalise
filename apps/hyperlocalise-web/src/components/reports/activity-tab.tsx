@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { useIntl } from "react-intl";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
 
@@ -81,14 +82,14 @@ export function ActivityTab({
           {(data) => <ActivityCards data={data} />}
         </ReportSectionState>
       )}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Grid columns={{ base: 1, large: ["2fr", "1fr"] }} spacing="4u">
         <ReportSectionState query={activity} showFailure={false} skeletonHeight={70}>
           {(data) => <FinishedWordsChart data={data} onChange={onChange} />}
         </ReportSectionState>
         <ReportSectionState query={activity} showFailure={false} skeletonHeight={70}>
           {(data) => <FinishedByLanguage data={data} />}
         </ReportSectionState>
-      </div>
+      </Grid>
       <StepTimesSection input={input} />
     </Rows>
   );
@@ -311,9 +312,13 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
       ) : (
         <List spacing="1.25u">
           {data.byLanguage.map((row) => (
-            <li
+            <Grid
+              tagName="li"
               key={row.targetLocale}
-              className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm"
+              columns={["4.5rem", "fill", "auto"]}
+              spacing="1.5u"
+              alignY="center"
+              textSize="small"
             >
               <Text tagName="span" tone="subtle" size="inherit">
                 {row.targetLocale}
@@ -327,7 +332,7 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
               <Text tagName="span" numeric="tabular" size="inherit">
                 {formatCount(intl, row.units)}
               </Text>
-            </li>
+            </Grid>
           ))}
         </List>
       )}

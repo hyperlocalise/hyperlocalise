@@ -95,6 +95,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "releaseDraft"
   | "rememberLocalStatusOverride"
   | "removeQueueSegmentIfClean"
+  | "segmentQueries"
   | "segments"
   | "setFormatCheckLoading"
   | "setFormatChecks"
@@ -106,6 +107,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "setTargetText"
   | "shellState"
   | "showsGrid"
+  | "targetState"
   | "toggleSegmentChecked"
 > & {
   getServerTarget?: ContentEditorWorkspaceOrchestrator["getServerTarget"];
@@ -991,7 +993,7 @@ export class ContentEditorReviewController {
             counts.stopped = (counts.stopped ?? 0) + 1;
             return;
           }
-          const segment = this.workspace.getSegmentView(segmentId);
+          let segment = this.workspace.getSegmentView(segmentId);
           if (!segment) {
             this.workspace.bulk.recordCompleted();
             return;
@@ -1001,6 +1003,21 @@ export class ContentEditorReviewController {
             counts.locked += 1;
             this.workspace.bulk.recordCompleted();
             return;
+          }
+          // A row the list has not drawn yet has no text loaded: read it, or it looks untranslated.
+          if (this.workspace.targetState(segmentId) === undefined) {
+            try {
+              await this.workspace.segmentQueries.loadTarget(segmentId);
+            } catch (error) {
+              if (this.isCurrentFileScope(fileScopeGeneration)) {
+                counts.failed += 1;
+                this.recordWriteFailure(segmentId, error);
+                this.workspace.bulk.recordCompleted();
+              }
+              return;
+            }
+            if (!this.isCurrentFileScope(fileScopeGeneration)) return;
+            segment = this.workspace.getSegmentView(segmentId) ?? segment;
           }
           if (segment.targetText.trim() === "") {
             counts.untranslated += 1;

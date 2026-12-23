@@ -19,7 +19,7 @@ import { CaretDownIcon, FolderSimpleIcon, PlusCircleIcon, XIcon } from "@phospho
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { ProjectIconTile } from "@/components/project-icon/project-icon-tile";
+import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -35,7 +35,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
-import { resolveProjectIcon } from "@/lib/projects/project-icon";
+import { resolveProjectIcon } from "@/packages/choosing-project-icons/project-icon";
 
 import { dictionaryProjectsPanelMessages as messages } from "./dictionary-projects-panel.messages";
 

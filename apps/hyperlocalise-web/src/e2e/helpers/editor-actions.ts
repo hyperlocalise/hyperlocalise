@@ -119,17 +119,28 @@ export async function chooseBulkAction(
   await page.getByRole("menuitem", { name: uiText(item, values), exact: true }).click();
 }
 
-/** Adds tags to the ticked strings through More → Edit tags…. */
-export async function addTagsToSelected(page: Page, tags: readonly string[]) {
+/** Adds and removes tags on the ticked strings through More → Edit tags…. */
+export async function editTagsOfSelected(
+  page: Page,
+  { add = [], remove = [] }: { add?: readonly string[]; remove?: readonly string[] },
+) {
   await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkEditTags);
   const dialog = page.getByRole("dialog").filter({
     has: page.getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true }),
   });
   await dialog
     .getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true })
-    .fill(tags.join(", "));
+    .fill(add.join(", "));
+  await dialog
+    .getByLabel(uiText(contentEditorKeyTagsDialogMessages.removeLabel), { exact: true })
+    .fill(remove.join(", "));
   await button(dialog, contentEditorKeyTagsDialogMessages.save).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
+/** Adds tags to the ticked strings through More → Edit tags…. */
+export async function addTagsToSelected(page: Page, tags: readonly string[]) {
+  await editTagsOfSelected(page, { add: tags });
 }
 
 /** Opens More → Add to a task… for the ticked strings, and returns its dialog. */

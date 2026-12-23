@@ -193,10 +193,12 @@ export default defineConfig({
         { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
       ],
       "hyperlocalise/no-em-dash-copy": "error",
+      "hyperlocalise/no-name-without-role": "error",
       "hyperlocalise/no-native-title-tooltip": "error",
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
+      "hyperlocalise/require-field-name": "error",
       "hyperlocalise/require-format-locale": "error",
       "hyperlocalise/require-icon-button-name": "error",
       "hyperlocalise/require-plural": "error",
@@ -242,6 +244,11 @@ export default defineConfig({
         // Stories use hooks in `render`, and tests and scripts have helpers named like hooks.
         files: ["**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx", "scripts/**"],
         rules: { "react/rules-of-hooks": "off" },
+      },
+      {
+        // Stories keep the rule, because the accessibility check runs on them.
+        files: ["**/*.{test,browser}.tsx"],
+        rules: { "hyperlocalise/require-field-name": "off" },
       },
       {
         files: [

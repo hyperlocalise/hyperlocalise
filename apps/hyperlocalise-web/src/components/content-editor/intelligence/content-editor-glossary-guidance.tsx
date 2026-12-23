@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeftIcon, BookOpenTextIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -382,9 +383,9 @@ export function ContentEditorGlossaryGuidance({
           {addingConceptTeamId ? null : isLoading ? (
             <Spinner size="sm" tone="subtle" aria-hidden="true" role="presentation" />
           ) : matchCount > 0 ? (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-muted px-1.5 text-xs font-semibold tabular-nums text-warning">
+            <Badge intent="warning" appearance="muted" numeric="tabular">
               {matchCount}
-            </span>
+            </Badge>
           ) : null}
         </Box>
         {isDocked ? null : (

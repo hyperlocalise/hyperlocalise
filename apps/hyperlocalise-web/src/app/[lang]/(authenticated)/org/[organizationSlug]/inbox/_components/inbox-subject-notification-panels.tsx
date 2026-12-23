@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import { createElement, type ReactNode } from "react";
@@ -38,6 +39,7 @@ import { InboxLocaleChip } from "./inbox-locale-chip";
 import { stripTitleLocaleSuffix } from "./inbox-list-grouping";
 import {
   getNotificationListItemVisual,
+  INBOX_BADGE_INTENTS,
   INBOX_ICON_TILE_TONES,
   INBOX_TONE_CLASS_NAMES,
 } from "./inbox-list-item-visuals";
@@ -132,7 +134,6 @@ export function InboxJobNotificationPanel({
 }) {
   const intl = useIntl();
   const visual = getNotificationListItemVisual(notification.type, intl);
-  const tone = INBOX_TONE_CLASS_NAMES[visual.tone];
   const locales = notification.payload.targetLocales ?? [];
   const title = stripTitleLocaleSuffix(notification.payload.issueTitle, locales);
   const due = getInboxJobDue(notification.payload.dueAt, intl);
@@ -198,17 +199,12 @@ export function InboxJobNotificationPanel({
               constrainChildren={false}
               textSize="xsmall"
             >
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium",
-                  tone.chip,
-                )}
-              >
+              <Badge intent={INBOX_BADGE_INTENTS[visual.tone]} appearance="muted">
                 {createElement(visual.typeIcon, { size: 12, weight: "bold" })}
                 {statusLabel}
-              </span>
+              </Badge>
               {locales.map((locale) => (
-                <InboxLocaleChip key={locale} locale={locale} className="px-2 py-0.5 text-xs" />
+                <InboxLocaleChip key={locale} locale={locale} size="default" />
               ))}
               <Text tagName="span" tone="subtle" size="inherit">
                 <RelativeTime value={notification.createdAt} format="compact" />

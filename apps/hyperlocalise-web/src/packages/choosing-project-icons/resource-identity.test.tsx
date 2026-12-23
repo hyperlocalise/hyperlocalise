@@ -17,7 +17,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { defaultProjectIcon, PROJECT_ICON_SWATCHES } from "@/lib/projects/project-icon";
+import { defaultProjectIcon, PROJECT_ICON_SWATCHES } from "./project-icon";
 
 import { ResourceIdentity } from "./resource-identity";
 

@@ -13,6 +13,7 @@
 import {
   QueriesObserver,
   QueryObserver,
+  type FetchQueryOptions,
   type QueryClient,
   type QueryKey,
   type QueryObserverOptions,
@@ -186,6 +187,27 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
   /** The store was reset for a new file or locale: every result applies again. */
   invalidateFileScope() {
     this.forgetApplied();
+  }
+
+  /**
+   * Reads one string's target, from the cache when it is there. Bulk actions use it for ticked
+   * rows the list has not drawn yet, whose translations nothing else has asked for.
+   */
+  async loadTarget(segmentId: string) {
+    const { ports, workspace } = this;
+    if (
+      !ports ||
+      (ports.fileScopeKey !== undefined && ports.fileScopeKey !== workspace.fileScopeKey)
+    ) {
+      return;
+    }
+    const generation = workspace.fileScopeGeneration;
+    const target = await ports.queryClient.fetchQuery(
+      ports.targetQuery(segmentId, { enabled: true }) as FetchQueryOptions<SegmentTarget, Error>,
+    );
+    if (workspace.fileScopeGeneration === generation) {
+      workspace.applySegmentTarget(segmentId, target);
+    }
   }
 
   private readPlan(): SyncPlan | null {

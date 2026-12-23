@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { DateRangeInput } from "@/components/ui/date-input";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -220,12 +221,17 @@ function FilterRow({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+    <Grid
+      columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
+      spacingX="1.5u"
+      spacingY="0.75u"
+      alignY="center"
+    >
       <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
         {label}
       </Label>
       <Box minWidth="0">{children}</Box>
-    </div>
+    </Grid>
   );
 }
 
@@ -411,7 +417,12 @@ export function ContentEditorAdvancedQueueFilterDialog({
 
             {showLabels ? (
               <>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+                <Grid
+                  columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
+                  spacingX="1.5u"
+                  spacingY="0.75u"
+                  alignY="center"
+                >
                   <Select
                     value={draft.includeLabelMode ?? "include_all"}
                     items={[
@@ -450,8 +461,13 @@ export function ContentEditorAdvancedQueueFilterDialog({
                     }
                     placeholder={selectPlaceholder}
                   />
-                </div>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+                </Grid>
+                <Grid
+                  columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
+                  spacingX="1.5u"
+                  spacingY="0.75u"
+                  alignY="center"
+                >
                   <Select
                     value={draft.excludeLabelMode ?? "exclude_all"}
                     items={[
@@ -490,7 +506,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                     }
                     placeholder={selectPlaceholder}
                   />
-                </div>
+                </Grid>
                 <Row spacing="1u" alignY="center">
                   <Checkbox
                     id="cat-without-labels"

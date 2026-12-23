@@ -1332,6 +1332,8 @@ export const projectFileCatResponseSchema = z.object({
     canEditTranslations: z.boolean(),
     // False when the person may edit but not approve (translators and developers).
     canApproveTranslations: z.boolean().optional(),
+    // False when the person may not hide, lock or limit the length of strings.
+    canManageStrings: z.boolean().optional(),
     // The project's QA check policy, sent only to a person who is here through a task.
     qaChecks: z
       .record(z.string(), z.object({ enabled: z.boolean(), severity: z.string() }))

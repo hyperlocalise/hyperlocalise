@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { createContext, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -269,7 +270,7 @@ export function JobDetailView({
       {error ? renderError({ error }) : null}
 
       {!error ? (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="2.5u">
           <JobInspectorHost.Provider value={inspectorHost}>
             <Rows spacing="2.5u" minWidth="0">
               {renderMain?.()}
@@ -293,7 +294,7 @@ export function JobDetailView({
               </>
             )}
           </aside>
-        </div>
+        </Grid>
       ) : null}
     </Box>
   );

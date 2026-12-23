@@ -193,7 +193,7 @@ function ImportForm({
         ref={inputRef}
         type="file"
         accept=".txt,.csv,.dic,text/plain,text/csv"
-        className="hidden"
+        hidden
         onChange={(event) => {
           const selected = event.currentTarget.files?.[0];
           event.currentTarget.value = "";

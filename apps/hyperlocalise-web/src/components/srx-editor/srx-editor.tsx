@@ -456,6 +456,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           <Box paddingTop="1u">
             <Textarea
               readOnly
+              aria-label={intl.formatMessage(messages.generatedXml)}
               font="mono"
               minHeight="large"
               value={serializeSrxXml(model)}

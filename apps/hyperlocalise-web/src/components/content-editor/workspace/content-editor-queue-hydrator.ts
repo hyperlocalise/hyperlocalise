@@ -251,6 +251,11 @@ export class ContentEditorQueueHydrator {
       visibleSegmentIds.add(retainedSelectedSegmentId);
     }
     queue.reconcileVisibleIds(visibleSegmentIds);
+    // The open row can stay open after a search leaves it out of the list. Its tick cannot:
+    // a bulk action must not change a string the person no longer sees.
+    if (retainedSelectedSegmentId && !nextSegmentIds.has(retainedSelectedSegmentId)) {
+      queue.toggleChecked(retainedSelectedSegmentId, false);
+    }
 
     const matchedSegmentId = initialSegmentKeyOrId
       ? findSegmentIdByKeyOrIdInQueue(queue.segments, initialSegmentKeyOrId)

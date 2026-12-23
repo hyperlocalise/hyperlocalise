@@ -15,17 +15,14 @@
 import type { ReactNode } from "react";
 import { BookOpenIcon, DatabaseIcon, FileTextIcon, TextTIcon } from "@phosphor-icons/react";
 
-import {
-  PROJECT_ICON_TILE_CLASS,
-  projectIconSwatchStyle,
-} from "@/components/project-icon/project-icon-tile";
+import { PROJECT_ICON_TILE_CLASS, projectIconSwatchStyle } from "./project-icon-tile";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
-import { defaultProjectIcon } from "@/lib/projects/project-icon";
+import { defaultProjectIcon } from "./project-icon";
 
 const RESOURCE_IDENTITY_ICONS = {
   glossary: BookOpenIcon,

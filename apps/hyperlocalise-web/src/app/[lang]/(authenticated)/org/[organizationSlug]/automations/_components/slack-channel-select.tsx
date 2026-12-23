@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -118,6 +118,7 @@ export function SlackChannelSelect({
   value: string;
 }) {
   const intl = useIntl();
+  const channelFieldId = useId();
   const [draft, setDraft] = useState(value);
   const [debouncedDraft, setDebouncedDraft] = useState(value);
   const [lastValue, setLastValue] = useState(value);
@@ -163,10 +164,11 @@ export function SlackChannelSelect({
 
   return (
     <Box display="grid" spacing="0.75u">
-      <Label size="xsmall" tone="subtle">
+      <Label htmlFor={channelFieldId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.channelLabel} />
       </Label>
       <Input
+        id={channelFieldId}
         aria-invalid={Boolean(helperError || showInvalidFormat || showNotFound) || undefined}
         disabled={disabled || !slackConnected}
         placeholder={intl.formatMessage(workspaceAutomationFormMessages.channelIdPlaceholder)}

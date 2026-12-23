@@ -31,9 +31,9 @@ import {
 import { useIntl } from "react-intl";
 
 import { AgentPulse } from "./agent-pulse";
-import { markdownPlugins } from "./markdown-plugins";
+import { markdownPlugins } from "./showing-code/markdown-plugins";
 import { reasoningMessages } from "./reasoning.messages";
-import { Shimmer } from "./shimmer";
+import { Shimmer } from "./showing-activity/shimmer";
 import { TypographyP } from "@/components/ui/typography";
 
 interface ReasoningContextValue {

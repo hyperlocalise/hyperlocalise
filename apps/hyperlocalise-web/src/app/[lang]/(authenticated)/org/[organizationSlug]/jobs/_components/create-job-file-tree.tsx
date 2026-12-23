@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { ArrowRightIcon, FileIcon, FolderIcon, FolderOpenIcon } from "@phosphor-icons/react";
@@ -343,11 +344,11 @@ export function CreateJobFileTree({
             {filesLabel}
           </Text>
           {selectedIds.length > 0 ? (
-            <p className="rounded-full bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary tabular-nums">
+            <Badge intent="primary" appearance="muted" numeric="tabular">
               {intl.formatMessage(createJobDialogMessages.filesSelectedCount, {
                 count: selectedIds.length,
               })}
-            </p>
+            </Badge>
           ) : null}
         </Row>
         {files.length > 0 ? (

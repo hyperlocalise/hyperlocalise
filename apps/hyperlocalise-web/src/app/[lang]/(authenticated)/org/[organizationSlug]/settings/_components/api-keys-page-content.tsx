@@ -494,7 +494,12 @@ export function ApiKeySettingsPageContent({
           {createdKey ? (
             <Box display="grid" spacing="2u">
               <InputGroup>
-                <InputGroupInput readOnly value={createdKey} font="mono" />
+                <InputGroupInput
+                  readOnly
+                  aria-label={intl.formatMessage(apiKeysPageContentMessages.createdKeyName)}
+                  value={createdKey}
+                  font="mono"
+                />
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton size="compact" onClick={() => handleCopyKey(createdKey)}>
                     {copied ? (

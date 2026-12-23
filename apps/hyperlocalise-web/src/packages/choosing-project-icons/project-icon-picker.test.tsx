@@ -17,7 +17,7 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { ProjectIcon } from "@/lib/projects/project-icon";
+import type { ProjectIcon } from "./project-icon";
 
 import { ProjectIconPicker } from "./project-icon-picker";
 
