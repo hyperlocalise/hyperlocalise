@@ -193,6 +193,8 @@ const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
 
 /** The slot of the tabset a component is rendered in, derived from the layout. */
 function useParentTabsetSlot() {
+  // Calls a store method: the React Compiler would cache its answer.
+  "use no memo";
   const tabset = useParentTabset();
   const layout = useContentEditorWorkspace().layout;
   return tabset ? layout.slotOf(tabset.id) : null;
