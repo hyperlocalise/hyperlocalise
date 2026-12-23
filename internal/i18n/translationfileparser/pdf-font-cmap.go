@@ -11,6 +11,9 @@ import (
 const (
 	sfntHeaderSize      = 12
 	sfntTableRecordSize = 16
+	// The head table holds a number that makes the whole font add up to sfntChecksumTotal.
+	sfntAdjustmentOffset = 8
+	sfntChecksumTotal    = 0xB1B0AFBA
 )
 
 // pdfFontForRunes returns a TrueType font whose character map lists only the given runes.
@@ -40,6 +43,7 @@ func pdfFontForRunes(data []byte, runes map[rune]struct{}) []byte {
 	}
 	out := slices.Clone(data[:directoryEnd])
 	replaced := false
+	adjustment := 0
 	for i := range tableCount {
 		record := out[sfntHeaderSize+i*sfntTableRecordSize:][:sfntTableRecordSize]
 		start := uint64(binary.BigEndian.Uint32(record[8:]))
@@ -53,15 +57,20 @@ func pdfFontForRunes(data []byte, runes map[rune]struct{}) []byte {
 			binary.BigEndian.PutUint32(record[4:], sfntChecksum(table))
 			replaced = true
 		}
+		if string(record[:4]) == "head" && len(table) >= sfntAdjustmentOffset+4 {
+			adjustment = len(out) + sfntAdjustmentOffset
+		}
 		binary.BigEndian.PutUint32(record[8:], uint32(len(out)))
 		binary.BigEndian.PutUint32(record[12:], uint32(len(table)))
 		out = append(out, table...)
 		// Tables start at a multiple of four.
 		out = append(out, make([]byte, (4-len(out)%4)%4)...)
 	}
-	if !replaced {
+	if !replaced || adjustment == 0 {
 		return data
 	}
+	binary.BigEndian.PutUint32(out[adjustment:], 0)
+	binary.BigEndian.PutUint32(out[adjustment:], sfntChecksumTotal-sfntChecksum(out))
 	return out
 }
 
@@ -107,7 +116,7 @@ func sfntCharacterMap(glyphs map[rune]sfnt.GlyphIndex) []byte {
 	return table
 }
 
-// sfntChecksum adds up a table whose length is a multiple of four.
+// sfntChecksum adds up a table or font whose length is a multiple of four.
 func sfntChecksum(table []byte) uint32 {
 	var sum uint32
 	for i := 0; i+4 <= len(table); i += 4 {

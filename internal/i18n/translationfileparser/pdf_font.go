@@ -190,7 +190,8 @@ func (f *pdfDocFonts) embedded(doc references.FPDF_DOCUMENT, name string, data [
 	if font, ok := f.loaded[key]; ok {
 		return font, nil
 	}
-	runes := map[rune]struct{}{}
+	// Wrapping turns tabs and line breaks into spaces.
+	runes := map[rune]struct{}{' ': {}}
 	for _, value := range f.values {
 		for _, char := range value {
 			runes[char] = struct{}{}

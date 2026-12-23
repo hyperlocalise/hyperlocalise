@@ -14,6 +14,8 @@ func TestPDFFontForRunesListsOnlyTheGivenCharacters(t *testing.T) {
 		runes[char] = struct{}{}
 	}
 	reduced := pdfFontForRunes(pdfCJKFontData, runes)
+	require.Zero(t, len(reduced)%4)
+	require.Equal(t, uint32(sfntChecksumTotal), sfntChecksum(reduced))
 	original, err := sfnt.Parse(pdfCJKFontData)
 	require.NoError(t, err)
 	font, err := sfnt.Parse(reduced)
@@ -37,4 +39,17 @@ func TestPDFFontForRunesListsOnlyTheGivenCharacters(t *testing.T) {
 func TestPDFFontForRunesLeavesOtherDataAlone(t *testing.T) {
 	require.Equal(t, []byte("no font"), pdfFontForRunes([]byte("no font"), map[rune]struct{}{'a': {}}))
 	require.Equal(t, len(pdfThaiFontData), len(pdfFontForRunes(pdfThaiFontData, map[rune]struct{}{'\U0010FFFF': {}})))
+}
+
+func TestMarshalPDFWritesTabsAndLineBreaksAsSpaces(t *testing.T) {
+	template, err := buildTestPDFDocument([]string{"A long enough source line for the translation"})
+	require.NoError(t, err)
+	key := pdfEntryKey(1, 1)
+	// No translation has a space of its own.
+	out, _, err := MarshalPDF(template, map[string]string{key: "翻訳\tABC\nDEF"})
+	require.NoError(t, err)
+	entries, err := ReadPDFEntries(out)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	require.Equal(t, "翻訳 ABC DEF", entries[0].Text)
 }
