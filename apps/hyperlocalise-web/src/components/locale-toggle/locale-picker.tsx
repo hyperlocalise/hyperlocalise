@@ -13,14 +13,14 @@
  * Version 2.0 or later.
  */
 import { useId, useMemo, useState, type Ref } from "react";
-import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { SearchField } from "@/components/ui/search-field";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { cn } from "@/lib/primitives/cn";
 
@@ -56,22 +56,14 @@ export function LocalePicker({
 
   return (
     <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="2.5u">
-      <InputGroup>
-        <InputGroupAddon>
-          <MagnifyingGlassIcon />
-        </InputGroupAddon>
-        <InputGroupInput
-          ref={searchInputRef}
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={intl.formatMessage(localeDialogMessages.searchPlaceholder)}
-          aria-label={intl.formatMessage(localeDialogMessages.searchAria)}
-          autoComplete="off"
-          spellCheck={false}
-          disabled={disabled}
-        />
-      </InputGroup>
+      <SearchField
+        ref={searchInputRef}
+        disabled={disabled}
+        value={query}
+        onValueChange={setQuery}
+        label={intl.formatMessage(localeDialogMessages.searchAria)}
+        placeholder={intl.formatMessage(localeDialogMessages.searchPlaceholder)}
+      />
 
       <ScrollArea overscroll="contain" className="-mx-2 min-h-40">
         <Box paddingX="1u" paddingBottom="0.5u">

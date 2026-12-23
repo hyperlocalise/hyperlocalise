@@ -48,8 +48,9 @@ import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 import {
   getJobName,
   getJobTargetLocaleIds,
@@ -511,7 +512,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 languages: intl.formatMessage(messages.languagesCount, {
                   count: jobLocales(focus.jobs).length,
                 }),
-                when: started ? formatRelativeTimestamp(started, intl) : "—",
+                when: <RelativeTime value={started} />,
               }}
             />
           </Description>
@@ -804,9 +805,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               <FormattedMessage
                 {...messages.tmsLastAttempt}
                 values={{
-                  when: project.lastSyncErrorAt
-                    ? formatRelativeTimestamp(project.lastSyncErrorAt, intl)
-                    : "—",
+                  when: <RelativeTime value={project.lastSyncErrorAt} />,
                   reason:
                     project.lastSyncErrorMessage ?? intl.formatMessage(messages.tmsNoResponse),
                 }}

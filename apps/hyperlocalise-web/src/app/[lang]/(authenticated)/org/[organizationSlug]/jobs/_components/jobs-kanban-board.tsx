@@ -39,6 +39,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -49,7 +50,7 @@ import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-bran
 
 import {
   formatJobKind,
-  formatRelativeTime,
+  formatJobTime,
   getJobName,
   getJobTargetLocaleIds,
   type JobRow,
@@ -266,9 +267,9 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   const intl = useIntl();
   const dueDate = jobDueDate(job);
   const urgency = getDueUrgency(dueDate, now ?? Date.now());
-  if (!urgency) return null;
+  if (!dueDate || !urgency) return null;
 
-  const due = formatRelativeTime(dueDate, intl, now);
+  const due = formatJobTime(dueDate, intl, now);
   const isClosed = isTerminalBoardStatus(job.status);
   const isOverdue = urgency === "overdue" && !isClosed;
   const isSoon = urgency === "soon" && !isClosed;
@@ -290,7 +291,7 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
       )}
     >
       <Icon className="size-3" weight={isOverdue ? "fill" : "regular"} />
-      {due}
+      <RelativeTime value={dueDate} distant="relative" now={now} />
     </span>
   );
 }

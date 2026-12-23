@@ -13,14 +13,13 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useState } from "react";
-import { XIcon, CheckCircleIcon, MagnifyingGlassIcon, CheckIcon } from "@phosphor-icons/react";
+import { XIcon, CheckCircleIcon, CheckIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -41,6 +40,7 @@ import type {
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
+import { SearchField } from "@/components/ui/search-field";
 
 import { toneClass, type Tone } from "../../../../../_components/workspace-resource-shared";
 
@@ -441,13 +441,12 @@ export function JobAgentRunDiffReviewSection({
       ) : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <div className="relative min-w-[12rem] flex-1">
-          <MagnifyingGlassIcon className="pointer-events-none absolute top-2.5 start-2.5 size-4 text-muted-foreground" />
-          <Input
+        <div className="min-w-[12rem] flex-1">
+          <SearchField
             value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
+            onValueChange={setSearch}
+            label={intl.formatMessage(messages.searchPlaceholder)}
             placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            className="ps-9"
           />
         </div>
         <Select value={localeFilter} onValueChange={(value) => setLocaleFilter(value ?? "all")}>

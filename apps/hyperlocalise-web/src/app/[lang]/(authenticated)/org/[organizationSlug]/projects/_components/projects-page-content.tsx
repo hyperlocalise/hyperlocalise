@@ -15,7 +15,7 @@
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { PlusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -23,7 +23,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { projectsTableMessages } from "./projects-table.messages";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,6 +34,7 @@ import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-bran
 import { Table } from "@/components/ui/table";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { SearchField } from "@/components/ui/search-field";
 import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { fetchTmsLiveProjects, tmsLiveProjectsQueryKey } from "../../_hooks/use-tms-live-projects";
@@ -512,19 +512,13 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
 
       {hasAnyProjects ? (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:max-w-90">
-            <MagnifyingGlassIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute start-3 top-2.5 size-4 text-muted-foreground"
-            />
-            <Input
-              aria-label={intl.formatMessage(projectsPageContentMessages.searchLabel)}
-              placeholder={intl.formatMessage(projectsPageContentMessages.searchPlaceholder)}
-              value={pageStore.searchQuery}
-              onChange={(e) => pageStore.setSearchQuery(e.target.value)}
-              className="rounded-lg ps-9"
-            />
-          </div>
+          <SearchField
+            width="large"
+            value={pageStore.searchQuery}
+            onValueChange={(value) => pageStore.setSearchQuery(value)}
+            label={intl.formatMessage(projectsPageContentMessages.searchLabel)}
+            placeholder={intl.formatMessage(projectsPageContentMessages.searchPlaceholder)}
+          />
           {hasTmsConnection ? (
             <Tabs
               value={pageStore.sourceFilter}

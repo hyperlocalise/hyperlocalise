@@ -368,7 +368,7 @@ describe("translation memory entries", () => {
       await waitForShownCount(page, { shown: PAGE_SIZE, total: matching + 5 });
       const searchLabel = uiText(listMessages.searchLabel);
       await page.getByRole("button", { name: searchLabel, exact: true }).click();
-      await page.getByRole("textbox", { name: searchLabel, exact: true }).fill("Invoice line");
+      await page.getByRole("searchbox", { name: searchLabel, exact: true }).fill("Invoice line");
       await waitForShownCount(page, { shown: PAGE_SIZE, total: matching + 4 });
 
       await page

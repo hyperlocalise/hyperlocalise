@@ -13,13 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, type ReactNode } from "react";
-import {
-  CaretDownIcon,
-  FoldersIcon,
-  GlobeSimpleIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon, FoldersIcon, GlobeSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -31,9 +25,9 @@ import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SearchField } from "@/components/ui/search-field";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -101,17 +95,13 @@ function SearchInput({
   placeholder: string;
 }) {
   return (
-    <div className="relative">
-      <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        size="sm"
-        className="ps-8"
-      />
-    </div>
+    <SearchField
+      size="sm"
+      value={value}
+      onValueChange={onChange}
+      label={placeholder}
+      placeholder={placeholder}
+    />
   );
 }
 

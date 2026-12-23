@@ -28,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/primitives/cn";
+import { Meter, type MeterTone } from "@/components/ui/meter";
 
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
 import { formatUsd } from "./report-format";
@@ -47,12 +47,12 @@ const STATUS_MESSAGES = {
 
 const STATUS_STYLES: Record<
   BudgetStatus,
-  { bar: string; badge: "secondary" | "warning" | "destructive" }
+  { bar: MeterTone; badge: "secondary" | "warning" | "destructive" }
 > = {
-  on_track: { bar: "bg-[var(--chart-1)]", badge: "secondary" },
-  over_80: { bar: "bg-warning-solid", badge: "warning" },
-  forecast_over: { bar: "bg-destructive-solid", badge: "destructive" },
-  over_budget: { bar: "bg-destructive-solid", badge: "destructive" },
+  on_track: { bar: "primary", badge: "secondary" },
+  over_80: { bar: "warning", badge: "warning" },
+  forecast_over: { bar: "critical", badge: "destructive" },
+  over_budget: { bar: "critical", badge: "destructive" },
 };
 
 export function BudgetsTab({
@@ -137,14 +137,8 @@ export function BudgetsTab({
                         <TableCell numeric>{formatUsd(intl, row.remainingUsd)}</TableCell>
                         <TableCell>
                           <Row spacing="1.5u" alignY="center" width="auto">
-                            <span
-                              aria-hidden
-                              className="h-2 w-28 overflow-hidden rounded-full bg-muted"
-                            >
-                              <span
-                                className={cn("block h-full rounded-full", style.bar)}
-                                style={{ width: `${Math.round(share * 100)}%` }}
-                              />
+                            <span className="w-28">
+                              <Meter size="large" value={share} max={1} tone={style.bar} />
                             </span>
                             <Badge variant={style.badge}>
                               {intl.formatMessage(STATUS_MESSAGES[row.status])}

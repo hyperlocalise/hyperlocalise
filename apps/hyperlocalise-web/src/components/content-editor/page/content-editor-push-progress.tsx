@@ -17,13 +17,12 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Meter } from "@/components/ui/meter";
 
 import { contentEditorPushProgressMessages as messages } from "./content-editor-push-progress.messages";
 
 const TRANSLATED_TEXT_CLASS = "text-info";
 const APPROVED_TEXT_CLASS = "text-success";
-const TRANSLATED_TONE_CLASS = "bg-info-solid";
-const APPROVED_TONE_CLASS = "bg-success-solid";
 
 function clampPercent(value: number) {
   return Math.min(100, Math.max(0, value));
@@ -42,27 +41,17 @@ function ContentEditorPushProgressBar({
   const translated = clampPercent(translationProgress);
   const approved = Math.min(translated, clampPercent(approvalProgress));
   return (
-    <div
-      role="progressbar"
-      aria-label={intl.formatMessage(messages.progressBarLabel, {
+    <Meter
+      label={intl.formatMessage(messages.progressBarLabel, {
         locale,
         translated,
         approved,
       })}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={translated}
-      className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted"
-    >
-      <div
-        className={cn("absolute inset-y-0 start-0 transition-[width]", TRANSLATED_TONE_CLASS)}
-        style={{ width: `${translated}%` }}
-      />
-      <div
-        className={cn("absolute inset-y-0 start-0 transition-[width]", APPROVED_TONE_CLASS)}
-        style={{ width: `${approved}%` }}
-      />
-    </div>
+      segments={[
+        { value: approved, tone: "positive" },
+        { value: translated - approved, tone: "primary" },
+      ]}
+    />
   );
 }
 

@@ -38,7 +38,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -50,6 +49,7 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { cn } from "@/lib/primitives/cn";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
+import { SearchField } from "@/components/ui/search-field";
 
 import {
   GlossaryProjectsDialogStore,
@@ -133,11 +133,10 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
               <FieldLabel htmlFor={searchId}>
                 <FormattedMessage {...messages.search} />
               </FieldLabel>
-              <Input
+              <SearchField
                 id={searchId}
-                type="search"
                 value={store.search}
-                onChange={(event) => store.setSearch(event.currentTarget.value)}
+                onValueChange={(value) => store.setSearch(value)}
               />
             </Field>
             {shown.length > 0 ? (

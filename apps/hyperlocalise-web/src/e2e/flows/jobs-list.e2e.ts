@@ -96,7 +96,7 @@ function jobsWhere(predicate: (job: SeededListJob) => boolean) {
 }
 
 function searchBox(page: Page) {
-  return page.getByRole("textbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
+  return page.getByRole("searchbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
 }
 
 /** The toolbar's Filter button, with or without its count of active filters. */

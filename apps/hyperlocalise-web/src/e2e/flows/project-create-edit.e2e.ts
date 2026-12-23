@@ -427,7 +427,7 @@ describe("creating, editing and finding projects", () => {
 
       await openProjects(page, slug);
       await bothShown();
-      const search = page.getByTestId("page-projects").getByRole("textbox", {
+      const search = page.getByTestId("page-projects").getByRole("searchbox", {
         name: uiText(projectsPageContentMessages.searchLabel),
         exact: true,
       });

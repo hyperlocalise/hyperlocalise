@@ -154,6 +154,6 @@ export const ActiveChips: Story = {
     await expect(canvas.getByTitle("Locale: de-DE")).toBeInTheDocument();
     await expect(canvas.getByTitle("Search: checkout")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Clear" })).toBeInTheDocument();
-    await expect(canvas.getByRole("textbox", { name: "Search" })).toHaveValue("checkout");
+    await expect(canvas.getByRole("searchbox", { name: "Search" })).toHaveValue("checkout");
   },
 };

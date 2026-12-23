@@ -13,13 +13,13 @@
  * Version 2.0 or later.
  */
 import { PageHeader } from "@/components/ui/page-header";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FunnelSimpleIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { type ReactNode } from "react";
+import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { defineMessages, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ExpandingSearchField, SearchField } from "@/components/ui/search-field";
 
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
 
@@ -78,72 +78,25 @@ export function WorkspaceListHeader({
   searchAlwaysOpen = false,
 }: WorkspaceListHeaderProps) {
   const intl = useIntl();
-  const [searchOpen, setSearchOpen] = useState(searchAlwaysOpen || Boolean(search?.value));
-  const searchRef = useRef<HTMLInputElement>(null);
-  const searchButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (searchOpen && !searchAlwaysOpen) searchRef.current?.focus();
-  }, [searchAlwaysOpen, searchOpen]);
-
-  function closeSearch() {
-    search?.onChange("");
-    if (searchAlwaysOpen) {
-      searchRef.current?.focus();
-    } else {
-      setSearchOpen(false);
-      searchButtonRef.current?.focus();
-    }
-  }
+  const searchProps = {
+    label: intl.formatMessage(workspaceListHeaderMessages.search),
+    placeholder: search?.placeholder,
+    value: search?.value ?? "",
+    onValueChange: (value: string) => search?.onChange(value),
+  };
 
   return (
     <PageHeader
       title={title}
       actions={
         <>
-          {" "}
-          {search &&
-            (searchAlwaysOpen || searchOpen || search.value ? (
-              <div className="flex items-center gap-1 rounded-full border border-border bg-background ps-2">
-                <MagnifyingGlassIcon
-                  className="size-3.5 shrink-0 text-muted-foreground"
-                  aria-hidden
-                />
-                <Input
-                  ref={searchRef}
-                  type="search"
-                  aria-label={intl.formatMessage(workspaceListHeaderMessages.search)}
-                  placeholder={search.placeholder}
-                  value={search.value}
-                  size="compact"
-                  className="w-40 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0 md:w-56"
-                  onChange={(event) => search.onChange(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") closeSearch();
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-compact"
-                  aria-label={intl.formatMessage(workspaceListHeaderMessages.closeSearch)}
-                  onClick={closeSearch}
-                >
-                  <XIcon />
-                </Button>
-              </div>
+          {search ? (
+            searchAlwaysOpen ? (
+              <SearchField {...searchProps} size="compact" width="medium" />
             ) : (
-              <Button
-                ref={searchButtonRef}
-                type="button"
-                variant="pill"
-                size="icon-compact"
-                aria-label={intl.formatMessage(workspaceListHeaderMessages.search)}
-                onClick={() => setSearchOpen(true)}
-              >
-                <MagnifyingGlassIcon />
-              </Button>
-            ))}
+              <ExpandingSearchField {...searchProps} />
+            )
+          ) : null}
           {filters ? (
             <Popover>
               <PopoverTrigger

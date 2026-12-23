@@ -33,7 +33,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -43,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 
 import { allSelectedPushRowsHaveEligibleLocales } from "./content-editor-integration-toolbar-visibility";
 import { contentEditorHubspotPushButtonMessages as messages } from "./content-editor-hubspot-push-button.messages";
@@ -190,13 +190,14 @@ export function ContentEditorHubspotPushDialog({
         ) : null}
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="1u">
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={intl.formatMessage(messages.searchItemsPlaceholder)}
-              aria-label={intl.formatMessage(messages.searchItemsLabel)}
-              className="min-w-0 flex-1"
-            />
+            <div className="min-w-0 flex-1">
+              <SearchField
+                value={search}
+                onValueChange={setSearch}
+                placeholder={intl.formatMessage(messages.searchItemsPlaceholder)}
+                label={intl.formatMessage(messages.searchItemsLabel)}
+              />
+            </div>
             <Row spacing="0.75u" alignY="center" width="auto">
               <Button
                 type="button"

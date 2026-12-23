@@ -60,14 +60,4 @@ export const inboxTypesMessages = defineMessages({
     id: "gr2zgIumPD",
     description: "Inbox conversation status badge when the conversation is archived",
   },
-  relativeUnavailable: {
-    defaultMessage: "n/a",
-    id: "QjFaCfzbLV",
-    description: "Fallback relative timestamp when a conversation date is missing or invalid",
-  },
-  relativeNow: {
-    defaultMessage: "now",
-    id: "N6O6G8ZqRN",
-    description: "Relative timestamp when an inbox event happened less than a minute ago",
-  },
 });

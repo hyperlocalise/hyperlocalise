@@ -22,7 +22,6 @@ import { toast } from "sonner";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
@@ -33,6 +32,7 @@ import {
   ViewToolbarFilterMenu,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
+import { SearchField } from "@/components/ui/search-field";
 import type {
   GlossaryHistoryEventRecord,
   GlossaryHistoryPageResponse,
@@ -221,14 +221,13 @@ export function GlossaryActivityFeed({
     <Box display="grid" spacing="2.5u" data-testid="glossary-activity">
       <div>
         <ViewToolbar className="bg-transparent px-0">
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            placeholder={intl.formatMessage(historyMessages.searchPlaceholder)}
-            aria-label={intl.formatMessage(historyMessages.searchLabel)}
+          <SearchField
             size="compact"
-            className="w-56 rounded-full md:w-64"
+            width="medium"
+            value={search}
+            onValueChange={setSearch}
+            label={intl.formatMessage(historyMessages.searchLabel)}
+            placeholder={intl.formatMessage(historyMessages.searchPlaceholder)}
           />
           <ViewToolbarControls>
             <ViewToolbarFilterMenu<ActivityFilterField>
