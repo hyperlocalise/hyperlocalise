@@ -228,6 +228,25 @@ export const MyJobs: Story = {
   },
 };
 
+export const MyJobsAllDone: Story = {
+  args: {
+    ...MyJobs.args,
+    createdNativeJobs: [nativeFileJob("job_it", "it-IT"), nativeFileJob("job_es", "es-ES")],
+    tmsJobs: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("You're all caught up")).toBeInTheDocument();
+    await expect(canvas.getByRole("region", { name: "Completed" })).toBeInTheDocument();
+  },
+};
+
+export const MyJobsNothingYet: Story = {
+  args: { ...MyJobs.args, createdNativeJobs: [], tmsJobs: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Nothing is assigned to you yet.")).toBeInTheDocument();
+  },
+};
+
 export const ProjectJobs: Story = {
   args: {
     organizationSlug: "acme",

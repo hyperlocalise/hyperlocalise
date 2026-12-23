@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -36,7 +37,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
 
 import {
   MEMORY_IMPORT_ACCEPT,
@@ -57,6 +57,7 @@ import {
 } from "../store/translation-memories-page-store";
 import type { MemoryListRow } from "./memory-list";
 import { providerLabel } from "./memory-list";
+import { TranslationMemoriesEmptyState } from "./translation-memories-empty-state";
 import {
   TranslationMemoriesEmptyAction,
   useTranslationMemoriesTableColumns,
@@ -205,6 +206,14 @@ export function TranslationMemoriesPageView({
   const providerConnectAction = !hasConnectedProvider ? (
     <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
   ) : undefined;
+  // A live provider lists its memories per TMS project, and the picker for it is in the table.
+  const showFirstRunExplainer =
+    allowCreateMemories &&
+    filtersReady &&
+    !hasMemories &&
+    !hasActiveFilters &&
+    !useLiveProviderMemories;
+  const showTable = !showFirstRunExplainer && (!showNoFilterMatches || useLiveProviderMemories);
   return (
     <WorkspacePageShell className="gap-6" data-testid="page-translation-memories">
       <WorkspaceListHeader
@@ -361,91 +370,33 @@ export function TranslationMemoriesPageView({
       />
 
       {showNoFilterMatches ? (
-        <div className="text-sm text-muted-foreground">
-          <FormattedMessage
-            {...translationMemoriesPageViewMessages.noFilterMatches}
-            values={{
-              clear: (chunks) => (
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={onClearFilters}
-                  underline="always"
-                  className="text-subtle-foreground hover:text-foreground"
-                >
-                  {chunks}
-                </Button>
-              ),
-            }}
-          />
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyDescription>
+            <FormattedMessage {...translationMemoriesPageViewMessages.noFilterMatches} />
+          </EmptyDescription>
+          <EmptyContent>
+            <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
+              <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : null}
 
-      {filtersReady && !hasMemories && !hasActiveFilters ? (
-        <section className="rounded-xl border border-border bg-card px-6 py-8 sm:px-8">
-          <div className="max-w-2xl space-y-3">
-            <h2 className="text-lg font-semibold">
-              <FormattedMessage {...translationMemoriesPageViewMessages.emptyTitle} />
-            </h2>
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...translationMemoriesPageViewMessages.emptyDescriptionCreate} />
-            </TypographyP>
-            <ol className="grid gap-3 pt-2 text-sm sm:grid-cols-3">
-              <li className="rounded-lg bg-muted-faint p-3">
-                <strong>
-                  1. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreate} />
-                </strong>
-                <p className="mt-1 text-muted-foreground">
-                  <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreateHint} />
-                </p>
-              </li>
-              <li className="rounded-lg bg-muted-faint p-3">
-                <strong>
-                  2. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssign} />
-                </strong>
-                <p className="mt-1 text-muted-foreground">
-                  <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssignHint} />
-                </p>
-              </li>
-              <li className="rounded-lg bg-muted-faint p-3">
-                <strong>
-                  3. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepMaintain} />
-                </strong>
-                <p className="mt-1 text-muted-foreground">
-                  <FormattedMessage
-                    {...translationMemoriesPageViewMessages.emptyStepMaintainHint}
-                  />
-                </p>
-              </li>
-            </ol>
-            <div className="flex flex-wrap gap-2 pt-2">
-              {allowCreateMemories ? (
-                <>
-                  <Button type="button" onClick={() => onCreateDialogOpenChange(true)}>
-                    <PlusIcon />
-                    <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
-                  </Button>
-                  <Button type="button" variant="outline" onClick={onImportMemory}>
-                    <UploadSimpleIcon />
-                    <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
-                  </Button>
-                </>
-              ) : null}
-              {!hasConnectedProvider && !showExternalSection ? (
-                <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
-              ) : null}
-            </div>
-          </div>
-        </section>
+      {showFirstRunExplainer ? (
+        <TranslationMemoriesEmptyState
+          onCreate={() => onCreateDialogOpenChange(true)}
+          onImport={onImportMemory}
+          connectAction={providerConnectAction}
+        />
       ) : null}
 
-      {!(filtersReady && !hasMemories && !hasActiveFilters) || showExternalSection ? (
+      {showTable ? (
         <WorkspaceGroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(memory) => memory.id}
           groups={[
-            ...(showNativeSection && !(filtersReady && !hasMemories && !hasActiveFilters)
+            ...(showNativeSection
               ? [
                   {
                     id: "hyperlocalise",

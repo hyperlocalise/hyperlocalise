@@ -25,10 +25,11 @@ import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   WorkspaceEmptyState,
+  WorkspaceEmptyStateLine,
+  WorkspaceEmptyStateMark,
   WorkspaceEmptyStateRows,
   WorkspaceEmptyStateSheet,
 } from "../../_components/workspace-empty-state";
@@ -50,23 +51,16 @@ function GlossaryPreview() {
         rows={GLOSSARY_SKETCH}
         renderRow={({ source, target, kept }, delay) => (
           <>
-            <span className={cn("h-1.5 shrink-0 rounded-full bg-foreground/60", source)} />
+            <WorkspaceEmptyStateLine width={source} />
             <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
-            <span
-              className={cn(
-                "empty-state-fill h-1.5 shrink-0 rounded-full",
-                target,
-                kept ? "bg-foreground/60" : "bg-primary-solid/70",
-              )}
-              style={delay}
-            />
-            <span className="empty-state-pop ms-auto flex" style={delay}>
+            <WorkspaceEmptyStateLine width={target} delay={kept ? undefined : delay} />
+            <WorkspaceEmptyStateMark delay={delay}>
               {kept ? (
                 <LockSimpleIcon className="size-3 text-muted-foreground" />
               ) : (
                 <CheckIcon weight="bold" className="size-3 text-foreground" />
               )}
-            </span>
+            </WorkspaceEmptyStateMark>
           </>
         )}
       />

@@ -17,6 +17,8 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
+import { Text } from "@/components/ui/typography";
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
 type NotFoundRecoveryProps = {
@@ -47,12 +49,10 @@ export function NotFoundRecovery({
     >
       <Empty className="max-w-xl border border-border bg-card px-6 py-12 shadow-resting sm:px-12">
         <EmptyHeader className="max-w-md">
-          <p
-            aria-hidden="true"
-            className="font-heading text-7xl font-semibold tracking-[-0.04em] text-muted-foreground tabular-nums sm:text-8xl"
-          >
+          <EmptyScene scene="lost" />
+          <Text aria-hidden="true" size="small" weight="medium" tone="subtle">
             {statusCode}
-          </p>
+          </Text>
           <h1 className="font-heading text-2xl font-semibold text-balance">{title}</h1>
           <EmptyDescription className="max-w-md text-pretty">{description}</EmptyDescription>
         </EmptyHeader>
