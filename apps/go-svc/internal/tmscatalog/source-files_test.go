@@ -10,6 +10,8 @@ import (
 func TestCrowdinSourceFile(t *testing.T) {
 	t.Parallel()
 	const strs = `{"data":[{"data":{"id":5,"fileId":7,"identifier":"title","text":"Hello","type":"text"}}]}`
+	long := strings.Repeat("a", sourceFileTextMax/2+1)
+	longStrs := `{"data":[{"data":{"id":5,"text":"` + long + `"}},{"data":{"id":6,"text":"` + long + `"}}]}`
 	for name, test := range map[string]struct {
 		content    string
 		linkStatus int
@@ -18,15 +20,18 @@ func TestCrowdinSourceFile(t *testing.T) {
 		text       string
 		size       int64
 		previewed  int
+		truncated  bool
 		refused    int
 	}{
-		"text":            {content: "\ufeff{\"a\":1}", text: `{"a":1}`, size: 10},
-		"too large":       {content: strings.Repeat("a", sourceFileTextMax+1), size: sourceFileTextMax + 1},
-		"not UTF-8":       {content: "caf\xe9", text: "caf\ufffd", size: 4},
-		"no download":     {linkStatus: http.StatusForbidden, strings: strs, previewed: 1},
-		"storage refuses": {fileStatus: http.StatusUnauthorized, strings: strs, previewed: 1},
-		"nothing to show": {linkStatus: http.StatusNotFound, strings: crowdinEmptyList, refused: http.StatusNotFound},
-		"bad credentials": {linkStatus: http.StatusUnauthorized, refused: http.StatusUnauthorized},
+		"text":              {content: "\ufeff{\"a\":1}", text: `{"a":1}`, size: 10},
+		"too large":         {content: strings.Repeat("a", sourceFileTextMax+1), size: sourceFileTextMax + 1},
+		"not UTF-8":         {content: "caf\xe9", text: "caf\ufffd", size: 4},
+		"no download":       {linkStatus: http.StatusForbidden, strings: strs, previewed: 1},
+		"long strings":      {linkStatus: http.StatusForbidden, strings: longStrs, previewed: 1, truncated: true},
+		"storage redirects": {fileStatus: http.StatusFound, strings: strs, previewed: 1},
+		"storage refuses":   {fileStatus: http.StatusUnauthorized, strings: strs, previewed: 1},
+		"nothing to show":   {linkStatus: http.StatusNotFound, strings: crowdinEmptyList, refused: http.StatusNotFound},
+		"bad credentials":   {linkStatus: http.StatusUnauthorized, refused: http.StatusUnauthorized},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -65,7 +70,7 @@ func TestCrowdinSourceFile(t *testing.T) {
 				}
 				return
 			}
-			if err != nil || deref(file.Text) != test.text || len(file.Strings) != test.previewed {
+			if err != nil || deref(file.Text) != test.text || len(file.Strings) != test.previewed || file.Truncated != test.truncated {
 				t.Fatalf("file, err = %+v, %v", file, err)
 			}
 			if test.size != 0 && (file.Size == nil || *file.Size != test.size) {

@@ -117,6 +117,7 @@ func (c *crowdin) downloadSourceFile(ctx context.Context, projectID, fileID int)
 
 func (c *crowdin) sourceFilePreview(ctx context.Context, projectID, fileID int) (*SourceFile, error) {
 	preview := &SourceFile{}
+	size := 0
 	for range sourceFilePreviewMaxPages {
 		params := url.Values{"fileId": {strconv.Itoa(fileID)}}
 		items, more, err := c.stringsPage(ctx, projectID, params, len(preview.Strings), sourceFilePreviewStrings-len(preview.Strings))
@@ -124,7 +125,13 @@ func (c *crowdin) sourceFilePreview(ctx context.Context, projectID, fileID int) 
 			return nil, err
 		}
 		for _, item := range items {
-			preview.Strings = append(preview.Strings, item.live())
+			str := item.live()
+			size += len(str.Key) + len(str.SourceText) + len(deref(str.Context))
+			if size > sourceFileTextMax {
+				preview.Truncated = true
+				return preview, nil
+			}
+			preview.Strings = append(preview.Strings, str)
 		}
 		preview.Truncated = more
 		if !more || len(items) == 0 || len(preview.Strings) >= sourceFilePreviewStrings {

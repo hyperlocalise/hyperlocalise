@@ -82,8 +82,9 @@ The web app's server calls `POST /internal/tms/jobs/{detail,files}` for a job an
 files, and `POST /internal/tms/strings/file` for a file's content, up to 512 KB of text.
 
 - Only Crowdin and Smartling give a source file back. When Crowdin refuses the
-  download, go-svc answers up to 1,000 of the file's strings instead.
+  download, go-svc answers up to 1,000 of the file's strings instead, also up to 512 KB.
 - A file whose content the TMS refuses still opens, without content. Only credentials
   that no longer work are an error.
 - Crowdin's download link carries its own signature, so go-svc sends no credentials to
-  it, and refuses a link that is not to a public https host.
+  it, and refuses a link that is not to a public https host. Every TMS request connects
+  only to public addresses and follows no redirect, as in the web app.
