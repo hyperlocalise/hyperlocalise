@@ -108,6 +108,10 @@ func (c *Client) ExperimentalDecide(ctx context.Context, req DecideRequest) (*De
 		if attempt == attempts || !isTransient(err) {
 			break
 		}
+		if !wait(ctx, retryDelay(attempt, err)) {
+			// Out of time while waiting: the last answer says why, not the deadline.
+			break
+		}
 	}
 	return nil, formatRetryError(lastErr, attempt)
 }
@@ -130,7 +134,9 @@ func (c *Client) doDecide(ctx context.Context, modelID string, questions map[str
 		return nil, fmt.Errorf("aisdk: read decide response: %w", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, httpError(resp.StatusCode, string(responseBody))
+		failure := httpError(resp.StatusCode, string(responseBody))
+		failure.retryAfter = parseRetryAfter(resp.Header)
+		return nil, failure
 	}
 
 	var parsed decideResponseBody

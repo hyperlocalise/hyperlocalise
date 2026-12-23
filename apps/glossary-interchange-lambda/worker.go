@@ -165,8 +165,10 @@ type runOutcome int
 
 const (
 	runDone runOutcome = iota
-	// runNotClaimed: the run had already ended, or another delivery holds it.
+	// runNotClaimed: the run had already ended.
 	runNotClaimed
+	// runHeld: another delivery is still running it, or ended without saying so.
+	runHeld
 	// runRefused: the file has errors that stop a replace. They are recorded on the run.
 	runRefused
 )
@@ -182,7 +184,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	var options []byte
 	err := pool.QueryRow(ctx, `update glossary_import_runs set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
 	if err == pgx.ErrNoRows {
-		return runNotClaimed, nil
+		return unclaimedOutcome(ctx, pool, message.RunID)
 	}
 	if err != nil {
 		return runDone, err
@@ -218,6 +220,18 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 		slog.WarnContext(ctx, "glossary_interchange_run_status_not_saved", append([]any{"run_status", status}, servicelog.ErrorAttrs(err)...)...)
 	}
 	return runDone, runErr
+}
+
+// unclaimedOutcome tells a run that has ended from one that is still marked as running.
+func unclaimedOutcome(ctx context.Context, pool *pgxpool.Pool, runID string) (runOutcome, error) {
+	var held bool
+	if err := pool.QueryRow(ctx, `select exists(select 1 from glossary_import_runs where id=$1 and status in ('queued','running'))`, runID).Scan(&held); err != nil {
+		return runDone, err
+	}
+	if held {
+		return runHeld, nil
+	}
+	return runNotClaimed, nil
 }
 
 func safeFailureMessage(err error) string {
