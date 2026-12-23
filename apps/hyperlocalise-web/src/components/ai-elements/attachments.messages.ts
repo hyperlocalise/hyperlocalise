@@ -39,10 +39,4 @@ export const attachmentsMessages = defineMessages({
     defaultMessage: "Remove",
     description: "Accessible label for removing an attachment",
   },
-  noAttachments: {
-    id: "nmdumlGzfh",
-
-    defaultMessage: "No attachments",
-    description: "Empty state when no attachments are present",
-  },
 });
