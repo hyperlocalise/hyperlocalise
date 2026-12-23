@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { CliImportSettings } from "@/lib/projects/files/import-settings-cli";
+import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
 import { z } from "zod";
 
 export const fileTranslationReportSchema = z.object({
@@ -160,16 +161,31 @@ export async function collectFileTranslationPageStep(input: {
       (key) => input.sourceEntries[key]?.trim() && !(key in confirmed),
     );
     if (keys.length === 0) continue;
-    const extracted = await extractSandboxEntries(input.sandboxId, filename, {
-      sourcePath: input.inputFilename,
+    const entriesOptions = {
       ...sandboxEntriesLocaleOptions(filename, input.sourceLocale, locale),
       ...(importSettingsPath ? { importSettingsPath } : {}),
+    };
+    const extracted = await extractSandboxEntries(input.sandboxId, filename, {
+      sourcePath: input.inputFilename,
+      ...entriesOptions,
     });
     if (!extracted.ok) throw new Error("failed to extract completed translations");
-    const collected = collectCompletedTranslationPageEntries({
+    let collected = collectCompletedTranslationPageEntries({
       keys,
       extracted: hlEntriesPayloadToStringMap(extracted.entries),
     });
+    if (keys.some((key) => !inlineTagsMatch(input.sourceEntries[key]!, collected[key]!))) {
+      const tagged = await extractSandboxEntries(input.sandboxId, filename, entriesOptions);
+      if (tagged.ok) {
+        const { restoreInlineTagPlaceholders } =
+          await import("@/lib/projects/translations/restore-inline-tags");
+        collected = restoreInlineTagPlaceholders({
+          sourceEntries: input.sourceEntries,
+          aligned: collected,
+          tagged: hlEntriesPayloadToStringMap(tagged.entries),
+        });
+      }
+    }
     if (Object.keys(collected).length > 0) {
       delta[locale] = collected;
     }

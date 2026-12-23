@@ -64,6 +64,8 @@ const machine = (source: string) => `[${FRENCH}] ${source}`;
 const WELCOME = "Welcome to the trip planner";
 /** A sentence with a link, without its tags. The Word fixture has the same one. */
 const TERMS = "Read the terms before you sign up.";
+/** The same sentence in Markdown, where only the link is a tag: bold stays as text. */
+const MARKDOWN_TERMS = "Read the **terms** before you sign up.";
 const BAG = "Every bag is waterproof";
 const NEW = "New this week";
 const HTML_TERMS =
@@ -216,6 +218,7 @@ async function readWordFile(content: Buffer) {
 const FORMATS = [
   {
     extension: ".html",
+    termsText: TERMS,
     content: async () => htmlDocument([WELCOME, HTML_TERMS, BAG]),
     expectDownload: async (content: Buffer) => {
       expect(content.toString("utf8")).toBe(
@@ -225,6 +228,7 @@ const FORMATS = [
   },
   {
     extension: ".md",
+    termsText: MARKDOWN_TERMS,
     content: async () =>
       markdownDocument([
         WELCOME,
@@ -243,6 +247,7 @@ const FORMATS = [
   },
   {
     extension: ".docx",
+    termsText: TERMS,
     content: async () => new Uint8Array(await ooxmlFixture("docx-basic")),
     expectDownload: async (content: Buffer) => {
       const { text, bold, links } = await readWordFile(content);
@@ -260,7 +265,7 @@ describe("correcting a translated document", () => {
 
   it.each(FORMATS)(
     "puts a sentence corrected in an XLIFF file, with its link, in the $extension download",
-    async ({ extension, content, expectDownload }) => {
+    async ({ extension, termsText, content, expectDownload }) => {
       const document = await openUploadedDocument({
         extension,
         content: await content(),
@@ -268,12 +273,12 @@ describe("correcting a translated document", () => {
       });
       const { page, projectId } = document;
       const before = await translateAndOpen(document);
-      const terms = before.find(({ sourceText }) => withoutTags(sourceText) === TERMS)!;
+      const terms = before.find(({ sourceText }) => withoutTags(sourceText) === termsText)!;
       const originsBefore = await readOrigins(projectId);
       expect(new Set(Object.values(originsBefore))).toEqual(new Set(["machine"]));
 
       const xliff = await exportXliff(page);
-      await importXliff(page, editTargetAroundTags(xliff, machine(TERMS), TERMS_CORRECTION));
+      await importXliff(page, editTargetAroundTags(xliff, machine(termsText), TERMS_CORRECTION));
 
       await waitForImport(page, 1);
       // An import leaves what it changes in review, and every other string is still the job's.
