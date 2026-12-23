@@ -103,8 +103,8 @@ export function ReportsDateRange({
   const leftMonth = addMonths(dates.to, -1).slice(0, 7);
 
   return (
-    <Field className="w-auto">
-      <FieldLabel id={labelId} className="sr-only">
+    <Field width="auto">
+      <FieldLabel id={labelId} visuallyHidden>
         {intl.formatMessage(messages.dates)}
       </FieldLabel>
       <Popover

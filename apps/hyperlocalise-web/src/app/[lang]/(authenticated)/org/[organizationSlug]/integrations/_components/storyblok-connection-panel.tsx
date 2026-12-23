@@ -45,8 +45,8 @@ import {
 } from "@/lib/storyblok/constants";
 import type { StoryblokDiscoveryResult } from "@/lib/storyblok/types";
 
-import { IntegrationLogo } from "./integration-logo";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { storyblokConnectionPanelMessages as messages } from "./storyblok-connection-panel.messages";
 
@@ -418,14 +418,14 @@ export function StoryblokConnectionPanel({
         ) : null}
 
         {discoveredSelectedSpace && folders.length > 0 ? (
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...messages.foldersLabel} />
             </FieldLegend>
             <FieldDescription>
               <FormattedMessage {...messages.foldersDescription} />
             </FieldDescription>
-            <ScrollArea overscroll="contain" className="max-h-48 rounded-md border">
+            <ScrollArea overscroll="contain" maxHeight="small" frame="outline">
               <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
                 {folders.map((folder) => {
                   const checked = folderSlugs.includes(folder.fullSlug);

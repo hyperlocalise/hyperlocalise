@@ -25,6 +25,8 @@ import { ContentEditorPresenceField } from "@/components/content-editor/presence
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -178,7 +180,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
     }
 
     return (
-      <div className="space-y-1" data-slot="plural-forms">
+      <Rows spacing="0.5u" data-slot="plural-forms">
         <ol ref={listRef} className={framed ? FORM_FRAME_CLASS_NAME : undefined}>
           {forms.map((form) => {
             const category = form.pluralCategory ?? "";
@@ -279,7 +281,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
             </Row>
           </>
         ) : null}
-      </div>
+      </Rows>
     );
   },
 );
@@ -312,11 +314,11 @@ export const ContentEditorKeyPluralStackedForms = observer(
     const findings = keyPluralFormFindings(forms);
     const filled = forms.filter((form) => form.targetText.trim().length > 0).length;
     return (
-      <div className="space-y-3" data-slot="plural-forms">
+      <Rows spacing="1.5u" data-slot="plural-forms">
         <Text size="xsmall" tone="subtle" numeric="tabular">
           {intl.formatMessage(messages.formsFilled, { filled, total: forms.length })}
         </Text>
-        <ol className="space-y-3">
+        <List ordered spacing="1.5u">
           {forms.map((form) => (
             <KeyPluralStackedForm
               key={form.id}
@@ -331,8 +333,8 @@ export const ContentEditorKeyPluralStackedForms = observer(
               onChange={(value) => onFormChange(form.id, value)}
             />
           ))}
-        </ol>
-      </div>
+        </List>
+      </Rows>
     );
   },
 );
@@ -448,7 +450,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
             ))}
           </ul>
         ) : null}
-        <div className="ms-auto min-w-0">
+        <Box pushToEnd minWidth="0">
           <ContentEditorPluralFormTokens
             sourceText={form.sourceText}
             tokens={keyPluralFormTokens(form.sourceText)}
@@ -459,7 +461,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
               insertPluralFormToken(fieldRef.current, form.targetText, token, onChange);
             }}
           />
-        </div>
+        </Box>
       </Row>
     </li>
   );

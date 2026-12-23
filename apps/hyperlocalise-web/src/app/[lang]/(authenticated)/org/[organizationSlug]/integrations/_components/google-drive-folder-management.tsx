@@ -230,7 +230,7 @@ export function GoogleDriveFolderManagement({
               <FormattedMessage {...googleDriveFolderManagementMessages.emptyFolders} />
             </TypographyP>
           ) : (
-            <ScrollArea className="max-h-72">
+            <ScrollArea maxHeight="medium">
               <Rows spacing="1u">
                 {connectedFolders.map((folder) => (
                   <Box

@@ -55,7 +55,7 @@ export function TmEntryLocaleField({
   };
 
   return (
-    <Field className="gap-1.5">
+    <Field density="compact">
       <FieldLabel>{label}</FieldLabel>
       <IssueLocalePicker
         value={value}
@@ -68,7 +68,7 @@ export function TmEntryLocaleField({
         aria-label={label}
       />
       {showCustomInput ? (
-        <Field className="gap-2">
+        <Field density="compact">
           <Row spacing="1u" width="auto">
             <Input
               id={customId}

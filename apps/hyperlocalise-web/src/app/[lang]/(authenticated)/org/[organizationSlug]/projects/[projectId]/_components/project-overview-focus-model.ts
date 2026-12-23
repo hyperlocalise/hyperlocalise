@@ -231,7 +231,8 @@ export function summarizeJobProgress(
       if (!current || event.createdAt > current.at) {
         latestByLocale.set(event.locale, {
           translated: event.payload.translatedCount,
-          total: event.payload.totalCount,
+          // Strings left for people are not the job's to finish.
+          total: event.payload.totalCount - (event.payload.heldCount ?? 0),
           at: event.createdAt,
         });
       }

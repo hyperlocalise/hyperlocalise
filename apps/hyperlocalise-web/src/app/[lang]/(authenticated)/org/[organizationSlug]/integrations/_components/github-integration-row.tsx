@@ -26,7 +26,7 @@ import {
 } from "./github-integration-row.messages";
 import { IntegrationRow } from "./integration-row";
 import { RepositoryAutomationSettingsAction } from "./repository-automation-settings-action";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";

@@ -38,7 +38,7 @@ const ContentEditorUnicodeView = observer(function ContentEditorUnicodeView() {
 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
-      <ScrollArea className="h-full min-h-0">
+      <ScrollArea height="fill">
         <Box paddingX="2u" paddingY="2u" data-inspector-unicode>
           <ContentEditorUnicodePanel
             variant="tab"

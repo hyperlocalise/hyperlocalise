@@ -294,7 +294,7 @@ export function DistributionSettingsDialog({
               )}
             </Box>
 
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="cdn-distribution-settings-name">
                 <FormattedMessage {...tabMessages.nameLabel} />
               </FieldLabel>
@@ -306,7 +306,7 @@ export function DistributionSettingsDialog({
               />
             </Field>
 
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="cdn-distribution-settings-branch">
                 <FormattedMessage {...tabMessages.branchLabel} />
               </FieldLabel>
@@ -320,7 +320,7 @@ export function DistributionSettingsDialog({
               </FieldDescription>
             </Field>
 
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...tabMessages.formatLabel} />
               </FieldLabel>
@@ -347,21 +347,23 @@ export function DistributionSettingsDialog({
                 </SelectContent>
               </Select>
               {published && formatChangesFromPublished(distribution, draft.format) ? (
-                <FieldDescription className="flex items-start gap-1.5 text-warning">
-                  <WarningIcon className="mt-0.5 shrink-0" aria-hidden />
-                  <FormattedMessage
-                    {...messages.formatChangeWarning}
-                    values={{
-                      published: formatName(published.format),
-                      next: formatName(draft.format),
-                    }}
-                  />
+                <FieldDescription tone="warning">
+                  <Row tagName="span" spacing="0.75u" alignY="start">
+                    <WarningIcon className="mt-0.5 shrink-0" aria-hidden />
+                    <FormattedMessage
+                      {...messages.formatChangeWarning}
+                      values={{
+                        published: formatName(published.format),
+                        next: formatName(draft.format),
+                      }}
+                    />
+                  </Row>
                 </FieldDescription>
               ) : null}
             </Field>
 
-            <FieldSet className="gap-1.5">
-              <FieldLegend variant="label" className="mb-1.5">
+            <FieldSet density="compact">
+              <FieldLegend variant="label">
                 <FormattedMessage {...tabMessages.filesLabel} />
               </FieldLegend>
               <Box display="grid" spacing="1u">
@@ -400,7 +402,7 @@ export function DistributionSettingsDialog({
                 ))}
               </Box>
               {removedFiles.length > 0 ? (
-                <FieldDescription className="text-warning">
+                <FieldDescription tone="warning">
                   <FormattedMessage
                     {...messages.removedFiles}
                     values={{ files: intl.formatList(removedFiles, { type: "conjunction" }) }}
@@ -409,8 +411,8 @@ export function DistributionSettingsDialog({
               ) : null}
             </FieldSet>
 
-            <FieldSet className="gap-1.5">
-              <FieldLegend variant="label" className="mb-1.5">
+            <FieldSet density="compact">
+              <FieldLegend variant="label">
                 <FormattedMessage {...tabMessages.localesLabel} />
               </FieldLegend>
               <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
@@ -428,7 +430,7 @@ export function DistributionSettingsDialog({
                 ))}
               </Row>
               {removedLocales.length > 0 ? (
-                <FieldDescription className="text-warning">
+                <FieldDescription tone="warning">
                   <FormattedMessage
                     {...messages.removedLocales}
                     values={{ locales: intl.formatList(removedLocales, { type: "conjunction" }) }}
@@ -437,7 +439,7 @@ export function DistributionSettingsDialog({
               ) : null}
             </FieldSet>
 
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...tabMessages.destinationLabel} />
               </FieldLabel>

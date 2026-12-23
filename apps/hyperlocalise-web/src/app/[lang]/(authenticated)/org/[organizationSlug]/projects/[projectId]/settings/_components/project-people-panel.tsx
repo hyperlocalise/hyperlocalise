@@ -658,11 +658,11 @@ function OwningTeamLanguagesDialog({
               />
             </DialogDescription>
           </DialogHeader>
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48">
+            <ScrollArea overscroll="contain" maxHeight="small">
               <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
@@ -886,11 +886,11 @@ function ProjectGrantDialog({
             </FieldDescription>
           </Field>
 
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48">
+            <ScrollArea overscroll="contain" maxHeight="small">
               <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">

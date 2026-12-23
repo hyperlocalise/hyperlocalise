@@ -24,7 +24,7 @@ import { TypographyP } from "@/components/ui/typography";
 import { isApiResponseErrorCode, readApiResponseError } from "@/lib/api-error";
 import { createApiClient } from "@/lib/api-client";
 
-import { IntegrationLogo } from "../../integrations/_components/integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { slackConnectInviteBannerMessages } from "./slack-connect-invite-banner.messages";
 
 const api = createApiClient();

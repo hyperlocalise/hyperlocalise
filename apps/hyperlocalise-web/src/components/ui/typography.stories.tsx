@@ -118,6 +118,9 @@ export const TitleRoles: Story = {
         <Title tagName="h2" typographyRole="section-title">
           Review queue
         </Title>
+        <Title tagName="h3" typographyRole="label-title" tone="subtle">
+          Source text
+        </Title>
         <Title tagName="h3" typographyRole="card-title">
           Glossary updates
         </Title>

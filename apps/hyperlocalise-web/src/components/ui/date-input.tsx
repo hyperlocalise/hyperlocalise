@@ -367,11 +367,15 @@ export function DateRangeInput({
       <div data-slot="date-range-input" className="@container w-full">
         <div className="grid gap-3 @sm:grid-cols-2">
           <Field>
-            <FieldLabel className="text-xs text-muted-foreground">{fromLabel}</FieldLabel>
+            <FieldLabel size="xsmall" tone="subtle">
+              {fromLabel}
+            </FieldLabel>
             <DateInput {...from} aria-invalid={invalid} />
           </Field>
           <Field>
-            <FieldLabel className="text-xs text-muted-foreground">{toLabel}</FieldLabel>
+            <FieldLabel size="xsmall" tone="subtle">
+              {toLabel}
+            </FieldLabel>
             <DateInput {...to} aria-invalid={invalid} />
           </Field>
         </div>

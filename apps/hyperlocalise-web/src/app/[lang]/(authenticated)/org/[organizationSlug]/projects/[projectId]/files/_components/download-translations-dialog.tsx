@@ -325,7 +325,7 @@ export function DownloadTranslationsDialog({
               <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.sourceFilesLabel} />
               </Text>
-              <ScrollArea overscroll="contain" className="max-h-48">
+              <ScrollArea overscroll="contain" maxHeight="small">
                 <Box display="flex" flexDirection="column" spacing="1u" paddingEnd="0.5u">
                   {sourcePaths.map((sourcePath) => {
                     const checked = selectedSourcePaths.includes(sourcePath);

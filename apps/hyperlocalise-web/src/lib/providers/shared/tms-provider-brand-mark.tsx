@@ -14,7 +14,7 @@
  */
 import Image from "next/image";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { cn } from "@/lib/primitives/cn";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 

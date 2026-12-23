@@ -220,7 +220,7 @@ export function ProjectIssueTemplatesPanel({
     >
       {heading}
 
-      <Field className="gap-1.5">
+      <Field density="compact">
         <FieldLabel htmlFor="default-issue-template">
           <FormattedMessage {...messages.defaultTemplateLabel} />
         </FieldLabel>
@@ -247,8 +247,8 @@ export function ProjectIssueTemplatesPanel({
         </Select>
       </Field>
 
-      <FieldSet className="gap-2">
-        <FieldLegend variant="label" className="mb-2">
+      <FieldSet density="compact">
+        <FieldLegend variant="label">
           <FormattedMessage {...messages.assigneeByTemplateLabel} />
         </FieldLegend>
         <Box display="grid" spacing="1u">

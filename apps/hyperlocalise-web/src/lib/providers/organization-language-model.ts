@@ -15,6 +15,7 @@ import {
   gatewayId,
   defaultChoice,
   isMachineTranslationChoice,
+  type MachineTranslationChoice,
   type LlmCapability,
   type LlmModelChoice,
   type ModelCapability,
@@ -60,6 +61,8 @@ export type LoadedOrganizationProviderCredential =
       ok: false;
       code: typeof MACHINE_TRANSLATION_NOT_SUPPORTED;
       message: string;
+      /** The engine translation is set to, for callers that can run it. */
+      engineId: MachineTranslationChoice["id"];
     };
 
 /** Whether this capability uses a workspace key, without decrypting it. */
@@ -97,6 +100,7 @@ export async function loadLatestOrganizationProviderCredential(
       ok: false,
       code: MACHINE_TRANSLATION_NOT_SUPPORTED,
       message: MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE,
+      engineId: model.id,
     };
   if (model?.source === "managed") return { ok: true, credential: null, managed: model };
   if (!model && !options?.provider && capability === "proofreading")

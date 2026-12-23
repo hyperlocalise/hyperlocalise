@@ -104,7 +104,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         </Box>
 
         {showFilePicker ? (
-          <div className="min-w-0 lg:hidden">
+          <Box minWidth="0" hideAbove="large">
             <ContentEditorFileTreePicker
               files={resolveVisibleContentEditorFiles(
                 page.files,
@@ -120,7 +120,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
               selectedRepositoryFullName={page.selectedRepositoryFullName}
               onRepositoryChange={actions.onRepositoryChange}
             />
-          </div>
+          </Box>
         ) : page.selectedSourcePath ? (
           <TypographyP
             className={cn("max-w-44 font-mono", page.showFileSidebar && "lg:hidden")}
@@ -203,7 +203,9 @@ function ContentEditorPanelToggle({
         {icon}
       </TooltipTrigger>
       <TooltipContent side="bottom" className="flex items-center gap-2">
-        <span>{label}</span>
+        <Text tagName="span" size="inherit">
+          {label}
+        </Text>
         <kbd className="font-sans text-2xs opacity-70">{getCatShortcutLabel(isMac, shortcut)}</kbd>
       </TooltipContent>
     </Tooltip>

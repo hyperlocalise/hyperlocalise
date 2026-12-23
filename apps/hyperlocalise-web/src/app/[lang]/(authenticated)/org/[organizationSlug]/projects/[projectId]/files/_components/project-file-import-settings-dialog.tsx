@@ -253,7 +253,7 @@ export function ProjectFileImportSettingsDialog({
             <FormattedMessage {...messages.unsupported} />
           </Text>
         ) : (
-          <ScrollArea overscroll="contain" className="max-h-[60vh]">
+          <ScrollArea overscroll="contain" maxHeight="screen">
             <Box display="flex" flexDirection="column" spacing="1.5u" paddingEnd="0.5u">
               {kind === "html" ? (
                 <>

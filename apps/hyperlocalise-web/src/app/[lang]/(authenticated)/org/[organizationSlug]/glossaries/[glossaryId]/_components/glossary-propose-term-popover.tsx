@@ -123,7 +123,7 @@ export function GlossaryProposeTermPopover({
           </PopoverDescription>
         </PopoverHeader>
         <form className="grid gap-3" onSubmit={submit}>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={`${id}-source`}>
               <FormattedMessage
                 {...messages.sourceTerm}
@@ -138,7 +138,7 @@ export function GlossaryProposeTermPopover({
               onChange={(event) => setSourceTerm(event.currentTarget.value)}
             />
           </Field>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={`${id}-locale`}>
               <FormattedMessage {...messages.language} />
             </FieldLabel>
@@ -159,7 +159,7 @@ export function GlossaryProposeTermPopover({
               </SelectContent>
             </Select>
           </Field>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={`${id}-translation`}>
               <FormattedMessage {...messages.translation} />
             </FieldLabel>
@@ -171,7 +171,7 @@ export function GlossaryProposeTermPopover({
               onChange={(event) => setTranslation(event.currentTarget.value)}
             />
           </Field>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={`${id}-reason`}>
               <FormattedMessage {...messages.why} />
             </FieldLabel>

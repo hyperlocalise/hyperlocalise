@@ -21,6 +21,7 @@ import {
   pluralFormStatus,
   type PluralForm,
 } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -130,7 +131,7 @@ function StackedForm({
         width="auto"
       >
         <ContentEditorPluralFormFindings id={findingsId} findings={findings} />
-        <div className="ms-auto min-w-0">
+        <Box pushToEnd minWidth="0">
           <ContentEditorPluralFormTokens
             sourceText={form.sourceText}
             value={value}
@@ -141,7 +142,7 @@ function StackedForm({
               )
             }
           />
-        </div>
+        </Box>
       </Row>
     </li>
   );

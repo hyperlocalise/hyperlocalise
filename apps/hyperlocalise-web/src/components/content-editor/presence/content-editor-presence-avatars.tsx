@@ -15,6 +15,8 @@ import { useIntl } from "react-intl";
 
 import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -82,9 +84,9 @@ export const ContentEditorPresenceHeaderAvatars = observer(
         <TooltipContent side="bottom">
           <ul>
             {people.map((person) => (
-              <li key={person.userId} dir="auto">
+              <Box tagName="li" key={person.userId} dir="auto">
                 {nameOf(person)}
-              </li>
+              </Box>
             ))}
           </ul>
         </TooltipContent>
@@ -113,7 +115,7 @@ export const ContentEditorPresenceRowAvatars = observer(function ContentEditorPr
   });
   return (
     <Tooltip>
-      <TooltipTrigger render={<span />}>
+      <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
         <PresenceAvatarGroup people={people} limit={ROW_AVATARS} />
         <VisuallyHidden>{label}</VisuallyHidden>
       </TooltipTrigger>

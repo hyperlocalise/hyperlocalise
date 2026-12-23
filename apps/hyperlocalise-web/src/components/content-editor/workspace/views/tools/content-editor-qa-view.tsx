@@ -64,7 +64,7 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
-      <ScrollArea className="h-full min-h-0">
+      <ScrollArea height="fill">
         <Box paddingX="2u" paddingY="1.5u" data-qa-details>
           <ContentEditorPanelLocaleNote segmentId={segment.id} />
           {isLoading || formatChecks.length > 0 ? (

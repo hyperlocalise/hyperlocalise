@@ -86,7 +86,9 @@ export function ContentEditorPushProgressPercents({
             values={{ percent: translationProgress }}
           />
         </span>
-        <span aria-hidden>·</span>
+        <Text tagName="span" size="inherit" aria-hidden>
+          ·
+        </Text>
         <span className={cn("inline-block w-[4.5ch] text-end", APPROVED_TEXT_CLASS)}>
           <FormattedMessage {...messages.approvalPercent} values={{ percent: approvalProgress }} />
         </span>
@@ -114,7 +116,14 @@ export function ContentEditorPushLocaleProgressRows({
     return null;
   }
   return (
-    <span className="mt-1 flex flex-col gap-1 text-xs">
+    <Box
+      tagName="span"
+      display="flex"
+      flexDirection="column"
+      spacing="0.5u"
+      textSize="xsmall"
+      paddingTop="0.5u"
+    >
       {locales.map((row) => (
         <Row tagName="span" key={row.locale} spacing="0.75u" alignY="center" textTone="subtle">
           <Text tagName="span" flexSize="fixed" font="mono" size="inherit">
@@ -135,7 +144,7 @@ export function ContentEditorPushLocaleProgressRows({
           </Box>
         </Row>
       ))}
-    </span>
+    </Box>
   );
 }
 

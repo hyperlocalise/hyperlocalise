@@ -110,7 +110,7 @@ describe("email translation workflow filenames", () => {
 
 describe("email translation temporary config", () => {
   it("translates with Lara, with neither its key nor a prompt in the config", () => {
-    const lara = { managed: true, provider: "lara" } as const;
+    const lara = { managed: true, provider: "lara", engineId: "lara" } as const;
     const config = buildTempConfig("source.json", "target.json", null, "fr", "Keep it", lara);
 
     expect(config).toContain("    type: mt\n    profile: lara");

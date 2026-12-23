@@ -256,7 +256,7 @@ export function ContentEditorSegmentSplitDialog({
             {pieces.map((piece, index) => {
               const second = index > choice;
               return (
-                <span key={`${index}-${points[index - 1] ?? 0}`}>
+                <Text tagName="span" size="inherit" key={`${index}-${points[index - 1] ?? 0}`}>
                   {index === choice + 1 ? (
                     <span
                       aria-hidden
@@ -278,7 +278,7 @@ export function ContentEditorSegmentSplitDialog({
                   >
                     {formatInternalMarkupForDisplay(piece)}
                   </span>
-                </span>
+                </Text>
               );
             })}
           </div>

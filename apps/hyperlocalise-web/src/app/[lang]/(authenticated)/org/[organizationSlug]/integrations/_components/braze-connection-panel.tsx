@@ -45,7 +45,7 @@ import {
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 
 import { brazeConnectionPanelMessages } from "./braze-connection-panel.messages";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";

@@ -216,7 +216,14 @@ export function ContentEditorQueueVirtualList({
                         }
                       />
                     </Box>
-                    <div className="mt-1 flex shrink-0 flex-col items-center gap-1">
+                    <Box
+                      display="flex"
+                      flexSize="fixed"
+                      flexDirection="column"
+                      alignY="center"
+                      spacing="0.5u"
+                      paddingTop="0.5u"
+                    >
                       <ContentEditorPresenceRowAvatars
                         segmentId={segment.id}
                         targetLocale={segment.targetLocale}
@@ -229,7 +236,7 @@ export function ContentEditorQueueVirtualList({
                           )}
                         />
                       ) : null}
-                    </div>
+                    </Box>
                   </button>
                 </div>
               </ContentEditorSectionErrorBoundary>

@@ -77,7 +77,7 @@ const ContentEditorCommentsView = observer(function ContentEditorCommentsView() 
 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segmentId]}>
-      <ScrollArea className="h-full min-h-0">
+      <ScrollArea height="fill">
         <Box paddingX="2u" paddingY="2u" data-inspector-comments>
           <ContentEditorPanelLocaleNote segmentId={segmentId} />
           <ContentEditorEditorCommentsSection

@@ -34,7 +34,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { isRetryWaiting, type JobActivityRun } from "./build-job-activity";
+import { isRetryWaiting, remainingStrings, type JobActivityRun } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
 import { JobInspectorHost } from "./job-detail-view";
 import { jobFailureCodeMessage, jobRetryCauseMessage } from "./job-failure-code";
@@ -353,12 +353,18 @@ function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
       const locale = run?.locales.find((item) => item.locale === step.locale);
       return locale?.totalCount != null ? (
         <>
-          {step.locale} · {locale.totalCount} / {locale.totalCount}
+          {step.locale} · {locale.translatedCount} / {locale.totalCount}
           {locale.reusedCount != null && (
             <>
               {" "}
               ·{" "}
               <FormattedMessage {...messages.localeReused} values={{ count: locale.reusedCount }} />
+            </>
+          )}
+          {locale.heldCount > 0 && (
+            <>
+              {" "}
+              · <FormattedMessage {...messages.localeHeld} values={{ count: locale.heldCount }} />
             </>
           )}
         </>
@@ -382,7 +388,7 @@ function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
       return (
         <FormattedMessage
           {...messages.remaining}
-          values={{ count: Math.max(0, step.payload.totalCount - step.payload.translatedCount) }}
+          values={{ count: remainingStrings({ heldCount: 0, ...step.payload }) }}
         />
       );
     case "translations_reused":

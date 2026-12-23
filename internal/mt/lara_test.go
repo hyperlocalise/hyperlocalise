@@ -31,6 +31,8 @@ type laraTranslateBody struct {
 	Target          string   `json:"target"`
 	StrictLanguages *bool    `json:"strict_languages"`
 	Timeout         int      `json:"timeout"`
+	Reasoning       *bool    `json:"reasoning"`
+	Effort          string   `json:"effort"`
 }
 
 // fakeLaraServer serves Lara's auth and streaming translate endpoints.
@@ -171,6 +173,54 @@ func TestLaraTranslateSendsNoTraceOnEveryRequestWhenAsked(t *testing.T) {
 			_, err := client.Translate(context.Background(), Request{SourceLocale: "en", TargetLocale: "de", Sources: sources})
 			require.NoError(t, err)
 			require.Equal(t, tt.want, server.noTrace)
+		})
+	}
+}
+
+func TestLaraTranslateSendsReasoningOnlyForThink(t *testing.T) {
+	server := &fakeLaraServer{}
+	request := Request{SourceLocale: "en", TargetLocale: "de", Sources: []string{"a"}}
+
+	_, err := newLaraTestClient(t, server).Translate(context.Background(), request)
+	require.NoError(t, err)
+	resp, err := newLaraTestClientWithConfig(t, server, Config{ReasoningEffort: "low"}).Translate(context.Background(), request)
+	require.NoError(t, err)
+	require.Equal(t, []string{"a [de]"}, resp.Translations)
+
+	standard, think := server.bodies[0], server.bodies[1]
+	require.Nil(t, standard.Reasoning)
+	require.Empty(t, standard.Effort)
+	require.LessOrEqual(t, standard.Timeout, int(defaultHTTPTimeout.Milliseconds()))
+	require.NotNil(t, think.Reasoning)
+	require.True(t, *think.Reasoning)
+	require.Equal(t, "low", think.Effort)
+	require.Greater(t, think.Timeout, int(defaultHTTPTimeout.Milliseconds()))
+}
+
+func TestLaraThinkRefusesAStandardTranslation(t *testing.T) {
+	for name, tt := range map[string]struct {
+		reasoning string
+		wantErr   bool
+	}{
+		"reasoning failed":  {reasoning: `{"applied":false,"error":{"status_code":503,"message":"busy"}}`, wantErr: true},
+		"reasoning applied": {reasoning: `{"applied":true}`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := &fakeLaraServer{translate: func(w http.ResponseWriter, _ laraTranslateBody) {
+				_, _ = fmt.Fprintf(w, `{"content_type":"text/plain","translation":["b"],"warnings":{"reasoning":%s}}`+"\n", tt.reasoning)
+			}}
+			client := newLaraTestClientWithConfig(t, server, Config{ReasoningEffort: "low"})
+
+			resp, err := client.Translate(context.Background(), Request{SourceLocale: "en", TargetLocale: "de", Sources: []string{"a"}})
+			if !tt.wantErr {
+				require.NoError(t, err)
+				require.Equal(t, []string{"b"}, resp.Translations)
+				return
+			}
+			typed, ok := AsError(err)
+			require.True(t, ok)
+			require.Equal(t, ErrorCodeUpstream, typed.Code)
+			require.Empty(t, resp.Translations)
 		})
 	}
 }

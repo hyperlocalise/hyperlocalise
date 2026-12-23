@@ -92,7 +92,7 @@ export function VisualWorkflowNodePicker({
           />
         </Box>
       </Box>
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <Box display="flex" flexDirection="column" spacing="2u" padding="1.5u">
           {grouped.length === 0 ? (
             <Box tagName="p" paddingX="0.5u" textSize="small" textTone="subtle">

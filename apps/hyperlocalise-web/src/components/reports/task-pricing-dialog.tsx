@@ -109,7 +109,7 @@ export function TaskPricingDialog({
         <Box display="grid" spacing="2u">
           <Box display="grid" spacing="0.75u">
             <ReportSelect
-              className="w-full"
+              width="full"
               label={intl.formatMessage(messages.rateCardField)}
               value={rateCard}
               options={[

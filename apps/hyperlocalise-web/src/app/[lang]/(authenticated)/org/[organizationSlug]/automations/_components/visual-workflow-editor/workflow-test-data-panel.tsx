@@ -92,7 +92,7 @@ function TestValueField({
   const id = `vw-test-${field.path}`;
   const invalid = jsonError || missing !== undefined;
   const label = (
-    <FieldLabel htmlFor={id} className="flex items-baseline gap-1.5">
+    <FieldLabel htmlFor={id}>
       <Text tagName="span" font="mono" size="xsmall">
         {field.path}
       </Text>
@@ -322,7 +322,7 @@ export function WorkflowTestDataPanel({
   const fails = !real && Boolean(onFailureChange && failure);
 
   return (
-    <FieldGroup className="gap-4">
+    <FieldGroup density="compact">
       {onRunsForRealChange ? (
         <TestChoiceField
           id={`vw-test-mode-${node.id}`}

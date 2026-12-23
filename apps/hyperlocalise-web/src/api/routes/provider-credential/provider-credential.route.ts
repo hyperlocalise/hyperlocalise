@@ -12,13 +12,7 @@
  */
 import { isJobCreateAllowed } from "@/api/auth/capability-guards";
 import { badRequestResponse } from "@/api/response.schema";
-import { isWorkspaceFeatureFlagEnabled } from "@/api/middleware/workspace-feature-flag";
-import { workspaceLaraTranslationFlag } from "@/lib/flags/workspace-flags";
 import { modelSettings, setModelPreference } from "@/lib/providers/model-preferences";
-import {
-  isMachineTranslationChoice,
-  managedMachineTranslationEngines,
-} from "@/lib/providers/shared/model-preferences";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -42,11 +36,13 @@ import {
   updateProviderCredentialBodySchema,
 } from "./provider-credential.schema";
 import {
+  availableMachineTranslationEngines,
   forbiddenResponse,
   invalidProviderCredentialPayloadResponse,
   invalidProviderModelResponse,
   isProviderCredentialMutationAllowed,
   isProviderCredentialReadAllowed,
+  isUnavailableEngine,
   machineTranslationUnavailableResponse,
   providerCredentialNotFoundResponse,
   providerValidationFailedResponse,
@@ -96,12 +92,7 @@ export function createProviderCredentialRoutes() {
             canManage,
             preferences,
             // Empty when the workspace cannot choose one, so no picker lists it.
-            machineTranslationEngines: (await isWorkspaceFeatureFlagEnabled(
-              workspaceLaraTranslationFlag,
-              c.var.auth,
-            ))
-              ? [...managedMachineTranslationEngines]
-              : [],
+            machineTranslationEngines: await availableMachineTranslationEngines(c.var.auth),
             connections: connections.map(({ provider, maskedApiKeySuffix, lastValidatedAt }) => ({
               provider,
               ...(canManage ? { maskedApiKeySuffix, lastValidatedAt } : {}),
@@ -122,10 +113,7 @@ export function createProviderCredentialRoutes() {
         if (!isProviderCredentialMutationAllowed(c.var.auth.membership.role))
           return forbiddenResponse(c);
         const update = c.req.valid("json");
-        if (
-          isMachineTranslationChoice(update.choice) &&
-          !(await isWorkspaceFeatureFlagEnabled(workspaceLaraTranslationFlag, c.var.auth))
-        )
+        if (await isUnavailableEngine(update.choice, c.var.auth))
           return machineTranslationUnavailableResponse(c);
         const preferences = await setModelPreference(
           c.var.auth.organization.localOrganizationId,

@@ -10,6 +10,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -125,7 +127,7 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 	ctx := context.Background()
 	s := seedProject(t, pool, map[string]string{
 		"home.title": "Hello", "greeting": "Hello", "fuzzy": "Welcome back to the app",
-		"saved": "Saved text", "approved": "Approved text", "retry": "Sign in now", "new": "Brand new string",
+		"saved": "Saved text", "saved.twice": "Saved twice", "approved": "Approved text", "retry": "Sign in now", "new": "Brand new string",
 	})
 	addMemoryEntry(t, pool, s.memoryID, "Hello", "Bonjour", "")
 	addMemoryEntry(t, pool, s.memoryID, "Hello", "Salut (titre)", "home.title")
@@ -134,6 +136,9 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 	addMemoryEntry(t, pool, s.memoryID, "Welcome back to the app!", "Bon retour dans l'app !", "")
 	addMemoryEntry(t, pool, s.memoryID, "Sign in now", "Connectez-vous", "")
 	addTranslation(t, pool, s, "saved", "Texte enregistré", "needs_review")
+	// An earlier job saved this text in the project and in the memory.
+	addMemoryEntry(t, pool, s.memoryID, "Saved twice", "Enregistré deux fois", "")
+	addTranslation(t, pool, s, "saved.twice", "Enregistré deux fois", "needs_review")
 	addTranslation(t, pool, s, "approved", "Texte approuvé", "approved")
 	addTranslation(t, pool, s, "retry", "Sign in now", "needs_review")
 
@@ -142,6 +147,7 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 		{"greeting", "Hello"},
 		{"fuzzy", "Welcome back to the app"},
 		{"saved", "Saved text"},
+		{"saved.twice", "Saved twice"},
 		{"approved", "Approved text"},
 		{"retry", "Sign in now"},
 		{"new", "Brand new string"},
@@ -170,6 +176,10 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 	require.Equal(t, "Connectez-vous", byKey["retry"].Text, "a same-as-source draft gives way to the memory")
 	require.Equal(t, OriginMemory, byKey["retry"].Origin)
 	require.True(t, byKey["new"].Pending())
+	require.Equal(t, OriginMemory, byKey["saved.twice"].Origin)
+	for key, prefill := range byKey {
+		require.Equal(t, key == "saved" || key == "saved.twice" || key == "approved", prefill.InProject, key)
+	}
 	require.Equal(t, 100, result.AnalysisScores["greeting"])
 	require.False(t, result.MatchingUnavailable)
 
@@ -224,6 +234,8 @@ func TestPersistProjectTranslations(t *testing.T) {
 	require.Equal(t, 7, result.MatchedKeyCount)
 	require.Equal(t, 2, result.SavedCount)
 	require.Equal(t, 1, result.LockedCount)
+	left := []string{"kept", "locked", "hidden.x", "blank", "unknown", "edited"}
+	require.Equal(t, left, result.UnsavedKeys)
 
 	type row struct{ text, status, origin, provenance string }
 	read := func(key string) row {
@@ -254,12 +266,32 @@ func TestPersistProjectTranslations(t *testing.T) {
 	result, err = PersistProjectTranslations(ctx, pool, in)
 	require.NoError(t, err)
 	require.Equal(t, 0, result.SavedCount)
+	require.Equal(t, left, result.UnsavedKeys, "a, approved and locked by the job itself, is still its work")
 	require.NoError(t, pool.QueryRow(ctx, `select count(*) from organization_activity_events where organization_id = $1 and payload->>'jobId' = $2`, s.orgID, s.jobID).Scan(&events))
 	require.Equal(t, 2, events)
+
+	// A person who approves the job's text leaves it the job's; one who changes it does not.
+	write := func(sql string) {
+		t.Helper()
+		require.NoError(t, synctag.InTx(ctx, pool, synctag.Tags{ActorKind: synctag.System}, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, s.keyIDs["b"])
+			return err
+		}))
+	}
+	write(`update project_translations set status = 'approved', reviewed_at = now(), updated_at = now() where translation_key_id = $1`)
+	result, err = PersistProjectTranslations(ctx, pool, in)
+	require.NoError(t, err)
+	require.Equal(t, left, result.UnsavedKeys)
+	write(`update project_translations set status = 'draft', provenance = 'manual', text = 'B corrigé', updated_at = now() where translation_key_id = $1`)
+	result, err = PersistProjectTranslations(ctx, pool, in)
+	require.NoError(t, err)
+	require.Equal(t, append([]string{"b"}, left...), result.UnsavedKeys)
+	require.Equal(t, "B corrigé", read("b").text)
 
 	result, err = PersistProjectTranslations(ctx, pool, PersistInput{OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, SourcePath: "missing.json", TargetLocale: "fr-FR", Targets: in.Targets})
 	require.NoError(t, err)
 	require.False(t, result.FileFound)
+	require.Empty(t, result.UnsavedKeys)
 }
 
 func TestPersistMemoryEntries(t *testing.T) {

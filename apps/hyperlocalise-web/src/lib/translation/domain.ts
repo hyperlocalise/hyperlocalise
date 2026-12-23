@@ -12,7 +12,7 @@
  */
 import type { GlossarySourceTerm } from "@/lib/glossary/glossary-term-match";
 import type { StringTranslationJobInput } from "@/api/routes/project/job.schema";
-import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import type { LaraCharacters } from "@/lib/billing/lara-characters";
 import type * as schema from "@/lib/database/schema";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import type { FailureCause } from "@/lib/job-events/failure-cause";

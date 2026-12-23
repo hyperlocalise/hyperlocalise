@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { keepLaraLocales } from "@/lib/billing/lara-characters";
 import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -523,9 +524,7 @@ export async function translateTextUnit(input: {
   await billLaraUsage(db, {
     organizationId: input.organizationId,
     workKey: `contentful-run:${input.runId}:${input.unit.externalStringId}`,
-    characters: Object.fromEntries(
-      Object.entries(result.laraCharacters ?? {}).filter(([locale]) => kept.has(locale)),
-    ),
+    characters: keepLaraLocales(result.laraCharacters, (locale) => kept.has(locale)),
     projectId: input.projectId,
   });
 

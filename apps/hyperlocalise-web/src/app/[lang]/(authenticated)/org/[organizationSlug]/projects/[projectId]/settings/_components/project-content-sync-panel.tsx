@@ -742,7 +742,7 @@ export function ProjectContentSyncPanel({
             </Box>
           ) : (
             <>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-provider">
                   <FormattedMessage {...messages.providerLabel} />
                 </FieldLabel>
@@ -808,7 +808,7 @@ export function ProjectContentSyncPanel({
                 ) : null}
               </Field>
               {showGitLabConnectionPicker ? (
-                <Field className="gap-1.5">
+                <Field density="compact">
                   <FieldLabel htmlFor="project-sync-gitlab-connection">
                     <FormattedMessage {...messages.gitlabConnectionLabel} />
                   </FieldLabel>
@@ -853,7 +853,7 @@ export function ProjectContentSyncPanel({
                   )}
                 </Field>
               ) : null}
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-repository">
                   <FormattedMessage {...messages.repositoryLabel} />
                 </FieldLabel>
@@ -920,7 +920,7 @@ export function ProjectContentSyncPanel({
                   </FieldError>
                 ) : null}
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-provider-folder">
                   <FormattedMessage {...messages.providerFolderLabel} />
                 </FieldLabel>
@@ -942,7 +942,7 @@ export function ProjectContentSyncPanel({
                   <FormattedMessage {...messages.providerFolderHelp} />
                 </FieldDescription>
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-branch">
                   <FormattedMessage {...messages.branchLabel} />
                 </FieldLabel>
@@ -960,7 +960,7 @@ export function ProjectContentSyncPanel({
                   <FormattedMessage {...messages.branchHelp} />
                 </FieldDescription>
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-path-template">
                   <FormattedMessage {...messages.pathTemplateLabel} />
                 </FieldLabel>
@@ -985,7 +985,7 @@ export function ProjectContentSyncPanel({
                   <FormattedMessage {...messages.pathTemplateHelp} values={MESSAGE_VALUES} />
                 </FieldDescription>
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-project-folder">
                   <FormattedMessage {...messages.projectFolderLabel} />
                 </FieldLabel>
@@ -1058,7 +1058,7 @@ export function ProjectContentSyncPanel({
                   />
                 </div>
               ) : null}
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-schedule">
                   <FormattedMessage {...messages.scheduleLabel} />
                 </FieldLabel>

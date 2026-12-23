@@ -237,12 +237,12 @@ export function CreateDistributionDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
-            <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
+          <ScrollArea overscroll="contain" bleed="3u" height="fill">
+            <Box display="flex" flexDirection="column" spacing="2u">
               {step === "content" ? (
                 <>
                   <Grid columns={{ base: 1, small: 3 }} spacing="2u">
-                    <Field className="gap-1.5" invalid={missing.includes("name")}>
+                    <Field density="compact" invalid={missing.includes("name")}>
                       <FieldLabel htmlFor="new-distribution-name">
                         <FormattedMessage {...tabMessages.nameLabel} />
                       </FieldLabel>
@@ -259,7 +259,7 @@ export function CreateDistributionDialog({
                         </FieldError>
                       ) : null}
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...tabMessages.branchLabel} />
                       </FieldLabel>
@@ -286,7 +286,7 @@ export function CreateDistributionDialog({
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...tabMessages.formatLabel} />
                       </FieldLabel>
@@ -717,7 +717,7 @@ function SelectionList({
           {empty}
         </TypographyP>
       ) : (
-        <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
+        <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
           <div className="divide-y">
             {visible.length > 0 ? (
               <label className="flex items-center gap-2 px-3 py-2 text-sm font-medium">

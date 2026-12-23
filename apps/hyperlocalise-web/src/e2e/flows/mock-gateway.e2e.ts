@@ -11,9 +11,10 @@
  * Version 2.0 or later.
  */
 /**
- * The mock gateway, docker/mock-gateway-e2e: the web app, go-svc and a worker Lambda each reach it at
- * a service's real HTTPS address, with the app's own address checks on. Contentful and GitLab have no
- * mock yet, so those calls are refused. When one gets a mock, move its case to that service's flow.
+ * The mock gateway, docker/mock-gateway-e2e: the web app and a worker Lambda each reach it at a
+ * service's real HTTPS address, with the app's own address checks on. gitlab-repository.e2e.ts does
+ * the same for go-svc. Contentful has no mock yet, so its calls are refused. When it gets one, move
+ * its case to that service's flow.
  *
  * Any other outside host is blocked: its name does not exist in the stack.
  */
@@ -54,30 +55,6 @@ describe("mock gateway", () => {
     const requests = await gatewayRequests("api.contentful.com", accessToken);
     expect(requests.length).toBeGreaterThan(0);
     expect(requests.map((request) => request.status)).toEqual(requests.map(() => NO_MOCK));
-  });
-
-  it("answers go-svc, which refuses private addresses", async () => {
-    const page = getE2ePage();
-    const identity = await loginAsAdmin(page);
-    const accessToken = `glpat-${randomUUID()}`;
-
-    const response = await page.request.post(
-      e2eUrl(`/api/orgs/${identity.organizationSlug}/gitlab/connections`),
-      { data: { serverUrl: "https://gitlab.com", accessToken } },
-    );
-
-    expect(response.status(), await response.text()).toBe(400);
-    expect(await response.json()).toMatchObject({ error: "gitlab_server_unreachable" });
-    // go-svc makes every GitLab call, after its own check of the address. The app asks for several
-    // things at once and stops at the first failure, so any of them may be the one that arrived.
-    const requests = await gatewayRequests("gitlab.com", accessToken);
-    expect(requests).toContainEqual(
-      expect.objectContaining({
-        path: expect.stringMatching(/^\/api\/v4\//),
-        userAgent: "hyperlocalise-go-svc/gitlab-egress",
-        status: NO_MOCK,
-      }),
-    );
   });
 
   it("blocks a host that is not in the stack", async () => {

@@ -217,7 +217,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
             )}
           </SheetDescription>
         </SheetHeader>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ScrollArea overscroll="contain" height="fill">
           <form
             id={formId}
             noValidate
@@ -225,7 +225,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
             onSubmit={(event) => void handleSubmit(event)}
           >
             {destination ? null : (
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel>
                   <FormattedMessage {...messages.providerLabel} />
                 </FieldLabel>

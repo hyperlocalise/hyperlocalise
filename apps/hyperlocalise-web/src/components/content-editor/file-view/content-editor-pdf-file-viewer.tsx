@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -174,9 +175,9 @@ function PdfLazyPage({
   return (
     <div ref={slotRef} className="mb-4 flex min-h-24 justify-center" style={{ aspectRatio }}>
       {!isNearViewport ? (
-        <Box display="flex" alignY="center">
+        <Row spacing="0" alignY="center" width="auto">
           <Spinner size="lg" tone="subtle" aria-hidden />
-        </Box>
+        </Row>
       ) : null}
     </div>
   );

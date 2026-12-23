@@ -15,6 +15,7 @@
 import { useIntl } from "react-intl";
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
@@ -92,7 +93,9 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
               <Kbd key={`${key}-${index}`}>{key}</Kbd>
             ))}
           </KbdGroup>
-          <span>{label}</span>
+          <Text tagName="span" size="inherit">
+            {label}
+          </Text>
           <VisuallyHidden>({keys.join(" + ")})</VisuallyHidden>
         </Row>
       ))}

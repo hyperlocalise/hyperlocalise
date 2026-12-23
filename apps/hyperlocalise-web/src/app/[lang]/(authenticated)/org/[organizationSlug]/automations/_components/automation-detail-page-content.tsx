@@ -807,10 +807,7 @@ export function AutomationDetailPageContent({
               automationDetailPageContentMessages.searchSourceFilesLabel,
             )}
           />
-          <ScrollArea
-            overscroll="contain"
-            className="min-h-0 flex-1 rounded-lg border border-border"
-          >
+          <ScrollArea overscroll="contain" height="fill" frame="outline">
             {sourceFilesQuery.isLoading ? (
               <Box
                 display="flex"

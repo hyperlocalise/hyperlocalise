@@ -19,7 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { siGoogledrive, siNotion } from "simple-icons";
 import { toast } from "sonner";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { Row } from "@/components/ui/layout/row";

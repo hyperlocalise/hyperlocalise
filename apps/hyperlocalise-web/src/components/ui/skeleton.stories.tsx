@@ -27,7 +27,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Overview: Story = {
   render: () => (
-    <div className="flex max-w-md flex-col gap-3 p-6" aria-label="Loading translation summary">
+    <div
+      role="status"
+      className="flex max-w-md flex-col gap-3 p-6"
+      aria-label="Loading translation summary"
+    >
       <Skeleton height={5} width={48} />
       <Skeleton height={24} width="full" />
       <div className="flex gap-2">
@@ -43,7 +47,7 @@ export const Overview: Story = {
 
 export const SizesAndShapes: Story = {
   render: () => (
-    <Rows spacing="2u" aria-label="Loading members">
+    <Rows spacing="2u" role="status" aria-label="Loading members">
       <Row spacing="1.5u" alignY="center">
         <Skeleton data-testid="avatar" shape="round" size={10} fixed />
         <Rows spacing="0.75u">

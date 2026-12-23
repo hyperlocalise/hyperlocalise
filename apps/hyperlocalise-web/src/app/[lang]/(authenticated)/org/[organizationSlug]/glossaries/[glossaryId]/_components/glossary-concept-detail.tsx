@@ -521,13 +521,13 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         <div className={cn("grid gap-5", showReviewPanel && "xl:grid-cols-[minmax(0,1fr)_16rem]")}>
           <div className="grid min-h-0 gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-4 border-b border-border pb-5 lg:border-e lg:border-b-0 lg:pe-5 lg:pb-0">
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel>
                   <FormattedMessage {...messages.primaryTermLabel} />
                 </FieldLabel>
                 <Input value={sourceTermText} disabled={!canContribute} readOnly />
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel>
                   <FormattedMessage {...messages.subjectLabel} />
                 </FieldLabel>
@@ -537,7 +537,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   disabled={!canContribute}
                 />
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel>
                   <FormattedMessage {...messages.definitionLabel} />
                 </FieldLabel>
@@ -562,7 +562,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   <FormattedMessage {...messages.conceptDetails} />
                 </summary>
                 <div className="mt-3 grid gap-3">
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel>
                       <FormattedMessage {...messages.noteLabel} />
                     </FieldLabel>
@@ -572,7 +572,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                       disabled={!canContribute}
                     />
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel>
                       <FormattedMessage {...messages.urlLabel} />
                     </FieldLabel>
@@ -661,7 +661,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                       <FormattedMessage {...messages.chooseTermLanguageDescription} />
                     </DialogDescription>
                   </DialogHeader>
-                  <ScrollArea className="max-h-[min(60dvh,24rem)]">
+                  <ScrollArea maxHeight="large">
                     <Box display="grid" spacing="1u" paddingEnd="0.5u">
                       {availableTermLocales.map((locale) => (
                         <Button
@@ -867,7 +867,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                           <TableCell colSpan={6}>
                                             <Box display="grid" spacing="2u">
                                               <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
-                                                <Field className="gap-1.5">
+                                                <Field density="compact">
                                                   <FieldLabel>
                                                     <FormattedMessage
                                                       {...messages.descriptionLabel}
@@ -886,7 +886,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                                     }
                                                   />
                                                 </Field>
-                                                <Field className="gap-1.5">
+                                                <Field density="compact">
                                                   <FieldLabel>
                                                     <FormattedMessage {...messages.urlLabel} />
                                                   </FieldLabel>
@@ -923,7 +923,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                                   </Row>
                                                 </Field>
                                               </div>
-                                              <Field className="gap-1.5">
+                                              <Field density="compact">
                                                 <FieldLabel>
                                                   <FormattedMessage
                                                     {...messages.pronunciationLabel}
@@ -949,7 +949,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                                   store.updateCreatingTermDraft(term.id, patch)
                                                 }
                                               />
-                                              <Field className="gap-1.5">
+                                              <Field density="compact">
                                                 <FieldLabel>
                                                   <FormattedMessage {...messages.noteLabel} />
                                                 </FieldLabel>
@@ -1198,7 +1198,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                       <TableCell colSpan={6}>
                                         <Box display="grid" spacing="2u">
                                           <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
-                                            <Field className="gap-1.5">
+                                            <Field density="compact">
                                               <FieldLabel>
                                                 <FormattedMessage {...messages.descriptionLabel} />
                                               </FieldLabel>
@@ -1216,7 +1216,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                                 }
                                               />
                                             </Field>
-                                            <Field className="gap-1.5">
+                                            <Field density="compact">
                                               <FieldLabel>
                                                 <FormattedMessage {...messages.urlLabel} />
                                               </FieldLabel>
@@ -1254,7 +1254,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                               </Row>
                                             </Field>
                                           </div>
-                                          <Field className="gap-1.5">
+                                          <Field density="compact">
                                             <FieldLabel>
                                               <FormattedMessage {...messages.pronunciationLabel} />
                                             </FieldLabel>
@@ -1279,7 +1279,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                               store.updateTermDraft(term.id, patch)
                                             }
                                           />
-                                          <Field className="gap-1.5">
+                                          <Field density="compact">
                                             <FieldLabel>
                                               <FormattedMessage {...messages.noteLabel} />
                                             </FieldLabel>
@@ -1423,7 +1423,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                   <TableCell colSpan={6}>
                                     <Box display="grid" spacing="2u">
                                       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
-                                        <Field className="gap-1.5">
+                                        <Field density="compact">
                                           <FieldLabel>
                                             <FormattedMessage {...messages.descriptionLabel} />
                                           </FieldLabel>
@@ -1440,7 +1440,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             }
                                           />
                                         </Field>
-                                        <Field className="gap-1.5">
+                                        <Field density="compact">
                                           <FieldLabel>
                                             <FormattedMessage {...messages.urlLabel} />
                                           </FieldLabel>
@@ -1475,7 +1475,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                           </Row>
                                         </Field>
                                       </div>
-                                      <Field className="gap-1.5">
+                                      <Field density="compact">
                                         <FieldLabel>
                                           <FormattedMessage {...messages.pronunciationLabel} />
                                         </FieldLabel>
@@ -1497,7 +1497,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                         disabled={!canContribute}
                                         onChange={(patch) => store.updateNewTermDraft(patch)}
                                       />
-                                      <Field className="gap-1.5">
+                                      <Field density="compact">
                                         <FieldLabel>
                                           <FormattedMessage {...messages.noteLabel} />
                                         </FieldLabel>

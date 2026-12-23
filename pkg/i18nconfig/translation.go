@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -50,7 +51,12 @@ type MTProfile struct {
 	CustomModel        string `json:"custom_model,omitempty"`
 	// NoTrace asks Lara not to keep the text or learn from it.
 	NoTrace bool `json:"no_trace,omitempty"`
+	// ReasoningEffort turns on Lara Think, Lara's reasoning mode: low, medium or high.
+	ReasoningEffort string `json:"reasoning_effort,omitempty" jsonschema:"enum=low,enum=medium,enum=high"`
 }
+
+// mtReasoningEfforts are the values of MTProfile.ReasoningEffort.
+var mtReasoningEfforts = []string{"low", "medium", "high"}
 
 func (c I18NConfig) validateMT() error {
 	if c.MT == nil {
@@ -105,6 +111,15 @@ func validateMTProfile(fieldPrefix string, profile MTProfile) error {
 
 	if profile.NoTrace && provider != mtProviderLara {
 		return fmt.Errorf("%s.no_trace: only supported for provider %q", fieldPrefix, mtProviderLara)
+	}
+
+	if profile.ReasoningEffort != "" {
+		if provider != mtProviderLara {
+			return fmt.Errorf("%s.reasoning_effort: only supported for provider %q", fieldPrefix, mtProviderLara)
+		}
+		if !slices.Contains(mtReasoningEfforts, profile.ReasoningEffort) {
+			return fmt.Errorf("%s.reasoning_effort: must be one of %s", fieldPrefix, strings.Join(mtReasoningEfforts, ", "))
+		}
 	}
 
 	return nil

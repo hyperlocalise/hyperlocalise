@@ -481,10 +481,35 @@ func TestReportingAiUsageGroupsIrisChargesByThreadAndMember(t *testing.T) {
 // lara inserts the usage_outbox row the web app's recordLaraUsage writes for one language.
 func (f reportingMoneyFixture) lara(work, locale string, characters int, amount any, references, createdAt string) {
 	f.t.Helper()
+	f.laraEngine("lara", "mt.lara.characters", work, locale, characters, amount, references, createdAt)
+}
+
+// laraEngine is lara for one of Lara's engines, such as Lara Think.
+func (f reportingMoneyFixture) laraEngine(engine, lineItem, work, locale string, characters int, amount any, references, createdAt string) {
+	f.t.Helper()
 	f.exec(`insert into usage_outbox (operation_key, organization_id, payload, status, amount_usd, created_at)
-        values ($1, $2, jsonb_build_object('lineItemId', 'mt.lara.characters', 'quantity', $3::text, 'unit', 'character',
-            'modelId', 'lara/lara', 'credentialSource', 'CREDENTIAL_SOURCE_GATEWAY') || $4::jsonb, 'sent', $5::numeric, $6::timestamptz)`,
-		work+":lara:"+locale, f.scope.OrganizationID, fmt.Sprint(characters), references, amount, createdAt)
+        values ($1, $2, jsonb_build_object('lineItemId', $7::text, 'quantity', $3::text, 'unit', 'character',
+            'modelId', 'lara/' || $8::text, 'credentialSource', 'CREDENTIAL_SOURCE_GATEWAY') || $4::jsonb, 'sent', $5::numeric, $6::timestamptz)`,
+		work+":"+engine+":"+locale, f.scope.OrganizationID, fmt.Sprint(characters), references, amount, createdAt, lineItem, engine)
+}
+
+func TestReportingAiUsageKeepsLaraThinkApart(t *testing.T) {
+	f := seedReportingMoney(t)
+	job := f.job("job_think", f.scope.ProjectID, "succeeded", false, "Release")
+	onJob := fmt.Sprintf(`{"jobId": "%s", "projectId": "%s"}`, job, f.scope.ProjectID)
+	at := "2026-06-10T12:00:00Z"
+	// One job that ran on both, as when the workspace's default changes while it runs.
+	work := "job:" + job + ":run:" + uuid.NewString()
+	f.lara(work, "fr-FR", 1000, "0.02", onJob, at)
+	f.laraEngine("lara-think-low", "mt.lara_think.low.characters", work, "de-DE", 500, "0.05", onJob, at)
+	f.laraEngine("lara-think-low", "mt.lara_think.low.characters", work, "ja-JP", 500, "0.05", onJob, at)
+
+	laraOnly := "&provider=lara&projectId=" + f.scope.ProjectID
+	require.ElementsMatch(t, [][]any{
+		{"lara/lara", float64(1), float64(1000), "0.02000000"},
+		{"lara/lara-think-low", float64(1), float64(1000), "0.10000000"},
+	}, aiRows(aiUsage(t, f, "groupBy=model"+laraOnly), "key", "calls", "characters", "chargeUsd"))
+	require.Equal(t, [][]any{{job, float64(2000)}}, aiRows(aiUsage(t, f, "groupBy=task"+laraOnly), "key", "characters"))
 }
 
 func TestReportingAiUsageAndCostsCountLaraByCharacters(t *testing.T) {

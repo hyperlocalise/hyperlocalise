@@ -32,6 +32,8 @@ import {
   FieldSeparator,
   FieldSet,
 } from "./field";
+import { Box } from "./layout/box";
+import { Row } from "./layout/row";
 
 const meta = {
   title: "UI/Field",
@@ -43,29 +45,33 @@ type Story = StoryObj<typeof meta>;
 
 export const Overview: Story = {
   render: () => (
-    <FieldGroup className="max-w-md p-6">
-      <FieldSet>
-        <FieldLegend>Localization settings</FieldLegend>
-        <Field>
-          <FieldLabel>Project name</FieldLabel>
-          <Input defaultValue="Mobile checkout" />
-          <FieldDescription>Visible to reviewers and provider sync jobs.</FieldDescription>
-        </Field>
-        <Field orientation="horizontal">
-          <FieldContent>
-            <FieldLabel>Require reviewer approval</FieldLabel>
-            <FieldDescription>Block exports until at least one reviewer approves.</FieldDescription>
-          </FieldContent>
-          <Switch defaultChecked />
-        </Field>
-        <FieldSeparator>or</FieldSeparator>
-        <Field>
-          <FieldLabel>Project slug</FieldLabel>
-          <Input defaultValue="mobile checkout" />
-          <FieldError>Use lowercase letters, numbers, and hyphens only.</FieldError>
-        </Field>
-      </FieldSet>
-    </FieldGroup>
+    <Box maxWidth="form" padding="3u">
+      <FieldGroup>
+        <FieldSet>
+          <FieldLegend>Localization settings</FieldLegend>
+          <Field>
+            <FieldLabel>Project name</FieldLabel>
+            <Input defaultValue="Mobile checkout" />
+            <FieldDescription>Visible to reviewers and provider sync jobs.</FieldDescription>
+          </Field>
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel>Require reviewer approval</FieldLabel>
+              <FieldDescription>
+                Block exports until at least one reviewer approves.
+              </FieldDescription>
+            </FieldContent>
+            <Switch defaultChecked />
+          </Field>
+          <FieldSeparator>or</FieldSeparator>
+          <Field>
+            <FieldLabel>Project slug</FieldLabel>
+            <Input defaultValue="mobile checkout" />
+            <FieldError>Use lowercase letters, numbers, and hyphens only.</FieldError>
+          </Field>
+        </FieldSet>
+      </FieldGroup>
+    </Box>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Localization settings")).toBeInTheDocument();
@@ -75,54 +81,56 @@ export const Overview: Story = {
 /** An error marks its control as invalid and describes it, whatever the control is. No ids needed. */
 export const Errors: Story = {
   render: () => (
-    <FieldGroup className="max-w-md p-6">
-      <Field>
-        <FieldLabel>Name</FieldLabel>
-        <Input defaultValue="  " />
-        <FieldDescription>Shown to reviewers.</FieldDescription>
-        <FieldError>Enter a name.</FieldError>
-      </Field>
-      <Field>
-        <FieldLabel>Notes</FieldLabel>
-        <Textarea defaultValue="Too long" />
-        <FieldError>Use up to 5 characters.</FieldError>
-      </Field>
-      <Field>
-        <FieldLabel>Token</FieldLabel>
-        <PasswordInput defaultValue="secret" showLabel="Show token" hideLabel="Hide token" />
-        <FieldError>This token has expired.</FieldError>
-      </Field>
-      <Field>
-        <FieldLabel>Language</FieldLabel>
-        <Select>
-          <SelectTrigger width="full">
-            <SelectValue placeholder="Choose a language" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="fr">French</SelectItem>
-          </SelectContent>
-        </Select>
-        <FieldError>Choose a language.</FieldError>
-      </Field>
-      <Field>
-        <FieldLabel>Project</FieldLabel>
-        <FieldControl
-          render={
-            <Button variant="outline" align="start">
-              Mobile checkout
-            </Button>
-          }
-        />
-        <FieldError>You can’t use this project.</FieldError>
-      </Field>
-      <Field orientation="horizontal">
-        <Checkbox />
-        <FieldContent>
-          <FieldLabel>Accept the terms</FieldLabel>
-          <FieldError>Accept the terms to continue.</FieldError>
-        </FieldContent>
-      </Field>
-    </FieldGroup>
+    <Box maxWidth="form" padding="3u">
+      <FieldGroup>
+        <Field>
+          <FieldLabel>Name</FieldLabel>
+          <Input defaultValue="  " />
+          <FieldDescription>Shown to reviewers.</FieldDescription>
+          <FieldError>Enter a name.</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel>Notes</FieldLabel>
+          <Textarea defaultValue="Too long" />
+          <FieldError>Use up to 5 characters.</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel>Token</FieldLabel>
+          <PasswordInput defaultValue="secret" showLabel="Show token" hideLabel="Hide token" />
+          <FieldError>This token has expired.</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel>Language</FieldLabel>
+          <Select>
+            <SelectTrigger width="full">
+              <SelectValue placeholder="Choose a language" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="fr">French</SelectItem>
+            </SelectContent>
+          </Select>
+          <FieldError>Choose a language.</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel>Project</FieldLabel>
+          <FieldControl
+            render={
+              <Button variant="outline" align="start">
+                Mobile checkout
+              </Button>
+            }
+          />
+          <FieldError>You can’t use this project.</FieldError>
+        </Field>
+        <Field orientation="horizontal">
+          <Checkbox />
+          <FieldContent>
+            <FieldLabel>Accept the terms</FieldLabel>
+            <FieldError>Accept the terms to continue.</FieldError>
+          </FieldContent>
+        </Field>
+      </FieldGroup>
+    </Box>
   ),
   play: async ({ canvas }) => {
     const name = canvas.getByRole("textbox", { name: "Name" });
@@ -135,11 +143,65 @@ export const Errors: Story = {
   },
 };
 
+/** A filter bar: each field keeps its width from `sm`, and `fill` takes the rest of the row. */
+export const FilterBar: Story = {
+  render: () => (
+    <Box padding="3u">
+      <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false}>
+        <Field density="compact" width="fill">
+          <FieldLabel>Search</FieldLabel>
+          <Input placeholder="Key or text" />
+        </Field>
+        <Field density="compact" width="sm">
+          <FieldLabel size="xsmall" tone="subtle">
+            Owner
+          </FieldLabel>
+          <Input defaultValue="Anyone" />
+        </Field>
+        <Field density="compact" width="2xs">
+          <FieldLabel visuallyHidden>Rows</FieldLabel>
+          <Input type="number" defaultValue={50} />
+        </Field>
+      </Row>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const search = canvas.getByRole("textbox", { name: "Search" });
+    const owner = canvas.getByRole("textbox", { name: "Owner" });
+    await expect(canvas.getByRole("spinbutton", { name: "Rows" })).toBeVisible();
+    await expect(search.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+      owner.getBoundingClientRect().width,
+    );
+  },
+};
+
+/** `compact` keeps labels close in a dialog. A description can warn about what a choice does. */
+export const Compact: Story = {
+  render: () => (
+    <Box maxWidth="form" padding="3u">
+      <FieldGroup density="compact">
+        <Field density="compact">
+          <FieldLabel>File format</FieldLabel>
+          <Input defaultValue="JSON" />
+          <FieldDescription tone="warning">
+            Apps that read the published format stop getting updates.
+          </FieldDescription>
+        </Field>
+        <Field density="compact">
+          <FieldLabel>Name</FieldLabel>
+          <Input />
+          <FieldError size="xsmall">Enter a name.</FieldError>
+        </Field>
+      </FieldGroup>
+    </Box>
+  ),
+};
+
 /** Several checkboxes are a group: `FieldSet` and `FieldLegend` name it, and each keeps its own. */
 export const CheckboxGroup: Story = {
   render: () => (
     <div className="max-w-md p-6">
-      <FieldSet className="gap-3">
+      <FieldSet density="compact">
         <FieldLegend variant="label">Languages</FieldLegend>
         {["French", "German", "Japanese"].map((language) => (
           <label key={language} className="flex items-center gap-2 text-sm">

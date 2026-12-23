@@ -118,7 +118,7 @@ export const TeamStep = observer(function TeamStep() {
           }}
         >
           <Field>
-            <FieldContent className="gap-2">
+            <FieldContent>
               <FieldLabel htmlFor={emailId}>
                 <FormattedMessage {...messages.inviteEmailLabel} />
               </FieldLabel>
@@ -135,7 +135,7 @@ export const TeamStep = observer(function TeamStep() {
                   disabled={busy}
                   autoFocus
                 />
-                <Field className="w-40 shrink-0">
+                <Field width="xs">
                   <Select
                     value={store.inviteRole}
                     onValueChange={(value) =>

@@ -43,7 +43,7 @@ import { cn } from "@/lib/primitives/cn";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { SimpleBrandIcon } from "../../integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 
 type IconBucket =
   | "schedule"

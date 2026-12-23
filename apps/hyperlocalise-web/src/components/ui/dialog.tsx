@@ -195,7 +195,7 @@ function DialogContent({
       )}
     >
       {scrollsAsOne ? (
-        <ScrollArea overscroll="contain" className="rounded-[inherit]">
+        <ScrollArea overscroll="contain" frame="inherit">
           <div className={cn("relative grid", layoutClassName)}>
             {children}
             {closeButton}
@@ -250,9 +250,9 @@ function DialogHeader({ inset = "none", divider = false, ...props }: DialogSecti
 /** The part of a `scroll="body"` dialog that scrolls. */
 function DialogBody(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
-    // The negative margin keeps focus rings of full-width fields inside the scroll area.
-    <ScrollArea overscroll="contain" className="-mx-1 min-h-0 flex-1">
-      <div {...withoutLayoutOverrides(props)} data-slot="dialog-body" className="px-1" />
+    // The bleed keeps focus rings of full-width fields inside the scroll area.
+    <ScrollArea overscroll="contain" height="fill" bleed="0.5u">
+      <div {...withoutLayoutOverrides(props)} data-slot="dialog-body" />
     </ScrollArea>
   );
 }

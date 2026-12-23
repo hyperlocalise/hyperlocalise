@@ -373,7 +373,7 @@ function FileChecklist({
           <FormattedMessage {...messages.filesPickedNone} />
         </Text>
       ) : (
-        <ScrollArea className="max-h-48">
+        <ScrollArea maxHeight="small">
           <List spacing="0.5u">
             {matching.slice(0, LISTED_FILES).map((file) => {
               const id = `vw-what-file-${file.sourceFileId}`;
@@ -412,7 +412,7 @@ function FileChecklist({
               values={{ count: pickedBeyondList.length }}
             />
           </Text>
-          <ScrollArea className="max-h-24">
+          <ScrollArea maxHeight="xsmall">
             <List spacing="0.5u">
               {pickedBeyondList.map((sourceFileId) => {
                 const id = `vw-what-file-${sourceFileId}`;
@@ -506,7 +506,7 @@ function LocaleChecklist({
           <FormattedMessage {...messages.languagesLoading} />
         </Row>
       ) : listed.length > 0 ? (
-        <ScrollArea className="max-h-48">
+        <ScrollArea maxHeight="small">
           <List aria-label={intl.formatMessage(messages.languagesPick)} spacing="0.5u">
             {listed.map((code) => {
               const id = `vw-what-locale-${code}`;

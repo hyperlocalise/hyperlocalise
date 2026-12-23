@@ -24,6 +24,7 @@ import {
   type OnboardingStepContentProps,
 } from "@/components/onboarding/onboarding-flow";
 import { OnboardingFlowHost } from "@/components/onboarding/onboarding-flow-host";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
@@ -70,7 +71,7 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
         const name = intl.formatMessage(labels.name);
         const hint = intl.formatMessage(labels.hint);
         return (
-          <li key={preset}>
+          <Box tagName="li" key={preset}>
             <button
               type="button"
               aria-label={intl.formatMessage(messages.pickerChoice, { name, hint })}
@@ -88,7 +89,7 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
                 {hint}
               </Text>
             </button>
-          </li>
+          </Box>
         );
       })}
     </ul>

@@ -377,9 +377,9 @@ function GithubTriggerFields({ context, disabled, errors, form, onChange }: Trig
           ))}
         </SelectContent>
       </Select>
-      <FieldError className="text-xs">{errors.pushBranches}</FieldError>
-      <FieldError className="text-xs">{errors.githubRepository}</FieldError>
-      <FieldError className="text-xs">{errors.githubEvents}</FieldError>
+      <FieldError size="xsmall">{errors.pushBranches}</FieldError>
+      <FieldError size="xsmall">{errors.githubRepository}</FieldError>
+      <FieldError size="xsmall">{errors.githubEvents}</FieldError>
     </>
   );
 }
@@ -482,7 +482,7 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
           />
         </>
       ) : null}
-      <FieldError className="text-xs">{errors.scheduledTimezone}</FieldError>
+      <FieldError size="xsmall">{errors.scheduledTimezone}</FieldError>
     </>
   );
 }
@@ -1007,7 +1007,7 @@ export function TriggerSettings({
         </Row>
         {selected.Details ? <selected.Details {...fieldsProps} /> : null}
       </Box>
-      <FieldError className="text-xs">{errors.trigger}</FieldError>
+      <FieldError size="xsmall">{errors.trigger}</FieldError>
     </Rows>
   );
 }

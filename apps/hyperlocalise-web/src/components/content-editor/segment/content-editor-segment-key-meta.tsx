@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -73,9 +74,9 @@ export function ContentEditorSegmentKeyMeta({
                 />
               }
             >
-              <span className="px-1.5 text-subtle-foreground" aria-hidden>
+              <Box tagName="span" paddingX="0.75u" textTone="subtlest" aria-hidden>
                 ·
-              </span>
+              </Box>
               {sourcePath}
             </TooltipTrigger>
             <TooltipContent>{sourcePath}</TooltipContent>

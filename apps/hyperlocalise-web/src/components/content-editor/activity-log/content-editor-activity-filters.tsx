@@ -14,6 +14,7 @@
 import { useId } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
@@ -105,7 +106,7 @@ export function ActivityFilterBar({
     (group) => showFileEvents || group !== "file",
   );
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+    <Grid columns={{ base: 1, small: 3 }} spacing="1u">
       <FilterSelect
         id={`${id}-actor`}
         label={intl.formatMessage(messages.actorLabel)}
@@ -152,7 +153,7 @@ export function ActivityFilterBar({
           });
         }}
       />
-    </div>
+    </Grid>
   );
 }
 

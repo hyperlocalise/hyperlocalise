@@ -31,7 +31,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
 import { CollapsibleIntegrationRow } from "./integration-row";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { zernioConnectionPanelMessages } from "./zernio-connection-panel.messages";
 
 const api = createApiClient();

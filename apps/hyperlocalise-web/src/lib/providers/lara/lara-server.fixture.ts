@@ -21,6 +21,9 @@ export type LaraTranslateBody = {
   strict_languages: boolean;
   adapt_to?: string[];
   glossaries?: string[];
+  reasoning?: boolean;
+  effort?: string;
+  timeout: number;
 };
 
 const KEY = { accessKeyId: "key-id", accessKeySecret: "key-secret" };
@@ -107,6 +110,16 @@ export function writeTranslations(response: ServerResponse, translation: string[
   response.writeHead(200, { "content-type": "application/x-ndjson" });
   response.write(`${JSON.stringify({ content_type: "text/plain", translation: [] })}\n`);
   response.end(`${JSON.stringify({ content_type: "text/plain", translation })}\n`);
+}
+
+/** What Lara Think sends when it could not reason: a standard translation with a warning. */
+export function writeReasoningFallback(response: ServerResponse, translation: string[]): true {
+  response.writeHead(200, { "content-type": "application/x-ndjson" });
+  const reasoning = { applied: false, error: { status_code: 503, message: "busy" } };
+  response.end(
+    `${JSON.stringify({ content_type: "text/plain", translation, warnings: { reasoning } })}\n`,
+  );
+  return true;
 }
 
 export function writeLaraError(

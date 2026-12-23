@@ -507,7 +507,7 @@ export function ApiKeySettingsPageContent({
             </Box>
           ) : (
             <form onSubmit={handleCreateSubmit} className="grid gap-4">
-              <Field className="gap-2">
+              <Field density="compact">
                 <FieldLabel htmlFor="key-name">
                   <FormattedMessage {...apiKeysPageContentMessages.keyNameLabel} />
                 </FieldLabel>

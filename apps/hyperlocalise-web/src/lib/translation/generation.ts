@@ -37,6 +37,7 @@ import {
 } from "@/lib/providers/language-model";
 import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
 import { getManagedLaraClient } from "@/lib/providers/lara/managed-lara-client";
+import { laraModelId } from "@/lib/providers/lara/lara-engines";
 import { loadLatestOrganizationProviderCredential } from "@/lib/providers/organization-language-model";
 import { providerModelAcceptsImages } from "@/lib/providers/shared/catalog";
 import { toVercelAiGatewayModelId } from "@/lib/providers/shared/vercel-ai-gateway-model-id";
@@ -49,7 +50,6 @@ import type {
   StringTranslationJobResult,
   StringTranslationVisualContext,
 } from "@/lib/translation/domain";
-import { LARA_MODEL_ID } from "@/lib/translation/generation-provenance";
 import { LaraStringTranslationEngine } from "@/lib/translation/lara-string-translation";
 
 function resolveCatRecommendationDisplayLocale(displayLocale?: string): string {
@@ -465,10 +465,10 @@ export class OrganizationModelResolver {
     };
 
     if (!loadedCredential.ok) {
-      const lara =
-        loadedCredential.code === MACHINE_TRANSLATION_NOT_SUPPORTED ? getManagedLaraClient() : null;
-      if (lara) {
-        const engine = new LaraStringTranslationEngine(lara);
+      const lara = "engineId" in loadedCredential ? getManagedLaraClient() : null;
+      if (lara && "engineId" in loadedCredential) {
+        const { engineId } = loadedCredential;
+        const engine = new LaraStringTranslationEngine(lara, engineId);
         const projectSettings = {
           placeholderPatterns: normalizePlaceholderPatterns(project.placeholderPatterns),
         };
@@ -479,7 +479,7 @@ export class OrganizationModelResolver {
           engine: "lara" as const,
           project: projectContext,
           organizationId: project.organizationId,
-          modelId: LARA_MODEL_ID,
+          modelId: laraModelId(engineId),
           credentialSource: "gateway" as const,
           acceptsImages: false,
           translateStringJob,

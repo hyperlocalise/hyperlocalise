@@ -49,12 +49,15 @@ type localeSegments struct {
 	// check (prefilled or review).
 	ReusedCount  int
 	PendingCount int
-	// PlannedHeldCount are the strings held because AI fill is off (heldCount in the web app). A
-	// reused string held by strict terminology is not counted here.
-	PlannedHeldCount int
 	// SettledCount are the strings the chunk Lambda counts as settled for progress: prefilled,
 	// review and held.
 	SettledCount int
+	// HeldCount are the strings left for people: AI fill is off, or reused text broke a term of a
+	// strict glossary. SettledCount includes them.
+	HeldCount int
+	// SavedKeys are the reused strings the project already has this translation of. They were
+	// counted in Reports when they were saved, so they are not work for this job.
+	SavedKeys []string
 	// Feedback holds the capped retry lines for reused text that failed its check: the
 	// locale's chunk prompts carry them.
 	Feedback []string
@@ -74,13 +77,13 @@ func buildLocaleSegments(entries []projecttm.SourceEntry, prepared projecttm.Loc
 	held := func(key string) segmentRow {
 		text := sources[key]
 		out.SettledCount++
+		out.HeldCount++
 		return segmentRow{Key: key, Status: segmentHeld, Origin: projecttm.OriginSource, Text: &text}
 	}
 	for _, prefill := range prepared.Strings {
 		key := prefill.Key
 		switch {
 		case prefill.Held:
-			out.PlannedHeldCount++
 			out.Rows = append(out.Rows, held(key))
 			continue
 		case prefill.Pending():
@@ -115,6 +118,9 @@ func buildLocaleSegments(entries []projecttm.SourceEntry, prepared projecttm.Loc
 		}
 		text := prefill.Text
 		out.ReusedCount++
+		if prefill.InProject {
+			out.SavedKeys = append(out.SavedKeys, key)
+		}
 		out.SettledCount++
 		out.Rows = append(out.Rows, segmentRow{
 			Key:             key,

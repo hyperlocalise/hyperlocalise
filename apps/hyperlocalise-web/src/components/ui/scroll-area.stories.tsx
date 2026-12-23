@@ -14,12 +14,19 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
 import { Badge } from "./badge";
+import { Input } from "./input";
 import { Box } from "./layout/box";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
 import { List, ListItem } from "./list";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import { Text } from "./typography";
+
+/** An area can take keyboard focus once it has measured that its content overflows. */
+async function waitForKeyboardAccess(root: Element) {
+  const viewport = root.querySelector('[data-slot="scroll-area-viewport"]')!;
+  await waitFor(() => expect(viewport).toHaveAttribute("tabindex", "0"));
+}
 
 const meta = {
   title: "UI/Scroll Area",
@@ -31,17 +38,22 @@ type Story = StoryObj<typeof meta>;
 
 export const Overview: Story = {
   render: () => (
-    <ScrollArea className="h-48 max-w-sm rounded-2xl border p-4">
-      <div className="flex flex-col gap-3">
-        {Array.from({ length: 12 }, (_, index) => (
-          <p key={index} className="text-sm">
-            Translation segment {index + 1}: Preserve placeholders and product names.
-          </p>
-        ))}
-      </div>
-    </ScrollArea>
+    <Box maxWidth="form" padding="2u">
+      <ScrollArea height="medium" frame="outline">
+        <Box padding="2u">
+          <Rows spacing="1.5u">
+            {Array.from({ length: 12 }, (_, index) => (
+              <Text key={index} size="small">
+                Translation segment {index + 1}: Preserve placeholders and product names.
+              </Text>
+            ))}
+          </Rows>
+        </Box>
+      </ScrollArea>
+    </Box>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    await waitForKeyboardAccess(canvasElement);
     await expect(
       canvas.getByText("Translation segment 1: Preserve placeholders and product names."),
     ).toBeInTheDocument();
@@ -99,6 +111,55 @@ export const LongText: Story = {
   },
 };
 
+/** `bleed` makes room at the sides, so the rows line up with the search field and keep their ring. */
+export const Bleed: Story = {
+  render: () => (
+    <Box maxWidth="form" padding="3u">
+      <Rows spacing="1u">
+        <Input aria-label="Search files" />
+        <ScrollArea maxHeight="medium" bleed="0.5u" data-testid="bleed">
+          <Rows spacing="1u">
+            {Array.from({ length: 12 }, (_, index) => (
+              <Input key={index} aria-label={`File ${index + 1}`} />
+            ))}
+          </Rows>
+        </ScrollArea>
+      </Rows>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const outer = canvas.getByLabelText("Search files").getBoundingClientRect();
+    const inner = canvas.getByLabelText("File 1").getBoundingClientRect();
+    await expect(inner.left).toBeCloseTo(outer.left, 0);
+    await expect(inner.right).toBeCloseTo(outer.right, 0);
+  },
+};
+
+/** `fill` takes the height that is left in a column. */
+export const Fill: Story = {
+  render: () => (
+    <Box display="flex" flexDirection="column" height="full" padding="2u" spacing="1u">
+      <div className="flex h-80 max-w-sm flex-col gap-2">
+        <Text size="small">Files</Text>
+        <ScrollArea height="fill" frame="card" data-testid="fill">
+          <Box padding="2u">
+            {Array.from({ length: 30 }, (_, index) => (
+              <Text key={index} size="small">
+                locales/file-{index + 1}.json
+              </Text>
+            ))}
+          </Box>
+        </ScrollArea>
+      </div>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const area = canvas.getByTestId("fill");
+    const column = area.parentElement!.getBoundingClientRect();
+    await expect(area.getBoundingClientRect().bottom).toBeCloseTo(column.bottom, 0);
+  },
+};
+
 /** Tabbing through a long list keeps each row clear of the blur. */
 export const FocusedRows: Story = {
   render: () => (
@@ -139,4 +200,5 @@ export const Sideways: Story = {
       </ScrollArea>
     </Box>
   ),
+  play: ({ canvasElement }) => waitForKeyboardAccess(canvasElement),
 };

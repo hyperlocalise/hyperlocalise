@@ -72,6 +72,7 @@ import {
   registerContentEditorTargetInsert,
 } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -479,7 +480,9 @@ function renderHighlightedPlainText(
         </mark>
       )
     ) : (
-      <span key={part.key}>{part.text}</span>
+      <Text tagName="span" size="inherit" key={part.key}>
+        {part.text}
+      </Text>
     ),
   );
 }
@@ -578,7 +581,7 @@ function ContentEditorMessageFormatParts({
     part.token ? (
       <ContentEditorMessageTokenChip key={part.key} token={part.token} text={part.text} />
     ) : (
-      <span key={part.key}>
+      <Text tagName="span" size="inherit" key={part.key}>
         {renderHighlightedPlainText(
           part.text,
           highlightTokens,
@@ -586,7 +589,7 @@ function ContentEditorMessageFormatParts({
           part.key,
           highlightWholeTerm,
         )}
-      </span>
+      </Text>
     ),
   );
 }
@@ -667,7 +670,7 @@ export function ContentEditorMessagePreview({
               <TooltipContent>{span.href}</TooltipContent>
             </Tooltip>
           ) : (
-            <span key={`text-${index}`}>
+            <Text tagName="span" size="inherit" key={`text-${index}`}>
               <ContentEditorMessageFormatParts
                 message={span.text}
                 companionMessage={companionMessage}
@@ -676,7 +679,7 @@ export function ContentEditorMessagePreview({
                 highlightStatus={highlightStatus}
                 highlightWholeTerm={highlightWholeTerm}
               />
-            </span>
+            </Text>
           ),
         )}
       </span>
@@ -721,7 +724,7 @@ export function ContentEditorIcuStructureSummary({
       </Text>
       <List spacing="1u">
         {blocks.map((block) => (
-          <li key={block.id} className="space-y-1">
+          <Rows tagName="li" key={block.id} spacing="0.5u">
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-muted-foreground">
               <FormattedMessage
                 {...contentEditorTargetEditorMessages.icuBlockSummary}
@@ -750,7 +753,7 @@ export function ContentEditorIcuStructureSummary({
                 </span>
               ))}
             </Row>
-          </li>
+          </Rows>
         ))}
       </List>
     </Box>

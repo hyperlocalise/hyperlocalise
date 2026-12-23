@@ -200,8 +200,8 @@ export function ContentEditorVisualEditorDetailPanel({
         </Box>
       </Box>
 
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="space-y-5 px-4 py-4">
+      <ScrollArea height="fill">
+        <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2.5u">
           <ContentEditorEditorSourceSection
             sourceText={segment.sourceText}
             targetText={segment.targetText}
@@ -224,7 +224,7 @@ export function ContentEditorVisualEditorDetailPanel({
             isLoading={false}
             onUseAiSuggestion={onUseAiSuggestion}
           />
-        </div>
+        </Box>
 
         <Box border="top">
           <ContentEditorIntelligencePanel

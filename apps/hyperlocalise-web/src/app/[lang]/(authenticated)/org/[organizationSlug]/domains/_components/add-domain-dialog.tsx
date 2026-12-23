@@ -430,7 +430,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 </div>
                 <Badge variant="secondary">{intl.formatMessage(messages.pending)}</Badge>
               </Row>
-              <FieldSet className="grid gap-3">
+              <FieldSet density="compact">
                 <FieldLegend variant="label">
                   {intl.formatMessage(messages.verificationMethod)}
                 </FieldLegend>
@@ -719,7 +719,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   {intl.formatMessage(messages.projectDescription, { domain })}
                 </Text>
               </div>
-              <FieldSet className="grid gap-3">
+              <FieldSet density="compact">
                 <FieldLegend variant="label">
                   {intl.formatMessage(messages.projectAttachment)}
                 </FieldLegend>

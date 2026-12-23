@@ -18,7 +18,16 @@ import { expect, vi } from "vite-plus/test";
 import { db, schema } from "@/lib/database/client";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
-import { BACKGROUND_WORK, publicApiJson, publicApiRequest } from "./public-api";
+import { getE2ePage, loginAsAdmin } from "../fixtures/browser";
+import type { EmulatorIdentity } from "./emulator-identity";
+import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
+import {
+  BACKGROUND_WORK,
+  createApiKey,
+  publicApiJson,
+  publicApiRequest,
+  uploadSourceFile,
+} from "./public-api";
 
 /** The run ID of a job on the queued pipeline. A job in the sandbox has another. */
 export const PIPELINE_RUN = /^ftp_/;
@@ -120,4 +129,121 @@ export async function addProjectMemory(file: JobSourceFile, entries: Record<stri
       targetText,
     })),
   );
+}
+
+/** A new workspace's admin, signed in to the browser, and an API key with every scope. */
+export type JobWorkspace = { identity: EmulatorIdentity; secret: string };
+export type ProjectSourceFile = JobWorkspace & JobSourceFile & { project: NativeProjectFixture };
+
+export async function signInToNewWorkspace(): Promise<JobWorkspace> {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const identity = await loginAsAdmin(page);
+  const { secret } = await createApiKey(page, identity);
+  return { identity, secret };
+}
+
+/** Adds a project that holds one source file, once the file's strings are imported. */
+export async function addSourceFile(
+  workspace: JobWorkspace,
+  input: {
+    strings: Record<string, string>;
+    /** The file as uploaded. The strings as JSON by default. */
+    content?: string;
+    filename?: string;
+    fileFormat?: string;
+    sourceLocale?: string;
+    targetLocales?: string[];
+  },
+): Promise<ProjectSourceFile> {
+  const {
+    content = JSON.stringify(input.strings),
+    filename = "messages.json",
+    fileFormat = "json",
+    sourceLocale = "en-US",
+    targetLocales = ["fr-FR"],
+  } = input;
+  const project = await provisionNativeProjectFixture(workspace.identity, "File jobs E2E", {
+    sourceLocale,
+    targetLocales,
+  });
+  const { organizationId, projectId } = project;
+  const sourcePath = `locales/${randomUUID().slice(0, 8)}/${filename}`;
+  const file = await uploadSourceFile(workspace.secret, projectId, sourcePath, content, filename);
+  // Read from the database, because public-api lists strings a page at a time.
+  await vi.waitFor(async () => {
+    const keys = await db
+      .select({
+        key: schema.projectTranslationKeys.key,
+        sourceText: schema.projectTranslationKeys.sourceText,
+      })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, projectId));
+    expect(Object.fromEntries(keys.map(({ key, sourceText }) => [key, sourceText]))).toEqual(
+      input.strings,
+    );
+  }, BACKGROUND_WORK);
+  return {
+    ...workspace,
+    project,
+    organizationId,
+    projectId,
+    fileId: file.id,
+    fileFormat,
+    sourceLocale,
+    targetLocales,
+  };
+}
+
+/** A job's run on the queued pipeline. */
+export async function readRun(jobId: string) {
+  const [run] = await db
+    .select()
+    .from(schema.fileTranslationRuns)
+    .where(eq(schema.fileTranslationRuns.jobId, jobId));
+  return run;
+}
+
+export async function waitForRun(
+  jobId: string,
+  status: (typeof schema.fileTranslationRuns.$inferSelect)["status"],
+) {
+  return vi.waitFor(async () => {
+    const run = await readRun(jobId);
+    expect(run?.status).toBe(status);
+    return run!;
+  }, FILE_JOB_WORK);
+}
+
+/** Attaches a glossary with one term, in the file's source and first target language. */
+export async function addGlossaryTerm(file: JobSourceFile, source: string, target: string) {
+  const [glossary] = await db
+    .insert(schema.glossaries)
+    .values({
+      organizationId: file.organizationId,
+      name: `Job glossary ${randomUUID().slice(0, 8)}`,
+      sourceLocale: file.sourceLocale,
+    })
+    .returning();
+  const [concept] = await db
+    .insert(schema.glossaryConcepts)
+    .values({ glossaryId: glossary!.id, primaryTerm: source })
+    .returning();
+  await db.insert(schema.glossaryTerms).values(
+    [
+      { locale: file.sourceLocale, term: source },
+      { locale: file.targetLocales[0]!, term: target },
+    ].map((term) => ({
+      ...term,
+      glossaryId: glossary!.id,
+      conceptId: concept!.id,
+      sourceTerm: source,
+      targetTerm: target,
+    })),
+  );
+  await db.insert(schema.projectGlossaries).values({
+    organizationId: file.organizationId,
+    projectId: file.projectId,
+    glossaryId: glossary!.id,
+  });
 }

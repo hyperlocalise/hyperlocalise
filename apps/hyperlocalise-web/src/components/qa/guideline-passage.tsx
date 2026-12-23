@@ -28,8 +28,8 @@ export function GuidelinePassage({ text, className }: { text: string; className?
       <figcaption className="font-medium">
         <FormattedMessage {...contentEditorGuidelineCheckMessages.passage} />
       </figcaption>
-      <ScrollArea maxHeight="small" className="mt-1">
-        <blockquote className="whitespace-pre-wrap break-words">{text}</blockquote>
+      <ScrollArea maxHeight="small">
+        <blockquote className="pt-1 whitespace-pre-wrap break-words">{text}</blockquote>
       </ScrollArea>
     </figure>
   );

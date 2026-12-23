@@ -74,11 +74,7 @@ export const MarkdownSlashCommandList = forwardRef<
   }));
 
   return (
-    <ScrollArea
-      overscroll="contain"
-      tabStop={false}
-      className="max-h-80 w-72 rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
-    >
+    <ScrollArea overscroll="contain" tabStop={false} frame="popover" maxHeight="large">
       <Box ref={listRef} padding="0.75u" role="listbox">
         {items.length === 0 ? (
           <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>

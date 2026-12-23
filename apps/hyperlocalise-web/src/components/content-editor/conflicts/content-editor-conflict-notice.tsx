@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -66,11 +67,11 @@ const DeletedNotice = observer(function DeletedNotice({
         {intl.formatMessage(text ? messages.deletedWithText : messages.deleted)}
       </Text>
       {text ? (
-        <div>
+        <Box>
           <CopyButton value={text} size="xs">
             {intl.formatMessage(messages.copyMine)}
           </CopyButton>
-        </div>
+        </Box>
       ) : null}
     </div>
   );
@@ -118,20 +119,22 @@ function ChangedNotice({
         {message}
       </Text>
       {isOpen ? (
-        <div role="group" aria-labelledby={labelId}>
+        <Box role="group" aria-labelledby={labelId}>
           <Text id={labelId} tone="subtle" size="inherit">
             {intl.formatMessage(messages.savedText)}
           </Text>
           <ScrollArea maxHeight="small">
-            <p
+            <Text
               dir="auto"
               lang={notice.targetLocale}
-              className="text-sm break-words whitespace-pre-wrap"
+              size="small"
+              breakBehavior="word"
+              preserveWhitespace
             >
               {notice.theirs || intl.formatMessage(messages.emptyText)}
-            </p>
+            </Text>
           </ScrollArea>
-        </div>
+        </Box>
       ) : null}
       <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
         {isOpen ? (

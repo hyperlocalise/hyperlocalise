@@ -142,7 +142,7 @@ function List({
 
   if (!scrolls) return list;
   return (
-    <ScrollArea maxHeight={maxHeight} className={frameClassName}>
+    <ScrollArea maxHeight={maxHeight} frame={divided ? frame : "none"}>
       {list}
     </ScrollArea>
   );

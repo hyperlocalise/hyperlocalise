@@ -96,7 +96,7 @@ export function IssueColumnIconPicker({
               <FormattedMessage {...messages.empty} />
             </p>
           ) : (
-            <ScrollArea className="h-52">
+            <ScrollArea height="medium">
               <div className="grid grid-cols-6 gap-1 p-1">
                 {icons.map((iconId) => {
                   const isSelected = selectedId === iconId;

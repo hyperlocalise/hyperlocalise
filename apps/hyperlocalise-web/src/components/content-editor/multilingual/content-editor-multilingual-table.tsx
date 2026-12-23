@@ -382,14 +382,21 @@ const TranslationCell = observer(function TranslationCell({
           />
         </ContentEditorPresenceField>
         {draft.error ? (
-          <p role="alert" className="px-3 py-1 text-xs text-destructive">
+          <Box
+            tagName="p"
+            role="alert"
+            paddingX="1.5u"
+            paddingY="0.5u"
+            textSize="xsmall"
+            textTone="critical"
+          >
             {draft.error}
-          </p>
+          </Box>
         ) : null}
         {draft.saving ? (
-          <p role="status" className="px-3 text-xs text-muted-foreground">
+          <Box tagName="p" role="status" paddingX="1.5u" textSize="xsmall" textTone="subtle">
             {intl.formatMessage(messages.saving)}
-          </p>
+          </Box>
         ) : null}
       </div>
     );
@@ -494,7 +501,11 @@ function LocaleColumnHeader({
     : null;
   return (
     <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u" title={language}>
-      {flag ? <span aria-hidden>{flag}</span> : null}
+      {flag ? (
+        <Text tagName="span" size="inherit" aria-hidden>
+          {flag}
+        </Text>
+      ) : null}
       <Text
         tagName="span"
         aria-hidden
@@ -519,7 +530,11 @@ function LocaleColumnHeader({
       ) : null}
       {progress && progressLabel ? (
         <Tooltip>
-          <TooltipTrigger render={<div className="ms-auto flex shrink-0 items-center gap-1.5" />}>
+          <TooltipTrigger
+            render={
+              <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.75u" />
+            }
+          >
             <span className="w-12">
               <Meter
                 size="small"
@@ -814,7 +829,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
             </Button>
           ))}
         </ButtonGroup>
-        <div className="ms-auto flex items-center gap-1.5">
+        <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
           <ButtonGroup aria-label={intl.formatMessage(messages.density)}>
             {(
               [
@@ -867,7 +882,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </Row>
       </Box>
       <ContentEditorNewStringsNotice />
       <div
@@ -1117,9 +1132,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           })}
         </div>
         {items.length === 0 ? (
-          <p role="status" className="p-6 text-sm text-muted-foreground">
+          <Box tagName="p" role="status" padding="3u" textSize="small" textTone="subtle">
             {intl.formatMessage(isLoading ? messages.loading : messages.empty)}
-          </p>
+          </Box>
         ) : null}
       </div>
       <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-t px-3 py-1 text-xs text-muted-foreground">

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, screen } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import {
@@ -76,7 +76,8 @@ export const Overview: Story = {
     </div>
   ),
   play: async () => {
-    await expect(await screen.findByText("Delete French translations?")).toBeInTheDocument();
+    const text = await screen.findByText("Delete French translations?");
+    await waitFor(() => expect(text).toBeVisible());
   },
 };
 

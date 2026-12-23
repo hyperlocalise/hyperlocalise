@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { engineNote } from "@/components/model-picker/engine-note";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { useIntl } from "react-intl";
@@ -109,8 +110,9 @@ export function AiEnginePageContent({
                 key={capability}
                 label={t(m[capability])}
                 description={
-                  isMachineTranslationChoice(settings.preferences[capability])
-                    ? `${t(m[`${capability}Hint`])} ${t(m.laraLimits)}`
+                  capability === "translation" &&
+                  isMachineTranslationChoice(settings.preferences.translation)
+                    ? `${t(m.translationHint)} ${engineNote(t, [settings.preferences.translation.id])}`
                     : t(m[`${capability}Hint`])
                 }
                 className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"

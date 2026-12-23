@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import type { LaraCharacters } from "@/lib/billing/lara-characters";
 import { createLogger } from "@/lib/log";
+import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { laraLanguageFor } from "@/lib/providers/lara/lara-languages";
 import { getManagedLaraClient } from "@/lib/providers/lara/managed-lara-client";
 import { countRunes } from "@/lib/qa/count-runes";
@@ -46,13 +47,14 @@ export async function unsupportedLaraLocales(
 
 /** Source characters of the strings one `hl run` translated with Lara and wrote, by language. */
 export function laraRunCharacters(
+  engineId: LaraEngineId,
   written: Pick<HlRunWrittenEntries, "translatedKeysByLocale">,
   sourceEntries: Record<string, string>,
 ): LaraCharacters {
-  const characters: LaraCharacters = {};
+  const characters: Record<string, number> = {};
   for (const [locale, keys] of Object.entries(written.translatedKeysByLocale)) {
     const count = keys.reduce((sum, key) => sum + countRunes(sourceEntries[key] ?? ""), 0);
     if (count > 0) characters[locale] = count;
   }
-  return characters;
+  return Object.keys(characters).length > 0 ? { [engineId]: characters } : {};
 }

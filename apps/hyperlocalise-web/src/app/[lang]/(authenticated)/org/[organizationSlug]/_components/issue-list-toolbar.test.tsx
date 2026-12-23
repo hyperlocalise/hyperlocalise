@@ -127,8 +127,7 @@ describe("IssueListToolbar", () => {
       />,
     );
 
-    const filterTrigger = screen.getByRole("button", { name: "Filter" });
-    expect(filterTrigger).toHaveTextContent("1");
+    expect(screen.getByRole("button", { name: "Filter 1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove Search filter" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Search filter" }));

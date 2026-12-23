@@ -138,7 +138,7 @@ function TargetLocalesField({
   const allSelected = locales.length > 0 && selectedLocales.length === locales.length;
 
   return (
-    <Field className="gap-1.5">
+    <Field density="compact">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
         <FieldLabel htmlFor={fieldId}>
           <FormattedMessage {...messages.targetLocalesLabel} />
@@ -362,8 +362,8 @@ export function CreateTranslationJobDialog({
             <FormattedMessage {...messages.noTargetLocales} />
           </Text>
         ) : (
-          <FieldGroup className="gap-4">
-            <Field className="gap-1">
+          <FieldGroup density="compact">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...messages.sourceLocaleLabel} />
               </FieldLabel>

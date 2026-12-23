@@ -56,7 +56,10 @@ vi.mock("@/lib/api-client-instance", () => ({
                     canManage: false,
                     connections: [],
                     preferences: initialPreferences(),
-                    machineTranslationEngines: [{ provider: "lara", id: "lara" }],
+                    machineTranslationEngines: [
+                      { provider: "lara", id: "lara" },
+                      { provider: "lara", id: "lara-think-low" },
+                    ],
                   },
                 }),
             },
@@ -362,8 +365,25 @@ describe("CreateJobDialog", () => {
 
     expect(await screen.findByText("Estimated cost: $1.50")).toBeInTheDocument();
     expect(screen.getByText(/900 words \(5,400 characters\)/)).toBeInTheDocument();
+    // The closed picker stays mounted but hidden, and its note names both engines.
+    const shownThinkNotes = () =>
+      screen
+        .queryAllByText(/costs more per character/)
+        .filter((note) => note.closest("[hidden]") === null);
+    await waitFor(() => expect(shownThinkNotes()).toHaveLength(0));
     const { json } = apiMocks.estimatePost.mock.calls.at(-1)![0];
+    expect(json.engine).toBe("lara");
     expect(json.jobs).toHaveLength(1);
+
+    // Lara Think is priced on its own.
+    await user.click(screen.getByRole("combobox", { name: /Model for this job/ }));
+    await user.click(await screen.findByRole("option", { name: "Lara Think" }));
+    await waitFor(() =>
+      expect(apiMocks.estimatePost.mock.calls.at(-1)![0].json.engine).toBe("lara-think-low"),
+    );
+    await waitFor(() => expect(shownThinkNotes()).toHaveLength(1));
+    await user.click(screen.getByRole("combobox", { name: /Model for this job/ }));
+    await user.click(await screen.findByRole("option", { name: "Lara" }));
 
     await user.click(screen.getByRole("button", { name: "Create job" }));
     await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(1));

@@ -17,6 +17,7 @@ import { config as loadDotenv } from "dotenv";
 import { defineConfig } from "vite-plus";
 import type { DummyRuleMap } from "vite-plus/lint";
 
+import pageImports from "./oxlint-plugin/page-imports.json" with { type: "json" };
 import rawHtmlCounts from "./oxlint-plugin/raw-html-counts.json" with { type: "json" };
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
@@ -180,6 +181,8 @@ export default defineConfig({
         // and "octocat" and "hubot" are example GitHub names.
         { allow: ["Acme", "HTTPS", "TXT", "UTC", "hubot", "main", "octocat"] },
       ],
+      // Pages use shared code, never the other way round. Older files keep the imports they had.
+      "hyperlocalise/no-page-imports": ["error", { allowed: pageImports, root: rootDir }],
       // Older files keep the raw tags they had. scripts/lower-raw-html-counts.ts sets the variable
       // to have every one of them reported.
       "hyperlocalise/no-raw-html": [
@@ -203,6 +206,11 @@ export default defineConfig({
         // Nobody reads these in the app, and tests need text as people write it.
         files: ["**/*.{stories,test,browser,fixture}.{ts,tsx}", "**/evals/**"],
         rules: { "hyperlocalise/no-em-dash-copy": "off" },
+      },
+      {
+        // Tests, stories and sample data may borrow a page's sample data.
+        files: ["**/*.{stories,test,fixture}.{ts,tsx}", "**/*-msw-handlers.ts", "src/test/**"],
+        rules: { "hyperlocalise/no-page-imports": "off" },
       },
       {
         // Tables point at each other's columns, inside functions that run later.

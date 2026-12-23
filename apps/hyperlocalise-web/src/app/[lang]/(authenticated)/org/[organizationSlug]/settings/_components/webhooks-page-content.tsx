@@ -620,7 +620,7 @@ function CreateEndpointDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4">
-          <Field className="gap-2">
+          <Field density="compact">
             <FieldLabel htmlFor="webhook-url">
               <FormattedMessage {...messages.urlLabel} />
             </FieldLabel>
@@ -632,7 +632,7 @@ function CreateEndpointDialog({
               placeholder="https://example.com/hyperlocalise/webhooks"
             />
           </Field>
-          <Field className="gap-2">
+          <Field density="compact">
             <FieldLabel htmlFor="webhook-description">
               <FormattedMessage {...messages.descriptionLabel} />
             </FieldLabel>
@@ -642,7 +642,7 @@ function CreateEndpointDialog({
               onChange={(event) => setDescription(event.target.value)}
             />
           </Field>
-          <Field className="gap-2">
+          <Field density="compact">
             <FieldLabel htmlFor="webhook-project">
               <FormattedMessage {...messages.projectLabel} />
             </FieldLabel>

@@ -140,7 +140,7 @@ function LabelMultiSelect({
         </Text>
       </PopoverTrigger>
       <PopoverContent align="start" width="sm" padding="1u">
-        <ScrollArea overscroll="contain" className="max-h-56">
+        <ScrollArea overscroll="contain" maxHeight="medium">
           <Rows spacing="0.5u">
             {isLoading ? (
               <Rows spacing="0.5u" aria-busy="true">
@@ -149,9 +149,9 @@ function LabelMultiSelect({
                 <div className="h-8 w-2/3 rounded-md bg-muted-faint" />
               </Rows>
             ) : labels.length === 0 ? (
-              <p className="px-2 py-1.5 text-sm text-muted-foreground">
+              <Box tagName="p" paddingX="1u" paddingY="0.75u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noLabels} />
-              </p>
+              </Box>
             ) : (
               labels.map((label) => {
                 const checked = selected.has(label.id);
@@ -185,12 +185,19 @@ function LabelMultiSelect({
           </Rows>
         </ScrollArea>
         {atLimit ? (
-          <p className="px-2 pt-2 text-xs text-muted-foreground tabular-nums">
+          <Box
+            tagName="p"
+            paddingX="1u"
+            paddingTop="1u"
+            textSize="xsmall"
+            textTone="subtle"
+            textNumeric="tabular"
+          >
             <FormattedMessage
               {...messages.labelSelectionLimit}
               values={{ count: contentEditorAdvancedQueueFilterLabelLimit }}
             />
-          </p>
+          </Box>
         ) : null}
       </PopoverContent>
     </Popover>

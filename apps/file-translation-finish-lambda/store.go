@@ -65,8 +65,11 @@ type outcomeEvent struct {
 
 // localeProgress is where a locale's strings ended.
 type localeProgress struct {
-	Total   int
+	Total int
+	// Settled counts the strings that need nothing more from the job, with those in Held.
 	Settled int
+	// Held are the strings left for people.
+	Held int
 	// Reported is the settled count the job page last heard of.
 	Reported int
 	Failures joblifecycle.FailureCounts
@@ -78,7 +81,7 @@ type finishStore interface {
 	Lock(ctx context.Context, jobID string) (unlock func(), acquired bool, err error)
 	LoadRun(ctx context.Context, jobID string) (runState, bool, error)
 	MarkRun(ctx context.Context, jobID, runID, status string) error
-	// LocaleProgress counts each locale's strings that have an answer, and those that never got a
+	// LocaleProgress counts each locale's strings that are settled or held for people, and those that never got a
 	// usable one by why.
 	LocaleProgress(ctx context.Context, jobID string) (map[string]localeProgress, error)
 	PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error)
@@ -175,6 +178,7 @@ const localeProgressSQL = `
 select s.locale,
        case when s.status in ('failed', 'pending') then coalesce(s.failure_code, $2) end as code,
        count(*)::int,
+       (count(*) filter (where s.status = 'held'))::int,
        max(coalesce((r.progress_reported->>s.locale)::int, 0))
 from file_translation_segments s
 join file_translation_runs r on r.job_id = s.job_id
@@ -188,13 +192,14 @@ func (s *postgresStore) LocaleProgress(ctx context.Context, jobID string) (map[s
 	}
 	locales := map[string]localeProgress{}
 	var (
-		locale          string
-		code            *string
-		count, reported int
+		locale                string
+		code                  *string
+		count, held, reported int
 	)
-	_, err = pgx.ForEachRow(rows, []any{&locale, &code, &count, &reported}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&locale, &code, &count, &held, &reported}, func() error {
 		progress := locales[locale]
 		progress.Total += count
+		progress.Held += held
 		progress.Reported = reported
 		if code == nil {
 			progress.Settled += count

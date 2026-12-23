@@ -23,6 +23,7 @@ import {
   pluralFormStatus,
   pluralFormsFor,
 } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -162,7 +163,7 @@ export function ContentEditorPluralFormsCondensed({
       )}
 
       {showFindings ? (
-        <ul id={findingsId} className="space-y-0.5 text-xs">
+        <List id={findingsId} size="xsmall" spacing="0.25u">
           {[...findingLines].map(([label, line]) => (
             <li
               key={label}
@@ -177,7 +178,7 @@ export function ContentEditorPluralFormsCondensed({
               })}
             </li>
           ))}
-        </ul>
+        </List>
       ) : null}
       <Row
         spacing="1u"

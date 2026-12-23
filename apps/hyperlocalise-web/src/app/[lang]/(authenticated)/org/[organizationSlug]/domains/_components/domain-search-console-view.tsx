@@ -211,7 +211,7 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
         constrainChildren={false}
         width="auto"
       >
-        <Field className="w-full sm:w-72">
+        <Field width="lg">
           <FieldLabel htmlFor={dateRangeId}>
             <FormattedMessage {...messages.dateRangeLabel} />
           </FieldLabel>
@@ -305,7 +305,7 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
             className="flex flex-wrap items-end gap-3"
             onSubmit={(event) => void inspect(event)}
           >
-            <Field className="min-w-[16rem] flex-1">
+            <Field width="fill">
               <FieldLabel htmlFor={inspectId}>
                 <FormattedMessage {...messages.inspectLabel} />
               </FieldLabel>

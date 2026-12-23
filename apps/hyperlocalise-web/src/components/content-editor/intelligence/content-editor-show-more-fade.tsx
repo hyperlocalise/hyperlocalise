@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Box } from "@/components/ui/layout/box";
 
 export function ContentEditorShowMoreFade({
   label,
@@ -109,7 +110,7 @@ export function ContentEditorExpandableContent({ children }: { children: ReactNo
   const isCollapsed = isOverflowing && !isExpanded;
 
   return (
-    <div>
+    <Box>
       <div
         ref={clipRef}
         className={cn(
@@ -117,7 +118,7 @@ export function ContentEditorExpandableContent({ children }: { children: ReactNo
           !isExpanded && "max-h-[5lh] overflow-hidden",
         )}
       >
-        <div ref={contentRef}>{children}</div>
+        <Box ref={contentRef}>{children}</Box>
         {isCollapsed ? (
           <ContentEditorShowMoreFade
             label={<FormattedMessage {...contentEditorIntelligencePanelMessages.contextShowMore} />}
@@ -133,6 +134,6 @@ export function ContentEditorExpandableContent({ children }: { children: ReactNo
           onClick={() => setIsExpanded(false)}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }
