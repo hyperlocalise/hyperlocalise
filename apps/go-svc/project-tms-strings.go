@@ -11,11 +11,14 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
 )
 
-// The routes behind the content editor of a connected TMS project: reading and changing one
-// string's translation and comments. The web app checks access, locks and activity, then calls
+// The routes behind the content editor of a connected TMS project: listing
+// strings, and reading and changing one string's translation and comments. The web app checks access, locks and activity, then calls
 // these; the provider work is here.
 
-const tmsStringsTimeout = 30 * time.Second
+const (
+	tmsStringsTimeout     = 30 * time.Second
+	maxTMSStringListLimit = 100
+)
 
 type tmsStringPayload struct {
 	OrganizationID     string   `json:"organizationId"`
@@ -35,6 +38,11 @@ type tmsStringPayload struct {
 	IssueType         string `json:"issueType"`
 	ExternalCommentID string `json:"externalCommentId"`
 	IsHidden          bool   `json:"isHidden"`
+	// SourcePaths narrow list-project to some files.
+	SourcePaths []string                   `json:"sourcePaths"`
+	List        tmscatalog.StringListQuery `json:"list"`
+
+	file tmscatalog.File
 }
 
 func (p tmsStringPayload) ref() tmscatalog.StringRef {
@@ -58,7 +66,86 @@ func tmsStringFields(p tmsStringPayload) []string {
 	return []string{p.ExternalStringID, p.TargetLocale}
 }
 
+func (p tmsStringPayload) listQuery() tmscatalog.StringListQuery {
+	query := p.List
+	query.Locale = p.TargetLocale
+	return query
+}
+
+func (p tmsStringPayload) validList() bool {
+	list := p.List
+	return list.Limit > 0 && list.Limit <= maxTMSStringListLimit &&
+		min(list.Offset, list.ScanPage, list.ScanSkip, list.SortBucket, list.SortBucketOffset) >= 0
+}
+
+// tmsStringList is a page of the editor's string list, in the shape the web app shows.
+type tmsStringList struct {
+	SourcePath   string                  `json:"sourcePath,omitempty"`
+	Filename     string                  `json:"filename,omitempty"`
+	Provider     *liveFileProvider       `json:"provider"`
+	TargetLocale string                  `json:"targetLocale"`
+	Truncated    bool                    `json:"truncated"`
+	Pagination   tmsStringPagination     `json:"pagination"`
+	Segments     []tmscatalog.LiveString `json:"segments"`
+}
+
+type tmsStringPagination struct {
+	Offset        int `json:"offset"`
+	Limit         int `json:"limit"`
+	ReturnedCount int `json:"returnedCount"`
+	// TotalCount is only how many are known so far: no TMS counts a filtered list.
+	TotalCount           int  `json:"totalCount"`
+	HasMore              bool `json:"hasMore"`
+	NextScanPage         *int `json:"nextPhraseScanPage,omitempty"`
+	NextScanSkip         *int `json:"nextPhraseScanSkip,omitempty"`
+	NextSortBucket       *int `json:"nextSortBucket,omitempty"`
+	NextSortBucketOffset *int `json:"nextSortBucketOffset,omitempty"`
+}
+
+func newTMSStringList(p tmsStringPayload, file *tmscatalog.File, page tmscatalog.StringListPage) tmsStringList {
+	total := p.List.Offset + len(page.Strings)
+	if page.HasMore {
+		total++
+	}
+	list := tmsStringList{
+		TargetLocale: p.TargetLocale,
+		Truncated:    page.HasMore,
+		Segments:     page.Strings,
+		Pagination: tmsStringPagination{
+			Offset: p.List.Offset, Limit: p.List.Limit, ReturnedCount: len(page.Strings), TotalCount: total, HasMore: page.HasMore,
+			NextScanPage: page.NextScanPage, NextScanSkip: page.NextScanSkip,
+			NextSortBucket: page.NextSortBucket, NextSortBucketOffset: page.NextSortBucketOffset,
+		},
+	}
+	if file != nil {
+		record := liveFile(strings.ToLower(p.ProviderKind), p.ExternalProjectID, *file, "")
+		list.SourcePath, list.Filename, list.Provider = record.SourcePath, record.Filename, &record.Provider
+	}
+	return list
+}
+
 var tmsStringActions = map[string]tmsStringAction{
+	"list": {
+		func(p tmsStringPayload) []string { return []string{p.TargetLocale, p.SourcePath} },
+		func(ctx context.Context, editor tmscatalog.StringEditor, p tmsStringPayload) (any, error) {
+			page, err := editor.ListStrings(ctx, p.ExternalProjectID, p.file, p.listQuery())
+			return newTMSStringList(p, &p.file, page), err
+		},
+	},
+	"list-project": {
+		func(p tmsStringPayload) []string { return []string{p.TargetLocale} },
+		func(ctx context.Context, editor tmscatalog.StringEditor, p tmsStringPayload) (any, error) {
+			page, file, err := editor.ListProjectStrings(ctx, p.ExternalProjectID, p.SourcePaths, p.listQuery())
+			return newTMSStringList(p, file, page), err
+		},
+	},
+	"labels": {
+		func(tmsStringPayload) []string { return nil },
+		func(ctx context.Context, editor tmscatalog.StringEditor, p tmsStringPayload) (any, error) {
+			labels, err := editor.StringLabels(ctx, p.ExternalProjectID)
+			return map[string]any{"labels": labels}, err
+		},
+	},
 	"translation": {tmsStringFields, func(ctx context.Context, editor tmscatalog.StringEditor, p tmsStringPayload) (any, error) {
 		translation, err := editor.StringTranslation(ctx, p.ref())
 		return map[string]any{"translation": translation}, err
@@ -129,6 +216,9 @@ func (api *projectAPI) runTMSStringAction(r *http.Request) (any, error) {
 			return nil, invalidProjectPayload()
 		}
 	}
+	if action := r.PathValue("action"); (action == "list" || action == "list-project") && !payload.validList() {
+		return nil, invalidProjectPayload()
+	}
 	if api.tms == nil {
 		return nil, projectFailure(http.StatusServiceUnavailable, "tms_unavailable", "The connected TMS is unavailable on this server")
 	}
@@ -144,11 +234,11 @@ func (api *projectAPI) runTMSStringAction(r *http.Request) (any, error) {
 		return nil, tmsStringFailure(conn, err)
 	}
 	if payload.SourcePath != "" {
-		ref, err := payload.ref().ResolveFile(ctx, conn.ProviderKind, editor)
+		payload.file, err = payload.ref().ResolveFile(ctx, conn.ProviderKind, editor)
 		if err != nil {
 			return nil, tmsStringFailure(conn, err)
 		}
-		payload.ExternalResourceID, payload.ResourceType = ref.ResourceID, ref.ResourceType
+		payload.ExternalResourceID, payload.ResourceType = payload.file.ExternalResourceID, payload.file.ResourceType
 	}
 	result, err := action.run(ctx, editor, payload)
 	if err != nil {

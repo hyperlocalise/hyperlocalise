@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectFileContentEditorPaginationInput } from "@/lib/projects/content-editor/project-file-content-editor-pagination";
+
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
@@ -54,8 +56,11 @@ export type SaveTmsTranslationsRequest = {
   translations: Array<{ externalStringId: string; text: string }>;
 };
 
-/** What the content editor can do with one string of a connected TMS project. */
+/** What the content editor can do with the strings of a connected TMS project. */
 export type TmsStringAction =
+  | "list"
+  | "list-project"
+  | "labels"
   | "translation"
   | "save-translation"
   | "comments"
@@ -80,6 +85,10 @@ export type TmsStringActionRequest = {
   issueType?: string;
   externalCommentId?: string;
   isHidden?: boolean;
+  /** Narrows `list-project` to some files. */
+  sourcePaths?: readonly string[];
+  /** Required by `list` and `list-project`. */
+  list?: ProjectFileContentEditorPaginationInput;
 };
 
 export class GoSvcTmsApi {

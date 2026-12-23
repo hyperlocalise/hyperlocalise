@@ -74,14 +74,18 @@ func phraseLocaleSuffix(value string) string {
 	}), "-")
 }
 
-// targetLocale finds ref's locale by name or code, then ignoring separators
-// (pt_BR for pt-BR).
 func (p *phraseStrings) targetLocale(ctx context.Context, ref StringRef) (phraseLocale, error) {
 	locales, err := phraseStringsList[phraseLocale](ctx, p.client, phraseStringsPath(ref, "/locales"))
 	if err != nil {
 		return phraseLocale{}, err
 	}
-	wanted := strings.TrimSpace(ref.Locale)
+	return matchPhraseLocale(locales, ref.Locale)
+}
+
+// matchPhraseLocale finds a locale by name or code, then ignoring separators
+// (pt_BR for pt-BR).
+func matchPhraseLocale(locales []phraseLocale, target string) (phraseLocale, error) {
+	wanted := strings.TrimSpace(target)
 	for _, locale := range locales {
 		if strings.EqualFold(strings.TrimSpace(locale.Name), wanted) || strings.EqualFold(strings.TrimSpace(deref(locale.Code)), wanted) {
 			return locale, nil
@@ -92,7 +96,7 @@ func (p *phraseStrings) targetLocale(ctx context.Context, ref StringRef) (phrase
 			return locale, nil
 		}
 	}
-	return phraseLocale{}, stringInputError("phrase_target_locale_not_found", fmt.Sprintf("Target locale %q was not found in the Phrase project.", ref.Locale))
+	return phraseLocale{}, stringInputError("phrase_target_locale_not_found", fmt.Sprintf("Target locale %q was not found in the Phrase project.", target))
 }
 
 // keyTranslation is the key's translation into locale, nil when it has none.

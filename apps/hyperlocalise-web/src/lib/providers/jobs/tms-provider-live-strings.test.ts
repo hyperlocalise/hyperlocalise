@@ -28,8 +28,11 @@ vi.mock("@/lib/providers/credentials/organization-external-tms-provider-credenti
 }));
 
 import {
+  getTmsProviderLiveCatFile,
+  getTmsProviderLiveCatLabels,
   getTmsProviderLiveCatSegmentComments,
   getTmsProviderLiveCatSegmentTarget,
+  getTmsProviderLiveContentEditorAllFiles,
   resolveTmsProviderLiveCatComment,
   saveTmsProviderLiveCatComment,
   saveTmsProviderLiveCatTranslation,
@@ -55,6 +58,93 @@ beforeEach(() => {
 });
 
 describe("tms-provider-live-strings", () => {
+  const pagination = {
+    paginated: true,
+    offset: 50,
+    limit: 50,
+    search: "hero",
+    queueFilter: "untranslated" as const,
+  };
+
+  it("lists a file's strings through go-svc", async () => {
+    const list = { sourcePath: "home.json", filename: "home.json", segments: [] };
+    runStringActionMock.mockResolvedValue(list);
+
+    await expect(
+      getTmsProviderLiveCatFile("org", "42", "home.json", "fr", {
+        ...actor,
+        externalResourceId: "101",
+        resourceType: "file",
+        canEditTranslations: true,
+        pagination,
+      }),
+    ).resolves.toEqual(ok({ ...list, canEditTranslations: true }));
+    expect(runStringActionMock).toHaveBeenCalledWith("list", {
+      ...connection,
+      externalProjectId: "42",
+      sourcePath: "home.json",
+      targetLocale: "fr",
+      externalResourceId: "101",
+      resourceType: "file",
+      list: pagination,
+    });
+  });
+
+  it("returns null for a file the TMS does not have", async () => {
+    refuse("tms_file_not_found");
+    await expect(
+      getTmsProviderLiveCatFile("org", "42", "gone.json", "fr", {
+        ...actor,
+        canEditTranslations: true,
+        pagination,
+      }),
+    ).resolves.toEqual(ok(null));
+  });
+
+  it("lists strings across files as All Files", async () => {
+    runStringActionMock.mockResolvedValue({ provider: null, segments: [] });
+
+    await expect(
+      getTmsProviderLiveContentEditorAllFiles("org", "42", "fr", {
+        ...actor,
+        canEditTranslations: false,
+        pagination,
+        sourcePaths: ["home.json"],
+      }),
+    ).resolves.toEqual(
+      ok({
+        sourcePath: "*",
+        filename: "All Files",
+        provider: null,
+        segments: [],
+        canEditTranslations: false,
+      }),
+    );
+    expect(runStringActionMock).toHaveBeenCalledWith("list-project", {
+      ...connection,
+      externalProjectId: "42",
+      targetLocale: "fr",
+      sourcePaths: ["home.json"],
+      list: pagination,
+    });
+
+    refuse("crowdin_cat_all_files_query_too_large");
+    await expect(
+      getTmsProviderLiveContentEditorAllFiles("org", "42", "fr", {
+        ...actor,
+        canEditTranslations: false,
+        pagination,
+      }),
+    ).resolves.toMatchObject({ error: { code: "crowdin_cat_all_files_query_too_large" } });
+  });
+
+  it("lists labels", async () => {
+    runStringActionMock.mockResolvedValue({ labels: [{ id: "3", title: "Legal" }] });
+    await expect(getTmsProviderLiveCatLabels("org", "42", actor)).resolves.toEqual(
+      ok([{ id: "3", title: "Legal" }]),
+    );
+  });
+
   it("reads a string's translation through go-svc", async () => {
     const translation = { text: "Bonjour", externalTranslationId: "9", isApproved: true };
     runStringActionMock.mockResolvedValue({ translation });

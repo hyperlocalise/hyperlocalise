@@ -86,6 +86,9 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "smartling_translation_empty":
     case "smartling_translation_not_saved":
     case "phrase_target_locale_not_found":
+    case "phrase_cat_queue_filter_unsupported":
+    case "lokalise_cat_queue_filter_unsupported":
+    case "invalid_lokalise_file_id":
     case "invalid_lokalise_key_id":
     case "lokalise_target_locale_not_found":
     case "lokalise_translation_not_saved":
