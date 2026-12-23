@@ -227,9 +227,16 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
             </button>
           ) : null}
           {visible.length === 0 && !customLocale ? (
-            <p className="px-2 py-3 text-center text-sm text-muted-foreground">
+            <Box
+              tagName="p"
+              paddingX="1u"
+              paddingY="1.5u"
+              textAlign="center"
+              textSize="small"
+              textTone="subtle"
+            >
               <FormattedMessage {...messages.noMatchingLocales} />
-            </p>
+            </Box>
           ) : null}
         </ScrollArea>
       </PopoverContent>
@@ -297,9 +304,9 @@ const ProjectsPill = observer(function ProjectsPill({
             {loadingProjects ? (
               <Skeleton height={20} width="full" />
             ) : projects.length === 0 ? (
-              <p className="px-2 py-2 text-sm text-muted-foreground">
+              <Box tagName="p" paddingX="1u" paddingY="1u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noProjects} />
-              </p>
+              </Box>
             ) : (
               <>
                 <SearchInput
@@ -326,9 +333,16 @@ const ProjectsPill = observer(function ProjectsPill({
                     </CheckRow>
                   ))}
                   {visible.length === 0 ? (
-                    <p className="px-2 py-3 text-center text-sm text-muted-foreground">
+                    <Box
+                      tagName="p"
+                      paddingX="1u"
+                      paddingY="1.5u"
+                      textAlign="center"
+                      textSize="small"
+                      textTone="subtle"
+                    >
                       <FormattedMessage {...messages.noMatchingProjects} />
-                    </p>
+                    </Box>
                   ) : null}
                 </ScrollArea>
               </>
@@ -358,9 +372,9 @@ export const GuidelineScopeToolbar = observer(function GuidelineScopeToolbar({
   return (
     <Rows spacing="0.75u">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <span className="me-1 text-sm text-muted-foreground">
+        <Box tagName="span" paddingEnd="0.5u" textSize="small" textTone="subtle">
           <FormattedMessage {...messages.appliesToHeading} />
-        </span>
+        </Box>
         <LocalesPill suggestions={localeSuggestions} />
         <ProjectsPill projects={projects} loadingProjects={loadingProjects} />
       </Row>

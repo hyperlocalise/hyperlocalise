@@ -26,7 +26,11 @@ export function LocaleName({ locale, className }: { locale: string; className?: 
 
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1", className)}>
-      {flag ? <span aria-hidden="true">{flag}</span> : null}
+      {flag ? (
+        <Text tagName="span" size="inherit" aria-hidden="true">
+          {flag}
+        </Text>
+      ) : null}
       <Text tagName="span" lineClamp={1} size="inherit">
         {formatLocaleDisplayName(intl, locale)}
       </Text>
@@ -44,7 +48,11 @@ export function LocaleNameList({
   className?: string;
 }) {
   if (locales.length === 0) {
-    return <span>{empty}</span>;
+    return (
+      <Text tagName="span" size="inherit">
+        {empty}
+      </Text>
+    );
   }
 
   return (

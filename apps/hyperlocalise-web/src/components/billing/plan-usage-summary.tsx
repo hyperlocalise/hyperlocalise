@@ -278,7 +278,7 @@ function AiCreditQuickView({
           </Rows>
           <div className="flex justify-between gap-3 text-xs leading-none">
             {meter.unlimited ? (
-              <span />
+              <Text tagName="span" size="inherit" />
             ) : (
               <span
                 className={cn(

@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { List } from "@/components/ui/list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useId, useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -135,15 +136,15 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
       </PageHeader>
 
       {teamQuery.isPending ? (
-        <div className="flex justify-center py-10">
+        <Box display="flex" alignX="center" paddingY="5u">
           <Spinner />
-        </div>
+        </Box>
       ) : teamQuery.isError ? (
         <TypographyP size="small" tone="critical">
           {teamQuery.error.message}
         </TypographyP>
       ) : data ? (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <List variant="divided" frame="outline">
           {data.members.map((member) => (
             <Box
               tagName="li"
@@ -195,11 +196,11 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
             </Box>
           ))}
           {others.length === 0 ? (
-            <li className="px-4 py-6 text-sm text-muted-foreground">
+            <Box tagName="li" paddingX="2u" paddingY="3u" textSize="small" textTone="subtle">
               <FormattedMessage {...messages.empty} />
-            </li>
+            </Box>
           ) : null}
-        </ul>
+        </List>
       ) : null}
 
       {isInviteOpen ? (

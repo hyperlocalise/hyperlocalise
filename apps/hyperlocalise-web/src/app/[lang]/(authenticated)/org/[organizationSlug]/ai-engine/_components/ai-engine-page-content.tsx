@@ -97,7 +97,7 @@ export function AiEnginePageContent({
     >
       <PageHeader titleVisibility="visible" title={t(m.title)} description={t(m.intro)} />
       {!canManageAiEngine ? (
-        <p>{t(m.noAccess)}</p>
+        <Text size="inherit">{t(m.noAccess)}</Text>
       ) : query.isLoading ? (
         <Skeleton height={72} width="full" />
       ) : !settings ? (
@@ -197,7 +197,7 @@ export function AiEnginePageContent({
               })}
             </div>
           </SettingsSection>
-          <section>
+          <Box tagName="section">
             <SettingsItem
               label={t(m.included)}
               description={t(m.includedHint)}
@@ -224,7 +224,7 @@ export function AiEnginePageContent({
                   </Text>
                 </SettingsItem>
               ))}
-          </section>
+          </Box>
           {provider && (
             <ProviderDialog
               initialProvider={provider}
