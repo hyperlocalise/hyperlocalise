@@ -13,10 +13,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { SHOW_CHARTS_STORAGE_KEY } from "@/components/qa/qa-overview-cards";
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { qaOrganizationSlug, qaWebsiteProjectId } from "@/components/qa/qa.fixture";
 import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
 import {
+  createQaMswHandlers,
   qaProjectCleanMswHandlers,
   qaProjectErrorMswHandlers,
   qaProjectFailedMswHandlers,
@@ -38,6 +40,8 @@ import {
 import { QaProjectPageContent } from "./qa-project-page-content";
 
 const meta = {
+  // The page remembers whether its charts are open, so one story would change the next.
+  beforeEach: () => window.localStorage.removeItem(SHOW_CHARTS_STORAGE_KEY),
   title: "App/QA/Project",
   component: QaProjectPageContent,
   parameters: {
@@ -78,36 +82,33 @@ export const Default: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Translation QA" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Run QA check" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
     await expect(
       await canvas.findByText("128 translations checked · 2 errors · 3 warnings"),
     ).toBeInTheDocument();
-    await expect(canvas.getByText(/run a scan to verify fixes/)).toBeInTheDocument();
+    await expect(await canvas.findByText(/run a scan to verify fixes/)).toBeInTheDocument();
     const overview = within(canvas.getByRole("region", { name: "QA overview" }));
-    await expect(overview.getAllByText("From the selected scan")).toHaveLength(2);
-    await expect(overview.getByText("2 languages have findings")).toBeInTheDocument();
-    await expect(overview.getByText("Scans daily")).toBeInTheDocument();
-    await userEvent.click(overview.getByRole("button", { name: "Show charts" }));
+    await waitFor(async () =>
+      expect(await overview.findAllByText("From the selected scan")).toHaveLength(2),
+    );
+    await expect(await overview.findByText("2 languages have findings")).toBeInTheDocument();
+    await expect(await overview.findByText("Scans daily")).toBeInTheDocument();
+    await userEvent.click(await overview.findByRole("button", { name: "Show charts" }));
     await expect(
-      overview.getByRole("img", { name: "Findings by language: de-DE 3, fr-FR 2" }),
+      await overview.findByRole("img", { name: "Findings by language: de-DE 3, fr-FR 2" }),
     ).toBeInTheDocument();
     await expect(
-      overview.getByRole("region", { name: "Errors and warnings over time" }),
+      await overview.findByRole("region", { name: "Errors and warnings over time" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("dashboard.reviews.pending")).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Language" })).toHaveTextContent("All");
-    await expect(canvas.getByRole("combobox", { name: "Check" })).toHaveTextContent("All");
-    await expect(
-      within(canvas.getByRole("group", { name: "Severity" })).getByRole("button", { name: "All" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      within(canvas.getByRole("group", { name: "Review status" })).getByRole("button", {
-        name: "Open",
-      }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(canvas.getByRole("combobox", { name: "Scan" })).toHaveTextContent(/^Scan: /);
-    await expect(canvas.getByText("Placeholder mismatch")).toBeInTheDocument();
-    await expect(canvas.getByText("Showing 4 of 4 findings")).toBeInTheDocument();
+    await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
+    // No filters are on, so there is nothing to clear.
+    await expect(await canvas.findByRole("button", { name: "Filter findings" })).toBeEnabled();
+    await expect(canvas.queryByRole("button", { name: "Clear all" })).not.toBeInTheDocument();
+    await expect(await canvas.findByRole("radio", { name: "Open" })).toBeChecked();
+    await expect(await canvas.findByRole("combobox", { name: "Scan" })).toHaveTextContent(
+      /^Scan: /,
+    );
+    await expect(await canvas.findByText("Showing 4 of 4 findings")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: /Create issues/ })).not.toBeInTheDocument();
   },
 };
@@ -131,11 +132,9 @@ export const Clean: Story = {
     },
   },
   play: async ({ canvas }) => {
+    await expect(await canvas.findByText("No issues found")).toBeInTheDocument();
     await expect(
-      await canvas.findByText("No issues found by the completed checks."),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByText("64 translations checked · 0 errors · 0 warnings"),
+      await canvas.findByText("64 translations checked · 0 errors · 0 warnings"),
     ).toBeInTheDocument();
     await expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument();
   },
@@ -153,10 +152,12 @@ export const Running: Story = {
       "true",
     );
     await expect(
-      canvas.getByText("Checking translations… Results will refresh when the scan finishes."),
+      await canvas.findByText(
+        "Checking translations… Results will refresh when the scan finishes.",
+      ),
     ).toBeInTheDocument();
-    await expect(canvas.getByText(/^Started /)).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Stop scan" })).toBeEnabled();
+    await expect(await canvas.findByText(/^Started/)).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Stop scan" })).toBeEnabled();
   },
 };
 
@@ -308,11 +309,11 @@ export const PartialCoverage: Story = {
       ),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByText(
+      await canvas.findByText(
         "This older scan used a limited set of checks. Run a new scan for full coverage.",
       ),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("No issues found by the completed checks.")).toBeInTheDocument();
+    await expect(await canvas.findByText("No issues found")).toBeInTheDocument();
   },
 };
 
@@ -384,13 +385,13 @@ export const Settings: Story = {
 export const SettingsMustFix: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await expect(dialog.queryByText("Must fix")).not.toBeInTheDocument();
-    const dismissible = dialog.getAllByRole("checkbox", { name: "Translators can dismiss" });
+    const dismissible = await dialog.findAllByRole("checkbox", { name: "Translators can dismiss" });
+    // Checks that ship as must fix show the badge already, so count them.
+    const before = dialog.queryAllByText("Must fix").length;
     await userEvent.click(dismissible[0]!);
-    await expect(await dialog.findByText("Must fix")).toBeInTheDocument();
-    await expect(dialog.getByText("1 must fix")).toBeInTheDocument();
+    await waitFor(() => expect(dialog.getAllByText("Must fix")).toHaveLength(before + 1));
   },
 };
 
@@ -470,13 +471,15 @@ export const SettingsError: Story = {
 export const RunScan: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
-    await userEvent.click(canvas.getByRole("button", { name: "Run QA check" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Run QA check" }));
     await expect(await canvas.findByRole("button", { name: "Running…" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
     await expect(
-      canvas.getByText("Checking translations… Results will refresh when the scan finishes."),
+      await canvas.findByText(
+        "Checking translations… Results will refresh when the scan finishes.",
+      ),
     ).toBeInTheDocument();
   },
 };
@@ -496,12 +499,20 @@ export const RunError: Story = {
 };
 
 export const PromoteFindings: Story = {
+  // This story changes findings, so it needs its own copy of them.
+  parameters: { msw: { handlers: createQaMswHandlers() } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all open (3)" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Create issues (2)" }));
+    await userEvent.click(await canvas.findByRole("checkbox", { name: "Select all open (3)" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Create issues (2)" }));
+    // Each finding names its new issue in its details.
+    for (const key of ["dashboard.reviews.pending", "checkout.pay_now"]) {
+      await userEvent.click(
+        await canvas.findByRole("button", { name: `Show or hide details for ${key}` }),
+      );
+    }
     await waitFor(() => expect(canvas.getByText("Issue WEB-21")).toBeInTheDocument());
-    await expect(canvas.getByText("Issue WEB-22")).toBeInTheDocument();
+    await expect(await canvas.findByText("Issue WEB-22")).toBeInTheDocument();
   },
 };
 

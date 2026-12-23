@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { useContext, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -501,14 +502,14 @@ function EventInspector({
   const utc = (date: string) =>
     intl.formatDate(date, { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" }) + " UTC";
   const info = (label: MessageDescriptor, value: string) => (
-    <div className="grid grid-cols-[35%_minmax(0,1fr)] gap-2">
+    <Grid columns={["35%", "fill"]} spacing="1u">
       <dt className="text-muted-foreground">
         <FormattedMessage {...label} />
       </dt>
       <dd className="min-w-0 font-mono text-xs leading-5 wrap-anywhere" dir="auto">
         {value}
       </dd>
-    </div>
+    </Grid>
   );
   const reasons =
     step.type === "job_failed" || step.type === "locale_failed" ? failureReasons(step.payload) : [];

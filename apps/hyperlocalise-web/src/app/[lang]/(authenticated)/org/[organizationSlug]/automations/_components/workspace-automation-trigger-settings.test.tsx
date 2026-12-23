@@ -153,6 +153,6 @@ describe("TriggerSettings hourly schedule", () => {
     );
 
     expect(screen.queryByRole("combobox", { name: "Schedule hour" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Schedule timezone" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Schedule timezone:/ })).not.toBeInTheDocument();
   });
 });

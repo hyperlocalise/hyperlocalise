@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
+import { List } from "@/components/ui/list";
 import { PageHeader } from "@/components/ui/page-header";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useMemo, useRef } from "react";
@@ -64,7 +66,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -380,13 +383,15 @@ const TranslationMemoryDetailPageContentView = observer(
             description={memory.description}
             meta={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage
                     {...messages.entryCount}
                     values={{ count: memory.segmentCount ?? 0 }}
                   />
-                </span>
-                <span aria-hidden="true">·</span>
+                </Text>
+                <Text tagName="span" size="inherit" aria-hidden="true">
+                  ·
+                </Text>
                 {memory.localeCoverage.length > 0 ? (
                   <Popover>
                     <PopoverTrigger render={<Button type="button" variant="link" tone="muted" />}>
@@ -399,25 +404,32 @@ const TranslationMemoryDetailPageContentView = observer(
                       <TypographyP size="small" weight="medium">
                         <FormattedMessage {...messages.languagesTitle} />
                       </TypographyP>
-                      <ul className="flex flex-wrap gap-1.5">
+                      <List direction="row" spacing="0.75u">
                         {memory.localeCoverage.map((locale) => (
-                          <li key={locale}>
-                            <Badge intent="neutral" appearance="muted" title={locale}>
-                              {intl.formatDisplayName(locale, { type: "language" }) ?? locale}
-                            </Badge>
-                          </li>
+                          <Box tagName="li" key={locale}>
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={<Badge intent="neutral" appearance="muted" />}
+                              >
+                                {intl.formatDisplayName(locale, { type: "language" }) ?? locale}
+                              </TooltipTrigger>
+                              <TooltipContent>{locale}</TooltipContent>
+                            </Tooltip>
+                          </Box>
                         ))}
-                      </ul>
+                      </List>
                     </PopoverContent>
                   </Popover>
                 ) : (
-                  <span>
+                  <Text tagName="span" size="inherit">
                     <FormattedMessage {...messages.noLocaleCoverage} />
-                  </span>
+                  </Text>
                 )}
                 {!isLiveProviderMemory ? (
                   <>
-                    <span aria-hidden="true">·</span>
+                    <Text tagName="span" size="inherit" aria-hidden="true">
+                      ·
+                    </Text>
                     <Button
                       type="button"
                       variant="link"
@@ -565,7 +577,7 @@ const TranslationMemoryDetailPageContentView = observer(
                 <FormattedMessage {...messages.addEntryDialogDescription} />
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-3 md:grid-cols-2">
+            <Grid columns={{ medium: 2, base: 1 }} spacing="1.5u">
               <TmEntryLocaleField
                 label={intl.formatMessage(messages.sourceLocaleLabel)}
                 value={entryForm.sourceLocale}
@@ -602,7 +614,7 @@ const TranslationMemoryDetailPageContentView = observer(
                   onChange={(event) => pageStore.patchEntryForm({ targetText: event.target.value })}
                 />
               </Field>
-            </div>
+            </Grid>
             <DialogFooter>
               <Button
                 type="button"
@@ -654,7 +666,7 @@ const TranslationMemoryDetailPageContentView = observer(
               </DialogDescription>
             </DialogHeader>
             {canEdit ? (
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <Row spacing="1u" collapseBelow="small">
                 <Select
                   value={selectedProjectId || null}
                   onValueChange={(value) => pageStore.setSelectedProjectId(value ?? "")}
@@ -682,7 +694,7 @@ const TranslationMemoryDetailPageContentView = observer(
                 >
                   <FormattedMessage {...messages.assignToProject} />
                 </Button>
-              </div>
+              </Row>
             ) : null}
             <Box display="grid" spacing="1u">
               {(attachedProjectsQuery.data ?? []).map((project) => (

@@ -702,7 +702,6 @@ export function IntegrationsPageContent({
   const [tmsCrowdinAuthMode, setTmsCrowdinAuthMode] = useState<
     typeof OAUTH_AUTH_MODE | typeof PAT_AUTH_MODE
   >(OAUTH_AUTH_MODE);
-  const [showTmsSecret, setShowTmsSecret] = useState(false);
   const [disconnectingTmsProvider, setDisconnectingTmsProvider] =
     useState<ExternalTmsProviderKind | null>(null);
   const [contentfulForm, setContentfulForm] = useState<ContentfulConnectionForm>({
@@ -763,7 +762,6 @@ export function IntegrationsPageContent({
         ? PAT_AUTH_MODE
         : OAUTH_AUTH_MODE,
     );
-    setShowTmsSecret(false);
   }
 
   function loadContentfulForm(existingConnection?: ContentfulConnectionSummary) {
@@ -798,7 +796,6 @@ export function IntegrationsPageContent({
     }
 
     setExpandedTmsProvider(null);
-    setShowTmsSecret(false);
   }
 
   return (
@@ -814,17 +811,16 @@ export function IntegrationsPageContent({
       ) : null}
 
       <Tabs
-        className="min-w-0"
         value={categoryFilter}
         onValueChange={(value) => setCategoryFilter(value as IntegrationCategoryFilter)}
       >
         <div className="min-w-0 max-w-full overflow-x-auto">
-          <TabsList className="w-max">
-            <TabsTrigger className="flex-none" value="all">
+          <TabsList>
+            <TabsTrigger value="all">
               <FormattedMessage {...integrationsPageContentMessages.categoryFilterAll} />
             </TabsTrigger>
             {visibleCategoryIds.map((categoryId) => (
-              <TabsTrigger key={categoryId} className="flex-none" value={categoryId}>
+              <TabsTrigger key={categoryId} value={categoryId}>
                 <FormattedMessage {...INTEGRATION_CATEGORY_MESSAGES[categoryId]} />
               </TabsTrigger>
             ))}
@@ -902,8 +898,6 @@ export function IntegrationsPageContent({
                         onOauthClientSecretChange={setTmsOauthClientSecret}
                         baseUrl={tmsBaseUrl}
                         onBaseUrlChange={setTmsBaseUrl}
-                        showSecret={showTmsSecret}
-                        onToggleShowSecret={() => setShowTmsSecret((current) => !current)}
                         onDisconnect={() => setDisconnectingTmsProvider(integration.providerKind)}
                         onSave={() => {
                           const oauthPayload = buildTmsOAuthAppPayload({
@@ -921,9 +915,7 @@ export function IntegrationsPageContent({
                                   ...(tmsBaseUrl.trim() ? { baseUrl: tmsBaseUrl.trim() } : {}),
                                 },
                                 {
-                                  onSuccess: () => {
-                                    setShowTmsSecret(false);
-                                  },
+                                  onSuccess: () => {},
                                 },
                               );
                               return;
@@ -933,7 +925,6 @@ export function IntegrationsPageContent({
                               onSuccess: () => {
                                 setTmsOauthClientId("");
                                 setTmsOauthClientSecret("");
-                                setShowTmsSecret(false);
                               },
                             });
                             return;
@@ -943,7 +934,6 @@ export function IntegrationsPageContent({
                               onSuccess: () => {
                                 setTmsOauthClientId("");
                                 setTmsOauthClientSecret("");
-                                setShowTmsSecret(false);
                               },
                             });
                             return;
@@ -953,7 +943,6 @@ export function IntegrationsPageContent({
                               onSuccess: () => {
                                 setTmsOauthClientId("");
                                 setTmsOauthClientSecret("");
-                                setShowTmsSecret(false);
                               },
                             });
                             return;
@@ -969,7 +958,6 @@ export function IntegrationsPageContent({
                             {
                               onSuccess: () => {
                                 setTmsSecret("");
-                                setShowTmsSecret(false);
                               },
                             },
                           );
@@ -1178,7 +1166,6 @@ export function IntegrationsPageContent({
                 setTmsSecret("");
                 setTmsBaseUrl("");
                 setTmsCrowdinAuthMode(OAUTH_AUTH_MODE);
-                setShowTmsSecret(false);
               },
             });
           }}

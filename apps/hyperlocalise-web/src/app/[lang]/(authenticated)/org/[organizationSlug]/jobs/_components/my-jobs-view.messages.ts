@@ -80,16 +80,6 @@ export const myJobsViewMessages = defineMessages({
     id: "BNuyPnOj05",
     description: "My Jobs section for succeeded and cancelled jobs",
   },
-  expandSectionAria: {
-    defaultMessage: "Show {section}",
-    id: "R8SN61XsN5",
-    description: "Accessible label to expand a My Jobs section",
-  },
-  collapseSectionAria: {
-    defaultMessage: "Hide {section}",
-    id: "d5WM9hy5Eq",
-    description: "Accessible label to collapse a My Jobs section",
-  },
   showMore: {
     defaultMessage: "Show {count} more",
     id: "XN8jBQXyWF",

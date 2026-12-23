@@ -135,7 +135,7 @@ export const NestedOverlays: Story = {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     await waitFor(() => expect(publish).toHaveFocus());
 
-    await expect(dialog).toBeVisible();
+    await waitFor(() => expect(dialog).toBeVisible());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -178,7 +178,9 @@ export const WithToast: Story = {
     });
     await userEvent.click(undo);
     await waitFor(() => expect(screen.getByText("Change undone.")).toBeVisible());
-    await expect(screen.getByRole("dialog", { name: "Edit glossary" })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "Edit glossary" })).toBeVisible(),
+    );
   },
 };
 
@@ -201,7 +203,7 @@ export const UnsavedChanges: Story = {
     await waitFor(() => expect(title).toHaveFocus());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.getByText("Discard your changes?")).toBeVisible());
-    await expect(screen.getByRole("dialog", { name: "Edit issue" })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Edit issue" })).toBeVisible());
     await expect(title).toHaveFocus();
   },
 };

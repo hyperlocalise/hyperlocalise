@@ -21,6 +21,15 @@ Every component in `src/components/ui` has a story that covers its variants, siz
 invalid states. After changing one, run its story in Chromium in light, dark and right-to-left, with
 accessibility checks: `vp test run --config vite.ui-stories.config.ts src/components/ui/<name>`.
 `vp run test:ui-stories` runs them all. It doesn't run in CI, so run it before you open a pull request.
+`vp run test:stories` runs every story in the app once, in light mode (about 10 minutes).
+
+Design system stories are also the documentation, for people and for agents. Follow
+[`button.stories.tsx`](src/components/ui/button.stories.tsx): `tags: ["autodocs"]` on the meta, a
+`Default` story whose `args` drive every control, then one story per idea with a sentence above it on
+when to use it. Describe the component in a comment above the component itself. To show a story at
+phone width, set `globals: { viewport: { value: "mobile1", isRotated: false } }`; Storybook ignores
+`parameters.viewport.defaultViewport`.
+After changing a feature, run its own: add `--project light <path>` to the first command.
 Install the browser once with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
 # Client state
@@ -160,7 +169,7 @@ Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provisio
 - **Do not add barrel files** (`index.ts` / `index.tsx`) that re-export a folder’s public API. Import the concrete module instead, for example `@/components/theme-toggle/theme-toggle` rather than `@/components/theme-toggle`.
 - **Prefer direct file paths** for components, hooks, messages, and utilities so bundlers and static analysis see explicit dependencies.
 - **Shared code never imports from `src/app`.** Pages use `src/components`, `src/hooks` and `src/lib`, not the other way round. When a page's component is needed somewhere else, move it to `src/components` first. `hyperlocalise/no-page-imports` fails `vp check` on new cases; older ones are listed in [`page-imports.json`](oxlint-plugin/page-imports.json), and that list only gets shorter.
-- **Feature packages live in `src/packages`.** Each one is a feature that several areas use. Name a feature after what people do, starting with an "-ing" verb (`editing-markdown`, `linking`), and a component with a noun (`MarkdownEditor`, `LinkDialog`). Files at the top of a package are its public API and its subfolders are private. Never add a `components`, `shared`, `common`, `utils`, `helpers` or `misc` folder. A package gets its data and actions from the app: no fetching, navigation or app-wide stores. It imports only its own files, other packages, the design system (`components/ui`, `unicorn-icon`), `src/lib/primitives` and npm packages. `hyperlocalise/package-boundaries` checks the names and imports, and a test checks that every public component has a story. Older imports of private files are listed in [`package-imports.json`](oxlint-plugin/package-imports.json), and that list only gets shorter. See [`editing-markdown`](src/packages/editing-markdown/README.md).
+- **Feature packages live in `src/packages`.** Each one is a feature that several areas use. Name a feature after what people do, starting with an "-ing" verb (`editing-markdown`, `mentioning`), and a component with a noun (`MarkdownEditor`, `MentionList`). Files at the top of a package are its public API and its subfolders are private. Never add a `components`, `shared`, `common`, `utils`, `helpers` or `misc` folder. A package gets its data and actions from the app: no fetching, navigation or app-wide stores. It imports only its own files, other packages, the design system (`components/ui`, `unicorn-icon`), `src/lib/primitives` and npm packages. `hyperlocalise/package-boundaries` checks the names and imports, and a test checks that every public component has a story. Older imports of private files are listed in [`package-imports.json`](oxlint-plugin/package-imports.json), and that list only gets shorter. See [`editing-markdown`](src/packages/editing-markdown/README.md).
 - **Colocate related files in folders** when a feature has multiple modules (component, messages, tests), but export from the implementation file, not an `index.ts` shim.
 
 # Internationalization (react-intl)

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within, waitFor } from "storybook/test";
 
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionariesPageView } from "./dictionaries-page-view";
@@ -87,7 +87,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Medical terminology")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Medical terminology")).toBeVisible());
     await userEvent.click(canvas.getAllByRole("button", { name: /create dictionary/i })[0]);
     await expect(args.onCreateDialogOpenChange).toHaveBeenCalledWith(true);
   },

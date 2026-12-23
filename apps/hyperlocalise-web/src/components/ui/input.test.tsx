@@ -20,13 +20,11 @@ import { Input } from "./input";
 import { PasswordInput } from "./password-input";
 
 describe("Input", () => {
-  it("preserves native numeric sizes, refs and style overrides", () => {
+  it("preserves native numeric sizes and refs", () => {
     const ref = createRef<HTMLInputElement>();
-    render(<Input ref={ref} size={25} className="h-12 bg-transparent" />);
+    render(<Input ref={ref} size={25} />);
     expect(ref.current).toBe(screen.getByRole("textbox"));
     expect(ref.current).toHaveAttribute("size", "25");
-    expect(ref.current).toHaveClass("h-12", "bg-transparent");
-    expect(ref.current).not.toHaveClass("bg-muted");
   });
 
   it("keeps inline inputs compact unless a size is given", () => {
@@ -84,6 +82,15 @@ describe("Input", () => {
     expect(input).toHaveAttribute("type", "password");
     expect(input).toHaveValue("example");
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("hides the password again once the form empties the field", () => {
+    const labels = { "aria-label": "Secret", showLabel: "Show key", hideLabel: "Hide key" };
+    const { rerender } = render(<PasswordInput {...labels} value="example" onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show key" }));
+    expect(screen.getByLabelText("Secret")).toHaveAttribute("type", "text");
+    rerender(<PasswordInput {...labels} value="" onChange={vi.fn()} />);
+    expect(screen.getByLabelText("Secret")).toHaveAttribute("type", "password");
   });
 
   it("disables the visibility action with its field", () => {

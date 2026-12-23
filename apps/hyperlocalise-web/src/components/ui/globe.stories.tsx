@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Globe } from "./globe";
 
@@ -30,6 +30,6 @@ export const Overview: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector("canvas")).toBeVisible();
+    await waitFor(() => expect(canvasElement.querySelector("canvas")).toBeVisible());
   },
 };

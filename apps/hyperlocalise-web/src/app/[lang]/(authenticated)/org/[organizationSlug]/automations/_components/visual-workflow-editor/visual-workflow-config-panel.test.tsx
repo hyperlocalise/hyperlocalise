@@ -1154,7 +1154,7 @@ describe("VisualWorkflowConfigPanel", () => {
       const message = screen.getByRole("textbox", { name: "Message" });
       await waitFor(() => expect(message).toHaveTextContent("HTTP Request›json.count new strings"));
       const pill = screen.getByText("json.count").closest<HTMLElement>('[data-slot="field-pill"]')!;
-      expect(pill).toHaveAttribute("title", "HTTP Request › json › count");
+      expect(pill).toHaveAttribute("aria-label", "HTTP Request › json › count");
       expect(pill).not.toHaveAttribute("data-broken");
 
       await user.hover(pill);
@@ -1198,7 +1198,7 @@ describe("VisualWorkflowConfigPanel", () => {
       const pills = message.querySelectorAll('[data-slot="field-pill"]');
       expect(pills[0]).toHaveAttribute("data-broken", "true");
       expect(pills[0]).toHaveAttribute(
-        "title",
+        "aria-label",
         "HTTP Request › json › count cannot be read here: that step does not run before this one.",
       );
       expect(pills[1]).toHaveAttribute("data-broken", "true");

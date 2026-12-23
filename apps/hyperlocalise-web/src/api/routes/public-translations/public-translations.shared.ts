@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { Context } from "hono";
+
+import { resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
+import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   badRequestResponse,
   forbiddenResponse,
@@ -24,7 +28,15 @@ import {
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
-import type { ProjectTranslationFileDownloadError } from "@/lib/projects/files/project-translation-file-download";
+import {
+  grantScopeAllowsLocales,
+  type ProjectGrantAction,
+} from "@/lib/projects/access/project-grant-policy";
+import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state-schema";
+import type {
+  ProjectTranslationFileDownload,
+  ProjectTranslationFileDownloadError,
+} from "@/lib/projects/files/project-translation-file-download";
 import type {
   CreateProjectTranslationBuildError,
   ProjectTranslationBuildArchiveError,
@@ -117,6 +129,34 @@ export async function resolveExportBranch(
   return isErr(found) ? null : found.value.name;
 }
 
+/**
+ * Whether the key's owner may take the action in every one of these languages. A project can limit
+ * its owning team to some languages, which the project gate alone does not check.
+ */
+export async function callerAllowsLocales(
+  access: ApiAuthContext,
+  projectId: string,
+  action: ProjectGrantAction,
+  locales: readonly string[],
+) {
+  const level = await resolveCallerProjectAccessLevel(access, projectId);
+  return level.kind === "full" || grantScopeAllowsLocales(level.scope, action, locales);
+}
+
+/** The response with a file to save. */
+export function translationFileDownloadResponse(
+  c: Context,
+  download: ProjectTranslationFileDownload,
+  headers: Record<string, string> = {},
+) {
+  return c.body(download.content, 200, {
+    ...download.headers,
+    "Content-Type": download.contentType,
+    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(download.filename)}`,
+    ...headers,
+  });
+}
+
 /** The response for a file download that could not be written. */
 export function translationFileDownloadErrorResponse(
   c: JsonContext,
@@ -192,5 +232,25 @@ export function translationBuildArchiveErrorResponse(
       return c.json({ error: "build_failed", message: "The build failed." }, 409);
     default:
       return assertNever(error);
+  }
+}
+
+/**
+ * The `status` and `error` of an import, beside its `state`. Released CLIs wait while `status` is
+ * `queued` or `running`, and take every other value, or a state's own such as `importing`, as the end.
+ */
+export function publicTranslationImportProgress(state: TranslationFileImportState) {
+  switch (state.status) {
+    case "queued":
+    case "waiting_for_source":
+      return { status: "queued" as const, error: null };
+    case "importing":
+      return { status: "running" as const, error: null };
+    case "imported":
+      return { status: "imported" as const, error: null };
+    case "failed":
+      return { status: "failed" as const, error: state.error };
+    default:
+      return assertNever(state);
   }
 }

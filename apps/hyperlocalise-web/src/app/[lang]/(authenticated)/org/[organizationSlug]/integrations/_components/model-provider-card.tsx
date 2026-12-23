@@ -18,6 +18,8 @@ import type { SimpleIcon } from "simple-icons";
 import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { cn } from "@/lib/primitives/cn";
 import { modelProviderCardMessages } from "./model-provider-card.messages";
@@ -83,16 +85,18 @@ export function ModelProviderCard({
         ) : null}
       </Row>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingTop="2u">
         <span className="text-base font-medium text-foreground">{provider.label}</span>
         {isManaged ? (
           <Badge variant="outline" size="sm">
             <FormattedMessage {...modelProviderCardMessages.managedBadge} />
           </Badge>
         ) : null}
-      </div>
+      </Box>
 
-      <p className="mt-1 text-sm text-muted-foreground">{provider.description}</p>
+      <Box tagName="p" textSize="small" textTone="subtle" paddingTop="0.5u">
+        {provider.description}
+      </Box>
 
       {footerLabel ? (
         <div
@@ -101,7 +105,9 @@ export function ModelProviderCard({
             interactive && "group-disabled:opacity-60",
           )}
         >
-          <span>{footerLabel}</span>
+          <Text tagName="span" size="inherit">
+            {footerLabel}
+          </Text>
           {interactive ? (
             <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5 group-disabled:translate-x-0" />
           ) : null}

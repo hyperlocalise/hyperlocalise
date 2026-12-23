@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "extract.go",
         "srx.go",
+        "unreadable-text.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/entrysplit",
     visibility = ["//:__subpackages__"],
@@ -20,6 +21,7 @@ go_test(
         "extract_test.go",
         "srx_more_test.go",
         "srx_test.go",
+        "unreadable-text_test.go",
     ],
     embed = [":entrysplit"],
     deps = [

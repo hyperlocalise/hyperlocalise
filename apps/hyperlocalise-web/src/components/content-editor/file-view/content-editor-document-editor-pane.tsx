@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import {
   CaretDownIcon,
   CodeSimpleIcon,
@@ -45,7 +46,7 @@ import {
 } from "@/components/content-editor/presence/content-editor-presence-blocks";
 import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
 import { ContentEditorAddToGlossary } from "@/components/content-editor/intelligence/content-editor-add-to-glossary";
-import { DocumentEditor } from "@/components/document-editor/document-editor";
+import { DocumentEditor } from "@/packages/editing-documents/document-editor";
 import {
   readPreviewBlockClick,
   type PreviewBlockClick,
@@ -53,19 +54,19 @@ import {
 import {
   DocumentEditorAssistantPanel,
   type DocumentAssistantFocus,
-} from "@/components/document-editor/document-editor-assistant-panel";
-import type { DocumentAssistantServices } from "@/components/document-editor/document-editor-assistant.types";
-import { glossaryEntryFromTargetSelection } from "@/components/document-editor/document-editor-glossary";
+} from "@/packages/editing-documents/document-assistant-panel";
+import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
+import { glossaryEntryFromTargetSelection } from "@/packages/editing-documents/document-glossary";
 import {
   forgetDocumentAutosaveDraft,
   peekDocumentAutosaveDraft,
   settleDocumentAutosave,
   useDocumentAutosave,
-} from "@/components/document-editor/document-editor-autosave";
+} from "@/packages/editing-documents/document-autosave";
 import {
   alignDocumentBlocks,
   documentBlocksFromJson,
-} from "@/components/document-editor/document-editor-blocks";
+} from "@/packages/editing-documents/document-blocks";
 import {
   createDocumentMarkdownManager,
   isLossyDocumentRoundTrip,
@@ -73,23 +74,22 @@ import {
   isMdxFilename,
   isPlainTextFilename,
   serializeDocumentBlock,
-} from "@/components/document-editor/document-editor-extensions";
-import { getDocumentSuggestions } from "@/components/document-editor/document-editor-suggestions";
-import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
+} from "@/packages/editing-documents/document-syntax";
+import { getDocumentSuggestions } from "@/packages/editing-documents/document-suggestions";
+import { DocumentSaveStatus } from "@/packages/editing-documents/document-save-status";
 import {
   documentBlockRange,
   documentBlocksFromNode,
   planDocumentTranslation,
   untranslatedDocumentBlocks,
   type DocumentTranslateScope,
-} from "@/components/document-editor/document-editor-translate";
-import {
-  DocumentSuggestionBar,
-  DocumentTranslateDialog,
-  useDocumentTranslation,
-} from "@/components/document-editor/document-editor-translation";
-import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
-import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
+} from "@/packages/editing-documents/document-translation-plan";
+import { DocumentSuggestionBar } from "@/packages/editing-documents/document-suggestion-bar";
+import { DocumentTranslateDialog } from "@/packages/editing-documents/document-translate-dialog";
+import { useDocumentTranslation } from "@/packages/editing-documents/use-document-translation";
+import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
+import { documentEditorMessages as messages } from "@/packages/editing-documents/document-editor.messages";
+import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -99,6 +99,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
@@ -339,7 +340,7 @@ export function ContentEditorDocumentEditorPane({
     restoreError: restoreSaveError,
     draftBase: documentSave.draftBase,
     onAbandonedSaveError: () => {
-      toast.error(intl.formatMessage(messages.saveAbandoned));
+      toast.error(intl.formatMessage(paneMessages.saveAbandoned));
     },
   });
   saveNowRef.current = autosave.saveNow;
@@ -453,7 +454,7 @@ export function ContentEditorDocumentEditorPane({
         (task) => task.targetIndex === blockIndex,
       );
       if (tasks.length === 0) {
-        toast.info(intl.formatMessage(messages.translateNothing));
+        toast.info(intl.formatMessage(paneMessages.translateNothing));
         return;
       }
       void translation.start(tasks);
@@ -607,17 +608,25 @@ export function ContentEditorDocumentEditorPane({
               </Button>
             ) : null}
             {assistant ? (
-              <Button
-                size="xs"
-                variant="ghost"
-                aria-pressed={assistantOpen}
-                className={cn(assistantOpen && "bg-muted")}
-                title={intl.formatMessage(messages.shortcutHint, { shortcut: `${modShortcut}J` })}
-                onClick={() => setAssistantOpen((open) => !open)}
-              >
-                <UnicornIcon data-icon="inline-start" className="text-category-2" />
-                {intl.formatMessage(messages.assistant)}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      aria-pressed={assistantOpen}
+                      className={cn(assistantOpen && "bg-muted")}
+                      onClick={() => setAssistantOpen((open) => !open)}
+                    />
+                  }
+                >
+                  <UnicornIcon data-icon="inline-start" className="text-category-2" />
+                  {intl.formatMessage(messages.assistant)}
+                </TooltipTrigger>
+                <TooltipContent>
+                  {intl.formatMessage(paneMessages.shortcutHint, { shortcut: `${modShortcut}J` })}
+                </TooltipContent>
+              </Tooltip>
             ) : null}
             {editable && !isRawDocument ? (
               <Button
@@ -631,30 +640,34 @@ export function ContentEditorDocumentEditorPane({
                 ) : (
                   <CodeSimpleIcon data-icon="inline-start" />
                 )}
-                {intl.formatMessage(codeMode ? messages.viewDocument : messages.viewCode)}
+                {intl.formatMessage(codeMode ? paneMessages.viewDocument : paneMessages.viewCode)}
               </Button>
             ) : null}
           </Row>
         </div>
 
         {parseLossy ? (
-          <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
-            <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-            <Text flexSize="grow" size="inherit">
-              {intl.formatMessage(messages.parseFallback)}
-            </Text>
-            {!codeMode ? (
-              <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
-                {intl.formatMessage(messages.viewCode)}
-              </Button>
-            ) : null}
-          </div>
+          <Box maxWidth="document" centered paddingTop="2u">
+            <Alert announce="static" intent="warning" size="compact">
+              <WarningIcon />
+              <Row spacing="1u" alignY="start">
+                <Text flexSize="grow" tone="content" size="inherit">
+                  {intl.formatMessage(paneMessages.parseFallback)}
+                </Text>
+                {!codeMode ? (
+                  <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
+                    {intl.formatMessage(paneMessages.viewCode)}
+                  </Button>
+                ) : null}
+              </Row>
+            </Alert>
+          </Box>
         ) : null}
         {pendingSuggestionCount > 0 ? (
           <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-category-2-border bg-category-2-muted px-3 py-2 text-sm">
             <WarningIcon className="mt-0.5 size-4 shrink-0 text-category-2" />
             <Text flexSize="grow" size="inherit">
-              {intl.formatMessage(messages.reviewPendingSuggestions)}
+              {intl.formatMessage(paneMessages.reviewPendingSuggestions)}
             </Text>
           </div>
         ) : null}
@@ -670,12 +683,14 @@ export function ContentEditorDocumentEditorPane({
           {showUntranslatedBanner || (target?.hasFrontmatter && fields.length > 0) ? (
             <div className={cn(splitView && "@4xl:col-start-2")}>
               {showUntranslatedBanner ? (
-                <div className="mx-auto mb-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-info-border bg-info-muted px-3 py-2 text-sm">
-                  <WarningIcon className="mt-0.5 size-4 shrink-0 text-info" />
-                  <Text flexSize="grow" size="inherit">
-                    {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
-                  </Text>
-                </div>
+                <Box maxWidth="document" centered paddingBottom="2u">
+                  <Alert announce="static" intent="info" size="compact">
+                    <WarningIcon />
+                    <Text tone="content" size="inherit">
+                      {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
+                    </Text>
+                  </Alert>
+                </Box>
               ) : null}
               {target?.hasFrontmatter && fields.length > 0 ? (
                 <Collapsible
@@ -705,7 +720,7 @@ export function ContentEditorDocumentEditorPane({
                               value={field.value}
                               disabled={!editable}
                               size="sm"
-                              className="border-transparent bg-transparent shadow-none hover:border-border focus-visible:border-border"
+                              variant="inline"
                               onChange={(event) => {
                                 const value = event.currentTarget.value;
                                 setFields((current) =>
@@ -755,7 +770,8 @@ export function ContentEditorDocumentEditorPane({
                     })}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y bg-muted-faint leading-relaxed"
+                    minHeight="page"
+                    resize="vertical"
                   />
                 </Box>
               ) : (
@@ -799,10 +815,11 @@ export function ContentEditorDocumentEditorPane({
                   <Textarea
                     value={body}
                     onChange={(event) => setBody(event.currentTarget.value)}
-                    aria-label={intl.formatMessage(messages.codeAria)}
+                    aria-label={intl.formatMessage(paneMessages.codeAria)}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y leading-relaxed"
+                    minHeight="page"
+                    resize="vertical"
                   />
                 </Box>
               ) : (
@@ -810,10 +827,11 @@ export function ContentEditorDocumentEditorPane({
                   <Textarea
                     value={body}
                     onChange={(event) => setBody(event.currentTarget.value)}
-                    aria-label={intl.formatMessage(messages.codeAria)}
+                    aria-label={intl.formatMessage(paneMessages.codeAria)}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y leading-relaxed"
+                    minHeight="page"
+                    resize="vertical"
                   />
                 </div>
               )
@@ -924,7 +942,7 @@ export function ContentEditorDocumentEditorPane({
           if (!editor || !sourceDoc) return;
           const tasks = planDocumentTranslation(sourceDoc, editor.state.doc, scope);
           if (tasks.length === 0) {
-            toast.info(intl.formatMessage(messages.translateNothing));
+            toast.info(intl.formatMessage(paneMessages.translateNothing));
             return;
           }
           void translation.start(tasks, instructions || undefined);

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { createContext, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -130,7 +131,7 @@ function PropertiesCard({
         </TypographyH4>
       ) : (
         <StatusPanelTitle>
-          <FormattedMessage {...messages.propertiesHeading} />
+          <FormattedMessage {...messages.detailsHeading} />
         </StatusPanelTitle>
       )}
       {hasSecondary ? (
@@ -269,13 +270,14 @@ export function JobDetailView({
       {error ? renderError({ error }) : null}
 
       {!error ? (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="2.5u">
           <JobInspectorHost.Provider value={inspectorHost}>
             <Rows spacing="2.5u" minWidth="0">
               {renderMain?.()}
             </Rows>
           </JobInspectorHost.Provider>
-          <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
+          {/* The padding is room for the panel's controls, which reach 8px past its text. */}
+          <aside className="-mx-2 flex min-w-0 flex-col gap-4 px-2 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
             {statusPanel ? (
               <StatusPanelColumn detailsRef={host}>
                 {statusPanel}
@@ -292,7 +294,7 @@ export function JobDetailView({
               </>
             )}
           </aside>
-        </div>
+        </Grid>
       ) : null}
     </Box>
   );

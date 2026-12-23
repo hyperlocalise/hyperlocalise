@@ -112,6 +112,11 @@ export const canvaConnectionPanelMessages = defineMessages({
     id: "FY4l4pFRcB",
     description: "Description for the one-time Canva token reveal dialog",
   },
+  tokenFieldName: {
+    defaultMessage: "Canva connection token",
+    id: "Qb3KJzl0e/",
+    description: "Name for screen readers of the read-only field that shows a new Canva token once",
+  },
   copyToken: {
     defaultMessage: "Copy token",
     id: "rrMT/tukOI",

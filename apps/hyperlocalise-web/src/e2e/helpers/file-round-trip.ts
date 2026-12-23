@@ -21,6 +21,8 @@
  * - `file-format-documents.e2e.ts`: subtitles, documentation, plain text and PDF.
  * - `file-translation-pipeline.e2e.ts`: `.json`, `.yaml` and `.strings`.
  * - `content-editor-document-views.e2e.ts`: `.html`, `.md`, `.docx` and `.pptx`.
+ * - `file-encodings.e2e.ts`: files in UTF-16 or ISO-8859-1, with a byte order mark or with Windows
+ *   line endings.
  *
  * Images and video have no round trip here. They have no strings: a model makes the translated file,
  * and the stack's AI mock refuses images and video.

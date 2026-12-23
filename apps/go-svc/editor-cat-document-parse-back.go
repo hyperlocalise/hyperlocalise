@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
@@ -60,9 +61,12 @@ type editorCatDocumentUnmapped struct {
 type editorCatDocumentParseBack struct {
 	Changes  []editorCatDocumentChange   `json:"changes"`
 	Unmapped []editorCatDocumentUnmapped `json:"unmapped"`
-	// Conflicts and Content are only set for a client that sends baseContent. Content is the
-	// edited Markdown with the paragraphs other people changed since it was opened, to store as
-	// the file's saved copy. It is empty when nobody did.
+	// Conflicts is only set for a client that sends baseContent.
+	//
+	// Content is the edited document to store as the file's saved copy when that is not the
+	// document as sent: with the paragraphs other people changed since it was opened, and without
+	// the person's edits of strings they may not change. The download shows the copy, so it must
+	// not hold text the strings refuse.
 	Conflicts []editorCatDocumentConflict `json:"conflicts,omitempty"`
 	Content   string                      `json:"content,omitempty"`
 }
@@ -87,6 +91,9 @@ type editorCatParseBackKey struct {
 	target string
 	// version is the version of the translation, or 0 when there is none.
 	version int64
+	// refused is set when a save of the string is refused whatever its text: it is locked,
+	// approved by someone else's review, or outside the person's tasks.
+	refused bool
 }
 
 // parseBackDocument maps an edited Markdown or HTML target back onto the file's segments.
@@ -159,13 +166,26 @@ func (api *editorCatAPI) parseBackDocument(r *http.Request, actor editorCatActor
 	if err != nil {
 		return nil, 0, err
 	}
-	result, newer := mapParsedDocumentToKeys(parsed, keys, base)
-	if len(newer) > 0 && isEditorCatMarkdown(sourcePath) {
-		mdx := strings.EqualFold(path.Ext(sourcePath), ".mdx")
-		result.Content = string(translationfileparser.MarshalMarkdown([]byte(body.Content), newer, mdx))
+	result, restored := mapParsedDocumentToKeys(parsed, keys, base)
+	if len(restored) > 0 {
+		result.Content = string(writeParseBackDocument(sourcePath, []byte(body.Content), restored, importOptions))
 	}
 	noteRequest(r, "changes", len(result.Changes), "unmapped", len(result.Unmapped), "conflicts", len(result.Conflicts))
 	return result, http.StatusOK, nil
+}
+
+// writeParseBackDocument puts values in the edited document, and leaves its other text as it is.
+func writeParseBackDocument(sourcePath string, document []byte, values map[string]string, options translationfileparser.ImportOptions) []byte {
+	switch {
+	case isEditorCatHtml(sourcePath):
+		out, _ := translationfileparser.MarshalHTMLWithOptions(document, values, options.HTML)
+		return out
+	case translationfileparser.IsPlainTextDocumentExtension(sourcePath):
+		return translationfileparser.MarshalPlainText(document, values)
+	default:
+		mdx := strings.EqualFold(path.Ext(sourcePath), ".mdx")
+		return translationfileparser.MarshalMarkdown(document, values, mdx)
+	}
 }
 
 // parseBackKeys reads the segments as the download of the file writes them
@@ -177,13 +197,16 @@ func (api *editorCatAPI) parseBackKeys(r *http.Request, actor editorCatActor, pr
 	rows, err := api.Pool.Query(r.Context(), `
         select k.id::text, k.key, k.source_text,
             case when t.status::text is distinct from 'rejected' then coalesce(t.text, '') else '' end,
-            coalesce(t.version, 0)
+            coalesce(t.version, 0),
+            exists (select 1 from project_cat_segment_locks l
+                where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$4 and l.external_string_id=k.id::text)
+            or (t.status::text is not distinct from 'approved' and not $5)
         from project_translation_keys k
         left join project_translations t on t.translation_key_id=k.id and t.target_locale=$4
             and t.organization_id=$1 and t.project_id=$2
         where k.organization_id=$1 and k.project_id=$2 and k.repository_source_file_id=$3
             and k.hidden_by_sync_at is null`,
-		actor.OrganizationID, project.ID, sourceFileID, targetLocale)
+		actor.OrganizationID, project.ID, sourceFileID, targetLocale, actor.CanApproveLocale(targetLocale))
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +214,7 @@ func (api *editorCatAPI) parseBackKeys(r *http.Request, actor editorCatActor, pr
 	var keys []editorCatParseBackKey
 	for rows.Next() {
 		var key editorCatParseBackKey
-		if err := rows.Scan(&key.id, &key.key, &key.source, &key.target, &key.version); err != nil {
+		if err := rows.Scan(&key.id, &key.key, &key.source, &key.target, &key.version, &key.refused); err != nil {
 			return nil, err
 		}
 		if strings.TrimSpace(key.target) == "" {
@@ -199,7 +222,25 @@ func (api *editorCatAPI) parseBackKeys(r *http.Request, actor editorCatActor, pr
 		}
 		keys = append(keys, key)
 	}
-	return keys, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	if !actor.WritesOnlyThroughTasks() {
+		return keys, nil
+	}
+	ids := make([]string, len(keys))
+	for i := range keys {
+		ids[i] = keys[i].id
+	}
+	allowed, err := contenteditor.TranslatorTaskKeyIDs(r.Context(), api.Pool, actor, project.ID, targetLocale, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range keys {
+		keys[i].refused = keys[i].refused || !allowed[contenteditor.CanonicalID(keys[i].id)]
+	}
+	return keys, nil
 }
 
 // parseBackShownText is the text the document shows for each parser key: the translation once
@@ -232,16 +273,20 @@ func parseBackShownText(keys []editorCatParseBackKey) map[string]string {
 // the text they started from. A paragraph without a translation still counts as changed when it
 // differs from its source, so a saved copy fills in its strings.
 //
-// newer holds the current text of the paragraphs where the document is behind the strings.
-func mapParsedDocumentToKeys(parsed map[string]string, keys []editorCatParseBackKey, base *editorCatParseBackBase) (result editorCatDocumentParseBack, newer map[string]string) {
-	newer = map[string]string{}
+// restored holds the text to put back in the document: the current text of the paragraphs where
+// it is behind the strings, and the text of the ones the person edited and may not change. Those
+// stay in Changes, so the save says why each is refused.
+func mapParsedDocumentToKeys(parsed map[string]string, keys []editorCatParseBackKey, base *editorCatParseBackBase) (result editorCatDocumentParseBack, restored map[string]string) {
+	restored = map[string]string{}
 	result = editorCatDocumentParseBack{Changes: []editorCatDocumentChange{}, Unmapped: []editorCatDocumentUnmapped{}}
 	shown := parseBackShownText(keys)
 	// The segment that holds each parser key. A split paragraph has several, so none is named.
 	owners := make(map[string]*editorCatParseBackKey, len(keys))
+	refused := map[string]bool{}
 	for i := range keys {
 		if fileKey, _, ok := srx.SplitSpanKey(keys[i].key); ok {
 			owners[fileKey] = nil
+			refused[fileKey] = refused[fileKey] || keys[i].refused
 			continue
 		}
 		members, ok := segmentedit.SplitJoinKey(keys[i].key)
@@ -250,6 +295,7 @@ func mapParsedDocumentToKeys(parsed map[string]string, keys []editorCatParseBack
 		}
 		for _, fileKey := range members {
 			owners[fileKey] = &keys[i]
+			refused[fileKey] = keys[i].refused
 		}
 	}
 
@@ -266,9 +312,16 @@ func mapParsedDocumentToKeys(parsed map[string]string, keys []editorCatParseBack
 				(!isEdited || (!base.keepMine &&
 					(!inBefore || before != shown[fileKey]) && (!inOpened || opened != shown[fileKey])))
 		}
+		if isEdited && refused[fileKey] && normalizeParseBackSpace(text) != normalizeParseBackSpace(shown[fileKey]) {
+			restored[fileKey] = shown[fileKey]
+			// A document translated as a whole can hold text its strings do not have.
+			if base != nil && owner != nil && owner.target == "" && base.before[fileKey] != "" {
+				restored[fileKey] = base.before[fileKey]
+			}
+		}
 		switch {
 		case isNewer:
-			newer[fileKey] = shown[fileKey]
+			restored[fileKey] = shown[fileKey]
 			if isEdited && strings.TrimSpace(text) != "" {
 				result.Conflicts = append(result.Conflicts, editorCatDocumentConflict{Key: fileKey, Text: text})
 			}
@@ -315,7 +368,7 @@ func mapParsedDocumentToKeys(parsed map[string]string, keys []editorCatParseBack
 			result.Unmapped = append(result.Unmapped, editorCatDocumentUnmapped{Key: fileKey, Reason: editorCatParseBackMissing})
 		}
 	}
-	return result, newer
+	return result, restored
 }
 
 func normalizeParseBackSpace(value string) string {

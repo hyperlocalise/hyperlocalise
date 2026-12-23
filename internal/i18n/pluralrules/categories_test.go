@@ -45,3 +45,24 @@ func TestUnreachableSelectOrdinalUsesOrdinalRules(t *testing.T) {
 		t.Fatalf("ja ordinal unreachable = %v, want [one]", got)
 	}
 }
+
+func TestUnreachableAllowsManyForMillions(t *testing.T) {
+	options := []string{"one", "many", "other"}
+	for _, locale := range []string{"fr", "fr-FR", "es-419", "it", "pt-BR", "pt-PT", "ca"} {
+		if got := Unreachable(locale, "plural", options); len(got) != 0 {
+			t.Errorf("%s unreachable = %v, want none", locale, got)
+		}
+		// The form is optional: most files have only one and other.
+		if got := Missing(locale, "plural", []string{"one", "other"}); len(got) != 0 {
+			t.Errorf("%s missing = %v, want none", locale, got)
+		}
+	}
+	for locale, pluralType := range map[string]string{"en": "plural", "de": "plural", "fr": "selectordinal"} {
+		if got := Unreachable(locale, pluralType, options); !slices.Contains(got, "many") {
+			t.Errorf("%s %s unreachable = %v, want many in it", locale, pluralType, got)
+		}
+	}
+	if got := Unreachable("fr", "plural", []string{"one", "few", "many", "other"}); !slices.Equal(got, []string{"few"}) {
+		t.Errorf("fr unreachable = %v, want [few]", got)
+	}
+}

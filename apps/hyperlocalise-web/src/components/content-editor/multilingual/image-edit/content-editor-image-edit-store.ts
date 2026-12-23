@@ -19,7 +19,7 @@ import type {
   ImageEditPin,
   ImageEditPoint,
   ImageEditStroke,
-} from "./content-editor-image-edit-canvas";
+} from "../store/content-editor-image-edit-drawing";
 
 /** The edits that are drawn on the image before they run. */
 export type ImageEditTool = "markup" | "comment" | "erase";

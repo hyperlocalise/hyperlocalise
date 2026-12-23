@@ -413,6 +413,8 @@ After a sign-out, press `q` and run the command again to sign in.
 
 Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination without checking it. Experiments, audiences and shared flags need the `workspace-hyperlab` flag. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.
 
+`startOtaApp` in `helpers/ota-app.ts` reads a release as an app does, with the JavaScript SDK. The SDK looks for a new release by itself only every 15 minutes, so the test moves the app's clock with `wait`, or calls `ota.refresh()` to look at once.
+
 To connect a bucket through the app, which accepts only public HTTPS addresses, use the endpoint `https://storage.customer-bucket.test` and the public base URL `https://storage.customer-bucket.test/<bucket>`. The [mock gateway](#mock-gateway) passes both on to Floci. Your machine reads the same files at `http://localhost:4566/<bucket>`. Floci accepts only access keys that exist: `createAccessKeys` in `helpers/own-bucket-fixture.ts` makes them for an IAM user, and a wrong or deleted key is refused as in AWS. It does not evaluate policies, so every key can use every bucket.
 
 These cases have no test:
@@ -422,7 +424,8 @@ These cases have no test:
 - **Keys with too few permissions.** Floci does not evaluate policies.
 - **A right-to-left app language.** The app has none. The layout test sets `dir="rtl"` on the page itself, and checks Arabic translations in the normal layout.
 - **What a screen reader says.** Tests check roles, names and focus, not speech.
-- **An SDK that reads a release.** Tests read the public files over HTTP. No SDK runs in the stack.
+- **An Android or iOS app that reads a release.** Only the JavaScript SDK runs in a test.
+- **The published SDK package.** `flows/ota-sdk.e2e.ts` runs the source in `apps/ota-js`, because `@hyperlocalise/ota` is not on npm yet.
 
 ### Scheduled jobs
 
@@ -473,7 +476,9 @@ hyperlocalise:
   public_api_base_url: http://localhost:8081
 ```
 
-`hl sync push` uploads to `public_api_base_url`. Other sync requests go to `api_base_url`. Releases before 1.16.0 do not know `public_api_base_url`, so the helper leaves it out and they upload to the web app's older `/api/v1` routes. The CLI sees only `PATH`, `HOME`, `NODE_ENV` and the API key, so it reads no `.env` file of yours.
+`hl sync push` uploads to `public_api_base_url`. Other sync requests go to `api_base_url`. Releases before 1.16.0 do not know `public_api_base_url`, so the helper leaves it out and they upload to the web app's older `/api/v1` routes. `cli-released.e2e.ts` pushes and pulls with two releases. Releases before 1.18.0 read every string file except HTML as flat JSON, so give them flat JSON, HTML or Markdown to pull. Nested JSON, YAML and other formats fail. The CLI sees only `PATH`, `HOME`, `NODE_ENV` and the API key, so it reads no `.env` file of yours.
+
+`cli-sync-options.e2e.ts` covers the options of `sync push`, `sync pull` and `sync build`: branches, local translations, dry runs, missing files, untranslated strings and zip builds. Use `runHlReport` for a command that must work: it returns the JSON report. `readAll` returns every file in the folder, so a test also notices a file the CLI should not have written.
 
 ## Settings
 
@@ -553,13 +558,15 @@ Start from these helpers:
 | `helpers/query-fixture.ts` | Add queries to a project, open one, change its status, type, priority or assignee, link it to another, filter the Queries page, and read what was saved and who was told. |
 | `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch (past its layout question and tour, or as a first visit with them open), save a translation, approve one or all of them, merge identical strings, open its files panel and choose an action from a file's menu there, and read what was saved. |
 | `helpers/project-files.ts` | Open a project's Files page on `main` or a version branch, pick a branch there, upload one file or several, have the agent translate it (and wait for the job), download its translations, choose an action from its menu, and read where the files are and whether one is hidden. |
-| `helpers/bilingual-files.ts` | Download the open editor's rows as XLIFF, change its targets with or without their inline tags, and import it again. |
+| `helpers/bilingual-files.ts` | Download the open editor's rows in any format, change the targets of an XLIFF with or without their inline tags, and import it again. |
+| `helpers/offline-review-files.ts` | Read and change the targets of a downloaded CSV, Word or TMX file, and save it as Excel or Word does, also with tracked changes. |
 | `helpers/html-email-fixture.ts` | A made-up marketing email in HTML, with layout tables, tokens and meta tags. |
 | `helpers/file-round-trip.ts` | Upload a file of one format, check its strings, approve translations and check the files that come back. It lists which flow covers each format. |
 | `helpers/project-branches.ts` | Open a project's Branches page, make a version branch, merge it with a choice for conflicts, or delete it. |
 | `helpers/project-overview.ts` | Open a project's overview on `main` or a version branch, read a language's row, and work out from the database the progress it must show. |
 | `helpers/project-locales.ts` | Add or remove a target language in a project's settings. |
 | `helpers/releases-fixture.ts` | Add a project that is ready to publish, create and publish a distribution, open its Releases page or a release review, save a customer's bucket, add an experiment, and read what apps get. |
+| `helpers/ota-app.ts` | Start an app that reads a release with the JavaScript SDK, move its clock, take it offline, open it again on the same device, and read its requests, the releases it heard about and its errors. |
 | `helpers/own-bucket-fixture.ts` | Make, replace or delete a customer's access keys, connect their bucket on the Storage & delivery page, and read the saved destination and the files in the bucket. |
 | `helpers/hyperlab-fixture.ts` | Create or turn off a Hyperlab key on the settings page, and ask the evaluation API for one flag or every flag of a visitor, as a website does. |
 | `helpers/file-settings.ts` | Open and save a file's import filters, segmentation or placeholder format, read what was saved and the file's strings, and check that the API refuses a change. |
@@ -570,7 +577,7 @@ Start from these helpers:
 | `helpers/linear-fixture.ts` | Connect a person's Linear account, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/gitlab-fixture.ts` | Make a GitLab project with files and a token for it, connect it on the Integrations page, set up and run a project's sync in the browser or through the API, act as a colleague or a reviewer, make GitLab fail, and read its branches, files, merge requests and the calls that changed something. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post as a person, and read a thread or the Slack Connect channel. |
-| `helpers/github-fixture.ts` | Make a GitHub repository, connect it on the Integrations page and set up its sync, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
+| `helpers/github-fixture.ts` | Make a GitHub repository, connect it on the Integrations page and set up its sync or its localization check, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
 | `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
@@ -590,7 +597,7 @@ Start from these helpers:
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/workspace-settings.ts` | Change a workspace's name or slug on General or through go-svc, and read what the database and WorkOS hold. |
 | `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
-| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, call a tool, and list the projects it can open. |
+| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, with its callback on an IPv4 or IPv6 local address, refresh its tokens, call a tool, and list the projects it can open. |
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
 | `helpers/webhook-fixture.ts` | Open an inbox in the webhook receiver, add a webhook endpoint that sends there, make a job change, send what is due, check a signature, and read a delivery. |

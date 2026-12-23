@@ -1525,15 +1525,40 @@ describe("ContentEditorWorkspaceOrchestrator queue snapshot ingest", () => {
 });
 
 describe("ContentEditorWorkspaceOrchestrator file scope", () => {
+  const generatedSegment = (store: ReturnType<typeof createCatWorkspace>) =>
+    store.getSegmentView("seg-02")!;
+
   it("aborts in-flight image generation when the workspace is disposed", () => {
     const store = createCatWorkspace(createContentEditorWorkspaceState());
     let generationSignal!: AbortSignal;
-    void store.imageGenerations.run("seg-02", "vi", (signal) => {
-      generationSignal = signal;
-      return new Promise<void>(() => {});
-    });
+    void store.imageGenerationController.generate(
+      generatedSegment(store),
+      "vi",
+      (_, __, options) => {
+        generationSignal = options!.signal!;
+        return new Promise<void>(() => {});
+      },
+    );
 
     store.dispose();
+
+    expect(generationSignal.aborted).toBe(true);
+    expect(store.imageGenerations.runningCount).toBe(0);
+  });
+
+  it("aborts in-flight image generation when unsaved changes are discarded to leave", () => {
+    const store = createCatWorkspace(createContentEditorWorkspaceState());
+    let generationSignal!: AbortSignal;
+    void store.imageGenerationController.generate(
+      generatedSegment(store),
+      "vi",
+      (_, __, options) => {
+        generationSignal = options!.signal!;
+        return new Promise<void>(() => {});
+      },
+    );
+
+    store.confirmUnsavedNavigation();
 
     expect(generationSignal.aborted).toBe(true);
     expect(store.imageGenerations.runningCount).toBe(0);
@@ -1560,10 +1585,14 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
 
     expect(store.queue.segments.length).toBeGreaterThan(0);
     let generationSignal!: AbortSignal;
-    void store.imageGenerations.run("seg-02", "vi", (signal) => {
-      generationSignal = signal;
-      return new Promise<void>(() => {});
-    });
+    void store.imageGenerationController.generate(
+      generatedSegment(store),
+      "vi",
+      (_, __, options) => {
+        generationSignal = options!.signal!;
+        return new Promise<void>(() => {});
+      },
+    );
     expect(store.imageGenerations.runningCount).toBe(1);
     expect(generationSignal.aborted).toBe(false);
 
@@ -1654,6 +1683,25 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
     );
 
     expect(queuePanel(store, "all", true).map((segment) => segment.id)).toEqual(["seg-09"]);
+  });
+
+  it("unticks the open row when a search leaves it out of the list", () => {
+    const row = (id: string, index: number) => ({ id, index, key: id, sourceText: id });
+    const listed = (...ids: string[]) =>
+      createContentEditorWorkspaceState({
+        selectedSegmentId: ids[0],
+        queueSegments: ids.map((id, index) => row(id, index + 1)),
+        segments: undefined,
+      });
+    const store = createCatWorkspace(listed("seg-01", "seg-02"));
+    store.attachServerTargetSource({ get: () => undefined, subscribe: () => () => undefined });
+    store.toggleSegmentChecked("seg-01", true);
+    store.toggleSegmentChecked("seg-02", true);
+
+    store.ingestQueue(listed("seg-02"));
+
+    expect(store.queue.selectedSegmentId).toBe("seg-01");
+    expect([...store.queue.checkedSegmentIds]).toEqual(["seg-02"]);
   });
 
   it("keeps the previous provider kind while a Crowdin markdown file is loading", () => {

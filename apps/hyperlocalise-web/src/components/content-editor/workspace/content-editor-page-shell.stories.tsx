@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { segmentKeyText } from "@/components/content-editor/segment/segment-key-text.story-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -171,7 +172,9 @@ export const Default: Story = {
     const canvas = within(canvasElement);
 
     // The docked Files panel names itself in its header, beside the list's own heading.
-    await expect(canvas.getAllByRole("heading", { name: "Files" }).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByRole("heading", { name: "Files" })).length).toBeGreaterThan(
+      0,
+    );
 
     await waitFor(() => {
       void expect(canvasElement.querySelector("file-tree-container")).toBeTruthy();
@@ -186,10 +189,14 @@ export const Default: Story = {
       await expect(shadowRoot.querySelector(`[data-item-path="${sourcePath}"]`)).toBeTruthy();
     }
 
-    await expect(canvas.getByText("Source")).toBeInTheDocument();
-    await expect(canvas.getByText("Translation")).toBeInTheDocument();
-    await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
-    await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Source")).toBeInTheDocument();
+    await expect(await canvas.findByText("Translation")).toBeInTheDocument();
+    await expect(
+      await canvas.findByText(segmentKeyText("dashboard.reviews.pending.card")),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("textbox", { name: "Target translation" }),
+    ).toBeInTheDocument();
 
     await selectFileInTree(canvasElement, "marketing/hero.png");
     // Opening another file loads its workspace first.
@@ -201,7 +208,7 @@ export const Default: Story = {
         ),
       { timeout: 5000 },
     );
-    await expect(canvas.getByAltText("Original image")).toHaveAttribute(
+    await expect(await canvas.findByAltText("Original image")).toHaveAttribute(
       "src",
       CAT_STORY_IMAGE_SOURCE_URL,
     );
@@ -226,13 +233,13 @@ export const Default: Story = {
     await waitFor(() => expect(canvas.getByText("Tóm tắt sản phẩm")).toBeInTheDocument(), {
       timeout: 15_000,
     });
-    await expect(canvas.getByRole("button", { name: "Save edits" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Save edits" })).toBeEnabled();
 
     await selectFileInTree(canvasElement, contentEditorPageShellXlsxPath);
     await waitFor(() => expect(canvas.getByText("Chuỗi đã duyệt")).toBeInTheDocument(), {
       timeout: 15_000,
     });
-    await expect(canvas.getByRole("button", { name: "Save edits" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Save edits" })).toBeEnabled();
 
     await selectFileInTree(canvasElement, "onboarding/walkthrough.mp4");
     // The original and the translation; the editor beside the preview can show it too.
@@ -259,13 +266,15 @@ export const Default: Story = {
       { timeout: 15_000 },
     );
     // Slide 1 heads both the source and the translation.
-    await expect(canvas.getAllByText("Slide 1").length).toBeGreaterThan(0);
-    await expect(canvas.getByRole("button", { name: "Save edits" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Hide source" })).toBeInTheDocument();
+    await expect((await canvas.findAllByText("Slide 1")).length).toBeGreaterThan(0);
+    await expect(await canvas.findByRole("button", { name: "Save edits" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Hide source" })).toBeInTheDocument();
 
     await selectFileInTree(canvasElement, contentEditorPageShellProductJsonPath);
     await waitFor(() => expect(canvas.getByText("Source")).toBeInTheDocument());
-    await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
+    await expect(
+      await canvas.findByText(segmentKeyText("dashboard.reviews.pending.card")),
+    ).toBeInTheDocument();
   },
 };
 
@@ -323,9 +332,9 @@ export const Docked: Story = {
     await expect(canvas.queryByRole("button", { name: "Layout" })).toBeNull();
     // Rail icons carry what each panel holds for the focused string.
     await waitFor(() =>
-      expect(canvas.getByRole("tab", { name: "QA checks (2)" })).toBeInTheDocument(),
+      expect(canvas.getByRole("tab", { name: "QA checks, 2" })).toBeInTheDocument(),
     );
-    await expect(canvas.getByRole("tab", { name: "TM (3)" })).toBeInTheDocument();
+    await expect(canvas.getByRole("tab", { name: "TM, 3" })).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: /^Comments\b/ })).toBeInTheDocument();
   },
 };

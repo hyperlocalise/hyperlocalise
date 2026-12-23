@@ -111,6 +111,8 @@ function failureMessage(state: Extract<TranslationFileImportState, { status: "fa
       return messages.failedSourceIngest;
     case "source_ingest_timeout":
       return messages.failedSourceTimeout;
+    case "file_not_utf8":
+      return messages.failedNotUtf8;
     case "import_failed":
       return messages.failedImport;
   }

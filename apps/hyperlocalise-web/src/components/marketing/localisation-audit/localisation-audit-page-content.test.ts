@@ -41,9 +41,7 @@ describe("localisation audit page content", () => {
     expect(copy.criteriaSummary({ passed: 8, watch: 2, failed: 3, na: 1 })).toBe(
       "8 passed · 2 to watch · 3 to fix · 1 not applicable",
     );
-    expect(copy.relatedScoreLink({ name: "Northstar", score: 91 })).toBe(
-      "Northstar, score 91 out of 100",
-    );
+    expect(copy.relatedScore({ score: 91 })).toBe("Score 91 out of 100");
     expect(copy.auditYoursBody({ domain: "acme.example" })).toBe(
       "This report is for acme.example. Enter your URL to get the same localisation score.",
     );

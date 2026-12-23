@@ -76,11 +76,13 @@ func (p SubtitleParser) ParseWithContext(content []byte) (map[string]string, map
 // replacing cue text. Extra translation keys are ignored so cue counts stay
 // aligned with the template.
 func MarshalSubtitles(template []byte, values map[string]string, kind SubtitleKind) ([]byte, error) {
-	doc, err := parseSubtitleDocument(template, kind)
-	if err != nil {
-		return nil, err
-	}
-	return doc.render(values), nil
+	return keepTextLayout(template, func(plain []byte) ([]byte, error) {
+		doc, err := parseSubtitleDocument(plain, kind)
+		if err != nil {
+			return nil, err
+		}
+		return doc.render(values), nil
+	})
 }
 
 // SubtitleCueStructureEqual reports whether source and target share the same

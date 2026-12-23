@@ -21,6 +21,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -309,23 +310,26 @@ export function ManageRatesSheet({
                       {PAID_BANDS.map((bucket) => (
                         <TableCell key={bucket} numeric>
                           {canManage ? (
-                            <Input
-                              aria-label={intl.formatMessage(messages.percentLabel, {
-                                band: bandLabel(intl, bucket),
-                              })}
-                              type="number"
-                              min={0}
-                              max={100}
-                              className="ms-auto w-16 text-end"
-                              value={percentages[bucket] ?? 100}
-                              onChange={(event) => {
-                                const value = Math.min(
-                                  100,
-                                  Math.max(0, Math.round(Number(event.target.value) || 0)),
-                                );
-                                setPercentages((current) => ({ ...current, [bucket]: value }));
-                              }}
-                            />
+                            <Box display="flex" alignX="end">
+                              <Input
+                                aria-label={intl.formatMessage(messages.percentLabel, {
+                                  band: bandLabel(intl, bucket),
+                                })}
+                                type="number"
+                                min={0}
+                                max={100}
+                                width="4xs"
+                                align="end"
+                                value={percentages[bucket] ?? 100}
+                                onChange={(event) => {
+                                  const value = Math.min(
+                                    100,
+                                    Math.max(0, Math.round(Number(event.target.value) || 0)),
+                                  );
+                                  setPercentages((current) => ({ ...current, [bucket]: value }));
+                                }}
+                              />
+                            </Box>
                           ) : (
                             intl.formatNumber((percentages[bucket] ?? 100) / 100, {
                               style: "percent",
@@ -412,7 +416,7 @@ export function ManageRatesSheet({
                   </Table>
                 )}
                 {canManage ? (
-                  <div>
+                  <Box>
                     <Button
                       variant="outline"
                       size="sm"
@@ -433,7 +437,7 @@ export function ManageRatesSheet({
                     >
                       {intl.formatMessage(messages.addLine)}
                     </Button>
-                  </div>
+                  </Box>
                 ) : null}
               </Rows>
               {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
@@ -537,13 +541,16 @@ function EditableLine({
         />
       </TableCell>
       <TableCell align="end">
-        <Input
-          aria-label={intl.formatMessage(messages.rateColumn)}
-          inputMode="decimal"
-          className="ms-auto w-24 text-end"
-          value={line.rate}
-          onChange={(event) => onChange({ rate: event.target.value })}
-        />
+        <Box display="flex" alignX="end">
+          <Input
+            aria-label={intl.formatMessage(messages.rateColumn)}
+            inputMode="decimal"
+            width="3xs"
+            align="end"
+            value={line.rate}
+            onChange={(event) => onChange({ rate: event.target.value })}
+          />
+        </Box>
       </TableCell>
       <TableCell>
         <Button

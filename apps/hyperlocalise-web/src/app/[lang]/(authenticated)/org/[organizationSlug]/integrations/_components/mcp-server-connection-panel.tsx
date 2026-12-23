@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Grid } from "@/components/ui/layout/grid";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -305,7 +306,7 @@ export function McpServerConnectionPanel({
                 }
               />
             </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
               <Field>
                 <FieldLabel>
                   <FormattedMessage {...mcpServerConnectionPanelMessages.transportLabel} />
@@ -378,7 +379,7 @@ export function McpServerConnectionPanel({
                   </SelectContent>
                 </Select>
               </Field>
-            </div>
+            </Grid>
             {form.authKind === "bearer" ? (
               <Field>
                 <FieldLabel>

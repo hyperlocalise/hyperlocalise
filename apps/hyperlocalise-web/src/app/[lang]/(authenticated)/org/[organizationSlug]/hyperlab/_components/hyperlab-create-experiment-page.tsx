@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -328,7 +329,7 @@ const ContentStep = observer(function ContentStep({
           </FieldLabel>
           <Input
             id="hyperlab-new-experiment-name"
-            className="max-w-md"
+            width="xl"
             value={store.name}
             maxLength={255}
             onChange={(event) => store.setName(event.target.value)}
@@ -489,7 +490,7 @@ const VariantDraftCard = observer(function VariantDraftCard({
             </FieldLabel>
             <Input
               id={`${variant.id}-key`}
-              className="max-w-sm"
+              width="xl"
               value={variant.key}
               onChange={(event) => store.patchVariant(variant.id, { key: event.target.value })}
               aria-invalid={problem !== null}
@@ -753,35 +754,26 @@ const ReviewStep = observer(function ReviewStep({
         </CardHeader>
         <CardContent>
           <Rows spacing="2u">
-            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.summaryAudience} />
-              </dt>
-              <dd>
+            <DescriptionList>
+              <DescriptionItem label={<FormattedMessage {...messages.summaryAudience} />}>
                 {hasOwnAudiences ? (
                   <FormattedMessage {...messages.summaryPerVersion} />
                 ) : (
                   audienceName(store.audienceId)
                 )}
-              </dd>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.summaryTraffic} />
-              </dt>
-              <dd>
+              </DescriptionItem>
+              <DescriptionItem label={<FormattedMessage {...messages.summaryTraffic} />}>
                 <FormattedMessage
                   {...messages.percent}
                   values={{ value: rolloutToPercent(store.rolloutPercentage) }}
                 />
-              </dd>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.summarySchedule} />
-              </dt>
-              <dd>
+              </DescriptionItem>
+              <DescriptionItem label={<FormattedMessage {...messages.summarySchedule} />}>
                 {startWall.iso && endWall.iso
                   ? formatScheduleRange(startWall.iso, endWall.iso, schedule.timezone, intl.locale)
                   : null}
-              </dd>
-            </dl>
+              </DescriptionItem>
+            </DescriptionList>
             <HyperlabAllocationBar
               rolloutPercentage={store.rolloutPercentage}
               variants={store.activeVariants}

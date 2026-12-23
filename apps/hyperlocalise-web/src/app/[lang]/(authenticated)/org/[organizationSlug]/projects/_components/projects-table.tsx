@@ -41,7 +41,6 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TypographyP } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 import {
@@ -177,19 +176,17 @@ function ProjectRow({
         </Row>
       </TableRowHeader>
       <TableCell>
-        <span
-          className={cn(
-            "inline-flex rounded-full px-2 py-0.5 text-xs",
-            isNativeProject ? "bg-primary-muted text-primary" : "bg-muted text-muted-foreground",
-          )}
-        >
+        <Badge intent={isNativeProject ? "primary" : "neutral"} appearance="muted">
           {isNativeProject ? intl.formatMessage(projectsTableMessages.nativeSource) : providerName}
-        </span>
+        </Badge>
       </TableCell>
-      <TableCell numeric title={localeRoute}>
-        {intl.formatNumber(project.targetLocales.length)}
-        <VisuallyHidden>{localeRoute}</VisuallyHidden>
-      </TableCell>
+      <Tooltip>
+        <TooltipTrigger render={<TableCell numeric />}>
+          {intl.formatNumber(project.targetLocales.length)}
+          <VisuallyHidden>{localeRoute}</VisuallyHidden>
+        </TooltipTrigger>
+        <TooltipContent>{localeRoute}</TooltipContent>
+      </Tooltip>
       <TableCell numeric>
         {project.openJobCount > 0 ? (
           <OrgNavLink

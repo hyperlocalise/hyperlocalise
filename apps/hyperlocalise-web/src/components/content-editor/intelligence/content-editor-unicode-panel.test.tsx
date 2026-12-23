@@ -29,7 +29,7 @@ describe("ContentEditorUnicodePanel", () => {
   it("stays collapsed until expanded", () => {
     renderWithContentEditorProviders(<ContentEditorUnicodePanel />);
 
-    expect(screen.getByRole("button", { name: "Show unicode characters" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Unicode/ })).toBeInTheDocument();
     expect(screen.queryByLabelText("Search unicode symbols")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /NO-BREAK SPACE/ })).not.toBeInTheDocument();
   });
@@ -42,8 +42,8 @@ describe("ContentEditorUnicodePanel", () => {
       <ContentEditorUnicodePanel onInsertCharacter={onInsertCharacter} />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Show unicode characters" }));
-    await user.click(screen.getByRole("button", { name: "Insert NO-BREAK SPACE (U+00A0)" }));
+    await user.click(screen.getByRole("button", { name: /^Unicode/ }));
+    await user.click(screen.getByRole("button", { name: "Insert NO-BREAK SPACE, NBSP, U+00A0" }));
 
     expect(onInsertCharacter).toHaveBeenCalledWith("\u00A0");
   });
@@ -55,22 +55,20 @@ describe("ContentEditorUnicodePanel", () => {
 
     await user.type(screen.getByLabelText("Search unicode symbols"), "euro");
 
-    expect(screen.getByRole("button", { name: "Insert EURO SIGN (U+20AC)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Insert EURO SIGN, U+20AC" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Insert NO-BREAK SPACE (U+00A0)" }),
+      screen.queryByRole("button", { name: "Insert NO-BREAK SPACE, NBSP, U+00A0" }),
     ).not.toBeInTheDocument();
   });
 
   it("shows the table immediately in the tab variant", () => {
     renderWithContentEditorProviders(<ContentEditorUnicodePanel variant="tab" />);
 
-    expect(
-      screen.queryByRole("button", { name: "Show unicode characters" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Unicode/ })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Unicode table" })).toBeInTheDocument();
     expect(screen.getByLabelText("Search unicode symbols")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Insert NO-BREAK SPACE (U+00A0)" }),
+      screen.getByRole("button", { name: "Insert NO-BREAK SPACE, NBSP, U+00A0" }),
     ).toBeInTheDocument();
   });
 
@@ -86,8 +84,10 @@ describe("ContentEditorUnicodePanel", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Insert NO-BREAK SPACE (U+00A0)" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Insert NO-BREAK SPACE (U+00A0)" }));
+    expect(
+      screen.getByRole("button", { name: "Insert NO-BREAK SPACE, NBSP, U+00A0" }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Insert NO-BREAK SPACE, NBSP, U+00A0" }));
     expect(onInsertCharacter).not.toHaveBeenCalled();
   });
 });

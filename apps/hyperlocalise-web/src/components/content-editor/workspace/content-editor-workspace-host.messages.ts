@@ -16,10 +16,10 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorWorkspaceHostMessages = defineMessages({
   tabWithCount: {
-    defaultMessage: "{panel} ({count, number})",
-    id: "7d/c67x/nr",
+    defaultMessage: "{panel}, {count, number}",
+    id: "U+Ow6sxMYf",
     description:
-      "Accessible name of a content editor panel tab with a count of what it holds for the current string, e.g. QA checks (2)",
+      "Accessible name of a content editor panel tab with a count of what it holds for the current string, e.g. QA checks, 2",
   },
   workspaceLabel: {
     defaultMessage: "Editor panels",

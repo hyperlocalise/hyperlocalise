@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -205,7 +206,10 @@ export function ProjectTargetLocalesPicker({
       return;
     }
 
-    toggleLocale(canonical);
+    // Typing a language only adds it. One that is chosen already stays chosen.
+    if (!selected.has(canonical.toLowerCase())) {
+      toggleLocale(canonical);
+    }
     setCustomLocale("");
     setCustomError(undefined);
     setShowCustomInput(false);
@@ -232,39 +236,47 @@ export function ProjectTargetLocalesPicker({
           const isSelected = selected.has(locale.toLowerCase());
 
           return (
-            <Button
-              key={locale}
-              type="button"
-              size="compact"
-              variant={isSelected ? "default" : "outline"}
-              disabled={disabled}
-              onClick={() => toggleLocale(locale)}
-
-              title={formatLocaleOptionLabel(intl, locale)}
-              aria-label={formatLocaleOptionLabel(intl, locale)}
-              aria-pressed={isSelected}
-            >
-              {formatLocaleDisplayName(intl, locale)}
-            </Button>
+            <Tooltip key={locale}>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="compact"
+                    variant={isSelected ? "default" : "outline"}
+                    disabled={disabled}
+                    onClick={() => toggleLocale(locale)}
+                    aria-label={formatLocaleOptionLabel(intl, locale)}
+                    aria-pressed={isSelected}
+                  />
+                }
+              >
+                {formatLocaleDisplayName(intl, locale)}
+              </TooltipTrigger>
+              <TooltipContent>{formatLocaleOptionLabel(intl, locale)}</TooltipContent>
+            </Tooltip>
           );
         })}
         {extraSelectedLocales
           .filter((locale) => locale.toLowerCase() !== sourceKey)
           .map((locale) => (
-            <Button
-              key={locale}
-              type="button"
-              size="compact"
-              variant="default"
-              disabled={disabled}
-              onClick={() => toggleLocale(locale)}
-
-              title={formatLocaleOptionLabel(intl, locale)}
-              aria-label={formatLocaleOptionLabel(intl, locale)}
-              aria-pressed
-            >
-              {formatLocaleDisplayName(intl, locale)}
-            </Button>
+            <Tooltip key={locale}>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="compact"
+                    variant="default"
+                    disabled={disabled}
+                    onClick={() => toggleLocale(locale)}
+                    aria-label={formatLocaleOptionLabel(intl, locale)}
+                    aria-pressed
+                  />
+                }
+              >
+                {formatLocaleDisplayName(intl, locale)}
+              </TooltipTrigger>
+              <TooltipContent>{formatLocaleOptionLabel(intl, locale)}</TooltipContent>
+            </Tooltip>
           ))}
       </Row>
       {showCustomInput ? (
@@ -291,7 +303,6 @@ export function ProjectTargetLocalesPicker({
             placeholder={intl.formatMessage(
               projectLocalePickerMessages.otherTargetLocalePlaceholder,
             )}
-            className="min-w-0 flex-1 border-border bg-muted text-foreground placeholder:text-muted-foreground"
           />
           <Button
             type="button"

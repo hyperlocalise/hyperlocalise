@@ -65,32 +65,52 @@ export function apiAuthContextFromToolContext(ctx: ToolContext): ApiAuthContext 
   };
 }
 
+function projectAccessOptions(ctx: ToolContext) {
+  return {
+    includeGrants: ctx.includeProjectGrants === true,
+    ...(ctx.projectGrantLocale ? { grantLocale: ctx.projectGrantLocale } : {}),
+  };
+}
+
 export function toolAccessibleProjectsWhere(ctx: ToolContext) {
-  return buildAccessibleProjectsWhere(apiAuthContextFromToolContext(ctx));
+  return buildAccessibleProjectsWhere(
+    apiAuthContextFromToolContext(ctx),
+    projectAccessOptions(ctx),
+  );
 }
 
 export function toolAccessibleJobsWhere(ctx: ToolContext) {
-  return buildAccessibleJobsWhere(apiAuthContextFromToolContext(ctx));
+  return buildAccessibleJobsWhere(apiAuthContextFromToolContext(ctx), projectAccessOptions(ctx));
 }
 
 export function toolProjectLinkedGlossaryWhere(ctx: ToolContext) {
-  return buildProjectLinkedGlossaryWhere(apiAuthContextFromToolContext(ctx));
+  return buildProjectLinkedGlossaryWhere(
+    apiAuthContextFromToolContext(ctx),
+    projectAccessOptions(ctx),
+  );
 }
 
 export function toolProjectLinkedMemoryWhere(ctx: ToolContext) {
-  return buildProjectLinkedMemoryWhere(apiAuthContextFromToolContext(ctx));
+  return buildProjectLinkedMemoryWhere(
+    apiAuthContextFromToolContext(ctx),
+    projectAccessOptions(ctx),
+  );
 }
 
 export async function toolCanAccessProject(ctx: ToolContext, projectId: string) {
-  return canAccessProject(apiAuthContextFromToolContext(ctx), projectId);
+  return canAccessProject(apiAuthContextFromToolContext(ctx), projectId, projectAccessOptions(ctx));
 }
 
 export function toolCanAccessGlossary(ctx: ToolContext, glossaryId: string) {
-  return canAccessGlossary(apiAuthContextFromToolContext(ctx), glossaryId);
+  return canAccessGlossary(
+    apiAuthContextFromToolContext(ctx),
+    glossaryId,
+    projectAccessOptions(ctx),
+  );
 }
 
 export function toolCanAccessMemory(ctx: ToolContext, memoryId: string) {
-  return canAccessMemory(apiAuthContextFromToolContext(ctx), memoryId);
+  return canAccessMemory(apiAuthContextFromToolContext(ctx), memoryId, projectAccessOptions(ctx));
 }
 
 /** Single-query glossary fetch with team scoping (replaces check + select). */
@@ -142,7 +162,11 @@ export async function toolCanAccessStoredFile(ctx: ToolContext, file: StoredFile
 
   // A file of the conversation the agent is answering in: the person is already in it.
   if (!file.sourceInteractionId || file.sourceInteractionId === ctx.conversationId) {
-    return canAccessStoredFile(auth, { ...file, sourceInteractionId: null });
+    return canAccessStoredFile(
+      auth,
+      { ...file, sourceInteractionId: null },
+      projectAccessOptions(ctx),
+    );
   }
 
   // Chat ownership goes by email, which the tool context does not carry.
@@ -154,5 +178,6 @@ export async function toolCanAccessStoredFile(ctx: ToolContext, file: StoredFile
   return canAccessStoredFile(
     { ...auth, user: { ...auth.user, email: user?.email ?? auth.user.email } },
     file,
+    projectAccessOptions(ctx),
   );
 }

@@ -38,6 +38,7 @@ import {
 import { Text } from "@/components/ui/typography";
 import { SidebarMenu, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { buildOrganizationSwitchHref } from "@/components/team-switcher";
 import { cn } from "@/lib/primitives/cn";
 
@@ -96,19 +97,25 @@ export function OrganizationSwitcher({
                         !isHeader &&
                           "h-10 w-full gap-2 px-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
                       )}
-                      aria-label={intl.formatMessage(organizationSwitcherMessages.openMenu, {
-                        name: activeOrganization.name,
-                      })}
                     />
                   }
                 >
+                  <VisuallyHidden>
+                    <FormattedMessage
+                      {...organizationSwitcherMessages.openMenu}
+                      values={{ name: activeOrganization.name }}
+                    />
+                  </VisuallyHidden>
                   <OrganizationAvatar
                     name={activeOrganization.name}
                     size={isHeader ? "mark" : "md"}
                   />
                   {isHeader ? null : (
                     <>
-                      <span className="min-w-0 flex-1 truncate font-semibold group-data-[collapsible=icon]:hidden">
+                      <span
+                        aria-hidden
+                        className="min-w-0 flex-1 truncate font-semibold group-data-[collapsible=icon]:hidden"
+                      >
                         {activeOrganization.name}
                       </span>
                       <CaretUpDownIcon

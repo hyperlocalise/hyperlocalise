@@ -2193,6 +2193,12 @@ export const visualWorkflowEditorMessages = defineMessages({
     description:
       "Screen reader name of the trash button beside one row of the key-value editor. {number} is the position of the row.",
   },
+  keyValueFieldName: {
+    defaultMessage: "{list}: {field} {row, number}",
+    id: "WJqvvSuNyt",
+    description:
+      "Name for screen readers of one field in a list of key and value pairs, such as Headers: Key 2",
+  },
   keyValueKey: {
     defaultMessage: "Key",
     id: "Is9VBW0Pl3",

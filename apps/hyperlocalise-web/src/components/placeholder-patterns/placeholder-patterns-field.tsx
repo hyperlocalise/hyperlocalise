@@ -105,7 +105,7 @@ export function PlaceholderPatternsField({
         aria-invalid={draft.invalid || undefined}
         aria-describedby={`${fieldId}-hint`}
         font="mono"
-        className="max-h-48"
+        maxHeight="medium"
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
@@ -117,20 +117,20 @@ export function PlaceholderPatternsField({
       {draft.invalid && !readOnly ? (
         <ul className="flex flex-col gap-1 text-sm text-destructive" role="alert">
           {draft.tooMany ? (
-            <li>
+            <Box tagName="li">
               <FormattedMessage
                 {...messages.patternErrorTooMany}
                 values={{ max: MAX_PLACEHOLDER_PATTERNS }}
               />
-            </li>
+            </Box>
           ) : null}
           {draft.errors.map(({ line, error }) => (
-            <li key={line}>
+            <Box tagName="li" key={line}>
               <FormattedMessage
                 {...PATTERN_ERROR_MESSAGES[error]}
                 values={{ line, max: MAX_PLACEHOLDER_PATTERN_LENGTH }}
               />
-            </li>
+            </Box>
           ))}
         </ul>
       ) : null}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
@@ -23,10 +24,12 @@ import { jobDetailSkeletonMessages as messages } from "./job-detail-skeleton.mes
 
 function PropertyRowSkeleton() {
   return (
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 py-2">
-      <Skeleton height={5} width={20} />
-      <Skeleton height={5} width="full" maxWidth={40} />
-    </div>
+    <Box paddingY="1u">
+      <Grid columns={["7.5rem", "fill"]} spacing="1.5u" alignY="start">
+        <Skeleton height={5} width={20} />
+        <Skeleton height={5} width="full" maxWidth={40} />
+      </Grid>
+    </Box>
   );
 }
 
@@ -61,7 +64,7 @@ export function JobDetailSkeleton() {
         </Row>
       </Row>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="2.5u">
         <Rows spacing="2.5u" minWidth="0">
           <Box
             tagName="section"
@@ -108,7 +111,7 @@ export function JobDetailSkeleton() {
             </Box>
           </section>
         </Rows>
-      </div>
+      </Grid>
     </Box>
   );
 }

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text } from "@/components/ui/typography";
 import { CodeSimpleIcon, TextTIcon } from "@phosphor-icons/react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -45,9 +46,9 @@ import {
   peekDocumentAutosaveDraft,
   settleDocumentAutosave,
   useDocumentAutosave,
-} from "@/components/document-editor/document-editor-autosave";
-import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
-import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
+} from "@/packages/editing-documents/document-autosave";
+import { DocumentSaveStatus } from "@/packages/editing-documents/document-save-status";
+import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -265,7 +266,7 @@ export function ContentEditorHtmlEditorPane({
     restoreError: restoreSaveError,
     draftBase: documentSave.draftBase,
     onAbandonedSaveError: () => {
-      toast.error(intl.formatMessage(messages.saveAbandoned));
+      toast.error(intl.formatMessage(paneMessages.saveAbandoned));
     },
   });
   saveNowRef.current = autosave.saveNow;
@@ -358,7 +359,7 @@ export function ContentEditorHtmlEditorPane({
                 ) : (
                   <CodeSimpleIcon data-icon="inline-start" />
                 )}
-                {intl.formatMessage(codeMode ? messages.viewDocument : messages.viewCode)}
+                {intl.formatMessage(codeMode ? paneMessages.viewDocument : paneMessages.viewCode)}
               </Button>
             ) : null}
           </Row>
@@ -387,7 +388,7 @@ export function ContentEditorHtmlEditorPane({
               disabled={!editable}
               spellCheck={false}
               font="mono"
-              className="min-h-[32rem]"
+              minHeight="page"
               aria-label={intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                 locale: targetLocale,
               })}
@@ -570,9 +571,11 @@ const HtmlPreviewFrame = forwardRef<
 
   return (
     <section className="flex min-h-[32rem] min-w-0 flex-col" aria-label={label}>
-      <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {label}
-      </p>
+      <Box paddingBottom="1.5u">
+        <Text size="xsmall" weight="medium" capitalization="label" tone="subtle">
+          {label}
+        </Text>
+      </Box>
       <Box position="relative" display="flex" flexDirection="column" flexSize="fill" minHeight="0">
         <iframe
           ref={iframeRef}

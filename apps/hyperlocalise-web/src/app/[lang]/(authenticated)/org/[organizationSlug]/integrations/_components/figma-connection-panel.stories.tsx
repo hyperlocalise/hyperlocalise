@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { FigmaConnectionPanel } from "./figma-connection-panel";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
@@ -82,9 +82,11 @@ export const Disconnected: Story = {
   parameters: { msw: { handlers: figmaHandlers() } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(
-      await canvas.findByText("Choose a workspace API key with files and jobs read/write access."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Choose a workspace API key with files and jobs read/write access."),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -92,9 +94,11 @@ export const NoEligibleKey: Story = {
   parameters: { msw: { handlers: figmaHandlers({ hasKey: false }) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(
-      await canvas.findByText("Create an API key with files and jobs permissions first."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Create an API key with files and jobs permissions first."),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -102,7 +106,7 @@ export const Connected: Story = {
   parameters: { msw: { handlers: figmaHandlers({ connections: [connection] }) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByText("Design team")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Design team")).toBeVisible());
   },
 };
 
@@ -110,7 +114,7 @@ export const ReadOnly: Story = {
   args: { disabled: true },
   parameters: { msw: { handlers: figmaHandlers({ connections: [connection] }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Admins can connect")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Admins can connect")).toBeVisible());
   },
 };
 

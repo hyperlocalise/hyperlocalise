@@ -168,13 +168,9 @@ export function OverviewConnectAgentCard({
             >
               <FormattedMessage {...messages.title} />
             </h2>
-            <TabsList className="h-8 self-start rounded-full p-0.5 sm:self-auto">
+            <TabsList size="small">
               {CLIENT_TABS.map((tab) => (
-                <TabsTrigger
-                  className="h-7 gap-1.5 rounded-full px-2.5 text-xs"
-                  key={tab.id}
-                  value={tab.id}
-                >
+                <TabsTrigger key={tab.id} value={tab.id}>
                   {tab.icon}
                   <FormattedMessage {...tab.label} />
                 </TabsTrigger>

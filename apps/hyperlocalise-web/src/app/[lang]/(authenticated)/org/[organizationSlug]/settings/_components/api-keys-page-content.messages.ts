@@ -230,6 +230,11 @@ export const apiKeysPageContentMessages = defineMessages({
     id: "IJDgzVk+ER",
     description: "Title of the create API key dialog before the key is generated",
   },
+  createdKeyName: {
+    defaultMessage: "New API key",
+    id: "fpQQ6gwfNt",
+    description: "Name for screen readers of the read-only field that shows a new API key once",
+  },
   createdDialogTitle: {
     defaultMessage: "API key created",
     id: "0+lekb0oBh",

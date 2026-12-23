@@ -26,6 +26,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
@@ -282,7 +283,8 @@ function KeyTags({
               autoFocus
               placeholder={intl.formatMessage(messages.addTagPlaceholder)}
               aria-invalid={error ? true : undefined}
-              className="h-5 w-32 px-1.5 text-xs"
+              size="compact"
+              width="2xs"
               readOnly={isPending}
               onChange={(event) => {
                 setDraft(event.target.value);
@@ -304,18 +306,26 @@ function KeyTags({
             />
           </form>
         ) : editing ? (
-          <Button
-            variant="quiet"
-            size="xs"
-            className={tags.length > 0 ? "size-5 p-0" : addButtonClassName}
-            aria-label={intl.formatMessage(messages.addTag)}
-            title={tags.length > 0 ? intl.formatMessage(messages.addTag) : undefined}
-            disabled={isSaving}
-            onClick={startAdding}
-          >
-            <PlusIcon />
-            {tags.length > 0 ? null : <FormattedMessage {...messages.addTag} />}
-          </Button>
+          <Tooltip disabled={!(tags.length > 0)}>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="quiet"
+                  size="xs"
+                  className={tags.length > 0 ? "size-5 p-0" : addButtonClassName}
+                  aria-label={intl.formatMessage(messages.addTag)}
+                  disabled={isSaving}
+                  onClick={startAdding}
+                />
+              }
+            >
+              <PlusIcon />
+              {tags.length > 0 ? null : <FormattedMessage {...messages.addTag} />}
+            </TooltipTrigger>
+            <TooltipContent>
+              {tags.length > 0 ? intl.formatMessage(messages.addTag) : undefined}
+            </TooltipContent>
+          </Tooltip>
         ) : null}
         {isPending ? <Spinner size="xs" tone="subtle" /> : null}
       </Row>
@@ -401,8 +411,8 @@ function DesignLink({
         <label htmlFor={inputId} className="sr-only">
           <FormattedMessage {...messages.designUrlLabel} />
         </label>
-        <Box position="relative">
-          <Input
+        <InputGroup size="compact">
+          <InputGroupInput
             id={inputId}
             // Not type="url": the browser's own check would block the message below.
             type="text"
@@ -413,7 +423,6 @@ function DesignLink({
             placeholder="https://www.figma.com/…"
             aria-invalid={error ? true : undefined}
             aria-describedby={hintId}
-            className={cn("h-7 text-xs", isPending && "pe-7")}
             readOnly={isPending}
             onChange={(event) => {
               setDraft(event.target.value);
@@ -432,8 +441,12 @@ function DesignLink({
               }
             }}
           />
-          {isPending ? <Spinner size="xs" tone="subtle" placement="fieldEnd" /> : null}
-        </Box>
+          {isPending ? (
+            <InputGroupAddon align="inline-end">
+              <Spinner size="xs" tone="subtle" />
+            </InputGroupAddon>
+          ) : null}
+        </InputGroup>
         {error ? (
           <FieldError size="xsmall">{error}</FieldError>
         ) : (
@@ -519,29 +532,41 @@ function DesignLink({
               revealClassName,
             )}
           >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(messages.editDesignUrl)}
-              title={intl.formatMessage(messages.editDesignUrl)}
-              disabled={isSaving}
-              onClick={startEditing}
-            >
-              <PencilSimpleIcon className="size-3" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(messages.removeDesignUrl)}
-              title={intl.formatMessage(messages.removeDesignUrl)}
-              pending={isPending}
-              disabled={isSaving}
-              onClick={() => void save(null)}
-            >
-              <XIcon className="size-3" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.editDesignUrl)}
+                    disabled={isSaving}
+                    onClick={startEditing}
+                  />
+                }
+              >
+                <PencilSimpleIcon className="size-3" />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.editDesignUrl)}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.removeDesignUrl)}
+                    pending={isPending}
+                    disabled={isSaving}
+                    onClick={() => void save(null)}
+                  />
+                }
+              >
+                <XIcon className="size-3" />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.removeDesignUrl)}</TooltipContent>
+            </Tooltip>
           </span>
         ) : null}
       </div>

@@ -154,7 +154,7 @@ export function DecideNodeFields({
               border="standard"
               padding="1u"
             >
-              <div className="grid grid-cols-[1fr_9rem_auto] gap-2">
+              <Grid columns={["fill", "9rem", "auto"]} spacing="1u">
                 <Input
                   aria-label={intl.formatMessage(messages.inputName, { index: index + 1 })}
                   value={decideInput.name}
@@ -205,7 +205,7 @@ export function DecideNodeFields({
                 >
                   <TrashIcon className="size-4" />
                 </Button>
-              </div>
+              </Grid>
               <WorkflowBoundField
                 id={`vw-decide-input-${decideInput.id}`}
                 label={decideInput.name}
@@ -373,7 +373,7 @@ function DecideQuestionCard({
 
   return (
     <Box display="grid" spacing="1u" borderRadius="standard" border="standard" padding="1u">
-      <div className="grid grid-cols-[1fr_8rem_auto] items-end gap-2">
+      <Grid columns={["fill", "8rem", "auto"]} spacing="1u" alignY="end">
         <Box display="grid" spacing="0.5u">
           <Label htmlFor={`vw-decide-question-${index}-id`} size="xsmall">
             <FormattedMessage {...messages.questionId} />
@@ -412,7 +412,7 @@ function DecideQuestionCard({
         >
           <TrashIcon className="size-4" />
         </Button>
-      </div>
+      </Grid>
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...messages.questionIdHelp} values={{ id: question.id || "…" }} />
       </Text>
@@ -507,13 +507,10 @@ function DecideQuestionCard({
             <FormattedMessage {...messages.optionsLabel} />
           </Label>
           {question.options.map((option, optionIndex) => (
-            <div
+            <Grid
               key={optionIndex}
-              className={
-                branches
-                  ? "grid grid-cols-[8rem_1fr_5rem_auto] gap-2"
-                  : "grid grid-cols-[8rem_1fr_auto] gap-2"
-              }
+              columns={branches ? ["8rem", "fill", "5rem", "auto"] : ["8rem", "fill", "auto"]}
+              spacing="1u"
             >
               <Input
                 font="mono"
@@ -584,7 +581,7 @@ function DecideQuestionCard({
               >
                 <TrashIcon className="size-4" />
               </Button>
-            </div>
+            </Grid>
           ))}
           {branches ? (
             <Text size="xsmall" tone="subtle">
@@ -624,7 +621,7 @@ function DecideQuestionCard({
             <FormattedMessage {...messages.levelsLabel} />
           </Label>
           {question.levels.map((level, levelIndex) => (
-            <div key={levelIndex} className="grid grid-cols-[2rem_1fr_auto] items-center gap-2">
+            <Grid key={levelIndex} columns={["2rem", "fill", "auto"]} spacing="1u" alignY="center">
               <Text tagName="span" alignment="center" font="mono" size="xsmall" tone="subtle">
                 {levelIndex}
               </Text>
@@ -655,7 +652,7 @@ function DecideQuestionCard({
               >
                 <TrashIcon className="size-4" />
               </Button>
-            </div>
+            </Grid>
           ))}
           <Button
             type="button"

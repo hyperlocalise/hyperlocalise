@@ -129,7 +129,6 @@ export function TeamDialog({
               aria-invalid={Boolean(errors.name)}
               disabled={isSaving}
               placeholder={intl.formatMessage(teamDialogMessages.namePlaceholder)}
-              className="border-border bg-muted"
             />
             <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
           </Field>
@@ -148,7 +147,6 @@ export function TeamDialog({
               aria-invalid={Boolean(errors.slug)}
               disabled={isSaving}
               placeholder={intl.formatMessage(teamDialogMessages.slugPlaceholder)}
-              className="border-border bg-muted"
             />
             <FieldDescription>
               <FormattedMessage {...teamDialogMessages.slugDescription} />

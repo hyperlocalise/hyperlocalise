@@ -28,6 +28,7 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { LIST_BLOCK_DEFAULT_LIMIT } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
 import type { UpstreamList } from "@/lib/visual-workflows/editor/visual-workflow-upstream-lists";
@@ -80,20 +81,26 @@ export function WorkflowInsertListButton({
         if (!next) setSearch("");
       }}
     >
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className={cn("text-muted-foreground", className)}
-            aria-label={intl.formatMessage(messages.insertList, { label })}
-            title={intl.formatMessage(messages.insertListTitle)}
-          />
-        }
-      >
-        <ListBulletsIcon />
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  className={cn("text-muted-foreground", className)}
+                  aria-label={intl.formatMessage(messages.insertList, { label })}
+                />
+              }
+            />
+          }
+        >
+          <ListBulletsIcon />
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.insertListTitle)}</TooltipContent>
+      </Tooltip>
       <PopoverContent align="end" width="lg" padding="0" spacing="0" sideOffset={4}>
         <Command filter={false} query={search} onQueryChange={setSearch}>
           <CommandInput placeholder={intl.formatMessage(messages.insertListSearch)} />

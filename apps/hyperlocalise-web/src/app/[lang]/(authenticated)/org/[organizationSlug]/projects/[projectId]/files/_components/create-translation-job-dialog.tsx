@@ -53,6 +53,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -167,17 +168,23 @@ function TargetLocalesField({
         <ComboboxChips className="max-h-28 w-full overflow-y-auto">
           <ComboboxValue>
             {selectedOptions.map((option) => (
-              <ComboboxChip
-                key={option.id}
-                value={option}
-                title={option.searchValue}
-                removeLabel={intl.formatMessage(messages.removeLocale, { locale: option.id })}
-              >
-                <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
-                  <LocaleFlag flag={option.flag} />
-                  {option.id}
-                </Box>
-              </ComboboxChip>
+              <Tooltip key={option.id}>
+                <TooltipTrigger
+                  render={
+                    <ComboboxChip
+                      data-slot="combobox-chip"
+                      value={option}
+                      removeLabel={intl.formatMessage(messages.removeLocale, { locale: option.id })}
+                    />
+                  }
+                >
+                  <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
+                    <LocaleFlag flag={option.flag} />
+                    {option.id}
+                  </Box>
+                </TooltipTrigger>
+                <TooltipContent>{option.searchValue}</TooltipContent>
+              </Tooltip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput

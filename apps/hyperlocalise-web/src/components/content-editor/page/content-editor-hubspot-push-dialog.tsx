@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import { useEffect, useMemo, useState } from "react";
 import { PaperPlaneRightIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -322,8 +323,8 @@ function HubspotPushNotes({
             : messages.pushPolicyKeepRemote)}
         />
       </Text>
-      <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
-        <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+      <Alert announce="static" intent="warning" size="compact">
+        <WarningIcon aria-hidden />
         <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">
           <Text tone="content" size="inherit">
             <FormattedMessage {...pushProgressMessages.approveHint} />
@@ -339,7 +340,7 @@ function HubspotPushNotes({
             </Text>
           ) : null}
         </Box>
-      </div>
+      </Alert>
     </Box>
   );
 }

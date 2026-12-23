@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { GoogleDriveFolderTree } from "./google-drive-folder-tree";
 import { createGoogleDriveMswHandlers } from "./google-drive-msw-handlers";
@@ -35,8 +35,8 @@ type Story = StoryObj<typeof meta>;
 export const Browse: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Expand My Drive" }));
-    await expect(await canvas.findByText("Campaigns")).toBeVisible();
-    await expect(canvas.getByText("Launch brief")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Campaigns")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Launch brief")).toBeVisible());
   },
 };
 
@@ -44,7 +44,7 @@ export const EmptyFolder: Story = {
   parameters: { msw: { handlers: createGoogleDriveMswHandlers({ items: [] }) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Expand My Drive" }));
-    await expect(await canvas.findByText("No items")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("No items")).toBeVisible());
   },
 };
 
@@ -64,8 +64,10 @@ export const Loading: Story = {
 export const LoadFailed: Story = {
   parameters: { msw: { handlers: createGoogleDriveMswHandlers({ state: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Google Drive rejected the request.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Google Drive rejected the request.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };

@@ -13,7 +13,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import {
   createDefaultWorkspaceAutomationFormState,
@@ -121,14 +121,14 @@ export const Connected: Story = {
     await expect(nudge).toBeChecked();
     await userEvent.click(nudge);
     await expect(nudge).not.toBeChecked();
-    await expect(canvas.getByText("1 translated variant hidden.")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("1 translated variant hidden.")).toBeVisible());
   },
 };
 
 export const Empty: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Expand Newsletters" }));
-    await expect(await canvas.findByText("None yet.")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("None yet.")).toBeVisible());
   },
 };
 
@@ -146,7 +146,9 @@ export const NotConnected: Story = {
   args: { connected: false },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Expand Campaigns" }));
-    await expect(await canvas.findByRole("checkbox", { name: "Select 7" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("checkbox", { name: "Select 7" })).toBeVisible(),
+    );
   },
 };
 

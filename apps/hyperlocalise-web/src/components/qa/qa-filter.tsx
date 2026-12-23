@@ -39,6 +39,7 @@ import {
   SelectGroup,
   SelectItem,
 } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { translationQaFindingCheckTypes } from "@/lib/qa/types";
 import { qaCheckLabel } from "./qa-findings-table";
@@ -247,25 +248,31 @@ export function QaFindingFilterBar({
             </Text>
           ) : null}
           <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="pill"
-                  size="icon-compact"
-                  aria-label={filterLabel}
-                  title={filterLabel}
-                  className={cn(chips.length > 0 && "text-foreground")}
-                />
-              }
-            >
-              <FunnelSimpleIcon aria-hidden className="size-3.5" />
-              {chips.length ? (
-                <span
-                  aria-hidden
-                  className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
-                />
-              ) : null}
-            </DropdownMenuTrigger>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        variant="pill"
+                        size="icon-compact"
+                        aria-label={filterLabel}
+                        className={cn(chips.length > 0 && "text-foreground")}
+                      />
+                    }
+                  />
+                }
+              >
+                <FunnelSimpleIcon aria-hidden className="size-3.5" />
+                {chips.length ? (
+                  <span
+                    aria-hidden
+                    className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
+                  />
+                ) : null}
+              </TooltipTrigger>
+              <TooltipContent>{filterLabel}</TooltipContent>
+            </Tooltip>
             <DropdownMenuContent align="end" width="xs">
               {fields.map((field) => (
                 <DropdownMenuSub key={field.key}>

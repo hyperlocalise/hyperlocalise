@@ -1,0 +1,122 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { Markdown } from "@tiptap/markdown";
+import { useState } from "react";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
+
+import { Box } from "@/components/ui/layout/box";
+
+import { RewritePopover } from "./rewrite-popover";
+import type { MarkdownSelectionAiConfig } from "./rewriting-with-ai.types";
+
+const config: MarkdownSelectionAiConfig = {
+  sourceLocale: "en",
+  targetLocale: "de",
+  request: async () => ({
+    suggestion: "Lade zuerst dein Team ein.",
+    reasoning: "Shorter, and closer to how people speak.",
+  }),
+};
+
+/** An editor with its text selected, and the button that opens the popover. */
+function SelectedText({ config }: { config: MarkdownSelectionAiConfig }) {
+  const [open, setOpen] = useState(false);
+  const editor = useEditor({
+    extensions: [StarterKit, Markdown],
+    content: "Bitte lade zuerst die Mitglieder deines Teams ein.",
+    contentType: "markdown",
+    immediatelyRender: false,
+    editorProps: { attributes: { "aria-label": "Translation" } },
+    onCreate: ({ editor: created }) => {
+      created.commands.selectAll();
+    },
+  });
+
+  return (
+    <Box padding="3u">
+      <EditorContent editor={editor} />
+      {editor ? (
+        <RewritePopover editor={editor} config={config} open={open} onOpenChange={setOpen} />
+      ) : null}
+    </Box>
+  );
+}
+
+const meta = {
+  title: "Packages/Rewriting with AI/Rewrite Popover",
+  component: SelectedText,
+  args: { config },
+} satisfies Meta<typeof SelectedText>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+async function ask(action: string) {
+  await userEvent.click(await screen.findByRole("button", { name: "Ask" }));
+  await userEvent.click(await screen.findByRole("button", { name: action }));
+}
+
+export const Actions: Story = {
+  play: async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Ask" }));
+    const popover = await screen.findByRole("dialog", { name: "Ask" });
+    await waitFor(() => expect(popover).toBeVisible());
+  },
+};
+
+export const Suggestion: Story = {
+  play: async ({ canvas }) => {
+    await ask("Shorten");
+    await expect(await screen.findByText("Lade zuerst dein Team ein.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Replace" }));
+    await expect(canvas.getByLabelText("Translation")).toHaveTextContent(
+      "Lade zuerst dein Team ein.",
+    );
+  },
+};
+
+export const Working: Story = {
+  args: { config: { ...config, request: () => new Promise(() => {}) } },
+  play: async () => {
+    await ask("Shorten");
+    await expect(await screen.findByText("Reviewing the selected text…")).toBeInTheDocument();
+  },
+};
+
+export const Failed: Story = {
+  args: { config: { ...config, request: () => Promise.reject(new Error("offline")) } },
+  play: async () => {
+    await ask("Shorten");
+    await expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  },
+};
+
+/** Trying again wouldn't help, so there is no button for it. */
+export const OutOfCredits: Story = {
+  args: {
+    config: {
+      ...config,
+      request: () => Promise.reject(new Error("refused")),
+      getErrorMessage: () => "You have no AI credits left.",
+    },
+  },
+  play: async () => {
+    await ask("Shorten");
+    await expect(await screen.findByText("You have no AI credits left.")).toBeInTheDocument();
+    await expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  },
+};

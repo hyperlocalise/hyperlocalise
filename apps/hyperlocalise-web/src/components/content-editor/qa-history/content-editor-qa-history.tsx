@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -66,11 +67,11 @@ const FILTERS: { value: QaHistoryFilter; message: (typeof messages)[keyof typeof
 
 type Tone = "positive" | "warn" | "critical" | "neutral";
 
-const DOT_CLASSES: Record<Tone, string> = {
-  positive: "bg-success-solid",
-  warn: "bg-warning-solid",
-  critical: "bg-destructive-solid",
-  neutral: "bg-muted-foreground/40",
+const DOT_TONES: Record<Tone, StatusDotTone> = {
+  positive: "success",
+  warn: "warning",
+  critical: "destructive",
+  neutral: "neutral",
 };
 
 function formatAt(intl: IntlShape, at: string) {
@@ -99,7 +100,7 @@ function TimelineItem({
   const intl = useIntl();
   return (
     <li className="relative flex gap-2 pb-3 last:pb-0">
-      <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", DOT_CLASSES[tone])} />
+      <StatusDot tone={DOT_TONES[tone]} align="text" />
       <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2">
           <Text size="small" weight="medium" tone="content">

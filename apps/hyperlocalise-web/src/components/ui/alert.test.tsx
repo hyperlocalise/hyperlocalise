@@ -88,3 +88,16 @@ describe("Alert announcement behavior", () => {
     expect(screen.getByRole("note")).not.toHaveAttribute("data-announce");
   });
 });
+
+describe("Alert size", () => {
+  it("takes less room when compact", () => {
+    render(
+      <Alert announce="static" size="compact" data-testid="compact">
+        Short note
+      </Alert>,
+    );
+
+    expect(screen.getByTestId("compact")).toHaveClass("px-3", "py-2");
+    expect(screen.getByTestId("compact")).not.toHaveClass("px-4");
+  });
+});

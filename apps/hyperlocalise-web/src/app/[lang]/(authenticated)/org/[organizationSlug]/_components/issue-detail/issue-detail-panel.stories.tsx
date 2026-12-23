@@ -12,7 +12,7 @@
  */
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, screen } from "storybook/test";
 
 import {
   issueDetailColumnsErrorMswHandlers,
@@ -31,10 +31,6 @@ import { IssueDetailPanel } from "./issue-detail-panel";
 import type { IssueComment, IssueCommentAgentReply } from "./use-issue-comments";
 
 const issue = issueSheetIssuesFixture[0];
-
-const desktopViewport = {
-  defaultViewport: "desktop",
-} as const;
 
 const meta = {
   title: "App/Queries/Detail Panel",
@@ -55,6 +51,7 @@ const meta = {
       },
     },
   },
+  globals: { viewport: { value: "desktop", isRotated: false } },
   args: {
     organizationSlug: issueSheetOrganizationSlug,
     projectId: issueSheetProjectId,
@@ -71,37 +68,39 @@ export const Default: Story = {
     msw: {
       handlers: issueSheetMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Linked context")).toBeInTheDocument();
-    await expect(canvas.getByText("Owner note")).toBeInTheDocument();
+    await expect(await canvas.findByText("Linked string")).toBeInTheDocument();
+    await expect(await canvas.findByText("Owner note")).toBeInTheDocument();
     const unsubscribe = await canvas.findByRole("button", { name: "Unsubscribe" });
     await expect(unsubscribe).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
-    const commentsEmptyState = canvas.getByText(
+    await expect(await canvas.findByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
+    const commentsEmptyState = await canvas.findByText(
       "No comments or activity yet. Start the discussion.",
     );
-    await expect(commentsEmptyState).toBeVisible();
+    await waitFor(() => expect(commentsEmptyState).toBeVisible());
     await expect(
       unsubscribe.compareDocumentPosition(commentsEmptyState) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     const openInContentEditor = await canvas.findByRole("link", { name: "Open in editor" });
     await expect(openInContentEditor).toHaveAttribute("target", "_blank");
-    await expect(canvas.getAllByRole("link", { name: "Open in editor" })).toHaveLength(1);
+    await waitFor(async () =>
+      expect(await canvas.findAllByRole("link", { name: "Open in editor" })).toHaveLength(1),
+    );
     await expect(
       await canvas.findByRole("button", { name: "Collapse properties" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Query actions" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Query actions" })).toBeInTheDocument();
   },
 };
 
 /** An open query that blocks this one is listed in the status panel. */
 export const Blocked: Story = {
+  decorators: [(Story, context) => withAgent(Story, context)],
   parameters: {
     msw: {
       handlers: [
@@ -127,10 +126,9 @@ export const Blocked: Story = {
         ...issueSheetMswHandlers,
       ],
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Blocked by 1")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Blocked by")).toBeVisible());
   },
 };
 
@@ -185,7 +183,6 @@ function agentReplyParameters(
         ...issueSheetMswHandlers,
       ],
     },
-    viewport: desktopViewport,
   };
 }
 
@@ -198,6 +195,20 @@ const withAgent: Decorator = (Story) => (
     <Story />
   </AppShellSessionProvider>
 );
+
+/** The assignee opens a list of people and the agent, as `A` does. */
+export const AssigneeMenu: Story = {
+  decorators: [withAgent],
+  parameters: { msw: { handlers: issueSheetMswHandlers }, viewport: desktopViewport },
+  play: async ({ canvas }) => {
+    const [assignee] = await canvas.findAllByRole("button", { name: /^Select assignee/ });
+    await waitFor(() => expect(assignee!).toBeEnabled());
+    await userEvent.click(assignee!);
+    await waitFor(async () =>
+      expect(await screen.findByRole("option", { name: /Hyperlocalise/ })).toBeVisible(),
+    );
+  },
+};
 
 /** Someone mentioned the agent, which is searching the project's repositories. */
 export const AgentFindingContext: Story = {
@@ -226,7 +237,9 @@ export const AgentReplied: Story = {
     ],
   ),
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/main button in the checkout form/)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(/main button in the checkout form/)).toBeVisible(),
+    );
   },
 };
 
@@ -238,8 +251,12 @@ export const AgentReplyFailed: Story = {
     replyCommentId: null,
   }),
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("link", { name: "Repository settings" })).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("link", { name: "Repository settings" })).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(canvas.getAllByRole("button", { name: "Try again" })).toHaveLength(2),
+    );
   },
 };
 
@@ -257,7 +274,6 @@ export const WithExternalLink: Story = {
         pathname: `/org/${issueSheetOrganizationSlug}/projects/${issueSheetProjectId}/issue-sheet/issue_external_ref`,
       },
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -278,7 +294,6 @@ export const MinimizedSidebar: Story = {
     msw: {
       handlers: issueSheetMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -296,8 +311,10 @@ export const MinimizedSidebar: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Collapse properties" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("Assignee")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Select source file" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: /^Select assignee/ }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Select source file:/ })).toBeInTheDocument();
     await expect(canvas.queryByText("Reporter")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Created")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Updated")).not.toBeInTheDocument();
@@ -309,15 +326,14 @@ export const NotSubscribed: Story = {
     msw: {
       handlers: issueDetailNotSubscribedMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Subscribe" })).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
   },
 };
@@ -327,7 +343,6 @@ export const WithCustomFields: Story = {
     msw: {
       handlers: issueSheetMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -363,7 +378,6 @@ export const WithFilledEnrichment: Story = {
         pathname: `/org/${issueSheetOrganizationSlug}/projects/${issueSheetProjectId}/issue-sheet/${issueSheetIssuesFixture[2].id}`,
       },
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -385,14 +399,13 @@ export const ColumnsLoadError: Story = {
     msw: {
       handlers: issueDetailColumnsErrorMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Custom fields could not be loaded.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Try again" })).toBeInTheDocument();
     await expect(canvas.queryByText("Sprint")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Context")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Acceptance criteria")).not.toBeInTheDocument();

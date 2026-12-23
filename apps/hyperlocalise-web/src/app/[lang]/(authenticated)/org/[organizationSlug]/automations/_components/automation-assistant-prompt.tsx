@@ -23,10 +23,9 @@ import {
   PromptInputFooter,
   PromptInputSubmit,
   PromptInputTextarea,
-} from "@/components/ai-elements/prompt-input";
+} from "@/packages/chatting-with-ai/prompt-input";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
-import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
@@ -107,7 +106,8 @@ export function AutomationAssistantPrompt({
           disabled={disabled}
           maxLength={AUTOMATION_ASSISTANT_TEXT_MAX_CHARS}
           onChange={(event) => setPrompt(event.currentTarget.value)}
-          className={cn("max-h-60 px-4 py-3 text-sm leading-6", compact ? "min-h-14" : "min-h-24")}
+          minHeight={compact ? "small" : "medium"}
+          maxHeight="large"
           placeholder={
             placeholder ?? intl.formatMessage(automationAssistantPromptMessages.promptPlaceholder)
           }

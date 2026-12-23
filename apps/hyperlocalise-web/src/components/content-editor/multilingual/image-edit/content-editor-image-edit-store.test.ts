@@ -13,7 +13,7 @@
 import { MAX_IMAGE_EDIT_REFERENCES } from "@/lib/projects/files/image-edit";
 import { describe, expect, it } from "vite-plus/test";
 
-import { imageEditRequest } from "./content-editor-image-edit-canvas";
+import { imageEditRequest } from "../store/content-editor-image-edit-drawing";
 import {
   ContentEditorImageEditStore,
   IMAGE_EDIT_BRUSH_SIZES,

@@ -257,9 +257,9 @@ function PdfCanvasPages({ bytes, className }: { bytes: Uint8Array; className?: s
   return (
     <div className={cn("min-h-56 w-full", className)}>
       {ready === null ? (
-        <div className="flex min-h-56 items-center justify-center">
+        <Box display="flex" minHeight="frame" alignX="center" alignY="center">
           <Spinner size="lg" tone="subtle" />
-        </div>
+        </Box>
       ) : null}
       <Box ref={containerRef} width="full" paddingY="1u">
         {ready?.dims.map((page, index) => (
@@ -368,41 +368,78 @@ export function ContentEditorPdfFileViewerPane({
 
   if (isLoading || loadState.status === "loading") {
     return (
-      <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
+      <Box
+        display="flex"
+        minHeight="frame"
+        alignX="center"
+        alignY="center"
+        border="standard"
+        borderStyle="dashed"
+      >
         <Spinner size="lg" tone="subtle" />
-      </div>
+      </Box>
     );
   }
 
   if (loadState.status === "script_unsupported") {
     return (
-      <div className="flex min-h-56 items-center justify-center border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-        {loadState.message.trim() ? (
-          loadState.message
-        ) : (
-          <FormattedMessage {...contentEditorFileViewMessages.pdfScriptUnsupported} />
-        )}
-      </div>
+      <Box
+        display="flex"
+        minHeight="frame"
+        alignX="center"
+        alignY="center"
+        border="standard"
+        borderStyle="dashed"
+        padding="2u"
+      >
+        <Text alignment="center" size="small" tone="subtle">
+          {loadState.message.trim() ? (
+            loadState.message
+          ) : (
+            <FormattedMessage {...contentEditorFileViewMessages.pdfScriptUnsupported} />
+          )}
+        </Text>
+      </Box>
     );
   }
 
   if (loadState.status === "error") {
     return (
-      <div className="flex min-h-56 items-center justify-center border border-dashed border-border p-4 text-center text-sm text-destructive">
-        {loadState.message}
-      </div>
+      <Box
+        display="flex"
+        minHeight="frame"
+        alignX="center"
+        alignY="center"
+        border="standard"
+        borderStyle="dashed"
+        padding="2u"
+      >
+        <Text alignment="center" size="small" tone="critical">
+          {loadState.message}
+        </Text>
+      </Box>
     );
   }
 
   if (loadState.status !== "ready") {
     return (
-      <div className="flex min-h-56 items-center justify-center border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-        <FormattedMessage
-          {...(role === "source"
-            ? contentEditorFileViewMessages.sourceEmpty
-            : contentEditorFileViewMessages.targetEmpty)}
-        />
-      </div>
+      <Box
+        display="flex"
+        minHeight="frame"
+        alignX="center"
+        alignY="center"
+        border="standard"
+        borderStyle="dashed"
+        padding="2u"
+      >
+        <Text alignment="center" size="small" tone="subtle">
+          <FormattedMessage
+            {...(role === "source"
+              ? contentEditorFileViewMessages.sourceEmpty
+              : contentEditorFileViewMessages.targetEmpty)}
+          />
+        </Text>
+      </Box>
     );
   }
 

@@ -31,6 +31,10 @@ import {
 } from "./avatar";
 import { Badge } from "./badge";
 import { Checkbox } from "./checkbox";
+import { Input } from "./input";
+import { InputGroupInput, InputGroupTextarea } from "./input-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
+import { Textarea } from "./textarea";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -158,6 +162,65 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of tabs", () => {
+    render(
+      // @ts-expect-error Tabs take no className.
+      <Tabs defaultValue="one" className="mt-9" data-testid="tabs">
+        {/* @ts-expect-error The list takes no className. */}
+        <TabsList className="mt-9">
+          {/* @ts-expect-error A tab takes no className. */}
+          <TabsTrigger value="one" className="mt-9">
+            One
+          </TabsTrigger>
+        </TabsList>
+        {/* @ts-expect-error A panel takes no style. */}
+        <TabsContent value="one" className="mt-9" style={{ color: "red" }}>
+          Panel
+        </TabsContent>
+      </Tabs>,
+    );
+
+    expect(screen.getByTestId("tabs")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tablist")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tab")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tabpanel")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tabpanel")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to a textarea", () => {
+    render(
+      <>
+        {/* @ts-expect-error The textarea takes no className. */}
+        <Textarea aria-label="Class" className="min-h-9" />
+        {/* @ts-expect-error The textarea takes no style. */}
+        <Textarea aria-label="Style" style={{ color: "red" }} />
+        {/* @ts-expect-error A grouped textarea takes no className. */}
+        <InputGroupTextarea aria-label="Grouped" className="min-h-9" />
+      </>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Class" })).not.toHaveClass("min-h-9");
+    expect(screen.getByRole("textbox", { name: "Style" })).not.toHaveAttribute("style");
+    expect(screen.getByRole("textbox", { name: "Grouped" })).not.toHaveClass("min-h-9");
+  });
+
+  it("ignores styling passed to an input", () => {
+    render(
+      <>
+        {/* @ts-expect-error The input takes no className. */}
+        <Input aria-label="Class" className="pe-9" />
+        {/* @ts-expect-error The input takes no style. */}
+        <Input aria-label="Style" style={{ color: "red" }} />
+        {/* @ts-expect-error A grouped input takes no className. */}
+        <InputGroupInput aria-label="Grouped" className="pe-9" />
+      </>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Class" })).not.toHaveClass("pe-9");
+    expect(screen.getByRole("textbox", { name: "Style" })).not.toHaveAttribute("style");
+    expect(screen.getByRole("textbox", { name: "Grouped" })).not.toHaveClass("pe-9");
   });
 
   it("ignores styling passed to a checkbox", () => {

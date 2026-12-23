@@ -41,13 +41,13 @@ type Story = StoryObj<typeof meta>;
 export const InPage: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Try again" }));
     await expect(args.retry).toHaveBeenCalledTimes(1);
-    await expect(canvas.getByRole("button", { name: "Go to dashboard" })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: "Go to dashboard" })).toHaveAttribute(
       "href",
       "/dashboard",
     );
-    await expect(canvas.getByRole("button", { name: "Contact support" })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: "Contact support" })).toHaveAttribute(
       "href",
       expect.stringMatching(/^mailto:/),
     );

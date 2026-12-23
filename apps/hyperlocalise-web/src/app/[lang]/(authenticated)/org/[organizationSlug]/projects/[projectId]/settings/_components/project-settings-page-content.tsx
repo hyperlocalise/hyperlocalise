@@ -650,7 +650,6 @@ export function ProjectSettingsPageContent({
                       value={values.identifier}
                       disabled={isSavingSection("general")}
                       font="mono"
-                      className="uppercase"
                       onChange={(event) =>
                         updateField("identifier", event.target.value.toUpperCase())
                       }
@@ -673,7 +672,7 @@ export function ProjectSettingsPageContent({
                       disabled={isSavingSection("general") || !metadataEditable}
                       onChange={(event) => updateField("description", event.target.value)}
                       aria-invalid={Boolean(errors.description)}
-                      className="min-h-24"
+                      minHeight="medium"
                     />
                     <FieldDescription>
                       <FormattedMessage {...projectSettingsPageContentMessages.descriptionHelp} />

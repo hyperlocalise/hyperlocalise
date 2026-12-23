@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, within, waitFor } from "storybook/test";
 
 import { WebhooksSettingsPageContent } from "./webhooks-page-content";
 import { webhookDeliveriesFixture, webhookEndpointsFixture } from "./webhooks-page-content.fixture";
@@ -83,7 +83,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Endpoints: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(webhookEndpointsFixture[0]!.url)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(webhookEndpointsFixture[0]!.url)).toBeVisible(),
+    );
   },
 };
 
@@ -91,13 +93,15 @@ export const RecentDeliveries: Story = {
   play: async ({ canvas }) => {
     const [show] = await canvas.findAllByRole("button", { name: "Recent deliveries" });
     await userEvent.click(show!);
-    await expect(await canvas.findByRole("button", { name: "Send again" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("button", { name: "Send again" })).toBeVisible(),
+    );
   },
 };
 
 export const SecretRotated: Story = {
   play: async ({ canvas }) => {
-    const [rotate] = await canvas.findAllByRole("button", { name: "Rotate secret" });
+    const [rotate] = await canvas.findAllByRole("button", { name: "Rotate signing secret" });
     await userEvent.click(rotate!);
     await expect(
       await within(document.body).findByDisplayValue("example-rotated-secret"),
@@ -136,8 +140,10 @@ export const Loading: Story = {
 export const LoadFailed: Story = {
   parameters: { msw: { handlers: webhookHandlers({ state: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Could not load webhook endpoints.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Could not load webhook endpoints.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };

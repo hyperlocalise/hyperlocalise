@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { observer } from "mobx-react-lite";
 import { useId } from "react";
 import { useIntl, type IntlShape } from "react-intl";
@@ -350,7 +351,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
         <Tabs
           value={store.settingsTab}
           onValueChange={(value) => store.setSettingsTab(value as QaSettingsTab)}
-          className="min-h-0 gap-4"
+          spacing="2u"
         >
           <TabsList variant="line">
             <TabsTrigger value="checks">{intl.formatMessage(d.tabChecks)}</TabsTrigger>
@@ -358,7 +359,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
             <TabsTrigger value="schedule">{intl.formatMessage(d.tabSchedule)}</TabsTrigger>
           </TabsList>
           <ScrollArea overscroll="contain" bleed="3u" maxHeight="screen">
-            <TabsContent value="checks" className="flex flex-col gap-5">
+            <TabsContent value="checks" spacing="2.5u">
               <Rows spacing="1.5u">
                 <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                   {summary.mustFix > 0 ? (
@@ -391,28 +392,19 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                 <List spacing="0.5u" size="xsmall" tone="subtle">
                   <ListItem>
                     <Row spacing="1u">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-warning-solid"
-                      />
+                      <StatusDot tone="warning" align="text" />
                       {intl.formatMessage(d.legendWarning)}
                     </Row>
                   </ListItem>
                   <ListItem>
                     <Row spacing="1u">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid/60"
-                      />
+                      <StatusDot tone="destructive" appearance="ring" align="text" />
                       {intl.formatMessage(d.legendBlocking)}
                     </Row>
                   </ListItem>
                   <ListItem>
                     <Row spacing="1u">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid"
-                      />
+                      <StatusDot tone="destructive" align="text" />
                       {intl.formatMessage(d.legendMustFix)}
                     </Row>
                   </ListItem>
@@ -441,10 +433,10 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                 ),
               )}
             </TabsContent>
-            <TabsContent value="score" className="flex flex-col gap-5">
+            <TabsContent value="score" spacing="2.5u">
               <QaScoreTab scoring={scoring} disabled={disabled} store={store} />
             </TabsContent>
-            <TabsContent value="schedule" className="flex flex-col gap-5">
+            <TabsContent value="schedule" spacing="2.5u">
               <Field orientation="horizontal">
                 <FieldContent>
                   <FieldLabel htmlFor="qa-daily">
@@ -790,7 +782,7 @@ const QaEstimationThreshold = observer(function QaEstimationThreshold({
           id="qa-estimation-threshold"
           type="number"
           inputMode="numeric"
-          className="w-24"
+          width="3xs"
           min={QA_SCORE_THRESHOLD_MIN}
           max={QA_SCORE_THRESHOLD_MAX}
           step={1}
@@ -862,7 +854,7 @@ const QaScoreTab = observer(function QaScoreTab({
               id="qa-pass-threshold"
               type="number"
               inputMode="decimal"
-              className="w-24"
+              width="3xs"
               min={QA_SCORE_THRESHOLD_MIN}
               max={QA_SCORE_THRESHOLD_MAX}
               step={0.5}
@@ -904,7 +896,8 @@ const QaScoreTab = observer(function QaScoreTab({
                     })}
                     numeric="tabular"
                     size="compact"
-                    className="w-20 bg-background text-center font-semibold text-foreground"
+                    width="4xs"
+                    align="end"
                     min={0}
                     max={QA_SEVERITY_POINTS_MAX}
                     step={1}
@@ -1007,7 +1000,8 @@ const QaDimensionWeights = observer(function QaDimensionWeights({
                 aria-label={intl.formatMessage(d.dimensionWeightLabel, { dimension: label })}
                 numeric="tabular"
                 size="compact"
-                className="w-20 text-end"
+                width="4xs"
+                align="end"
                 min={0}
                 max={QA_DIMENSION_WEIGHT_MAX}
                 step={0.5}

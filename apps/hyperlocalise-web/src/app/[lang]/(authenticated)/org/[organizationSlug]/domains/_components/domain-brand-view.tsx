@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { observer } from "mobx-react-lite";
+import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -33,7 +33,6 @@ import { DomainResearchEmpty } from "./domain-research-empty";
 import { formatBrandEngine } from "./domain-research-format";
 import { DomainResearchTextareaDialog } from "./domain-research-textarea-dialog";
 import { domainBrandViewMessages as messages } from "./domain-brand-view.messages";
-import { useDomainResearchShellStore } from "../store/domains-store-context";
 
 const ENGINES: BrandEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
 const COMPETITOR_GRID =
@@ -50,14 +49,10 @@ function sentimentMessage(sentiment: BrandSentiment) {
   }
 }
 
-export const DomainBrandView = observer(function DomainBrandView({
-  linkedDomainId,
-}: {
-  linkedDomainId: string;
-}) {
+export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) {
   const intl = useIntl();
   const catalog = useDomainResearchCatalog(linkedDomainId);
-  const { ui } = useDomainResearchShellStore();
+  const [addOpen, setAddOpen] = useState(false);
 
   if (!catalog) {
     return null;
@@ -66,7 +61,7 @@ export const DomainBrandView = observer(function DomainBrandView({
   return (
     <Box display="grid" spacing="3u">
       <Row spacing="0" alignX="end" width="auto">
-        <Button size="sm" variant="outline" onClick={() => ui.setBrandAddOpen(true)}>
+        <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
           <PlusIcon />
           <FormattedMessage {...messages.addCta} />
         </Button>
@@ -104,7 +99,7 @@ export const DomainBrandView = observer(function DomainBrandView({
           title={<FormattedMessage {...messages.emptyTitle} />}
           description={<FormattedMessage {...messages.emptyDescription} />}
           action={
-            <Button size="sm" onClick={() => ui.setBrandAddOpen(true)}>
+            <Button size="sm" onClick={() => setAddOpen(true)}>
               <FormattedMessage {...messages.addCta} />
             </Button>
           }
@@ -154,17 +149,17 @@ export const DomainBrandView = observer(function DomainBrandView({
       )}
 
       <DomainResearchTextareaDialog
-        open={ui.brandAddOpen}
+        open={addOpen}
         title={intl.formatMessage(messages.addTitle)}
         description={intl.formatMessage(messages.addDescription)}
         label={intl.formatMessage(messages.addLabel)}
         placeholder={intl.formatMessage(messages.addPlaceholder)}
         submitLabel={intl.formatMessage(messages.addSubmit)}
-        onOpenChange={(open) => ui.setBrandAddOpen(open)}
+        onOpenChange={setAddOpen}
         onSubmit={() => {
           toast.success(intl.formatMessage(messages.addSuccess));
         }}
       />
     </Box>
   );
-});
+}

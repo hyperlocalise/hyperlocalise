@@ -25,7 +25,7 @@ import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[orga
 import { issueDuplicateBannerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-duplicate-banner.messages";
 import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
 import { issueRelationshipPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-picker.messages";
-import { issueRelationshipSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-section.messages";
+import { issueRelationshipRowsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-rows.messages";
 import { issueWatchControlMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-watch-control.messages";
 import { issueGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list.messages";
 import { issueListFiltersBarMessages as filters } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages";
@@ -124,11 +124,18 @@ async function expectReadOnlyQuery(page: Page, query: Query) {
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   const content = page.getByTestId("page-issue-detail");
   expect(await content.getByRole("combobox").count()).toBe(0);
+  for (const field of [
+    issueDetailPanelMessages.fieldStatus,
+    issueDetailPanelMessages.fieldPriority,
+    issueDetailPanelMessages.fieldType,
+  ]) {
+    expect(await queryField(page, field).count(), uiText(field)).toBe(0);
+  }
   expect(await assigneeButton(page).count()).toBe(0);
   for (const message of [
     issueDetailPanelMessages.queryActions,
     issueRelationshipPickerMessages.addButton,
-    issueRelationshipSectionMessages.remove,
+    issueRelationshipRowsMessages.remove,
   ]) {
     const button = content.getByRole("button", { name: uiText(message), exact: true });
     expect(await button.count(), uiText(message)).toBe(0);
@@ -255,9 +262,7 @@ describe("query workflow", () => {
       await openQuery(page, project, own);
       const response = await saveQuery(page, async () => {
         await assigneeButton(page).click();
-        await page
-          .getByRole("option", { name: uiText(issueAssigneePickerMessages.assignToMe) })
-          .click();
+        await assigneeOption(page, admin).click();
       });
       expect(response.status()).toBe(200);
       expect((await readQuery(own.id)).assigneeUserId).toBe(admin.userId);

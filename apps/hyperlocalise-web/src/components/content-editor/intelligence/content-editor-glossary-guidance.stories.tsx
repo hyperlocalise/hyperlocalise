@@ -178,9 +178,7 @@ export const UntranslatableConcept: Story = {
     await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
 
     // The first concept opens on its own.
-    await expect(
-      canvas.getByRole("button", { name: "Hide glossary concept details" }),
-    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { expanded: true })).toBeInTheDocument();
     await expect(canvas.getByText("Brand name that must stay in English.")).toBeInTheDocument();
     await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
   },
@@ -489,8 +487,8 @@ export const LockedStringAddConcept: Story = {
       requestCatGlossaryGuidance();
       void expect(canvas.getByRole("region", { name: "Glossary guidance" })).toBeInTheDocument();
     });
-    const addButton = canvas.getByRole("button", { name: "Add concept" });
-    await expect(addButton).toBeDisabled();
+    const addButton = await canvas.findByRole("button", { name: "Add concept" });
+    await expect(addButton).toHaveAttribute("aria-disabled", "true");
     await userEvent.hover(addButton.parentElement ?? addButton);
     const body = within(canvasElement.ownerDocument.body);
     await expect(

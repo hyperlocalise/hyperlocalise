@@ -150,7 +150,7 @@ describe("AppShellFooter", () => {
     renderFooter({ showPlan: true });
 
     const trigger = screen.getByRole("button", {
-      name: "Open AI credit usage: $25.00 / $100.00",
+      name: /^AI credit.*\$25\.00 \/ \$100\.00/,
     });
     expect(trigger.textContent).toContain("AI credit");
     await user.click(trigger);
@@ -194,7 +194,7 @@ describe("AppShellFooter", () => {
 
     renderFooter({ showPlan: true });
 
-    await user.click(screen.getByRole("button", { name: /Open AI credit usage/ }));
+    await user.click(screen.getByRole("button", { name: /^AI credit/ }));
     const link = screen.getByRole("link", { name: linkName });
     link.addEventListener("click", (event) => event.preventDefault());
     await user.click(link);

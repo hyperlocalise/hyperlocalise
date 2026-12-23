@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -509,8 +510,14 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   ].filter((candidate) => candidate !== locale);
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-7xl flex-col gap-6"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
       data-testid={dictionary ? "page-dictionary" : undefined}
     >
       <Rows tagName="section" spacing="1.5u">
@@ -668,7 +675,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         />
       ) : null}
 
-      <div className="grid min-w-0 gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(15rem,17.5rem)]">
+      <Grid
+        columns={{ base: 1, extraLarge: ["fill", { min: "15rem", max: "17.5rem" }] }}
+        spacing="3u"
+      >
         <section className="grid min-w-0 content-start gap-4">
           <Box display="grid" spacing="0.5u">
             <Title tagName="h2" typographyRole="section-title" tone="content">
@@ -752,7 +762,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   aria-describedby={wordHelpId}
                   onChange={(event) => store.setNewWord(event.target.value)}
                   placeholder={intl.formatMessage(messages.wordPlaceholder)}
-                  className="min-w-40 flex-1"
+                  width="fill"
                 />
                 <Button type="submit" pending={addWord.isPending} disabled={!wordCheck?.ok}>
                   <PlusIcon data-icon="inline-start" />
@@ -874,7 +884,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             }
           />
         </DictionaryProjectsPanel>
-      </div>
+      </Grid>
 
       {dictionary ? (
         <>
@@ -951,6 +961,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           />
         </>
       ) : null}
-    </main>
+    </Box>
   );
 });

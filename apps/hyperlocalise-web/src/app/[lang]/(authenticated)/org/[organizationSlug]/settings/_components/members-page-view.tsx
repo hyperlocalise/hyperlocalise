@@ -217,6 +217,7 @@ function MemberProjects({
       underline="always"
       className="text-sm font-normal underline-offset-[3px]"
       aria-label={intl.formatMessage(membersPageContentMessages.projectCountLabel, {
+        count: summary.projectCount,
         name: member.displayName,
       })}
       onClick={() => projectAccess.onOpen(member)}
@@ -836,7 +837,6 @@ export function MembersPageView({
                 value={inviteEmail}
                 onChange={(e) => onInviteEmailChange(e.target.value)}
                 placeholder={intl.formatMessage(membersPageContentMessages.emailPlaceholder)}
-                className="border-border bg-muted"
                 required
               />
             </Field>

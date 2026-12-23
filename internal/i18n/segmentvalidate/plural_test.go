@@ -127,6 +127,8 @@ func TestEmptyPluralCases(t *testing.T) {
 		{"pound only is text", "en-US", "{count, plural, one {#} other {#}}", nil},
 		{"blank exact case is allowed", "en-US", "{count, plural, =0 {} one {# file} other {# files}}", nil},
 		{"unused category is not asked for", "ja", "{count, plural, one {} other {# 件}}", nil},
+		{"blank many for millions", "fr-FR", "{count, plural, one {# fichier} many {} other {# fichiers}}", []string{"many"}},
+		{"no many for millions", "fr-FR", "{count, plural, one {# fichier} other {# fichiers}}", nil},
 		{"nested in a tag", "en-US", "<b>{count, plural, one {# file} other {}}</b>", []string{"other"}},
 		{"filled", "en-US", "{count, plural, one {# file} other {# files}}", nil},
 		{"not ICU", "en-US", "plain text", nil},

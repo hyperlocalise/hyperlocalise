@@ -160,10 +160,17 @@ export function ReportsPage({
           const next = groups.find((entry) => entry.group === value);
           if (next) update({ tab: next.tabs[0] });
         }}
-        className="gap-6"
+        spacing="3u"
       >
         <Rows spacing="1u">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <Row
+            spacing="3u"
+            spacingY="1u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+          >
             {/* One group needs no tabs of its own: its reports' tabs below are enough. */}
             {groups.length > 1 ? (
               <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsLabel)}>
@@ -179,7 +186,7 @@ export function ReportsPage({
               projectId={projectId}
               settings={data}
             />
-          </div>
+          </Row>
           {data.summary.pendingDays > 0 ? (
             <Text size="xsmall" tone="subtle">
               {intl.formatMessage(messages.summaryPending)}
@@ -191,7 +198,7 @@ export function ReportsPage({
             </Text>
           ) : null}
         </Rows>
-        <TabsContent value={group} className="flex flex-col gap-6">
+        <TabsContent value={group} spacing="3u">
           <ReportsFilterBar
             organizationSlug={organizationSlug}
             tab={tab}
@@ -214,7 +221,7 @@ export function ReportsPage({
               ) : null
             }
           />
-          <div key={tab}>{report(tab)}</div>
+          <Box key={tab}>{report(tab)}</Box>
         </TabsContent>
       </Tabs>
       {ratesOpen ? (
@@ -272,7 +279,7 @@ function ReportsStatus({
   const intl = useIntl();
   return (
     <Row spacing="0.5u" alignY="center" textSize="xsmall" textTone="subtle" width="auto">
-      <span>
+      <Text tagName="span" size="inherit">
         {settings.startedAt
           ? intl.formatMessage(messages.recordingSince, {
               date: intl.formatDate(settings.startedAt, {
@@ -283,7 +290,7 @@ function ReportsStatus({
               }),
             })
           : intl.formatMessage(messages.notRecording)}
-      </span>
+      </Text>
       <Popover>
         <PopoverTrigger
           render={
@@ -299,8 +306,8 @@ function ReportsStatus({
           <InfoIcon aria-hidden className="size-3.5" />
         </PopoverTrigger>
         <PopoverContent align="end" spacing="1u">
-          <p>{intl.formatMessage(messages.freshness)}</p>
-          <p>{intl.formatMessage(messages.utcDays)}</p>
+          <Text size="inherit">{intl.formatMessage(messages.freshness)}</Text>
+          <Text size="inherit">{intl.formatMessage(messages.utcDays)}</Text>
           {/* Where the project's state now is: not counted here. */}
           {projectId ? (
             <Link

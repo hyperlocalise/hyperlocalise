@@ -15,25 +15,10 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import type { CatGroupOccurrence } from "@/lib/go-svc/go-svc-cat-groups.types";
-import type {
-  ContentEditorFormatCheck,
-  ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+
+import type { ContentEditorGroupVariantSaveInput } from "./store/content-editor-group-variants-controller";
 
 export type ContentEditorGroupingViewMode = "individual" | "grouped";
-
-export type ContentEditorGroupVariantSaveInput = {
-  /** The grouped queue row. */
-  segment: ContentEditorSegment;
-  locale: string;
-  /** Unlocked occurrences to write; other occurrences keep their translation. */
-  occurrences: CatGroupOccurrence[];
-  text: string;
-  approve: boolean;
-  /** Checks already shown for this translation, including guideline findings. */
-  formatChecks?: readonly ContentEditorFormatCheck[];
-};
 
 export type ContentEditorGroupingController = {
   view: ContentEditorGroupingViewMode;

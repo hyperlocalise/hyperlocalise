@@ -115,14 +115,14 @@ function ThemeMenuSegmentedControl() {
       layout="segmented"
     >
       {THEME_OPTIONS.map(({ value, icon: Icon, label }) => (
-        <DropdownMenuRadioItem
-          key={value}
-          value={value}
-          aria-label={intl.formatMessage(label)}
-          title={intl.formatMessage(label)}
-        >
-          <Icon className="size-4" />
-        </DropdownMenuRadioItem>
+        <Tooltip key={value}>
+          <TooltipTrigger
+            render={<DropdownMenuRadioItem value={value} aria-label={intl.formatMessage(label)} />}
+          >
+            <Icon className="size-4" />
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(label)}</TooltipContent>
+        </Tooltip>
       ))}
     </DropdownMenuRadioGroup>
   );

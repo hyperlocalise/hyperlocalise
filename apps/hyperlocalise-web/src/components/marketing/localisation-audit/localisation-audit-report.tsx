@@ -31,6 +31,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { LOCALISATION_AUDIT_METHODOLOGY_VERSION } from "@/lib/localisation-audit/credits/catalog";
 import {
   buildLocalisationAuditCriteria,
@@ -919,7 +920,6 @@ export function LocalisationAuditReportView({
                     <Link
                       href={`/${locale}/localisation-audit/${entry.domainSlug}`}
                       className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 sm:px-5"
-                      aria-label={copy.relatedScoreLink({ name, score: entry.score })}
                     >
                       <LocalisationAuditSiteMark
                         domainKey={entry.domainKey}
@@ -954,7 +954,8 @@ export function LocalisationAuditReportView({
                           auditToneTextClass(scoreTone(entry.score)),
                         )}
                       >
-                        {entry.score}
+                        <span aria-hidden>{entry.score}</span>
+                        <VisuallyHidden>{copy.relatedScore({ score: entry.score })}</VisuallyHidden>
                       </span>
                     </Link>
                   </li>

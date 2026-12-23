@@ -13,6 +13,8 @@
  * Version 2.0 or later.
  */
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { StatusPanel } from "@/components/ui/status-panel";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { ProviderLogo } from "@/components/model-picker/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -80,7 +82,19 @@ import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-he
 
 import { isJobStatusActive } from "./build-job-activity";
 import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
-import { JobAgentStatusPanel } from "./job-agent-status-panel";
+import type { JobStatusAction } from "./job-status-control";
+import {
+  AGENT_JOB_PANEL_PROPERTY_IDS,
+  JobAgentStatusPanel,
+  jobStatusIcon,
+} from "./job-agent-status-panel";
+import { jobActivityViewMessages } from "./job-activity-view.messages";
+import { jobAgentStatusPanelMessages } from "./job-agent-status-panel.messages";
+import {
+  JOB_PANEL_PROPERTY_IDS,
+  JobPropertiesGroup,
+  type JobPanelField,
+} from "./job-properties-group";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
 import {
@@ -476,7 +490,7 @@ export function NativeJobDetailContent({
   const layout = job ? jobDetailTaskLayoutFromRecord(job, intl) : null;
   const hasActivity = Boolean(job && !taskOwnerOnly && hasJobActivityFeed(job));
   const activity = useJobActivity({ organizationSlug, job: job && hasActivity ? job : null });
-  const showStatusPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
+  const showAgentPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
   const claimTask = useMutation({
     mutationFn: async (action: "claim" | "release") => {
       try {
@@ -793,6 +807,94 @@ export function NativeJobDetailContent({
   const showCancel = Boolean(job && canManageThisJob && canCancelJob(job));
   const showMarkFailed = Boolean(job && canManageThisJob && canMarkJobFailed(job));
   const showReopen = Boolean(job && canManageThisJob && canReopenTask(job));
+  const showMarkDone = Boolean(
+    job &&
+    (canEditJobFields || (taskOwnerOnly && canMarkOwnTaskDone)) &&
+    canMarkTaskDone(job) &&
+    (canMarkAnyTaskDone || (currentUserId !== undefined && job.ownerUserId === currentUserId)),
+  );
+  // The same actions as the header's, where the status itself stands.
+  const statusActions: JobStatusAction[] = [
+    ...(showMarkDone
+      ? [
+          {
+            id: "mark-done",
+            icon: CheckCircleIcon,
+            label: <FormattedMessage {...messages.markTaskDone} />,
+            onSelect: () => setMarkDoneDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(showReopen
+      ? [
+          {
+            id: "reopen",
+            icon: ArrowCounterClockwiseIcon,
+            label: <FormattedMessage {...messages.reopenTask} />,
+            onSelect: () => setReopenDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(showRetry
+      ? [
+          {
+            id: "retry",
+            icon: ArrowClockwiseIcon,
+            label: <FormattedMessage {...messages.retryJob} />,
+            onSelect: () => retryJob.mutate(),
+          },
+        ]
+      : []),
+    ...(showCancel
+      ? [
+          {
+            id: "cancel",
+            icon: ProhibitIcon,
+            label: <FormattedMessage {...messages.cancelJob} />,
+            onSelect: () => setCancelDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(showMarkFailed
+      ? [
+          {
+            id: "mark-failed",
+            icon: StopCircleIcon,
+            label: <FormattedMessage {...messages.markAsFailed} />,
+            destructive: true,
+            onSelect: () => setMarkFailedDialogOpen(true),
+          },
+        ]
+      : []),
+  ];
+  const panelPropertyIds = isProviderBacked
+    ? []
+    : showAgentPanel
+      ? AGENT_JOB_PANEL_PROPERTY_IDS
+      : JOB_PANEL_PROPERTY_IDS;
+  const panelField = (id: string, editable: boolean): JobPanelField | null => {
+    const value = properties.find((property) => property.id === id)?.value;
+    if (!value) return null;
+    return editable ? { control: value } : { text: value };
+  };
+  const mayAssign = canHandOutTask || (isNativeEditable && !taskOwnerOnly);
+  const panelProperties = {
+    statusLabel: job ? intl.formatMessage(getJobDisplayStatusMessage(job)) : "",
+    statusActions,
+    assignee:
+      job?.assigneeType === "agent" && !mayAssign
+        ? {
+            text: <FormattedMessage {...jobActivityViewMessages.agentName} />,
+            icon: <UnicornIcon className="size-4" />,
+          }
+        : panelField("assignees", mayAssign),
+    dueDate: isNativeEditable
+      ? panelField("due-date", true)
+      : job?.dueAt
+        ? panelField("due-date", false)
+        : null,
+    disabled: jobActionPending,
+  };
   // A failed job's notice carries Retry next to the reason; the header keeps it otherwise.
   const retryInNotice = isFailed && showRetry && showFailureNotice;
   const retryInHeader = showRetry && !retryInNotice;
@@ -864,9 +966,7 @@ export function NativeJobDetailContent({
           <FormattedMessage {...messages.releaseTask} />
         </Button>
       ) : null}
-      {(canEditJobFields || (taskOwnerOnly && canMarkOwnTaskDone)) &&
-      canMarkTaskDone(job) &&
-      (canMarkAnyTaskDone || (currentUserId !== undefined && job.ownerUserId === currentUserId)) ? (
+      {showMarkDone ? (
         <Button
           size="sm"
           variant="outline"
@@ -950,21 +1050,23 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
-        // The panel says these two, so they are not repeated under it.
         properties={[...properties, ...modelProperties].filter(
-          (property) =>
-            !showStatusPanel || (property.id !== "status" && property.id !== "progress"),
+          ({ id }) => !id || !panelPropertyIds.includes(id),
         )}
         statusPanel={
-          job && showStatusPanel ? (
+          !job || isProviderBacked ? undefined : showAgentPanel ? (
             <JobAgentStatusPanel
               jobStatus={job.status}
-              jobStatusLabel={intl.formatMessage(getJobDisplayStatusMessage(job))}
               targetLocales={readJobTargetLocales(job.inputPayload)}
               laterOpenJobCount={laterOpenJobCount}
               activity={activity}
+              properties={panelProperties}
             />
-          ) : undefined
+          ) : (
+            <StatusPanel aria-label={intl.formatMessage(jobAgentStatusPanelMessages.panel)}>
+              <JobPropertiesGroup {...panelProperties} statusIcon={jobStatusIcon(job.status)} />
+            </StatusPanel>
+          )
         }
         secondaryProperties={layout?.secondaryProperties ?? []}
         headerActions={headerActions}

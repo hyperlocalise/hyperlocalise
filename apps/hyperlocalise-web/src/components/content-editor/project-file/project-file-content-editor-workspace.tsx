@@ -40,7 +40,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import {
@@ -136,6 +136,7 @@ import type {
   ContentEditorBulkProgressListener,
 } from "@/components/content-editor/shared/dependencies";
 import type {
+  ContentEditorContentKind,
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
   ContentEditorSegment,
@@ -150,10 +151,8 @@ import {
   type ContentEditorProjectSource,
 } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorGroupingView } from "../groups/content-editor-grouping-view";
-import type {
-  ContentEditorGroupingController,
-  ContentEditorGroupVariantSaveInput,
-} from "../groups/content-editor-grouping-context";
+import type { ContentEditorGroupingController } from "../groups/content-editor-grouping-context";
+import type { ContentEditorGroupVariantSaveInput } from "../groups/store/content-editor-group-variants-controller";
 import { useContentEditorGroupingMode } from "../groups/use-content-editor-grouping-mode";
 import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
 import { strictestMaxLength } from "../groups/content-editor-group-copies";
@@ -219,6 +218,7 @@ import { useContentEditorLinkedSegmentSeek } from "./use-content-editor-linked-s
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
 import { useContentEditorWorkspaceQuerySync } from "./use-content-editor-workspace-query-sync";
 import { ContentEditorTaskScopeProvider } from "../shared/content-editor-task-scope-context";
+import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 import { downloadProjectFileContentEditorExport } from "./project-file-content-editor-export";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
@@ -658,7 +658,7 @@ export function ProjectFileContentEditorWorkspace({
 
       setIsExporting(true);
       try {
-        await downloadProjectFileContentEditorExport({
+        const { exported, truncated } = await downloadProjectFileContentEditorExport({
           goSvcClient,
           organizationSlug,
           projectId,
@@ -679,9 +679,20 @@ export function ProjectFileContentEditorWorkspace({
           onlySegment: linkedOnlySegment,
           intl,
         });
+        if (truncated) {
+          toast.warning(
+            intl.formatMessage(projectFileCatApiMessages.filteredExportTruncated, {
+              count: exported,
+            }),
+          );
+        }
       } catch (error) {
-        // Surface via console; queue UI already has empty/error states for load failures.
-        console.error(error);
+        // The dialog is closed by now, so nothing else says that no file came.
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : intl.formatMessage(projectFileCatApiMessages.failedToExportQueue),
+        );
       } finally {
         setIsExporting(false);
       }
@@ -1258,8 +1269,11 @@ export function ProjectFileContentEditorWorkspace({
     },
     [acceptsWord, getScanChecks, intl, qaPolicy, taskScoped],
   );
+  // Missing means go-svc did not say: it still refuses what it must.
+  const canManageStrings = contentEditorFile?.canManageStrings !== false;
   const canHideNativeStrings =
     isNativeProject &&
+    canManageStrings &&
     !taskScoped &&
     Boolean(
       contentEditorFile?.segments.some((segment) => !isFileBackedCatSegment(segment.contentKind)),
@@ -1701,15 +1715,45 @@ export function ProjectFileContentEditorWorkspace({
     [contentEditorFile?.canEditTranslations, intl, setStringsLocked],
   );
 
-  const reportBulkFailure = async (saving: Promise<void>) => {
+  /** Runs a bulk hide or lock, then says how many of the ticked strings it changed. */
+  const reportBulkChange = async (
+    segmentIds: readonly string[],
+    isChanged: (segment: {
+      isHidden?: boolean;
+      isLocked?: boolean;
+      contentKind?: ContentEditorContentKind;
+    }) => boolean,
+    doneMessage: MessageDescriptor,
+    save: (onProgress: ContentEditorBulkProgressListener) => Promise<void>,
+    onProgress?: ContentEditorBulkProgressListener,
+  ) => {
+    let saved = { completed: 0, total: segmentIds.length };
+    // Counted before saving, because the save shows the new state on the rows at once.
+    const ticked = new Set(segmentIds);
+    const count =
+      contentEditorFile?.segments.filter(
+        (segment) => ticked.has(segment.externalStringId) && isChanged(segment),
+      ).length ?? 0;
     try {
-      await saving;
+      await save((completed, total) => {
+        saved = { completed, total };
+        onProgress?.(completed, total);
+      });
+      toast.success(intl.formatMessage(doneMessage, { count }));
     } catch (error) {
-      toast.error(
+      const reason =
         error instanceof Error && error.message
           ? error.message
-          : intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangeFailed),
-      );
+          : intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangeFailed);
+      if (saved.completed > 0) {
+        // Saved in batches: the ones before the failure are kept.
+        toast.error(
+          intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangePartlySaved, saved),
+          { description: reason },
+        );
+      } else {
+        toast.error(reason);
+      }
       throw error;
     }
   };
@@ -2691,7 +2735,9 @@ export function ProjectFileContentEditorWorkspace({
                                                     },
                                                   }
                                                 : {}),
-                                              onSetMaxLength: handleSetMaxLength,
+                                              ...(canManageStrings
+                                                ? { onSetMaxLength: handleSetMaxLength }
+                                                : {}),
                                             }
                                           : {}),
                                         onUploadImage: saveTranslatedFile,
@@ -2769,42 +2815,48 @@ export function ProjectFileContentEditorWorkspace({
                                   contentEditorFile?.provider?.kind === "crowdin"
                                     ? {
                                         onBulkHide: (segmentIds, options) =>
-                                          reportBulkFailure(
-                                            handleSetStringsHidden(
-                                              segmentIds,
-                                              true,
-                                              options?.onProgress,
-                                            ),
+                                          reportBulkChange(
+                                            segmentIds,
+                                            (segment) =>
+                                              !segment.isHidden &&
+                                              !isFileBackedCatSegment(segment.contentKind),
+                                            projectFileCatWorkspaceMessages.stringsHidden,
+                                            (onProgress) =>
+                                              handleSetStringsHidden(segmentIds, true, onProgress),
+                                            options?.onProgress,
                                           ),
                                         onBulkUnhide: (segmentIds, options) =>
-                                          reportBulkFailure(
-                                            handleSetStringsHidden(
-                                              segmentIds,
-                                              false,
-                                              options?.onProgress,
-                                            ),
+                                          reportBulkChange(
+                                            segmentIds,
+                                            (segment) => Boolean(segment.isHidden),
+                                            projectFileCatWorkspaceMessages.stringsUnhidden,
+                                            (onProgress) =>
+                                              handleSetStringsHidden(segmentIds, false, onProgress),
+                                            options?.onProgress,
                                           ),
                                       }
                                     : {}),
-                                  ...(taskScoped
+                                  ...(taskScoped || !canManageStrings
                                     ? {}
                                     : {
                                         onSetLocked: handleSetStringsLocked,
                                         onBulkLock: (segmentIds, options) =>
-                                          reportBulkFailure(
-                                            handleSetStringsLocked(
-                                              segmentIds,
-                                              true,
-                                              options?.onProgress,
-                                            ),
+                                          reportBulkChange(
+                                            segmentIds,
+                                            (segment) => !segment.isLocked,
+                                            projectFileCatWorkspaceMessages.stringsLocked,
+                                            (onProgress) =>
+                                              handleSetStringsLocked(segmentIds, true, onProgress),
+                                            options?.onProgress,
                                           ),
                                         onBulkUnlock: (segmentIds, options) =>
-                                          reportBulkFailure(
-                                            handleSetStringsLocked(
-                                              segmentIds,
-                                              false,
-                                              options?.onProgress,
-                                            ),
+                                          reportBulkChange(
+                                            segmentIds,
+                                            (segment) => Boolean(segment.isLocked),
+                                            projectFileCatWorkspaceMessages.stringsUnlocked,
+                                            (onProgress) =>
+                                              handleSetStringsLocked(segmentIds, false, onProgress),
+                                            options?.onProgress,
                                           ),
                                       }),
                                   ...(isNativeProject &&

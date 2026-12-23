@@ -16,10 +16,12 @@ import { useState } from "react";
 import { CaretDownIcon, CheckCircleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type {
   DictionaryImportSummary,
@@ -61,9 +63,12 @@ export function SkippedLineRow({ entry }: { entry: DictionarySkippedLine }) {
       <Text tagName="span" font="mono" tone="subtle" size="inherit">
         {intl.formatMessage(messages.lineNumber, { line: entry.line })}
       </Text>
-      <Text tagName="span" lineClamp={1} font="mono" size="inherit" title={entry.word}>
-        {entry.word}
-      </Text>
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<Text tagName="span" lineClamp={1} font="mono" size="inherit" />}>
+          {entry.word}
+        </TooltipTrigger>
+        <TooltipContent>{entry.word}</TooltipContent>
+      </Tooltip>
       <span
         className={cn(isInvalidReason(entry.reason) ? "text-destructive" : "text-muted-foreground")}
       >
@@ -177,15 +182,15 @@ export function DictionaryImportResult({
       </Box>
       {summary.skipped > 0 && expanded ? (
         <Box border="top" paddingBottom="1u">
-          <ul>
+          <List spacing="0">
             {shown.map((entry) => (
               <SkippedLineRow key={`${entry.locale}:${entry.line}`} entry={entry} />
             ))}
-          </ul>
+          </List>
           {hidden > 0 ? (
-            <p className="px-4 pt-1 text-xs text-muted-foreground">
+            <Box tagName="p" paddingX="2u" paddingTop="0.5u" textSize="xsmall" textTone="subtle">
               <FormattedMessage {...messages.moreInDownload} values={{ count: hidden }} />
-            </p>
+            </Box>
           ) : null}
         </Box>
       ) : null}

@@ -45,6 +45,7 @@ import type {
 import { formatVideoTime, parseVideoTime } from "@/lib/visual-context/video-captions";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ProjectCaptureStringSearch } from "./project-capture-bindings-dialog";
 import { projectCaptureVideoDialogMessages as messages } from "./project-capture-video-dialog.messages";
@@ -293,9 +294,12 @@ function RangeRow({
           <FormattedMessage {...messages.timeRange} values={times} />
         </Button>
         <Column alignY="center">
-          <Text lineClamp={1} size="small" title={range.sourceText}>
-            {range.sourceText}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
+              {range.sourceText}
+            </TooltipTrigger>
+            <TooltipContent>{range.sourceText}</TooltipContent>
+          </Tooltip>
           <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
             {range.sourcePath ? `${range.sourcePath} · ` : ""}
             {range.key}

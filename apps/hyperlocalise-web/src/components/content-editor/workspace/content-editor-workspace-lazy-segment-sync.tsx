@@ -18,7 +18,7 @@ import { reaction } from "mobx";
 
 import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/project.schema";
 
-import { multilingualCellId } from "@/components/content-editor/multilingual/content-editor-multilingual-drafts";
+import { multilingualCellId } from "@/components/content-editor/multilingual/store/content-editor-multilingual-drafts-store";
 import { useNativeTargetLoader } from "@/components/content-editor/project-file/content-editor-native-target-context";
 import { resolveCatFileIdentity } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";

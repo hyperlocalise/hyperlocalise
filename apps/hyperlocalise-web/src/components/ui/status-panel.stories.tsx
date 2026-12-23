@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
@@ -84,9 +84,11 @@ export const Overview: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Translation" })).toBeVisible();
-    await expect(
-      canvas.getByRole("img", { name: "1 done, 1 failed, 1 in progress, 1 waiting" }),
-    ).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("region", { name: "Translation" })).toBeVisible());
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("img", { name: "1 done, 1 failed, 1 in progress, 1 waiting" }),
+      ).toBeVisible(),
+    );
   },
 };

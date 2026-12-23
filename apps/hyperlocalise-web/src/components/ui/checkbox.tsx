@@ -21,7 +21,10 @@ import { cn } from "@/lib/primitives/cn";
 
 type CheckedState = SDK.CheckedState;
 
-/** It takes no `className` or `style`. Space around it belongs to the parent. */
+/**
+ * Ticks an item in a list or form. To turn a setting on at once use `Switch`. It takes no
+ * `className` or `style`: space around it belongs to the parent.
+ */
 function Checkbox({
   align = "center",
   decorative = false,
@@ -42,15 +45,13 @@ function Checkbox({
   revealOnHover?: boolean;
   onCheckedChange?: (checked: CheckedState) => void;
 }) {
-  return (
+  const checkbox = (
     <SDK.Checkbox
       {...withoutLayoutOverrides(props)}
-      {...(decorative && { "aria-hidden": true, tabIndex: -1 })}
       onCheckedChange={(checked) => onCheckedChange?.(checked)}
       className={cn(
         "peer group/checkbox inline-block size-4 shrink-0 align-middle rounded-sm border border-input bg-background shadow-resting outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-checked:border-primary data-checked:bg-primary-solid data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary-solid data-indeterminate:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary-solid dark:data-indeterminate:bg-primary-solid",
         align === "text" && "mt-0.5",
-        decorative && "pointer-events-none",
         revealOnHover &&
           "opacity-0 transition-[opacity,box-shadow] group-hover:opacity-100 focus-visible:opacity-100 data-checked:opacity-100 data-indeterminate:opacity-100 pointer-coarse:opacity-100",
       )}
@@ -60,6 +61,14 @@ function Checkbox({
         <MinusIcon className="hidden size-3.5 group-data-indeterminate/checkbox:block" />
       </SDK.CheckboxIndicator>
     </SDK.Checkbox>
+  );
+  if (!decorative) return checkbox;
+  // `inert` also covers the hidden input beside the box. A negative tabindex would leave both
+  // reachable for screen readers inside the row that owns the press.
+  return (
+    <span inert aria-hidden className="contents">
+      {checkbox}
+    </span>
   );
 }
 

@@ -28,6 +28,12 @@ type updateCommentBody struct {
 	MentionedIssueIDs []string `json:"mentionedIssueIds"`
 }
 
+// issueCommentResponse answers a saved comment under two names. The web app reads issueComment.
+// Installed copies of Iris read comment, and without it their agent reports a saved comment as failed.
+func issueCommentResponse(comment map[string]any) map[string]any {
+	return map[string]any{"issueComment": comment, "comment": comment}
+}
+
 func (api *issueSheetAPI) createComment(ctx context.Context, actor issueSheetActor, project issueSheetProject, issueRef string, r *http.Request) (any, int, error) {
 	var body createCommentBody
 	if err := readIssueSheetBody(r, &body); err != nil {
@@ -132,7 +138,7 @@ func (api *issueSheetAPI) createComment(ctx context.Context, actor issueSheetAct
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"issueComment": comment}, 201, nil
+	return issueCommentResponse(comment), 201, nil
 }
 
 func uniqueStrings(values []string) []string {
@@ -248,7 +254,7 @@ func (api *issueSheetAPI) updateComment(ctx context.Context, actor issueSheetAct
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"issueComment": comment}, 200, nil
+	return issueCommentResponse(comment), 200, nil
 }
 
 func (api *issueSheetAPI) deleteComment(ctx context.Context, actor issueSheetActor, project issueSheetProject, issueRef, commentID string) (any, int, error) {

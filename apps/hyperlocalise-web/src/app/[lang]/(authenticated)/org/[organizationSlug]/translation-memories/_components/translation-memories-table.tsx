@@ -16,11 +16,12 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
-import { ResourceIdentity } from "@/components/project-icon/resource-identity";
+import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import type { MemoryListRow } from "./memory-list";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
 
@@ -74,20 +75,26 @@ function MemoryProjectsCell({
 }) {
   if (memory.projectLinkId) {
     return (
-      <OrgNavLink
-        href={`/org/${organizationSlug}/projects/${memory.projectLinkId}`}
-        prefetch
-        className="underline-offset-2 hover:text-foreground hover:underline"
-        title={label}
-      >
-        {label}
-      </OrgNavLink>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <OrgNavLink
+              href={`/org/${organizationSlug}/projects/${memory.projectLinkId}`}
+              prefetch
+              className="underline-offset-2 hover:text-foreground hover:underline"
+            />
+          }
+        >
+          {label}
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
     );
   }
 
   return (
     <Tooltip whenTruncated>
-      <TooltipTrigger render={<span />}>{label}</TooltipTrigger>
+      <TooltipTrigger render={<Text tagName="span" size="inherit" />}>{label}</TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
@@ -127,7 +134,9 @@ export function useTranslationMemoriesTableColumns(
       cell: (memory) =>
         memory.localeSummary ? (
           <Tooltip whenTruncated>
-            <TooltipTrigger render={<span />}>{memory.localeSummary}</TooltipTrigger>
+            <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
+              {memory.localeSummary}
+            </TooltipTrigger>
             <TooltipContent>{memory.localeSummary}</TooltipContent>
           </Tooltip>
         ) : null,

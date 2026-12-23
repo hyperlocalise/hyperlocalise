@@ -53,6 +53,11 @@ To stack a row on small screens, set `collapseBelow` to `small`, `medium` or `la
 Use Rows for groups that are always vertical. Its `dividers` prop draws a line between the
 children, for a panel of settings or results that bring their own padding.
 
+Grid's `columns` is a number of equal columns or a list of column widths: `fill` for the space
+that is left, `2fr` for a share of it, `auto` for the content, a length such as `20rem`, or
+`{ min, max }`. Both work per breakpoint, so a side panel that moves below its content on small
+screens is `columns={{ base: 1, large: ["fill", "20rem"] }}`.
+
 Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`rounded-xl`),
 `large` (16px) or `full`. Its `border` is `standard` for all sides, or `top`, `bottom`, `start` or
 `end` for one. For quiet cards and dividers, use `background="faint"` and `borderTone="faint"`.
@@ -60,8 +65,9 @@ Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`roun
 status (`info`, `positive`, `warn`, `critical`) and `primary` for a selection.
 
 `hideBelow` leaves a box out on narrow screens and `hideAbove` on wide ones. `minHeight="section"`
-keeps room for a loading, empty or error state. In a flex row, `pushToEnd` on Box or Row moves the
-last group to the far side and keeps it there when the row wraps.
+keeps room for a loading, empty or error state, and `minHeight="frame"` for one that stands in for a
+file or picture, usually with `borderStyle="dashed"`. In a flex row, `pushToEnd` on Box or Row moves
+the last group to the far side and keeps it there when the row wraps.
 
 Inside another flex group, give Row `width="auto"` so it takes only the space it needs.
 Set `minWidth="0"` on Row, Rows or Box when its content should truncate, and

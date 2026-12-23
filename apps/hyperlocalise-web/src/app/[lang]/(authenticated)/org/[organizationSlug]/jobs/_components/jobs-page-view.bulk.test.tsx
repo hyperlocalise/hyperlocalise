@@ -255,11 +255,11 @@ describe("jobs list bulk actions", () => {
         />
       </IntlProvider>,
     );
-    expect(screen.getByRole("button", { name: "Collapse Today" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Today/ })).toBeVisible();
     expect(screen.queryByText("Copy one")).toBeNull();
     expect(screen.getByText("Copy two")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Board" }));
-    expect(screen.queryByRole("button", { name: "Collapse Today" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Today/ })).toBeNull();
     expect(container.querySelector('[data-board-column="queued"]')).toHaveTextContent("Copy one");
     expect(container.querySelector('[data-board-column="running"]')).toHaveTextContent("Copy two");
   });
@@ -297,7 +297,7 @@ describe("jobs list bulk actions", () => {
         { ...job("older", "queued"), updatedAt: "2025-12-20T12:00:00Z" },
       ],
     });
-    expect(screen.getByRole("button", { name: "Collapse " + group })).toBeVisible();
+    expect(screen.getByRole("button", { name: new RegExp(`^${group}`) })).toBeVisible();
     expect(screen.getByText(date)).toBeVisible();
   });
 
@@ -325,11 +325,11 @@ describe("jobs list bulk actions", () => {
       ["Previous 7 days", 2],
       ["Older", 1],
     ] as const) {
-      expect(screen.getByRole("button", { name: "Collapse " + label })).toHaveTextContent(
+      expect(screen.getByRole("button", { name: new RegExp(`^${label}`) })).toHaveTextContent(
         label + count,
       );
     }
-    await userEvent.click(screen.getByRole("button", { name: "Collapse Today" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Today/ }));
     expect(screen.queryByText("Copy 20-12")).toBeNull();
     expect(screen.getByText("Copy 19-23")).toBeVisible();
   });

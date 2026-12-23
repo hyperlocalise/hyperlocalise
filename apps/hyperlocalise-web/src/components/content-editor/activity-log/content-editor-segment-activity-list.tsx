@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Badge } from "@/components/ui/badge";
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import { createElement, useMemo } from "react";
 import {
   ArrowUUpLeftIcon,
@@ -62,76 +66,74 @@ import { contentEditorSegmentActivityListMessages as messages } from "./content-
 type KindVisual = {
   icon: Icon;
   /** Icon circle, built from the semantic colour tokens. */
-  iconClassName: string;
-  badgeClassName: string;
+  iconTone: IconTileTone;
+  badgeIntent: SemanticIntent;
   label: MessageDescriptor;
 };
-
-const NEUTRAL_BADGE = "border-border bg-muted text-muted-foreground";
 
 function kindVisual(kind: SegmentActivityKind): KindVisual {
   switch (kind) {
     case "approval":
       return {
         icon: CheckCircleIcon,
-        iconClassName: "bg-success-muted text-success",
-        badgeClassName: "border-success-border bg-success-muted text-success",
+        iconTone: "success",
+        badgeIntent: "success",
         label: messages.kindApproval,
       };
     case "send_back":
       return {
         icon: ArrowUUpLeftIcon,
-        iconClassName: "bg-warning-muted text-warning",
-        badgeClassName: "border-warning-border bg-warning-muted text-warning",
+        iconTone: "warning",
+        badgeIntent: "warning",
         label: messages.kindSendBack,
       };
     case "qa_override":
       return {
         icon: ShieldWarningIcon,
-        iconClassName: "bg-destructive-muted text-destructive",
-        badgeClassName: "border-destructive-border bg-destructive-muted text-destructive",
+        iconTone: "destructive",
+        badgeIntent: "destructive",
         label: messages.kindQaOverride,
       };
     case "lock":
       return {
         icon: LockSimpleIcon,
-        iconClassName: "bg-muted text-foreground",
-        badgeClassName: NEUTRAL_BADGE,
+        iconTone: "content",
+        badgeIntent: "neutral",
         label: messages.kindLock,
       };
     case "visibility":
       return {
         icon: EyeSlashIcon,
-        iconClassName: "bg-muted text-foreground",
-        badgeClassName: NEUTRAL_BADGE,
+        iconTone: "content",
+        badgeIntent: "neutral",
         label: messages.kindVisibility,
       };
     case "edit":
       return {
         icon: PencilSimpleIcon,
-        iconClassName: "bg-muted text-muted-foreground",
-        badgeClassName: NEUTRAL_BADGE,
+        iconTone: "subtle",
+        badgeIntent: "neutral",
         label: messages.kindEdit,
       };
     case "comment":
       return {
         icon: ChatCircleIcon,
-        iconClassName: "bg-info-muted text-info",
-        badgeClassName: "border-info-border bg-info-muted text-info",
+        iconTone: "info",
+        badgeIntent: "info",
         label: messages.kindComment,
       };
     case "qa":
       return {
         icon: WarningIcon,
-        iconClassName: "bg-muted text-muted-foreground",
-        badgeClassName: NEUTRAL_BADGE,
+        iconTone: "subtle",
+        badgeIntent: "neutral",
         label: messages.kindQa,
       };
     case "other":
       return {
         icon: TextTIcon,
-        iconClassName: "bg-muted text-muted-foreground",
-        badgeClassName: NEUTRAL_BADGE,
+        iconTone: "subtle",
+        badgeIntent: "neutral",
         label: messages.kindOther,
       };
   }
@@ -211,59 +213,50 @@ function ActivityEntry({
     <Box tagName="li" paddingY="1.25u" data-activity-kind={kind}>
       <Columns spacing="1u" alignY="start">
         <Column width="content">
-          <div
-            className={cn(
-              "mt-0.5 grid size-6 place-content-center rounded-full",
-              visual.iconClassName,
-            )}
-            aria-hidden
-          >
+          <IconTile tone={visual.iconTone} size="xs" shape="circle" align="text">
             {createElement(visual.icon, {
               size: 13,
               weight: kind === "approval" ? "fill" : "regular",
             })}
-          </div>
+          </IconTile>
         </Column>
         <Column width="fluid">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <span
-              className={cn(
-                "rounded-full border px-1.5 text-2xs leading-4 font-medium",
-                visual.badgeClassName,
-              )}
-            >
+            <Badge intent={visual.badgeIntent} appearance="muted" size="xs">
               {intl.formatMessage(visual.label)}
-            </span>
+            </Badge>
             {editedAfterApproval ? (
-              <span className="rounded-full border border-warning-border bg-warning-muted px-1.5 text-2xs leading-4 font-medium text-warning">
+              <Badge intent="warning" appearance="muted" size="xs">
                 {intl.formatMessage(messages.editedAfterApproval)}
-              </span>
+              </Badge>
             ) : null}
             {origin && origin !== "unknown" ? (
-              <span className="rounded-full border border-border px-1.5 text-2xs leading-4 text-muted-foreground">
+              <Badge variant="outline" size="xs" weight="regular">
                 {intl.formatMessage(translationOriginMessages[origin])}
-              </span>
+              </Badge>
             ) : null}
-            <span className="ms-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground">
+            <Box tagName="span" pushToEnd flexSize="fixed" textSize="xsmall" textTone="subtle">
               <RelativeTime value={item.createdAt} now={now} />
-            </span>
+            </Box>
           </Row>
-          <p
-            className={cn(
-              "mt-1 text-sm leading-5 break-words text-muted-foreground",
-              kind === "approval" && "font-medium text-foreground",
-            )}
-          >
-            {intl.formatMessage(activityLogsPageContentMessages.eventDescription, {
-              actor: (
-                <Text tagName="span" weight="medium" tone="content" size="inherit">
-                  {item.actor.displayName}
-                </Text>
-              ),
-              action: intl.formatMessage(actionMessage(item)),
-              target: "",
-            })}
-          </p>
+          <Box paddingTop="0.5u">
+            <Text
+              size="small"
+              breakBehavior="word"
+              weight={kind === "approval" ? "medium" : undefined}
+              tone={kind === "approval" ? "content" : "subtle"}
+            >
+              {intl.formatMessage(activityLogsPageContentMessages.eventDescription, {
+                actor: (
+                  <Text tagName="span" weight="medium" tone="content" size="inherit">
+                    {item.actor.displayName}
+                  </Text>
+                ),
+                action: intl.formatMessage(actionMessage(item)),
+                target: "",
+              })}
+            </Text>
+          </Box>
           {change ? <RevisionChange before={change.before} after={change.after} /> : null}
         </Column>
       </Columns>
@@ -395,7 +388,7 @@ export function ContentEditorSegmentActivityList({
           {intl.formatMessage(messages.filterEmpty)}
         </Box>
       ) : (
-        <ol className="divide-y divide-border">
+        <List ordered variant="divided">
           {visible.map((item) => (
             <ActivityEntry
               key={item.id}
@@ -406,7 +399,7 @@ export function ContentEditorSegmentActivityList({
               revisionsComplete={revisionsComplete}
             />
           ))}
-        </ol>
+        </List>
       )}
     </Rows>
   );

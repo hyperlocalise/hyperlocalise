@@ -516,7 +516,11 @@ export function CanvaConnectionPanel({
               <FormattedMessage {...canvaConnectionPanelMessages.tokenDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <Input readOnly value={revealedToken ?? ""} />
+          <Input
+            readOnly
+            aria-label={intl.formatMessage(canvaConnectionPanelMessages.tokenFieldName)}
+            value={revealedToken ?? ""}
+          />
           <DialogFooter>
             <CopyButton value={revealedToken ?? ""} size="default">
               <FormattedMessage {...canvaConnectionPanelMessages.copyToken} />

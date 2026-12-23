@@ -15,62 +15,75 @@ import { WarningIcon, InfoIcon } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
-import { Button } from "./button";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
-
+import { Button } from "./button";
+import { Grid } from "./layout/grid";
+import { Rows } from "./layout/rows";
 import { SEMANTIC_INTENTS } from "./semantic-intent";
+import { Text } from "./typography";
 
 const meta = {
   title: "UI/Alert",
   component: Alert,
+  tags: ["autodocs"],
+  args: { intent: "info", appearance: "muted", announce: "static" },
+  argTypes: {
+    intent: { control: "select", options: SEMANTIC_INTENTS },
+    appearance: { control: "inline-radio", options: ["muted", "solid"] },
+    announce: { control: "inline-radio", options: ["static", "polite", "urgent"] },
+    // Replaced by `intent` and `announce`.
+    variant: { control: false },
+    role: { control: false },
+    children: { control: false },
+  },
 } satisfies Meta<typeof Alert>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex max-w-3xl flex-col gap-4 p-6">
-      <Alert>
-        <InfoIcon />
-        <AlertTitle>Provider sync is running</AlertTitle>
-        <AlertDescription>
-          New source strings will appear after the current sync completes.
-        </AlertDescription>
-      </Alert>
-      <Alert variant="destructive">
-        <WarningIcon />
-        <AlertTitle>Write-back failed</AlertTitle>
-        <AlertDescription>
-          Resolve the provider connection before retrying this job.
-        </AlertDescription>
-      </Alert>
-      <Alert>
-        <InfoIcon />
-        <AlertTitle>GitHub repository connected</AlertTitle>
-        <AlertDescription>
-          Automation can open translation pull requests for this project.
-        </AlertDescription>
-        <AlertAction>
-          <Button size="sm" variant="outline">
-            Configure
-          </Button>
-        </AlertAction>
-      </Alert>
-    </div>
+/** A notice about the current view. Always pass `intent` for its look and `announce` for its voice. */
+export const Default: Story = {
+  render: (args) => (
+    <Alert {...args}>
+      <InfoIcon />
+      <AlertTitle>Provider sync is running</AlertTitle>
+      <AlertDescription>
+        New source strings will appear after the current sync completes.
+      </AlertDescription>
+    </Alert>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Provider sync is running")).toBeInTheDocument();
+    await expect(canvas.queryByRole("status")).not.toBeInTheDocument();
   },
 };
 
-export const LightIntentMatrix: Story = {
-  globals: { theme: "light" },
+/** One action that solves the problem or leads to it. It sits at the end of the notice. */
+export const WithAction: Story = {
+  args: { intent: "success" },
+  render: (args) => (
+    <Alert {...args}>
+      <InfoIcon />
+      <AlertTitle>GitHub repository connected</AlertTitle>
+      <AlertDescription>
+        Automation can open translation pull requests for this project.
+      </AlertDescription>
+      <AlertAction>
+        <Button size="sm" variant="outline">
+          Configure
+        </Button>
+      </AlertAction>
+    </Alert>
+  ),
+};
+
+/** `intent` is what the notice means. `muted` fits most pages, and `solid` is for what can't wait. */
+export const Intents: Story = {
   render: () => (
-    <div className="grid max-w-5xl gap-6 bg-background p-6 text-foreground md:grid-cols-2">
+    <Grid columns={{ base: 1, medium: 2 }} spacing="3u">
       {(["muted", "solid"] as const).map((appearance) => (
-        <section key={appearance} className="flex flex-col gap-3">
-          <h2 className="text-sm font-medium">{appearance}</h2>
+        <Rows key={appearance} spacing="1.5u">
+          <Text weight="medium">{appearance}</Text>
           {SEMANTIC_INTENTS.map((intent) => (
             <Alert key={intent} intent={intent} appearance={appearance} announce="static">
               <InfoIcon />
@@ -80,9 +93,9 @@ export const LightIntentMatrix: Story = {
               </AlertDescription>
             </Alert>
           ))}
-        </section>
+        </Rows>
       ))}
-    </div>
+    </Grid>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
@@ -93,16 +106,23 @@ export const LightIntentMatrix: Story = {
   },
 };
 
-export const DarkIntentMatrix: Story = {
-  ...LightIntentMatrix,
-  globals: { theme: "dark" },
+/** The older `variant` prop, still used in some places. Use `intent` for new notices. */
+export const OlderVariant: Story = {
+  args: { intent: undefined, appearance: undefined, variant: "destructive" },
+  render: (args) => (
+    <Alert {...args}>
+      <WarningIcon />
+      <AlertTitle>Write-back failed</AlertTitle>
+      <AlertDescription>Resolve the provider connection before retrying this job.</AlertDescription>
+    </Alert>
+  ),
 };
 
 function AnnouncementBehaviorDemo() {
   const [progress, setProgress] = useState(40);
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4 p-6">
+    <Rows spacing="2u">
       <Alert announce="static" intent="info">
         <InfoIcon />
         <AlertTitle>Static guidance</AlertTitle>
@@ -125,7 +145,7 @@ function AnnouncementBehaviorDemo() {
         <AlertTitle>Urgent announcement</AlertTitle>
         <AlertDescription>Write-back failed. Retry before the provider sync runs.</AlertDescription>
       </Alert>
-    </div>
+    </Rows>
   );
 }
 
@@ -146,4 +166,22 @@ export const AnnouncementBehavior: Story = {
     await expect(canvas.getByRole("status")).toBe(status);
     await expect(status).toHaveTextContent("Scan 50% complete.");
   },
+};
+
+/** `compact` fits one or two lines inside a panel, dialog or editor. */
+export const Compact: Story = {
+  render: () => (
+    <div className="flex w-full max-w-md flex-col gap-3">
+      <Alert announce="static" intent="warning" size="compact">
+        <WarningIcon />
+        <AlertDescription>Only approved translations are pushed.</AlertDescription>
+      </Alert>
+      <Alert announce="static" intent="info" size="compact">
+        <InfoIcon />
+        <AlertDescription>
+          This file has no translation yet, so it shows the source text until someone starts.
+        </AlertDescription>
+      </Alert>
+    </div>
+  ),
 };

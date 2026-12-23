@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect, useState } from "react";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import { OperationProgress } from "./operation-progress";
@@ -40,7 +40,7 @@ export const RealCount: Story = {
     await expect(
       await canvas.findByRole("progressbar", { name: "Deleting screenshots" }),
     ).toHaveAttribute("aria-valuenow", "24");
-    await expect(canvas.getByText("12 of 50")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("12 of 50")).toBeVisible());
     await expect(canvas.getByRole("button", { name: "Stop" })).toBeEnabled();
   },
 };
@@ -48,7 +48,7 @@ export const RealCount: Story = {
 export const SomeFailed: Story = {
   args: { completed: 41, total: 50, failed: 2, onStop: () => undefined },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("2 failed")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("2 failed")).toBeVisible());
   },
 };
 

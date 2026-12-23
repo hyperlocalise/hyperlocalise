@@ -17,7 +17,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { siBitbucket, siGithub, siGitlab } from "simple-icons";
 
-import { PromptInputButton } from "@/components/ai-elements/prompt-input";
+import { PromptInputButton } from "@/packages/chatting-with-ai/prompt-input";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -35,6 +35,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import type { ChatRepository, ChatRepositoryProvider } from "./chat-repository";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { repositorySelectorMessages as messages } from "./repository-selector.messages";
 
 type RepositorySelectorTriggerStyle = "button" | "prompt-input";
@@ -223,8 +224,10 @@ export function RepositorySelector({
           <RepositorySelectorTrigger
             triggerStyle={triggerStyle}
             className={interactiveTriggerClassName}
-            aria-label={intl.formatMessage(messages.repoSelectorAria)}
           >
+            <VisuallyHidden>
+              <FormattedMessage {...messages.repoSelectorAria} />:{" "}
+            </VisuallyHidden>
             <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
             <span className="max-w-44 truncate">
               {selectedRepository?.fullName || intl.formatMessage(messages.repoPlaceholder)}

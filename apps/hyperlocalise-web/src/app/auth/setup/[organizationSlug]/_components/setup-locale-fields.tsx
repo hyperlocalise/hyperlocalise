@@ -34,6 +34,7 @@ import { InputGroupAddon } from "@/components/ui/input-group";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
   canonicalizeLocale,
@@ -225,18 +226,24 @@ export function SetupTargetLocalesField({
         <ComboboxChips className="min-h-10 w-full" aria-invalid={Boolean(error)}>
           <ComboboxValue>
             {selectedOptions.map((option) => (
-              <ComboboxChip
-                key={option.code}
-                value={option}
-                className="h-6 gap-1.5 ps-2"
-                title={option.code}
-                removeLabel={intl.formatMessage(messages.removeLanguage, {
-                  language: option.label,
-                })}
-              >
-                <LocaleFlag flag={option.flag} />
-                {option.label}
-              </ComboboxChip>
+              <Tooltip key={option.code}>
+                <TooltipTrigger
+                  render={
+                    <ComboboxChip
+                      data-slot="combobox-chip"
+                      value={option}
+                      className="h-6 gap-1.5 ps-2"
+                      removeLabel={intl.formatMessage(messages.removeLanguage, {
+                        language: option.label,
+                      })}
+                    />
+                  }
+                >
+                  <LocaleFlag flag={option.flag} />
+                  {option.label}
+                </TooltipTrigger>
+                <TooltipContent>{option.code}</TooltipContent>
+              </Tooltip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput

@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Skeleton } from "@/components/ui/skeleton";
+import { Grid } from "@/components/ui/layout/grid";
 import { DateRangeInput } from "@/components/ui/date-input";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -42,6 +44,7 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   EMPTY_ADVANCED_QUEUE_FILTER,
   advancedQueueFilterSupportsLabels,
@@ -121,32 +124,38 @@ function LabelMultiSelect({
 
   return (
     <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            width="full"
-            align="start"
-            className="min-w-0 font-normal tabular-nums"
-            aria-label={intl.formatMessage(messages.selectLabels)}
-            title={summary}
-          />
-        }
-      >
-        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-          {summary}
-        </Text>
-      </PopoverTrigger>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  width="full"
+                  align="start"
+                  className="min-w-0 font-normal tabular-nums"
+                  aria-label={intl.formatMessage(messages.selectLabels)}
+                />
+              }
+            />
+          }
+        >
+          <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+            {summary}
+          </Text>
+        </TooltipTrigger>
+        <TooltipContent>{summary}</TooltipContent>
+      </Tooltip>
       <PopoverContent align="start" width="sm" padding="1u">
         <ScrollArea overscroll="contain" maxHeight="medium">
           <Rows spacing="0.5u">
             {isLoading ? (
               <Rows spacing="0.5u" aria-busy="true">
-                <div className="h-8 w-full rounded-md bg-muted-faint" />
-                <div className="h-8 w-5/6 rounded-md bg-muted-faint" />
-                <div className="h-8 w-2/3 rounded-md bg-muted-faint" />
+                <Skeleton shape="tile" height={8} width="full" />
+                <Skeleton shape="tile" height={8} width="5/6" />
+                <Skeleton shape="tile" height={8} width="2/3" />
               </Rows>
             ) : labels.length === 0 ? (
               <Box tagName="p" paddingX="1u" paddingY="0.75u" textSize="small" textTone="subtle">
@@ -169,15 +178,14 @@ function LabelMultiSelect({
                         );
                       }}
                     />
-                    <Text
-                      tagName="span"
-                      minWidth="0"
-                      lineClamp={1}
-                      size="inherit"
-                      title={label.title}
-                    >
-                      {label.title}
-                    </Text>
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger
+                        render={<Text tagName="span" minWidth="0" lineClamp={1} size="inherit" />}
+                      >
+                        {label.title}
+                      </TooltipTrigger>
+                      <TooltipContent>{label.title}</TooltipContent>
+                    </Tooltip>
                   </label>
                 );
               })
@@ -214,12 +222,17 @@ function FilterRow({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+    <Grid
+      columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
+      spacingX="1.5u"
+      spacingY="0.75u"
+      alignY="center"
+    >
       <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
         {label}
       </Label>
       <Box minWidth="0">{children}</Box>
-    </div>
+    </Grid>
   );
 }
 
@@ -340,9 +353,9 @@ export function ContentEditorAdvancedQueueFilterDialog({
           }}
         >
           <Rows spacing="2u">
-            <p className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <Text size="xxsmall" weight="semibold" capitalization="label" tone="subtle">
               <FormattedMessage {...messages.stringsSection} />
-            </p>
+            </Text>
 
             <FilterRow
               label={<FormattedMessage {...messages.stringsAdded} />}
@@ -405,7 +418,12 @@ export function ContentEditorAdvancedQueueFilterDialog({
 
             {showLabels ? (
               <>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+                <Grid
+                  columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
+                  spacingX="1.5u"
+                  spacingY="0.75u"
+                  alignY="center"
+                >
                   <Select
                     value={draft.includeLabelMode ?? "include_all"}
                     items={[
@@ -444,8 +462,13 @@ export function ContentEditorAdvancedQueueFilterDialog({
                     }
                     placeholder={selectPlaceholder}
                   />
-                </div>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
+                </Grid>
+                <Grid
+                  columns={{ base: 1, small: [{ min: "0", max: "11rem" }, "fill"] }}
+                  spacingX="1.5u"
+                  spacingY="0.75u"
+                  alignY="center"
+                >
                   <Select
                     value={draft.excludeLabelMode ?? "exclude_all"}
                     items={[
@@ -484,7 +507,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                     }
                     placeholder={selectPlaceholder}
                   />
-                </div>
+                </Grid>
                 <Row spacing="1u" alignY="center">
                   <Checkbox
                     id="cat-without-labels"

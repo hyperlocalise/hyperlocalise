@@ -70,11 +70,13 @@ const maxWidthClassNames = {
   wide: "max-w-5xl",
   page: "max-w-7xl",
   workspace: "max-w-[96rem]",
+  document: "max-w-[46rem]",
 } as const;
 
 const minHeightClassNames = {
   "0": "min-h-0",
   section: "min-h-48",
+  frame: "min-h-56",
   screen: "min-h-screen",
 } as const;
 
@@ -82,6 +84,7 @@ const flexSizeClassNames = {
   fill: "min-h-0 min-w-0 flex-1",
   fixed: "shrink-0",
   grow: "flex-1",
+  "grow-or-full-row": "min-w-0 basis-full lg:flex-1",
 } as const;
 
 const overflowClassNames = {
@@ -161,7 +164,8 @@ export type BoxProps = LayoutProps & {
   maxWidth?: keyof typeof maxWidthClassNames;
   /**
    * `fill` takes the remaining space and can shrink below its content, `grow` takes it without
-   * shrinking below its content, and `fixed` keeps the intrinsic size.
+   * shrinking below its content, and `fixed` keeps the intrinsic size. `grow-or-full-row` has a row
+   * of its own below the `lg` breakpoint, in a parent that wraps, and grows from there up.
    */
   flexSize?: keyof typeof flexSizeClassNames;
   overflow?: keyof typeof overflowClassNames;
@@ -170,7 +174,8 @@ export type BoxProps = LayoutProps & {
   centered?: boolean;
   /**
    * `0` lets a flex or grid child shrink, so its own content can scroll or truncate. `section`
-   * keeps room for a loading, empty or error state.
+   * keeps room for a loading, empty or error state, and `frame` for one that stands in for a file
+   * or picture.
    */
   minHeight?: keyof typeof minHeightClassNames;
   minWidth?: "0";
@@ -185,6 +190,8 @@ export type BoxProps = LayoutProps & {
   border?: BoxBorder;
   /** `faint` is for dividers and cards inside another bordered area, `critical` for invalid input. */
   borderTone?: BoxBorderTone;
+  /** `dashed` marks the place where a file or picture will appear. */
+  borderStyle?: "dashed";
   borderRadius?: BoxBorderRadius;
   shadow?: "resting";
   /** Stacks a flex row vertically below this breakpoint, for a row that is also a card. */
@@ -228,6 +235,7 @@ function Box({
   background,
   border,
   borderTone = "standard",
+  borderStyle,
   borderRadius,
   shadow,
   collapseBelow,
@@ -272,6 +280,7 @@ function Box({
       background ? backgroundClassNames[background] : undefined,
       border ? borderClassNames[border] : undefined,
       border && border !== "none" ? borderToneClassNames[borderTone] : undefined,
+      borderStyle === "dashed" && "border-dashed",
       borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
       shadow === "resting" && "shadow-resting",
       collapseBelow && collapseBelowClassNames[collapseBelow],

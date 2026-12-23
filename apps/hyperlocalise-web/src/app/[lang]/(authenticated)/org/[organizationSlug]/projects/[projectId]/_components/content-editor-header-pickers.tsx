@@ -39,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -179,24 +180,32 @@ export function ContentEditorFileTreePicker({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            variant="outline"
-            size="sm"
-            width="full"
-            align="start"
-            className="h-8 max-w-44 font-mono text-xs"
-            title={triggerTitle}
-            aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.sourceFileAriaLabel)}
-          />
-        }
-      >
-        <FilePickerIcon className="size-4 text-muted-foreground" />
-        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-          {triggerLabel}
-        </Text>
-      </DialogTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DialogTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  width="full"
+                  align="start"
+                  className="h-8 max-w-44 font-mono text-xs"
+                  aria-label={intl.formatMessage(
+                    contentEditorHeaderPickersMessages.sourceFileAriaLabel,
+                  )}
+                />
+              }
+            />
+          }
+        >
+          <FilePickerIcon className="size-4 text-muted-foreground" />
+          <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+            {triggerLabel}
+          </Text>
+        </TooltipTrigger>
+        <TooltipContent>{triggerTitle}</TooltipContent>
+      </Tooltip>
       <DialogContent size="3xl" padding="0" spacing="0" scroll="body" height="tall">
         <DialogHeader inset="standard">
           <DialogTitle>

@@ -17,6 +17,7 @@ import { useIntl, type IntlShape } from "react-intl";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { contentEditorSegmentTagsMessages as messages } from "./content-editor-segment-tags.messages";
 
@@ -71,21 +72,26 @@ export function ContentEditorSegmentTags({
         const label = segmentTagLabel(intl, tag, kind);
 
         return (
-          <Badge
-            key={`${tag}-${index}`}
-            variant="outline"
-            intent={kind === "issue" ? "destructive" : undefined}
-            appearance={kind === "issue" ? "outline" : undefined}
-            font={kind === "type" ? "mono" : "sans"}
-            weight="regular"
-            size={size}
-            maxWidth="full"
-            title={label}
-          >
-            <Text tagName="span" lineClamp={1} size="inherit">
-              {label}
-            </Text>
-          </Badge>
+          <Tooltip whenTruncated key={`${tag}-${index}`}>
+            <TooltipTrigger
+              render={
+                <Badge
+                  variant="outline"
+                  intent={kind === "issue" ? "destructive" : undefined}
+                  appearance={kind === "issue" ? "outline" : undefined}
+                  font={kind === "type" ? "mono" : "sans"}
+                  weight="regular"
+                  size={size}
+                  maxWidth="full"
+                />
+              }
+            >
+              <Text tagName="span" lineClamp={1} size="inherit">
+                {label}
+              </Text>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+          </Tooltip>
         );
       })}
     </div>

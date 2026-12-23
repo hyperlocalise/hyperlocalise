@@ -17,8 +17,8 @@ import { ContentEditorVideoWorkspace } from "./content-editor-video-workspace";
 import { imageViewerMessages } from "./content-editor-image-viewer.messages";
 import { ContentEditorImageWorkspace } from "./content-editor-image-workspace";
 
-import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
-import type { DocumentAssistantServices } from "@/components/document-editor/document-editor-assistant.types";
+import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
+import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { observer } from "mobx-react-lite";
@@ -63,6 +63,7 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Title } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 
@@ -120,9 +121,16 @@ const ContentEditorOfficeFileViewerPane = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
+      <Box
+        display="flex"
+        minHeight="frame"
+        alignX="center"
+        alignY="center"
+        border="standard"
+        borderStyle="dashed"
+      >
         <Spinner size="lg" tone="subtle" />
-      </div>
+      </Box>
     ),
   },
 );
@@ -135,9 +143,16 @@ const ContentEditorPdfFileViewerPane = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
+      <Box
+        display="flex"
+        minHeight="frame"
+        alignX="center"
+        alignY="center"
+        border="standard"
+        borderStyle="dashed"
+      >
         <Spinner size="lg" tone="subtle" />
-      </div>
+      </Box>
     ),
   },
 );
@@ -454,9 +469,14 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           {/* Wide enough for the badges and avatars, so that the buttons wrap instead of covering them. */}
           <div className="min-w-[min(100%,17rem)] flex-1">
             <Row spacing="1u" alignY="center">
-              <Title tagName="h1" size="xxsmall" weight="medium" lineClamp={1} title={displayName}>
-                {displayName}
-              </Title>
+              <Tooltip whenTruncated>
+                <TooltipTrigger
+                  render={<Title tagName="h1" size="xxsmall" weight="medium" lineClamp={1} />}
+                >
+                  {displayName}
+                </TooltipTrigger>
+                <TooltipContent>{displayName}</TooltipContent>
+              </Tooltip>
               <FileViewLocalePill>
                 {segment.sourceLocale} → {segment.targetLocale}
               </FileViewLocalePill>

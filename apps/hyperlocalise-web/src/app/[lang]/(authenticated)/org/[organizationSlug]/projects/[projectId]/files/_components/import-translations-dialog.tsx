@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { FileDropArea, FilePickerButton, filePathInFolder } from "@/components/ui/file-drop-area";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -50,8 +51,8 @@ import {
 import {
   allowedTranslationImportProtections,
   TranslationImportProtectionOptions,
-} from "@/components/translation-import/translation-import-protection-options";
-import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
+} from "@/packages/importing-translations/translation-import-protection-options";
+import { TranslationImportStatusToggle } from "@/packages/importing-translations/translation-import-status-toggle";
 import {
   defaultTranslationImportProtections,
   defaultTranslationImportStatus,
@@ -560,7 +561,7 @@ function ImportFileRowItem({
           </Button>
         </Row>
 
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]">
+        <Grid columns={{ base: 1, small: ["fill", { min: "0", max: "11rem" }] }} spacing="1u">
           <Select
             value={row.sourcePath ?? ""}
             onValueChange={(value) => onChange({ sourcePath: (value as string) || null })}
@@ -635,7 +636,7 @@ function ImportFileRowItem({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Grid>
 
         {rowFormatMismatch(row) ? (
           <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="critical">

@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Badge } from "@/components/ui/badge";
+import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import type { MouseEvent, ReactNode } from "react";
 import { CaretRightIcon, DotsThreeIcon, TranslateIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -83,11 +86,11 @@ export const usageStatusMessages: Record<GlossaryTermUsageStatus, MessageDescrip
   forbidden: messages.statusForbidden,
 };
 
-const usageStatusDotClass: Record<GlossaryTermUsageStatus, string> = {
-  preferred: "bg-success",
-  admitted: "bg-primary",
-  deprecated: "bg-warning",
-  forbidden: "bg-destructive",
+const USAGE_STATUS_DOT_TONE: Record<GlossaryTermUsageStatus, StatusDotTone> = {
+  preferred: "success",
+  admitted: "primary",
+  deprecated: "warning",
+  forbidden: "destructive",
 };
 
 /** Deprecated and forbidden terms are the ones QA flags, so they stand out. */
@@ -103,17 +106,12 @@ const flaggedTermClass: Partial<Record<GlossaryTermUsageStatus, string>> = {
 
 export function TermUsageDot({
   status,
-  className,
+  size = "small",
 }: {
   status: GlossaryTermUsageStatus;
-  className?: string;
+  size?: "small" | "medium";
 }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("size-1.5 shrink-0 rounded-full", usageStatusDotClass[status], className)}
-    />
-  );
+  return <StatusDot tone={USAGE_STATUS_DOT_TONE[status]} size={size} />;
 }
 
 export function GlossaryTermStatusChips({
@@ -159,7 +157,7 @@ export function GlossaryTermStatusChips({
           onClick={() => onSelect(active === status ? "" : status)}
           count={counts[status] ?? 0}
         >
-          <TermUsageDot status={status} className="size-2" />
+          <TermUsageDot status={status} size="medium" />
           {intl.formatMessage(usageStatusMessages[status])}
         </StatusChip>
       ))}
@@ -302,14 +300,13 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
               >
                 {term.term}
               </span>
-              <span
-                className={cn(
-                  "shrink-0 rounded-full px-1.5 text-2xs leading-4 font-semibold",
-                  flagged,
-                )}
+              <Badge
+                intent={status === "forbidden" ? "destructive" : "warning"}
+                appearance="muted"
+                size="xs"
               >
                 {intl.formatMessage(usageStatusMessages[status])}
-              </span>
+              </Badge>
             </Row>
           );
         }
@@ -347,27 +344,22 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
   );
 }
 
-const reviewBadge: Record<string, { message: MessageDescriptor; className: string }> = {
-  approved: { message: messages.reviewApproved, className: "bg-success-muted text-success" },
-  proposed: { message: messages.reviewDraft, className: "bg-warning-muted text-warning" },
+const reviewBadge: Record<string, { message: MessageDescriptor; intent: SemanticIntent }> = {
+  approved: { message: messages.reviewApproved, intent: "success" },
+  proposed: { message: messages.reviewDraft, intent: "warning" },
   rejected: {
     message: messages.reviewRejected,
-    className: "bg-destructive-muted text-destructive",
+    intent: "destructive",
   },
-  superseded: { message: messages.reviewSuperseded, className: "bg-muted text-muted-foreground" },
+  superseded: { message: messages.reviewSuperseded, intent: "neutral" },
 };
 
 function ReviewBadge({ status }: { status: string }) {
   const badge = reviewBadge[status] ?? reviewBadge.approved!;
   return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2 py-0.5 text-xs leading-[18px] font-semibold",
-        badge.className,
-      )}
-    >
+    <Badge intent={badge.intent} appearance="muted">
       <FormattedMessage {...badge.message} />
-    </span>
+    </Badge>
   );
 }
 
@@ -658,7 +650,7 @@ export function GlossaryConceptBulkBar({
                         variant={status === "forbidden" ? "destructive" : "default"}
                         onClick={() => onChangeStatus(language.locale, status)}
                       >
-                        <TermUsageDot status={status} className="size-2" />
+                        <TermUsageDot status={status} size="medium" />
                         {intl.formatMessage(usageStatusMessages[status])}
                       </DropdownMenuItem>
                     ))}

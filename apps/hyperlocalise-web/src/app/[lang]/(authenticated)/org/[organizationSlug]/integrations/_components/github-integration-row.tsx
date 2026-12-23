@@ -38,6 +38,7 @@ import { createApiClient } from "@/lib/api-client";
 import { cn } from "@/lib/primitives/cn";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const api = createApiClient();
 
@@ -427,19 +428,27 @@ export function GitHubIntegrationRow({
                 <FormattedMessage {...githubIntegrationRowMessages.manageAccessOnGitHub} />
               </Button>
             ) : null}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => syncRepositories.mutate()}
-              pending={syncRepositories.isPending}
-              pendingLabel={
-                <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
-              }
-              title={intl.formatMessage(githubIntegrationRowMessages.refreshRepoListTitle)}
-            >
-              <ArrowClockwiseIcon className="size-4" data-icon="inline-start" />
-              <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => syncRepositories.mutate()}
+                    pending={syncRepositories.isPending}
+                    pendingLabel={
+                      <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
+                    }
+                  />
+                }
+              >
+                <ArrowClockwiseIcon className="size-4" data-icon="inline-start" />
+                <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(githubIntegrationRowMessages.refreshRepoListTitle)}
+              </TooltipContent>
+            </Tooltip>
             <Button
               variant="outline"
               size="sm"

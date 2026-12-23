@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -472,9 +473,9 @@ function ActivityRow({
         href={href}
         className="flex items-center gap-3 px-4 py-3 text-sm outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <IconTile shape="circle">
           <IconComponent aria-hidden className="size-4" />
-        </span>
+        </IconTile>
         <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center">
           <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
             <Text tagName="span" breakBehavior="word" size="inherit">

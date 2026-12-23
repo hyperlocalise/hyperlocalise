@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { CaretDownIcon, FolderSimpleIcon, PlusCircleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { ProjectIconTile } from "@/components/project-icon/project-icon-tile";
+import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -34,7 +35,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
-import { resolveProjectIcon } from "@/lib/projects/project-icon";
+import { resolveProjectIcon } from "@/packages/choosing-project-icons/project-icon";
 
 import { dictionaryProjectsPanelMessages as messages } from "./dictionary-projects-panel.messages";
 
@@ -115,7 +116,7 @@ export function DictionaryProjectsPanel({
           ))}
         </div>
       ) : projects.length > 0 ? (
-        <ul className="grid divide-y divide-border rounded-lg border border-border">
+        <List variant="divided" frame="outline">
           {projects.map((project) => (
             <Box
               tagName="li"
@@ -129,7 +130,7 @@ export function DictionaryProjectsPanel({
               textSize="small"
             >
               <ProjectIconTile icon={resolveProjectIcon(project.icon, project.id)} size="xs" />
-              <span className="grid min-w-0 flex-1">
+              <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
                 <OrgNavLink
                   href={`/org/${organizationSlug}/projects/${project.id}`}
                   className="font-medium wrap-break-word text-foreground hover:underline"
@@ -144,7 +145,7 @@ export function DictionaryProjectsPanel({
                     />
                   </Text>
                 ) : null}
-              </span>
+              </Box>
               {canManage ? (
                 <Button
                   type="button"
@@ -160,7 +161,7 @@ export function DictionaryProjectsPanel({
               ) : null}
             </Box>
           ))}
-        </ul>
+        </List>
       ) : (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.empty} />

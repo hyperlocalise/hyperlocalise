@@ -35,14 +35,14 @@ import {
   PromptInputTools,
   usePromptInputAttachments,
   usePromptInputController,
-} from "@/components/ai-elements/prompt-input";
+} from "@/packages/chatting-with-ai/prompt-input";
 import {
   Attachment,
   AttachmentInfo,
   AttachmentPreview,
   AttachmentRemove,
   Attachments,
-} from "@/components/ai-elements/attachments";
+} from "@/packages/chatting-with-ai/attachments";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -51,6 +51,7 @@ import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   chatRepositorySelectionKey,
@@ -287,7 +288,8 @@ export function ReplyComposerView({
                 setReplyText(next);
                 onDraftChange?.(next);
               }}
-              className="min-h-12 max-h-28 px-3 py-3 text-sm leading-5"
+              minHeight="line"
+              maxHeight="small"
               placeholder={
                 canQueue
                   ? intl.formatMessage(replyComposerMessages.queuePlaceholder)
@@ -388,13 +390,17 @@ function QueuedMessageList({
   const removeLabel = intl.formatMessage(replyComposerMessages.removeQueued);
 
   return (
-    <section
-      className="mb-2 flex flex-col gap-1.5"
+    <Box
+      tagName="section"
+      display="flex"
+      flexDirection="column"
+      spacing="0.75u"
+      paddingBottom="1u"
       aria-label={intl.formatMessage(replyComposerMessages.queuedHeading)}
     >
-      <p className="px-1 text-xs font-medium text-muted-foreground">
+      <Box tagName="p" paddingX="0.5u" textSize="xsmall" textWeight="medium" textTone="subtle">
         <FormattedMessage {...replyComposerMessages.queuedHeading} />
-      </p>
+      </Box>
       <List ordered spacing="0.75u">
         {messages.map((message) => (
           <li
@@ -412,30 +418,42 @@ function QueuedMessageList({
                 />
               </Text>
             ) : null}
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              aria-label={editLabel}
-              title={editLabel}
-              onClick={() => onEdit(message.id)}
-            >
-              <PencilSimpleIcon />
-            </Button>
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              aria-label={removeLabel}
-              title={removeLabel}
-              onClick={() => onRemove(message.id)}
-            >
-              <XIcon />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={editLabel}
+                    onClick={() => onEdit(message.id)}
+                  />
+                }
+              >
+                <PencilSimpleIcon />
+              </TooltipTrigger>
+              <TooltipContent>{editLabel}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={removeLabel}
+                    onClick={() => onRemove(message.id)}
+                  />
+                }
+              >
+                <XIcon />
+              </TooltipTrigger>
+              <TooltipContent>{removeLabel}</TooltipContent>
+            </Tooltip>
           </li>
         ))}
       </List>
-    </section>
+    </Box>
   );
 }
 

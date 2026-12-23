@@ -132,9 +132,9 @@ export function FigmaOauthConsentContent({
       }
     >
       {hasRequest && sortedWorkspaces.length === 0 ? (
-        <p className="mt-5 text-center text-sm text-muted-foreground">
+        <Box tagName="p" textAlign="center" textSize="small" textTone="subtle" paddingTop="2.5u">
           <FormattedMessage {...figmaOauthConsentMessages.noWorkspaces} />
-        </p>
+        </Box>
       ) : null}
 
       {hasRequest && sortedWorkspaces.length > 0 ? (

@@ -67,8 +67,8 @@ import {
 import {
   allowedTranslationImportProtections,
   TranslationImportProtectionOptions,
-} from "@/components/translation-import/translation-import-protection-options";
-import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
+} from "@/packages/importing-translations/translation-import-protection-options";
+import { TranslationImportStatusToggle } from "@/packages/importing-translations/translation-import-status-toggle";
 import {
   defaultTranslationImportProtections,
   defaultTranslationImportStatus,

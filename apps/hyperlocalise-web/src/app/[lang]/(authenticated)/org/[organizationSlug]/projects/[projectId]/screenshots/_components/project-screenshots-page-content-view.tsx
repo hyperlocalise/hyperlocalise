@@ -927,9 +927,12 @@ function UploadQueue({
           <ListItem key={row.id}>
             <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1.5u" paddingX="2u">
               <Box minWidth="0">
-                <Text lineClamp={1} weight="medium" size="inherit" title={row.name}>
-                  {row.name}
-                </Text>
+                <Tooltip whenTruncated>
+                  <TooltipTrigger render={<Text lineClamp={1} weight="medium" size="inherit" />}>
+                    {row.name}
+                  </TooltipTrigger>
+                  <TooltipContent>{row.name}</TooltipContent>
+                </Tooltip>
                 {row.status === "failed" ? (
                   <Text size="xsmall" tone="critical">
                     {uploadStatusLabel(row, intl)}
@@ -1163,9 +1166,12 @@ function ScreenshotCard({
       </div>
       <div className={CARD_DETAILS_CLASS}>
         <div className={CARD_NAME_ROW_CLASS}>
-          <Text lineClamp={1} size="small" weight="semibold" title={name}>
-            {name}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text lineClamp={1} size="small" weight="semibold" />}>
+              {name}
+            </TooltipTrigger>
+            <TooltipContent>{name}</TooltipContent>
+          </Tooltip>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -1273,14 +1279,20 @@ function ScreenshotCard({
           <Text tagName="span" size="inherit" aria-hidden="true">
             ·
           </Text>
-          <Text tagName="span" lineClamp={1} size="inherit" title={added}>
-            {added}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text tagName="span" lineClamp={1} size="inherit" />}>
+              {added}
+            </TooltipTrigger>
+            <TooltipContent>{added}</TooltipContent>
+          </Tooltip>
           {screenshot.branchName ? (
-            <Badge variant="outline" title={screenshot.branchName}>
-              <GitBranchIcon data-icon="inline-start" />
-              <span className="max-w-24 truncate">{screenshot.branchName}</span>
-            </Badge>
+            <Tooltip whenTruncated>
+              <TooltipTrigger render={<Badge variant="outline" />}>
+                <GitBranchIcon data-icon="inline-start" />
+                <span className="max-w-24 truncate">{screenshot.branchName}</span>
+              </TooltipTrigger>
+              <TooltipContent>{screenshot.branchName}</TooltipContent>
+            </Tooltip>
           ) : null}
         </div>
       </div>

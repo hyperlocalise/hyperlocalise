@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import { useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectAccessPath, ProjectGrantRole } from "@/lib/go-svc/go-svc-project-grant-api";
@@ -50,11 +51,11 @@ export function formatProjectAccessPath(path: ProjectAccessPath, intl: IntlShape
  * status (DESIGN-TOKENS.md, Category tokens); keep this the only map for project access.
  */
 const ACCESS_KIND_DOT = {
-  workspace_role: "bg-category-2-solid",
-  owning_team: "bg-category-1-solid",
-  direct_grant: "bg-category-4-solid",
-  team_grant: "bg-category-5-solid",
-} as const satisfies Record<ProjectAccessPath["kind"], string>;
+  workspace_role: "category-2",
+  owning_team: "category-1",
+  direct_grant: "category-4",
+  team_grant: "category-5",
+} as const satisfies Record<ProjectAccessPath["kind"], StatusDotTone>;
 
 /** The ways someone reaches a project, each with its color dot. */
 export function ProjectAccessPathList({
@@ -76,10 +77,7 @@ export function ProjectAccessPathList({
           width="auto"
           minWidth="0"
         >
-          <span
-            aria-hidden
-            className={cn("size-2 shrink-0 rounded-full", ACCESS_KIND_DOT[path.kind])}
-          />
+          <StatusDot tone={ACCESS_KIND_DOT[path.kind]} />
           <Text tagName="span" lineClamp={1} size="inherit">
             {formatProjectAccessPath(path, intl)}
           </Text>

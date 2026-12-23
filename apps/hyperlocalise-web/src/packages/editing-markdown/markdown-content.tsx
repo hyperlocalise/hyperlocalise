@@ -71,6 +71,7 @@ export function MarkdownContent({
     return (
       <div
         className={cn(className, contentClassName)}
+        role="status"
         aria-busy="true"
         aria-label={resolvedAriaLabel}
       />

@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   MQM_SEVERITY_WEIGHTS,
   mqmDimensions,
@@ -449,15 +450,24 @@ export function QaMqmErrorForm({
           const label = mqmSeverityLabel(value, intl);
           const valuePoints = MQM_SEVERITY_WEIGHTS[value];
           return (
-            <SegmentedControlItem
-              key={value}
-              value={value}
-              aria-label={`${label}, ${intl.formatMessage(m.severityPoints, { points: valuePoints })}`}
-              title={intl.formatMessage(severityMessages[`${value}Help`])}
-            >
-              <span className={cn(value === severity && mqmSeverityTextClass(value))}>{label}</span>
-              <span className="tabular-nums opacity-70">{valuePoints}</span>
-            </SegmentedControlItem>
+            <Tooltip key={value}>
+              <TooltipTrigger
+                render={
+                  <SegmentedControlItem
+                    value={value}
+                    aria-label={`${label}, ${intl.formatMessage(m.severityPoints, { points: valuePoints })}`}
+                  />
+                }
+              >
+                <span className={cn(value === severity && mqmSeverityTextClass(value))}>
+                  {label}
+                </span>
+                <span className="tabular-nums opacity-70">{valuePoints}</span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(severityMessages[`${value}Help`])}
+              </TooltipContent>
+            </Tooltip>
           );
         })}
       </SegmentedControl>

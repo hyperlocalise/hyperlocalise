@@ -468,19 +468,7 @@ export function ActivityLogEventTypeFilter({
     <Box>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              variant="pill"
-              size="sm"
-              className="h-9 gap-2 text-xs"
-              aria-label={`${intl.formatMessage(messages.eventTypeLabel)}: ${
-                value.length === 0
-                  ? intl.formatMessage(messages.allEventTypes)
-                  : intl.formatMessage(messages.selectedEventTypes, { count: value.length })
-              }`}
-            />
-          }
+          render={<Button type="button" variant="pill" size="sm" className="h-9 gap-2 text-xs" />}
         >
           <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <Text tagName="span" tone="subtle" size="inherit">

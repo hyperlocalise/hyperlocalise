@@ -63,12 +63,14 @@ export const Disconnected: Story = {
   parameters: { msw: { handlers: pipeHandlers() } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(
-      await canvas.findByText(
-        "Paste a Customer.io App API key and choose the region for that workspace.",
-      ),
-    ).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await waitFor(() =>
+      expect(
+        canvas.getByText(
+          "Paste a Customer.io App API key and choose the region for that workspace.",
+        ),
+      ).toBeVisible(),
+    );
+    await expect(await canvas.findByRole("button", { name: "Save" })).toBeDisabled();
   },
 };
 
@@ -76,10 +78,8 @@ export const Connected: Story = {
   parameters: { msw: { handlers: pipeHandlers({ connected: true }) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByText("Token ending in wxyz")).toBeVisible();
-    await waitFor(async () => {
-      await expect(canvas.getByText(/^EU ·/)).toHaveAttribute("aria-pressed", "true");
-    });
+    await waitFor(() => expect(canvas.getByText("Token ending in wxyz")).toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("radio", { name: /^EU ·/ })).toBeChecked());
   },
 };
 
@@ -107,12 +107,12 @@ export const KeyRejected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
     await userEvent.type(await canvas.findByLabelText("API key"), "bad-key");
-    await userEvent.click(canvas.getByRole("button", { name: /^US/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(await canvas.findByRole("radio", { name: /^US/ }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
     await waitFor(async () => {
-      await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+      await expect(await canvas.findByRole("button", { name: "Save" })).toBeEnabled();
     });
-    await expect(canvas.getByLabelText("API key")).toHaveValue("bad-key");
+    await expect(await canvas.findByLabelText("API key")).toHaveValue("bad-key");
   },
 };
 
@@ -129,7 +129,7 @@ export const ReadOnlyDisconnected: Story = {
   args: { disabled: true },
   parameters: { msw: { handlers: pipeHandlers() } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Admins can connect")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Admins can connect")).toBeVisible());
   },
 };
 

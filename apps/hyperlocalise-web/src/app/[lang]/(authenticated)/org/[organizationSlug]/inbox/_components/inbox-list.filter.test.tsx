@@ -80,7 +80,7 @@ describe("InboxList filters", () => {
     const user = userEvent.setup();
     renderInboxList();
 
-    await user.click(screen.getByRole("button", { name: "Filter by type" }));
+    await user.click(screen.getByRole("button", { name: /^Filter by type:/ }));
     await user.click(screen.getByRole("menuitemradio", { name: "Email" }));
 
     expect(screen.getByText("Email: Q3 release notes")).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe("InboxList filters", () => {
     renderInboxList();
 
     await user.click(screen.getByRole("button", { name: "Unread" }));
-    await user.click(screen.getByRole("button", { name: "Filter by type" }));
+    await user.click(screen.getByRole("button", { name: /^Filter by type:/ }));
     await user.click(screen.getByRole("menuitemradio", { name: "Email" }));
     await user.keyboard("{Escape}");
 

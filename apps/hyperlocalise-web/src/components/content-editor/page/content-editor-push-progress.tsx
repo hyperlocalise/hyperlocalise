@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import { ArrowClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -161,29 +162,35 @@ export function ContentEditorPushRefreshButton({
   const intl = useIntl();
   const label = intl.formatMessage(messages.refresh);
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-xs"
-      className="ms-auto"
-      pending={fetching}
-      disabled={disabled}
-      onClick={onRefresh}
-      aria-label={label}
-      title={label}
-    >
-      <ArrowClockwiseIcon className="size-3.5" aria-hidden />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="ms-auto"
+            pending={fetching}
+            disabled={disabled}
+            onClick={onRefresh}
+            aria-label={label}
+          />
+        }
+      >
+        <ArrowClockwiseIcon className="size-3.5" aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
 export function ContentEditorPushApproveHint() {
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
-      <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-      <Text flexSize="grow" tone="content" size="inherit">
+    <Alert announce="static" intent="warning" size="compact">
+      <WarningIcon aria-hidden />
+      <Text tone="content" size="inherit">
         <FormattedMessage {...messages.approveHint} />
       </Text>
-    </div>
+    </Alert>
   );
 }

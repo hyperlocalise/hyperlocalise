@@ -88,7 +88,7 @@ export const NotConnected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
     await expectShown("Connect your Linear account to send findings there.");
-    await expect(screen.getByText("Connect Linear")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Connect Linear")).toBeVisible());
   },
 };
 

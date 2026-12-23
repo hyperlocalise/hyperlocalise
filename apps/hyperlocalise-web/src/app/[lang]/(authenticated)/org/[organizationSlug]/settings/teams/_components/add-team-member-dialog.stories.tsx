@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
 
 import { memberDirectoryFixture } from "./teams.fixture";
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
@@ -35,9 +35,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "Add team member" })).toBeInTheDocument();
-    await expect(canvas.getByText("sam@example.com")).toBeInTheDocument();
+  play: async () => {
+    await expect(
+      await screen.findByRole("dialog", { name: "Add team member" }),
+    ).toBeInTheDocument();
+    await expect(await screen.findByRole("combobox", { name: "Member" })).toHaveTextContent(
+      "sam@example.com",
+    );
   },
 };
 
@@ -45,9 +49,9 @@ export const NoAssignableMembers: Story = {
   args: {
     assignableMembers: [],
   },
-  play: async ({ canvas }) => {
+  play: async () => {
     await expect(
-      canvas.getByText("Everyone in this workspace is already on the team."),
+      await screen.findByText("Everyone in this workspace is already on the team."),
     ).toBeInTheDocument();
   },
 };

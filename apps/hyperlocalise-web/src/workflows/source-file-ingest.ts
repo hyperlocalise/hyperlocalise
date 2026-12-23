@@ -240,7 +240,9 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
     ({ sandboxId } = await createSourceIngestSandboxStep());
 
     await prepareSourceIngestSandboxStep(sandboxId);
-    await writeSourceIngestFileStep(sandboxId, inputFilename, content, { sourceTextOnly: true });
+    const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content, {
+      sourceTextOnly: true,
+    });
 
     const importSettings = await loadSourceFileImportSettingsStep({
       organizationId: event.organizationId,
@@ -281,7 +283,7 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
     const extractedEntries = await extractSourceIngestEntriesStep(
       sandboxId,
       inputFilename,
-      extractOptions,
+      written?.unreadableText ? { ...extractOptions, unreadableText: true } : extractOptions,
     );
     let entries = await parseHlEntriesStep(extractedEntries);
     let figmaTags: string[] = [];

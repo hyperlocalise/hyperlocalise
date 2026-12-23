@@ -116,37 +116,47 @@ export function ContentEditorEditorAiRecommendation({
       </Box>
 
       {showActions ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-faint pt-3">
-          {!hasSuggestion ? null : useActions !== undefined ? (
-            useActions
-          ) : (
-            <Button variant="outline" size="xs" onClick={onUseAiSuggestion} disabled={isLoading}>
-              <CheckIcon className="size-3" aria-hidden />
-              <FormattedMessage {...contentEditorEditorPanelMessages.use} />
-            </Button>
-          )}
-          {upgradeHref ? (
-            <UpgradePlanButton
-              organizationSlug={upgradeHref.organizationSlug}
-              variant="outline"
-              size="xs"
-            />
-          ) : canGenerate ? (
-            <Button
-              variant={hasSuggestion ? "ghost" : "outline"}
-              size="xs"
-              onClick={onGenerateAiRecommendation}
-              pending={isLoading}
-            >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
-              {hasSuggestion ? (
-                <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
-              ) : (
-                <FormattedMessage {...contentEditorEditorPanelMessages.getRecommendation} />
-              )}
-            </Button>
-          ) : null}
-        </div>
+        <Box paddingTop="1.5u">
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            alignY="center"
+            spacing="1u"
+            border="top"
+            borderTone="faint"
+            paddingTop="1.5u"
+          >
+            {!hasSuggestion ? null : useActions !== undefined ? (
+              useActions
+            ) : (
+              <Button variant="outline" size="xs" onClick={onUseAiSuggestion} disabled={isLoading}>
+                <CheckIcon className="size-3" aria-hidden />
+                <FormattedMessage {...contentEditorEditorPanelMessages.use} />
+              </Button>
+            )}
+            {upgradeHref ? (
+              <UpgradePlanButton
+                organizationSlug={upgradeHref.organizationSlug}
+                variant="outline"
+                size="xs"
+              />
+            ) : canGenerate ? (
+              <Button
+                variant={hasSuggestion ? "ghost" : "outline"}
+                size="xs"
+                onClick={onGenerateAiRecommendation}
+                pending={isLoading}
+              >
+                <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+                {hasSuggestion ? (
+                  <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
+                ) : (
+                  <FormattedMessage {...contentEditorEditorPanelMessages.getRecommendation} />
+                )}
+              </Button>
+            ) : null}
+          </Box>
+        </Box>
       ) : null}
     </aside>
   );

@@ -237,6 +237,8 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
       <>
         <Icon className="size-4 shrink-0" aria-hidden />
         <span className="max-w-40 truncate">{label}</span>
+        {/* The space keeps the name and the count two words for tools that read the text. */}
+        {badge ? " " : null}
         {badge ? <ContentEditorViewBadge badge={badge} /> : null}
         {/* Closing a panel only hides it; surfaces can't be closed, so they get no button. */}
         {locked ? null : (
@@ -320,16 +322,22 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
         <FormattedMessage {...view.title} />
       </Title>
       {canCollapse ? (
-        <Button
-          type="button"
-          variant="quiet"
-          size="icon-compact"
-          aria-label={label}
-          title={label}
-          onClick={() => tabset?.collapse()}
-        >
-          <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="quiet"
+                size="icon-compact"
+                aria-label={label}
+                onClick={() => tabset?.collapse()}
+              />
+            }
+          >
+            <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
+          </TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
       ) : null}
       {tabset ? <ContentEditorLayoutPanelMenu view={view} tabsetId={tabset.id} /> : null}
     </div>

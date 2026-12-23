@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SearchField } from "@/components/ui/search-field";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
@@ -22,7 +24,6 @@ import {
   ClockCounterClockwiseIcon,
   CaretDownIcon,
   CheckIcon,
-  FunnelIcon,
   LinkIcon,
   PlusIcon,
   TrashIcon,
@@ -607,14 +608,13 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                 alignX="spaceBetween"
                 collapseBelow="small"
               >
-                <Box position="relative" minWidth="0" flexSize="grow">
-                  <FunnelIcon className="absolute start-2 top-2.5 size-4 text-muted-foreground" />
-                  <Input
-                    className="ps-8"
+                <Box minWidth="0" flexSize="grow">
+                  <SearchField
+                    label={intl.formatMessage(messages.filterLanguages)}
                     placeholder={intl.formatMessage(messages.filterLanguages)}
                     value={store.languageFilter}
                     disabled={isDirty}
-                    onChange={(event) => store.setLanguageFilter(event.target.value)}
+                    onValueChange={(value) => store.setLanguageFilter(value)}
                   />
                 </Box>
                 <Button
@@ -799,7 +799,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             autoFocus={
                                               store.creatingTermDrafts.at(-1)?.id === term.id
                                             }
-                                            className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
+                                            size="compact"
+                                            resize="vertical"
+                                            aria-label={intl.formatMessage(messages.termLabel)}
                                             placeholder={intl.formatMessage(messages.termLabel)}
                                             value={term.term}
                                             required={isSourceTerm}
@@ -1107,7 +1109,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                       <Row spacing="1u" alignY="center" width="auto">
                                         {canContribute ? (
                                           <Textarea
-                                            className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
+                                            size="compact"
+                                            resize="vertical"
+                                            aria-label={intl.formatMessage(messages.termLabel)}
                                             value={draft.term}
                                             onChange={(event) =>
                                               store.updateTermDraft(term.id, {
@@ -1200,13 +1204,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                     </TableCell>
                                     <TableCell align="end">
                                       <Row spacing="1u" alignX="end" alignY="center" width="auto">
-                                        <span
-                                          className={cn(
-                                            "size-2 shrink-0 rounded-full",
-                                            isTermDirty ? "bg-success-solid" : "bg-transparent",
-                                          )}
-                                          aria-hidden="true"
-                                        />
+                                        {isTermDirty ? <StatusDot tone="success" /> : null}
                                         <Button
                                           type="button"
                                           size="icon-xs"
@@ -1368,7 +1366,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                     <Row spacing="1u" alignY="center" width="auto">
                                       <Textarea
                                         autoFocus
-                                        className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
+                                        size="compact"
+                                        resize="vertical"
+                                        aria-label={intl.formatMessage(messages.termLabel)}
                                         placeholder={intl.formatMessage(messages.termLabel)}
                                         value={store.newTermDraft.term}
                                         onChange={(event) =>
@@ -1431,13 +1431,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                   </TableCell>
                                   <TableCell>
                                     <Row spacing="1u" alignX="end" alignY="center" width="auto">
-                                      <span
-                                        className={cn(
-                                          "size-2 shrink-0 rounded-full",
-                                          newTermIsDirty ? "bg-success-solid" : "bg-transparent",
-                                        )}
-                                        aria-hidden="true"
-                                      />
+                                      {newTermIsDirty ? <StatusDot tone="success" /> : null}
                                       <Button
                                         type="button"
                                         size="icon-xs"

@@ -1118,8 +1118,10 @@ func MarshalAsciiDoc(template []byte, values map[string]string) []byte {
 }
 
 func MarshalAsciiDocWithDiagnostics(template []byte, values map[string]string) ([]byte, AsciiDocRenderDiagnostics) {
-	doc, _ := parseAsciiDocDocument(stripBOM(template))
-	return doc.render(values)
+	plain, layout := splitTextLayout(template)
+	doc, _ := parseAsciiDocDocument(plain)
+	content, diags := doc.render(values)
+	return layout.restore(content), diags
 }
 
 func MarshalAsciiDocWithTargetFallback(sourceTemplate, targetTemplate []byte, values map[string]string) []byte {
@@ -1128,8 +1130,15 @@ func MarshalAsciiDocWithTargetFallback(sourceTemplate, targetTemplate []byte, va
 }
 
 func MarshalAsciiDocWithTargetFallbackDiagnostics(sourceTemplate, targetTemplate []byte, values map[string]string) ([]byte, AsciiDocRenderDiagnostics) {
-	sourceDoc, _ := parseAsciiDocDocument(stripBOM(sourceTemplate))
-	targetDoc, _ := parseAsciiDocDocument(stripBOM(targetTemplate))
+	source, _ := splitTextLayout(sourceTemplate)
+	target, layout := splitTextLayout(targetTemplate)
+	content, diags := renderAsciiDocWithTargetFallback(source, target, values)
+	return layout.restore(content), diags
+}
+
+func renderAsciiDocWithTargetFallback(sourceTemplate, targetTemplate []byte, values map[string]string) ([]byte, AsciiDocRenderDiagnostics) {
+	sourceDoc, _ := parseAsciiDocDocument(sourceTemplate)
+	targetDoc, _ := parseAsciiDocDocument(targetTemplate)
 	fallback := newAsciiDocAligner(sourceDoc, targetDoc)
 	var diags AsciiDocRenderDiagnostics
 	var b strings.Builder

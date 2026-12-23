@@ -240,7 +240,7 @@ function BranchPatternSelector({
           <Button
             type="button"
             variant="outline"
-            aria-label={intl.formatMessage(workspaceAutomationFormMessages.branchPatternsMenu)}
+            aria-label={`${intl.formatMessage(workspaceAutomationFormMessages.branchPatternsMenu)}: ${formatBranchPatternLabel(intl, branches)}`}
             className={cn(
               pillClassName,
               "justify-between gap-2 border-input bg-input/30 px-3 text-sm font-normal text-foreground hover:bg-input/50",
@@ -289,7 +289,6 @@ function BranchPatternSelector({
               disabled={disabled}
               placeholder="main"
               size="sm"
-              className="min-w-0 flex-1 rounded-lg"
               onChange={(event) => {
                 setBranchInput(event.target.value);
                 setInputError(undefined);

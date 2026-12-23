@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState } from "react";
@@ -744,7 +745,7 @@ export function RepositoryAutomationSettingsPanel({
           ) : null}
 
           {form.triggerMode === "scheduled" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <Grid columns={{ small: 2, base: 1 }} spacing="2u">
               <Rows spacing="1u">
                 <Label htmlFor="scheduled-cadence">
                   <FormattedMessage {...repositoryAutomationSettingsPanelMessages.cadenceLabel} />
@@ -853,7 +854,7 @@ export function RepositoryAutomationSettingsPanel({
                 />
                 <FieldError size="xsmall">{fieldErrors.scheduledTimezone}</FieldError>
               </div>
-            </div>
+            </Grid>
           ) : null}
         </Box>
 
@@ -949,9 +950,18 @@ export function RepositoryAutomationSettingsPanel({
         </Box>
 
         {(metadata.configVersion > 0 || formattedNextRun) && (
-          <div className="rounded-lg border border-dashed border-border bg-muted-faint px-4 py-3 text-xs text-muted-foreground">
+          <Box
+            border="standard"
+            borderStyle="dashed"
+            borderRadius="medium"
+            background="faint"
+            paddingX="2u"
+            paddingY="1.5u"
+            textSize="xsmall"
+            textTone="subtle"
+          >
             {metadata.configVersion > 0 ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.configVersion}
                   values={{
@@ -963,7 +973,7 @@ export function RepositoryAutomationSettingsPanel({
                     ),
                   }}
                 />
-              </p>
+              </Text>
             ) : null}
             {formattedNextRun ? (
               <p className={cn(metadata.configVersion > 0 && "mt-1")}>
@@ -980,7 +990,7 @@ export function RepositoryAutomationSettingsPanel({
                 />
               </p>
             ) : null}
-          </div>
+          </Box>
         )}
 
         <Box

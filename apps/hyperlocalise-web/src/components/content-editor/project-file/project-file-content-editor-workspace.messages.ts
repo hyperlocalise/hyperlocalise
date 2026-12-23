@@ -39,6 +39,41 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description:
       "Fallback error after hiding, unhiding, locking or unlocking the ticked strings fails",
   },
+  bulkChangePartlySaved: {
+    defaultMessage:
+      "Stopped part way: {completed} of {total} strings were saved. They are all still selected.",
+    id: "t+JXf1Rlz8",
+    description:
+      "Error after hiding, unhiding, locking or unlocking many ticked strings failed after the first ones were saved. The reason is shown below it",
+  },
+  stringsHidden: {
+    defaultMessage:
+      "{count, plural, =0 {Nothing changed. The selected strings were already hidden.} one {# string hidden.} other {# strings hidden.}}",
+    id: "AO+I8RYlXP",
+    description:
+      "Confirmation after hiding the ticked strings. The count leaves out the ones that already were",
+  },
+  stringsUnhidden: {
+    defaultMessage:
+      "{count, plural, =0 {Nothing changed. The selected strings were not hidden.} one {# string shown again.} other {# strings shown again.}}",
+    id: "7cNawtygtI",
+    description:
+      "Confirmation after unhiding the ticked strings. The count leaves out the ones that already were",
+  },
+  stringsLocked: {
+    defaultMessage:
+      "{count, plural, =0 {Nothing changed. The selected strings were already locked.} one {# string locked.} other {# strings locked.}}",
+    id: "JM+4SjRytM",
+    description:
+      "Confirmation after locking the ticked strings. The count leaves out the ones that already were",
+  },
+  stringsUnlocked: {
+    defaultMessage:
+      "{count, plural, =0 {Nothing changed. The selected strings were not locked.} one {# string unlocked.} other {# strings unlocked.}}",
+    id: "NkrYA4goLh",
+    description:
+      "Confirmation after unlocking the ticked strings. The count leaves out the ones that already were",
+  },
   noTagStrings: {
     defaultMessage: "None of the selected rows is a string that can carry tags.",
     id: "vsvZiPc8Wx",

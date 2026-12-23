@@ -112,6 +112,11 @@ export const figmaConnectionPanelMessages = defineMessages({
     id: "Supl3UvqqT",
     description: "Description for the one-time Figma token reveal dialog",
   },
+  tokenFieldName: {
+    defaultMessage: "Figma connection token",
+    id: "tMwltUHluF",
+    description: "Name for screen readers of the read-only field that shows a new Figma token once",
+  },
   copyToken: {
     defaultMessage: "Copy token",
     id: "UNu4p11x2h",

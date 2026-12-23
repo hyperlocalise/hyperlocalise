@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, within, waitFor } from "storybook/test";
 
 import {
   guidelineContextEvents,
@@ -70,10 +70,10 @@ export const InProgress: Story = {
     items: buildJobActivity(inProgressJobEvents, { jobStatus: "running" }),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("220 / 340")).toBeVisible();
-    await expect(canvas.getByText("80 reused")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: /Show timeline/ }));
-    await expect(canvas.getByText("Found 340 strings in the file")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("220 / 340")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("80 reused")).toBeVisible());
+    await userEvent.click(await canvas.findByRole("button", { name: /Show timeline/ }));
+    await waitFor(() => expect(canvas.getByText("Found 340 strings in the file")).toBeVisible());
   },
 };
 
@@ -82,9 +82,11 @@ export const WaitingToRetry: Story = {
     items: buildJobActivity(waitingToRetryJobEvents, { jobStatus: "running" }),
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("The AI provider is busy. Attempt 2 of 3 starts in 7 minutes."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("The AI provider is busy. Attempt 2 of 3 starts in 7 minutes."),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -93,10 +95,12 @@ export const PartialFailure: Story = {
     items: buildJobActivity(partialFailureJobEvents, { jobStatus: "succeeded" }),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Translated 2 of 3 locales.")).toBeVisible();
-    await expect(
-      canvas.getByRole("link", { name: "Remaining locales continue in a follow-up job" }),
-    ).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Translated 2 of 3 locales.")).toBeVisible());
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("link", { name: "Remaining locales continue in a follow-up job" }),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -105,8 +109,10 @@ export const FailedThenRetried: Story = {
     items: buildJobActivity(failedThenRetriedJobEvents, { jobStatus: "running" }),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("retried the job", { exact: false })).toBeVisible();
-    await expect(canvas.getByText("Failed")).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByText("retried the job", { exact: false })).toBeVisible(),
+    );
+    await waitFor(() => expect(canvas.getByText("Failed")).toBeVisible());
   },
 };
 
@@ -132,11 +138,15 @@ export const AllLocalesFailed: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Translation took too long and timed out. Retrying usually works."),
-    ).toBeVisible();
-    await expect(canvas.getByText("Not translated")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Retried in a new job" })).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Translation took too long and timed out. Retrying usually works."),
+      ).toBeVisible(),
+    );
+    await waitFor(() => expect(canvas.getByText("Not translated")).toBeVisible());
+    await waitFor(() =>
+      expect(canvas.getByRole("link", { name: "Retried in a new job" })).toBeVisible(),
+    );
     await expect(
       canvas.queryByRole("link", { name: "Remaining locales continue in a follow-up job" }),
     ).not.toBeInTheDocument();
@@ -185,9 +195,9 @@ async function expectGuidelineSteps(
   const context = within(
     canvas.getByRole("region", { name: /Translation context|Failure details/ }),
   );
-  await expect(context.getByText("Loaded no glossary terms")).toBeVisible();
+  await waitFor(() => expect(context.getByText("Loaded no glossary terms")).toBeVisible());
   for (const line of lines) {
-    await expect(context.getByText(line)).toBeVisible();
+    await waitFor(() => expect(context.getByText(line)).toBeVisible());
   }
 }
 

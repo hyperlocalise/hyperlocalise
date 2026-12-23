@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { GoogleDriveConnectionPanel } from "./google-drive-connection-panel";
 import {
@@ -33,7 +33,7 @@ type Story = StoryObj<typeof meta>;
 export const Disconnected: Story = {
   parameters: { msw: { handlers: [createGoogleDrivePipeMswHandler()] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("button", { name: "Connect" })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Connect" })).toBeVisible());
   },
 };
 
@@ -48,7 +48,7 @@ export const Connected: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByText("My Drive/Docs")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("My Drive/Docs")).toBeVisible());
   },
 };
 

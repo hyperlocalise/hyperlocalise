@@ -34,4 +34,14 @@ describe("hyperlocalise/no-native-title-tooltip", () => {
       ),
     ).toHaveLength(2);
   });
+
+  it("reports a title on our components that pass it to their element", () => {
+    expect(
+      lint(
+        "no-native-title-tooltip",
+        `const a = <Button title="Save">S</Button>;
+        const b = <Text title={name}>{name}</Text>;`,
+      ),
+    ).toHaveLength(2);
+  });
 });

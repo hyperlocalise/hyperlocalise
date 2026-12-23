@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement } from "react";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import Link from "next/link";
@@ -27,7 +28,7 @@ import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
 } from "@/components/content-editor/shared/types";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -54,15 +55,14 @@ function termStatus(term: ContentEditorGlossaryConceptTerm, intl: ReturnType<typ
     ContentEditorGlossaryTermStatus,
     (typeof contentEditorIntelligencePanelMessages)[keyof typeof contentEditorIntelligencePanelMessages]
   >;
-  // Light text for dark mode only: on a light panel the 300 shades fall far below 4.5:1.
-  const classNames = {
-    preferred: "border-success-border text-success",
-    admitted: "border-info-border text-info",
-    draft: "border-warning-border text-warning",
-    not_recommended: "border-destructive-border text-destructive",
-    obsolete: "border-neutral-border text-neutral",
-  } satisfies Record<ContentEditorGlossaryTermStatus, string>;
-  return { status, label: intl.formatMessage(labels[status]), className: classNames[status] };
+  const intents = {
+    preferred: "success",
+    admitted: "info",
+    draft: "warning",
+    not_recommended: "destructive",
+    obsolete: "neutral",
+  } satisfies Record<ContentEditorGlossaryTermStatus, SemanticIntent>;
+  return { status, label: intl.formatMessage(labels[status]), intent: intents[status] };
 }
 
 function TermStatusIcon({ status }: { status: ContentEditorGlossaryTermStatus }) {
@@ -119,9 +119,9 @@ function TermStatusIcon({ status }: { status: ContentEditorGlossaryTermStatus })
 
 function UntranslatableBadge({ intl }: { intl: ReturnType<typeof useIntl> }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-neutral-border px-1.5 py-0.5 text-xs font-medium text-neutral">
+    <Badge intent="neutral" appearance="outline">
       {intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryUntranslatable)}
-    </span>
+    </Badge>
   );
 }
 
@@ -159,15 +159,10 @@ function ConceptTermRow({
           {showUntranslatableBadge ? (
             <UntranslatableBadge intl={intl} />
           ) : (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium",
-                status.className,
-              )}
-            >
+            <Badge intent={status.intent} appearance="outline">
               <TermStatusIcon status={status.status} />
               {status.label}
-            </span>
+            </Badge>
           )}
           {metadata.map((value) => (
             <span
@@ -213,15 +208,10 @@ function CollapsedTermRow({
       {showUntranslatableBadge ? (
         <UntranslatableBadge intl={intl} />
       ) : (
-        <span
-          className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium",
-            status.className,
-          )}
-        >
+        <Badge intent={status.intent} appearance="outline">
           <TermStatusIcon status={status.status} />
           {status.label}
-        </span>
+        </Badge>
       )}
     </Box>
   );
@@ -278,7 +268,6 @@ export function ContentEditorGlossaryConceptCard({
   expanded: boolean;
   onToggle: () => void;
 }) {
-  const intl = useIntl();
   const contentId = `glossary-concept-${concept.id.replaceAll(/[^a-zA-Z0-9_-]/g, "-")}`;
   const { isUntranslatable, sourceTerms, targetTerms, collapsedTerms } =
     resolveConceptDisplayTerms(concept);
@@ -290,11 +279,6 @@ export function ContentEditorGlossaryConceptCard({
         className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-start transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         aria-expanded={expanded}
         aria-controls={contentId}
-        aria-label={intl.formatMessage(
-          expanded
-            ? contentEditorIntelligencePanelMessages.glossaryConceptCollapse
-            : contentEditorIntelligencePanelMessages.glossaryConceptExpand,
-        )}
         onClick={onToggle}
       >
         <Row
@@ -306,9 +290,9 @@ export function ContentEditorGlossaryConceptCard({
           width="auto"
           minWidth="0"
         >
-          <span className="truncate text-base font-semibold text-foreground">
+          <Title tagName="span" size="xsmall" tone="content" lineClamp={1}>
             {concept.primaryTerm}
-          </span>
+          </Title>
           <Badge variant="secondary" weight="regular" maxWidth="full">
             <Text tagName="span" lineClamp={1} size="inherit">
               {concept.glossaryName}

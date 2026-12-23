@@ -42,7 +42,7 @@ type Story = StoryObj<typeof meta>;
 export const Activity: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("48,210")).toBeInTheDocument();
-    await expect(canvas.getAllByRole("tab")).toHaveLength(7);
+    await waitFor(async () => expect(await canvas.findAllByRole("tab")).toHaveLength(4));
   },
 };
 
@@ -113,7 +113,7 @@ export const WordCountsByWeek: Story = {
   play: async ({ canvas }) => {
     const chart = await canvas.findByRole("region", { name: "Volume over time" });
     await expect(await within(chart).findByText("Help centre")).toBeInTheDocument();
-    await expect(canvas.getByRole("table", { name: "Word counts" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("table", { name: "Word counts" })).toBeInTheDocument();
   },
 };
 
@@ -169,8 +169,9 @@ export const Budgets: Story = {
 export const Member: Story = {
   parameters: { msw: { handlers: reportsMemberMswHandlers } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("tab", { name: "Time" })).toBeInTheDocument();
-    await expect(canvas.getAllByRole("tab")).toHaveLength(1);
+    await expect(await canvas.findByRole("radio", { name: "Time" })).toBeInTheDocument();
+    // Members get one report, so there is nothing to switch between.
+    await expect(canvas.queryAllByRole("tab")).toHaveLength(0);
   },
 };
 

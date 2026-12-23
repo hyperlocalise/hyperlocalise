@@ -153,7 +153,6 @@ export function EmailIntegrationRow({
               readOnly
               value={emailAddress}
               aria-label={intl.formatMessage(emailIntegrationRowMessages.intakeAddressAriaLabel)}
-              className="truncate text-sm"
               disabled={!emailAgent?.enabled}
               placeholder={
                 isError

@@ -11,7 +11,11 @@ import (
 )
 
 func (api *projectAPI) listBranchesHandler(r *http.Request, actor projectActor) (any, int, error) {
-	projectID, err := api.accessibleBranchProject(r, actor)
+	projectID, err := api.readableBranchProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	grants, err := api.projectGrants(r.Context(), actor, projectID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -22,14 +26,15 @@ func (api *projectAPI) listBranchesHandler(r *http.Request, actor projectActor) 
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"branches": branches, "canManage": actor.canMutateProjects()}, http.StatusOK, nil
+	canManage := actor.canMutateProjects() && (grants == nil || grants.AllowsAllLocales(projectGrantManage))
+	return map[string]any{"branches": branches, "canManage": canManage}, http.StatusOK, nil
 }
 
 func (api *projectAPI) createBranchHandler(r *http.Request, actor projectActor) (any, int, error) {
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, err := api.accessibleBranchProject(r, actor)
+	projectID, err := api.managedBranchProject(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -65,7 +70,7 @@ func (api *projectAPI) updateBranchHandler(r *http.Request, actor projectActor) 
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, name, err := api.managedBranchParams(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -113,7 +118,7 @@ func (api *projectAPI) deleteBranchHandler(r *http.Request, actor projectActor) 
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, name, err := api.managedBranchParams(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -126,8 +131,21 @@ func (api *projectAPI) deleteBranchHandler(r *http.Request, actor projectActor) 
 	return nil, http.StatusNoContent, nil
 }
 
+// previewMergeHandler shows strings of every language, so a grant opens it only to someone who
+// may also run the merge.
 func (api *projectAPI) previewMergeHandler(r *http.Request, actor projectActor) (any, int, error) {
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, err := normalizedNativeProjectID(r.PathValue("projectId"))
+	if err != nil {
+		return nil, 0, err
+	}
+	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 2)
+	if actor.canMutateProjects() {
+		accessSQL = formatProjectManageAccessSQL(3, 4, 2)
+	}
+	if err := api.requireNativeProjectWith(r.Context(), actor, projectID, accessSQL); err != nil {
+		return nil, 0, err
+	}
+	name, err := branchNameParam(r)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -150,7 +168,7 @@ func (api *projectAPI) mergeBranchHandler(r *http.Request, actor projectActor) (
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, name, err := api.managedBranchParams(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -193,7 +211,7 @@ func (api *projectAPI) syncBranchHandler(r *http.Request, actor projectActor) (a
 	if !actor.canMutateProjects() {
 		return nil, 0, projectForbidden()
 	}
-	projectID, name, err := api.branchNameParams(r, actor)
+	projectID, name, err := api.managedBranchParams(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -231,27 +249,46 @@ func (api *projectAPI) deleteScreenshotObjects(ctx context.Context, objects []na
 	}
 }
 
-func (api *projectAPI) accessibleBranchProject(r *http.Request, actor projectActor) (string, error) {
+func (api *projectAPI) readableBranchProject(r *http.Request, actor projectActor) (string, error) {
 	projectID, err := normalizedNativeProjectID(r.PathValue("projectId"))
 	if err != nil {
 		return "", err
 	}
-	if err := api.requireAccessibleNativeProject(r.Context(), actor, projectID); err != nil {
+	if err := api.requireReadableNativeProject(r.Context(), actor, projectID); err != nil {
 		return "", err
 	}
 	return projectID, nil
 }
 
-func (api *projectAPI) branchNameParams(r *http.Request, actor projectActor) (string, string, error) {
-	projectID, err := api.accessibleBranchProject(r, actor)
+// managedBranchProject is the project of a branch change. A branch holds every language, so a
+// grant must let the person manage them all.
+func (api *projectAPI) managedBranchProject(r *http.Request, actor projectActor) (string, error) {
+	projectID, err := api.readableBranchProject(r, actor)
+	if err != nil {
+		return "", err
+	}
+	if _, err := api.requireProjectManagement(r.Context(), actor, projectID); err != nil {
+		return "", err
+	}
+	return projectID, nil
+}
+
+// managedBranchParams is the project and the branch name of a branch change.
+func (api *projectAPI) managedBranchParams(r *http.Request, actor projectActor) (string, string, error) {
+	projectID, err := api.managedBranchProject(r, actor)
 	if err != nil {
 		return "", "", err
 	}
+	name, err := branchNameParam(r)
+	return projectID, name, err
+}
+
+func branchNameParam(r *http.Request) (string, error) {
 	name := nativeproject.NormalizeBranchName(r.PathValue("branchName"))
 	if !nativeproject.ValidBranchName(name) {
-		return "", "", projectFailure(http.StatusBadRequest, "invalid_branch_name", "Enter a valid branch name.")
+		return "", projectFailure(http.StatusBadRequest, "invalid_branch_name", "Enter a valid branch name.")
 	}
-	return projectID, name, nil
+	return name, nil
 }
 
 func branchFailure(err error) error {

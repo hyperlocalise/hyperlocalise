@@ -67,7 +67,7 @@ describe("LocalisationAuditResultPage", () => {
 
     expect(screen.getByRole("heading", { name: "Acme" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Related scores" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Northstar, score 91 out of 100" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Northstar .*Score 91 out of 100$/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: "See all public scores" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Audit your site" })).toBeTruthy();
     expect(

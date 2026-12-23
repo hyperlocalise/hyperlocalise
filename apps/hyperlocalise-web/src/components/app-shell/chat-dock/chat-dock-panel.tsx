@@ -34,6 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyMuted } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { apiClient } from "@/lib/api-client-instance";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -337,17 +338,23 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       <header className="h-12 shrink-0 border-b border-border">
         <Box paddingX="1.5u" display="flex" alignItems="center" height="full">
           <Row spacing="1u" alignY="center">
-            <Text
-              title={tab.title}
-              minWidth="0"
-              flexSize="grow"
-              lineClamp={1}
-              size="small"
-              weight="medium"
-              tone="content"
-            >
-              {tab.title}
-            </Text>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                render={
+                  <Text
+                    minWidth="0"
+                    flexSize="grow"
+                    lineClamp={1}
+                    size="small"
+                    weight="medium"
+                    tone="content"
+                  />
+                }
+              >
+                {tab.title}
+              </TooltipTrigger>
+              <TooltipContent>{tab.title}</TooltipContent>
+            </Tooltip>
             {!tab.isPending ? (
               <Button
                 variant="ghost"

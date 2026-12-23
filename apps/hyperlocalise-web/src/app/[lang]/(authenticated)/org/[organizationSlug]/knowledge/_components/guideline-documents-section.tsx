@@ -26,6 +26,8 @@ import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Switch } from "@/components/ui/switch";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -40,7 +42,7 @@ import {
   WorkspaceGroupedTable,
   type WorkspaceGroupedTableColumn,
 } from "../../_components/workspace-grouped-table";
-import { ResourceIdentity } from "@/components/project-icon/resource-identity";
+import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
 import {
@@ -76,7 +78,7 @@ function GuidelineLinkedProjects({
   return (
     <>
       {linkedProjects.map((project, index) => (
-        <span key={project.projectId}>
+        <Text tagName="span" size="inherit" key={project.projectId}>
           {index > 0 ? ", " : null}
           <Link
             href={buildProjectPath(organizationSlug, project.projectId)}
@@ -84,7 +86,7 @@ function GuidelineLinkedProjects({
           >
             {project.projectName}
           </Link>
-        </span>
+        </Text>
       ))}
     </>
   );
@@ -481,7 +483,7 @@ export function GuidelineDocumentsSection({
   }
 
   return (
-    <section className="space-y-6">
+    <Rows tagName="section" spacing="3u">
       <WorkspaceListHeader
         title={title}
         views={[
@@ -587,6 +589,6 @@ export function GuidelineDocumentsSection({
           placement="footer"
         />
       ) : null}
-    </section>
+    </Rows>
   );
 }

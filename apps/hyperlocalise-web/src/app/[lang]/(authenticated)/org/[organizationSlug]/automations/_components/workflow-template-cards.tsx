@@ -244,8 +244,6 @@ export function WorkflowTemplateCards({
                   )}
                   disabled={disabled}
                   aria-busy={creating}
-                  aria-labelledby={`workflow-template-${templateId}-title`}
-                  aria-describedby={`workflow-template-${templateId}-description`}
                   onClick={() => onCreate(templateId)}
                 >
                   <WorkflowTemplateCardBody
@@ -266,7 +264,7 @@ export function WorkflowTemplateCards({
                   />
                 </button>
               ) : (
-                <div className={cn(CARD_CLASS, "opacity-70")}>
+                <div className={cn(CARD_CLASS, "bg-muted-faint")}>
                   <WorkflowTemplateCardBody templateId={templateId} />
                 </div>
               )}

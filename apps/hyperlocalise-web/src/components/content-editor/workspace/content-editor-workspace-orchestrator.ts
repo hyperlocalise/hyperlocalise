@@ -89,9 +89,10 @@ import {
 } from "./views/content-editor-workspace-layout-model";
 
 import { strictestMaxLength } from "../groups/content-editor-group-copies";
-import { ContentEditorGroupVariantsRegistry } from "../groups/content-editor-group-variants-store";
-import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
-import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
+import { ContentEditorGroupVariantsRegistry } from "../groups/store/content-editor-group-variants-registry";
+import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
+import { ContentEditorImageGenerationController } from "../multilingual/store/content-editor-image-generation-controller";
+import { ContentEditorImageGenerationStore } from "../multilingual/store/content-editor-image-generation-store";
 import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";
 import {
   createContentEditorGuidanceStore,
@@ -162,6 +163,9 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly panelLocale = new ContentEditorPanelLocaleStore(this.multilingualDrafts);
   readonly panelLocaleController = new ContentEditorPanelLocaleController(this);
   readonly imageGenerations = new ContentEditorImageGenerationStore();
+  readonly imageGenerationController = new ContentEditorImageGenerationController(
+    this.imageGenerations,
+  );
   readonly groupVariants = new ContentEditorGroupVariantsRegistry();
   readonly queue = new ContentEditorQueueStore();
   readonly segments = new ContentEditorSegmentStore();
@@ -250,6 +254,7 @@ export class ContentEditorWorkspaceOrchestrator {
         hydrator: false,
         segmentQueries: false,
         panelLocaleController: false,
+        imageGenerationController: false,
         fileScopedStores: false,
         controllers: false,
         queueViewCache: false,
@@ -323,7 +328,7 @@ export class ContentEditorWorkspaceOrchestrator {
       controller.dispose();
     }
     this.segmentQueries.dispose();
-    this.imageGenerations.dispose();
+    this.imageGenerationController.dispose();
   }
 
   /** Reads clean targets from a lazy cache. Returns a function that detaches it. */
@@ -568,17 +573,21 @@ export class ContentEditorWorkspaceOrchestrator {
     return this.getLazySegmentView(this.resolvedSelectedSegmentId);
   }
 
-  /** The layout family of the open file, which picks the docked layout and the narrow one. */
-  get layoutFamily(): ContentEditorLayoutFamily {
+  /** How File view shows the open file. */
+  private get fileViewFamily() {
     // Views outside the workspace (the files list) can render before its inputs sync.
     const selectedSegment = this.viewInputs.inputs?.selectedSegment;
     const fileContext = this.viewInputs.inputs?.shell.fileContext ?? this.fileContext;
-    const { family } = resolveCatFileViewCapabilities({
+    return resolveCatFileViewCapabilities({
       sourcePath: selectedSegment?.sourcePath ?? fileContext.sourcePath,
       contentKind: selectedSegment?.contentKind,
       providerKind: fileContext.providerKind,
-    });
-    return contentEditorLayoutFamilyForFileFamily(family);
+    }).family;
+  }
+
+  /** The layout family of the open file, which picks the docked layout and the narrow one. */
+  get layoutFamily(): ContentEditorLayoutFamily {
+    return contentEditorLayoutFamilyForFileFamily(this.fileViewFamily);
   }
 
   /**
@@ -599,6 +608,18 @@ export class ContentEditorWorkspaceOrchestrator {
     return this.viewInputs.isCompact
       ? this.compactShowsFilePane
       : this.layout.isVisible("file-preview");
+  }
+
+  /**
+   * The file preview has a field for every loaded string, as an Office or PDF file does. Each
+   * needs its translation: without it, a translated string looks empty, and a save over it does
+   * not say which version it replaces.
+   */
+  get showsFileViewFields() {
+    return (
+      this.showsFileView &&
+      (this.fileViewFamily === "office-segments" || this.fileViewFamily === "pdf-segments")
+    );
   }
 
   /**
@@ -765,6 +786,7 @@ export class ContentEditorWorkspaceOrchestrator {
     }
     this.segmentQueries.invalidateFileScope();
     this.panelLocaleController.invalidateFileScope();
+    this.imageGenerationController.invalidateFileScope();
   }
 
   isFileScopeCurrent(generation: number) {
@@ -1086,7 +1108,7 @@ export class ContentEditorWorkspaceOrchestrator {
   confirmUnsavedNavigation() {
     const proceed = this.unsavedNavigationPrompt?.proceed;
     this.multilingualDrafts.clear();
-    this.imageGenerations.cancelAll();
+    this.imageGenerationController.cancelAll();
     this.unsavedNavigationPrompt = null;
     proceed?.();
   }

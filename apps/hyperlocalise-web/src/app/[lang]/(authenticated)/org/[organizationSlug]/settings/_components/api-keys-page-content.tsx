@@ -12,6 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -487,28 +493,29 @@ export function ApiKeySettingsPageContent({
 
           {createdKey ? (
             <Box display="grid" spacing="2u">
-              <Box position="relative">
-                <Input readOnly value={createdKey} font="mono" className="pe-24" />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="absolute top-1/2 end-2 -translate-y-1/2"
-                  onClick={() => handleCopyKey(createdKey)}
-                >
-                  {copied ? (
-                    <>
-                      <CheckIcon className="size-4" />
-                      <FormattedMessage {...apiKeysPageContentMessages.copied} />
-                    </>
-                  ) : (
-                    <>
-                      <CopyIcon className="size-4" />
-                      <FormattedMessage {...apiKeysPageContentMessages.copy} />
-                    </>
-                  )}
-                </Button>
-              </Box>
+              <InputGroup>
+                <InputGroupInput
+                  readOnly
+                  aria-label={intl.formatMessage(apiKeysPageContentMessages.createdKeyName)}
+                  value={createdKey}
+                  font="mono"
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton size="compact" onClick={() => handleCopyKey(createdKey)}>
+                    {copied ? (
+                      <>
+                        <CheckIcon className="size-4" />
+                        <FormattedMessage {...apiKeysPageContentMessages.copied} />
+                      </>
+                    ) : (
+                      <>
+                        <CopyIcon className="size-4" />
+                        <FormattedMessage {...apiKeysPageContentMessages.copy} />
+                      </>
+                    )}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
             </Box>
           ) : (
             <form onSubmit={handleCreateSubmit} className="grid gap-4">

@@ -22,6 +22,7 @@ import type {
   MemoryEntryAuditEventRecord,
   MemoryEntryDetailResponse,
 } from "@/api/routes/memory/memory.schema";
+import { List } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -437,7 +438,7 @@ export function TmEntryDetailSheet({
                   </Box>
                 ) : (
                   <Box display="grid" spacing="1.5u">
-                    <div>
+                    <Box>
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.sourceTextLabel} />
                       </TypographyP>
@@ -445,8 +446,8 @@ export function TmEntryDetailSheet({
                       <TypographyP size="xsmall" tone="subtle">
                         {formatLocaleOptionLabel(intl, detail.memoryEntry.sourceLocale)}
                       </TypographyP>
-                    </div>
-                    <div>
+                    </Box>
+                    <Box>
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.targetTextLabel} />
                       </TypographyP>
@@ -454,15 +455,15 @@ export function TmEntryDetailSheet({
                       <TypographyP size="xsmall" tone="subtle">
                         {formatLocaleOptionLabel(intl, detail.memoryEntry.targetLocale)}
                       </TypographyP>
-                    </div>
-                    <div>
+                    </Box>
+                    <Box>
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.contextLabel} />
                       </TypographyP>
                       <TypographyP size="small">
                         {detail.provenance.context ?? intl.formatMessage(messages.contextEmpty)}
                       </TypographyP>
-                    </div>
+                    </Box>
                   </Box>
                 )}
 
@@ -581,9 +582,9 @@ export function TmEntryDetailSheet({
                       <FormattedMessage {...messages.auditEmpty} />
                     </TypographyP>
                   ) : (
-                    <ol className="grid gap-3">
+                    <List ordered spacing="1.5u">
                       {detail.auditEvents.map((event) => (
-                        <li key={event.id} className="grid gap-0.5">
+                        <Box tagName="li" key={event.id} display="grid" spacing="0.25u">
                           <TypographyP size="small" weight="medium">
                             <FormattedMessage {...eventLabel(event)} />
                           </TypographyP>
@@ -599,9 +600,9 @@ export function TmEntryDetailSheet({
                               minute="2-digit"
                             />
                           </TypographyP>
-                        </li>
+                        </Box>
                       ))}
-                    </ol>
+                    </List>
                   )}
                 </Box>
               </>

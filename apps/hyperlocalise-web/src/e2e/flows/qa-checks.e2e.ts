@@ -1,0 +1,405 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+/*
+ * One string for each QA check that the other flows leave out, in the editor and in a scan. Scans
+ * use the `hl` release pinned in lib/translation/sandbox-cli-version.ts, and the editor uses
+ * go-svc's current code, so these tests also show when the two disagree.
+ */
+
+import { eq } from "drizzle-orm";
+import type { Page } from "playwright";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { qaMessages } from "@/components/qa/qa.messages";
+import { db, schema } from "@/lib/database/client";
+import type { TranslationQaCheckType, TranslationQaSeverity } from "@/lib/qa/types";
+
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import {
+  editorRow,
+  openContentEditor,
+  openRow,
+  provisionEditorFixture,
+  readTranslations,
+  SAVED,
+  saveDraft,
+  seedTranslations,
+  type SeededString,
+} from "../helpers/content-editor-fixture";
+import {
+  changeQaSettings,
+  changeTranslation,
+  expectListedFindings,
+  filterFindings,
+  runScan,
+} from "../helpers/qa-findings-fixture";
+import { uiPattern, uiText } from "../helpers/ui-text";
+
+const UI_TIMEOUT_MS = 30_000;
+const CHECKED = { timeout: 30_000, interval: 500 };
+/** Each test scans a project, one of them three times. */
+const TEST_TIMEOUT_MS = 420_000;
+
+type ExpectedCheck = {
+  checkType: TranslationQaCheckType;
+  severity: TranslationQaSeverity;
+  /** go-svc and the CLI write it. The app has no message to import for it. */
+  message: string;
+};
+
+type Mistake = ExpectedCheck & {
+  key: string;
+  sourceText: string;
+  /** Left out, the string is untranslated. */
+  text?: string;
+  correctText: string;
+  /** Text that only this string's row shows, when that is not its source text. */
+  rowText?: string;
+};
+
+const PUNCTUATION: ExpectedCheck = {
+  checkType: "punctuation_mismatch",
+  severity: "warning",
+  message: "The ending punctuation differs from the source.",
+};
+
+const SAME_AS_SOURCE: ExpectedCheck = {
+  checkType: "same_as_source",
+  severity: "warning",
+  message: "Target value matches source.",
+};
+
+const MISSING: Mistake = {
+  key: "cart.empty",
+  sourceText: "Empty the cart",
+  correctText: "Vider le panier",
+  checkType: "not_localized",
+  severity: "error",
+  message: "Target value is empty.",
+};
+
+const ONLY_SPACES: Mistake = {
+  key: "window.close",
+  sourceText: "Close the window",
+  text: "   ",
+  correctText: "Fermer la fenêtre",
+  checkType: "whitespace_only",
+  severity: "warning",
+  message: "Target value contains only whitespace.",
+};
+
+/** One mistake for each check that is on by default, with the severity the docs give it. */
+const MISTAKES: readonly Mistake[] = [
+  MISSING,
+  ONLY_SPACES,
+  {
+    key: "support.contact",
+    sourceText: "Contact support",
+    text: "Contact support",
+    correctText: "Contacter l’assistance",
+    ...SAME_AS_SOURCE,
+  },
+  {
+    key: "order.ready",
+    sourceText: "Your order is ready",
+    text: "Votre commande est\nprête",
+    correctText: "Votre commande est prête",
+    checkType: "escaped_char_mismatch",
+    severity: "warning",
+    message: "Target introduces escaped characters (\\n) that are not in the source.",
+  },
+  {
+    key: "upload.count",
+    sourceText: "{count, plural, one {# file} other {# files}}",
+    rowText: "files",
+    text: "{count, plural, one {# fichier} few {# fichiers} other {# fichiers}}",
+    correctText: "{count, plural, one {# fichier} other {# fichiers}}",
+    checkType: "unreachable_plural_case",
+    severity: "warning",
+    message: 'Locale fr-FR never selects plural case "few".',
+  },
+  {
+    key: "changes.saved",
+    sourceText: "Your changes are saved.",
+    text: "Vos modifications sont enregistrées",
+    correctText: "Vos modifications sont enregistrées.",
+    ...PUNCTUATION,
+  },
+];
+
+const CAPITALIZATION: Mistake = {
+  key: "account.create",
+  sourceText: "Create an account",
+  text: "créer un compte",
+  correctText: "Créer un compte",
+  checkType: "character_case_mismatch",
+  severity: "warning",
+  message: "The translation starts with different capitalization than the source.",
+};
+
+const CORRECT = {
+  key: "settings.save",
+  sourceText: "Save your changes",
+  text: "Enregistrez vos modifications",
+} as const satisfies SeededString;
+
+/**
+ * Checks that also report a string of only spaces: HL-1979. They are left out for that string, so
+ * these tests pass before and after the bug is fixed.
+ */
+const ALSO_ON_ONLY_SPACES: readonly string[] = ["not_localized", "whitespace_mismatch"];
+
+/** A project with the default QA checks. */
+async function provisionProject(strings: readonly SeededString[], targetLocales?: string[]) {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const admin = await loginAsAdmin(page);
+  const { project, file } = await provisionEditorFixture(admin, strings, { targetLocales });
+  return { page, project, file };
+}
+
+/** A scan's findings as `key locale check severity: message`, sorted. */
+async function readFindings(runId: string) {
+  const { translationQaFindings: findings } = schema;
+  const rows = await db
+    .select({
+      key: findings.key,
+      locale: findings.targetLocale,
+      checkType: findings.checkType,
+      severity: findings.severity,
+      message: findings.message,
+    })
+    .from(findings)
+    .where(eq(findings.runId, runId));
+  return rows
+    .filter(
+      ({ key, checkType }) => key !== ONLY_SPACES.key || !ALSO_ON_ONLY_SPACES.includes(checkType),
+    )
+    .map(({ key, locale, ...check }) => findingLine(key, check, locale))
+    .toSorted();
+}
+
+function findingLine(
+  key: string,
+  { checkType, severity, message }: Omit<ExpectedCheck, "checkType"> & { checkType: string },
+  locale = "fr-FR",
+) {
+  return `${key} ${locale} ${checkType} ${severity}: ${message}`;
+}
+
+const findingLines = (mistakes: readonly Mistake[]) =>
+  mistakes.map((mistake) => findingLine(mistake.key, mistake)).toSorted();
+
+/** Opens the editor's QA panel, which follows the open string. */
+async function openQaPanel(page: Page) {
+  await page
+    .getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.qa) })
+    .click({ timeout: UI_TIMEOUT_MS });
+}
+
+/** Opens a string and waits until the QA panel shows this problem and no other, or none. */
+async function expectEditorProblem(
+  page: Page,
+  rowText: string,
+  problem: ExpectedCheck | null,
+  { alone = true }: { alone?: boolean } = {},
+) {
+  await openRow(editorRow(page, rowText));
+  // The panel also lists the string's QA history, which keeps the findings of earlier scans.
+  const checks = page.locator("[data-qa-details]").getByTestId("editor-format-checks");
+  const withStatus = (status: "statusPass" | "statusWarn" | "statusFail") =>
+    checks.getByRole("listitem").filter({
+      has: page.getByText(uiText(contentEditorFormatChecksMessages[status]), { exact: true }),
+    });
+  await vi.waitFor(async () => {
+    expect(await checks.getAttribute("aria-busy", { timeout: 1_000 })).toBe("false");
+    const warnings = await withStatus("statusWarn").allInnerTexts();
+    const errors = await withStatus("statusFail").allInnerTexts();
+    const problems = [...warnings, ...errors];
+    if (!problem) {
+      // go-svc reports a passed format check, so an empty panel has not loaded.
+      expect(await withStatus("statusPass").count()).toBeGreaterThan(0);
+      expect(problems, `problems on "${rowText}"`).toEqual([]);
+      return;
+    }
+    const found = (problem.severity === "error" ? errors : warnings).filter((text) =>
+      text.includes(problem.message),
+    );
+    expect(found, `${problem.checkType} on "${rowText}"`).toHaveLength(1);
+    if (alone) expect(problems, `problems on "${rowText}"`).toHaveLength(1);
+  }, CHECKED);
+}
+
+describe("QA checks", () => {
+  useE2eBrowser();
+
+  it(
+    "find each mistake in the editor and in a scan, and none once it is corrected",
+    async () => {
+      const { page, project, file } = await provisionProject([
+        ...MISTAKES,
+        CAPITALIZATION,
+        CORRECT,
+      ]);
+      const expectInEditor = async (mistakes: readonly Mistake[], correct: readonly string[]) => {
+        await openContentEditor(page, project, file.sourcePath);
+        await openQaPanel(page);
+        for (const mistake of mistakes) {
+          await expectEditorProblem(page, mistake.rowText ?? mistake.sourceText, mistake, {
+            alone: mistake.key !== ONLY_SPACES.key,
+          });
+        }
+        for (const rowText of correct) await expectEditorProblem(page, rowText, null);
+      };
+
+      // Capitalization is off by default.
+      await expectInEditor(MISTAKES, [CAPITALIZATION.sourceText, CORRECT.sourceText]);
+      const first = await runScan(page, project);
+      expect(await readFindings(first.id)).toEqual(findingLines(MISTAKES));
+      for (const { key, checkType } of MISTAKES) {
+        // The only-spaces string is also listed as untranslated: HL-1979.
+        if (checkType === "not_localized") continue;
+        await filterFindings(page, "check", uiText(qaMessages[checkType]));
+        await expectListedFindings(page, [key]);
+      }
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await dialog
+          .getByRole("group", {
+            name: uiText(qaSettingsDialogMessages.levelLabel, {
+              check: uiText(qaMessages.character_case_mismatch),
+            }),
+            exact: true,
+          })
+          .getByRole("button", { name: uiText(qaSettingsDialogMessages.levelWarning), exact: true })
+          .click();
+      });
+      await expectInEditor([CAPITALIZATION], []);
+      const second = await runScan(page, project);
+      expect(await readFindings(second.id)).toEqual(findingLines([...MISTAKES, CAPITALIZATION]));
+
+      // The untranslated string is corrected in the editor. The others already have a translation
+      // to replace.
+      const corrected = [...MISTAKES, CAPITALIZATION];
+      for (const { key, text, correctText } of corrected) {
+        if (text !== undefined) await changeTranslation(file.keyIds[key]!, correctText);
+      }
+      await openContentEditor(page, project, file.sourcePath);
+      await saveDraft(page, editorRow(page, MISSING.sourceText), MISSING.correctText);
+      await vi.waitFor(async () => {
+        const saved = await readTranslations(project.projectId);
+        expect(
+          Object.fromEntries(Object.entries(saved).map(([key, { text }]) => [key, text])),
+        ).toEqual({
+          ...Object.fromEntries(corrected.map(({ key, correctText }) => [key, correctText])),
+          [CORRECT.key]: CORRECT.text,
+        });
+      }, SAVED);
+
+      const last = await runScan(page, project);
+      expect(await readFindings(last.id)).toEqual([]);
+      expect(last.findingCount).toBe(0);
+      await page
+        .getByText(uiText(qaMessages.clean), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await expectInEditor(
+        [],
+        [...corrected, CORRECT].map((string) =>
+          "rowText" in string && string.rowText ? string.rowText : string.sourceText,
+        ),
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "accept the ending punctuation of French, Japanese and Arabic, and still find a missing one",
+    async () => {
+      const saved = "Your changes are saved.";
+      const question = "Do you want to continue?";
+      const label = "Choose a language:";
+      const unfinished = "Your profile is ready.";
+      const { page, project, file } = await provisionProject(
+        [
+          { key: "saved", sourceText: saved, text: "Vos modifications sont enregistrées." },
+          // French puts a narrow non-breaking space before "?" and a non-breaking one before ":".
+          { key: "question", sourceText: question, text: "Voulez-vous continuer\u202f?" },
+          { key: "label", sourceText: label, text: "Choisissez une langue\u00a0:" },
+          { key: "unfinished", sourceText: unfinished, text: "Votre profil est prêt" },
+        ],
+        ["fr-FR", "ja-JP", "ar"],
+      );
+      const status = "needs_review" as const;
+      await seedTranslations(project, "ja-JP", {
+        saved: { text: "変更を保存しました。", status },
+        question: { text: "続けますか？", status },
+        // Japanese also writes "：", which the check does not know yet: HL-1978.
+        label: { text: "言語を選択:", status },
+        unfinished: { text: "プロフィールの準備ができました", status },
+      });
+      await seedTranslations(project, "ar", {
+        saved: { text: "تم حفظ التغييرات.", status },
+        question: { text: "هل تريد المتابعة؟", status },
+        label: { text: "اختر لغة:", status },
+        unfinished: { text: "ملفك جاهز", status },
+      });
+
+      const locales = ["fr-FR", "ja-JP", "ar"];
+      for (const locale of locales) {
+        await openContentEditor(page, project, file.sourcePath, undefined, locale);
+        await openQaPanel(page);
+        await expectEditorProblem(page, unfinished, PUNCTUATION);
+        for (const correct of [saved, question, label]) {
+          await expectEditorProblem(page, correct, null);
+        }
+      }
+
+      const run = await runScan(page, project);
+      expect(await readFindings(run.id)).toEqual(
+        locales.map((locale) => findingLine("unfinished", PUNCTUATION, locale)).toSorted(),
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "warn about a brand name and a placeholder that equal their source",
+    async () => {
+      // The docs make no exception: any translation identical to its source is reported, and a
+      // reviewer can ignore it as a brand or product term.
+      const brand = "Atlas Horizon";
+      const placeholders = "{first} {last}";
+      const { page, project, file } = await provisionProject([
+        { key: "brand", sourceText: brand, text: brand },
+        { key: "placeholders", sourceText: placeholders, text: placeholders },
+        CORRECT,
+      ]);
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, brand, SAME_AS_SOURCE);
+      await expectEditorProblem(page, "first", SAME_AS_SOURCE);
+      await expectEditorProblem(page, CORRECT.sourceText, null);
+
+      const run = await runScan(page, project);
+      expect(await readFindings(run.id)).toEqual([
+        findingLine("brand", SAME_AS_SOURCE),
+        findingLine("placeholders", SAME_AS_SOURCE),
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

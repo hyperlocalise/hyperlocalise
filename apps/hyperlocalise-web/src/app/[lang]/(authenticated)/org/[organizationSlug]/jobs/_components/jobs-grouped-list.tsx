@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -146,8 +147,6 @@ function DateGroupHeader({
   collapsed: boolean;
   onToggle: () => void;
 }) {
-  const intl = useIntl();
-
   const chevron = collapsed ? ArrowRightIcon : CaretDownIcon;
 
   return (
@@ -155,21 +154,15 @@ function DateGroupHeader({
       type="button"
       className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-medium text-foreground hover:bg-accent-muted"
       aria-expanded={!collapsed}
-      aria-label={intl.formatMessage(
-        collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
-        {
-          date: label,
-        },
-      )}
       onClick={onToggle}
     >
       {createElement(chevron, { className: "size-3.5 text-muted-foreground" })}
       <Text tagName="span" size="inherit">
         {label}
       </Text>
-      <span className="rounded-full bg-card px-1.5 py-0.5 text-xs leading-none text-muted-foreground tabular-nums">
+      <Badge variant="outline" size="sm" numeric="tabular">
         {count}
-      </span>
+      </Badge>
     </button>
   );
 }

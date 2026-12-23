@@ -17,6 +17,7 @@ import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
 import { contentEditorFindContextMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -65,40 +66,46 @@ export function ContentEditorFindContextButton({
   );
 
   return (
-    <Button
-      type="button"
-      variant={variant}
-      size={size}
-      className={className}
-      onClick={isRefreshMode ? onRefreshContext : onFindContext}
-      pending={isLookingUpContext}
-      pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />}
-      disabled={!canTriggerFindContext}
-      disabledReason={
-        isUnavailable
-          ? intl.formatMessage(contentEditorEditorPanelMessages.findContextUnavailableTitle)
-          : undefined
-      }
-      title={isUnavailable ? undefined : title}
-    >
-      {isRetry || isRefreshMode ? (
-        <>
-          <ArrowClockwiseIcon className="size-3.5" />
-          <FormattedMessage
-            {...(isRetry
-              ? contentEditorFindContextMessages.retryContext
-              : contentEditorFindContextMessages.refreshContext)}
+    <Tooltip toggleable={isUnavailable}>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant={variant}
+            size={size}
+            className={className}
+            onClick={isRefreshMode ? onRefreshContext : onFindContext}
+            pending={isLookingUpContext}
+            pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />}
+            disabled={!canTriggerFindContext}
+            focusableWhenDisabled={isUnavailable}
           />
-        </>
-      ) : (
-        <>
-          <UnicornIcon className="size-3.5" />
-          <FormattedMessage {...contentEditorEditorPanelMessages.findContext} />
-          {showShortcut ? (
-            <ContentEditorEditorShortcutKbd shortcut="findContext" isMac={isMac} />
-          ) : null}
-        </>
-      )}
-    </Button>
+        }
+      >
+        {isRetry || isRefreshMode ? (
+          <>
+            <ArrowClockwiseIcon className="size-3.5" />
+            <FormattedMessage
+              {...(isRetry
+                ? contentEditorFindContextMessages.retryContext
+                : contentEditorFindContextMessages.refreshContext)}
+            />
+          </>
+        ) : (
+          <>
+            <UnicornIcon className="size-3.5" />
+            <FormattedMessage {...contentEditorEditorPanelMessages.findContext} />
+            {showShortcut ? (
+              <ContentEditorEditorShortcutKbd shortcut="findContext" isMac={isMac} />
+            ) : null}
+          </>
+        )}
+      </TooltipTrigger>
+      <TooltipContent keepMounted={isUnavailable}>
+        {isUnavailable
+          ? intl.formatMessage(contentEditorEditorPanelMessages.findContextUnavailableTitle)
+          : title}
+      </TooltipContent>
+    </Tooltip>
   );
 }

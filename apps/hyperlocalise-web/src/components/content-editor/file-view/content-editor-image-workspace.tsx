@@ -32,11 +32,11 @@ import { useImageGenerationReveal } from "@/components/ui/use-image-generation-r
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { ContentEditorImageEditActions } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-actions";
+import { prepareImageEdit } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-canvas";
 import {
   imageEditRequest,
-  prepareImageEdit,
   type ImageEditDrawing,
-} from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-canvas";
+} from "@/components/content-editor/multilingual/store/content-editor-image-edit-drawing";
 import { ContentEditorImageEditOverlay } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-overlay";
 import { ContentEditorImageEditStore } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-store";
 import { imageEditMessages } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit.messages";
@@ -459,7 +459,11 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   className="min-w-0 border border-border-faint bg-card shadow-resting"
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
-                  <h2 className="border-b px-4 py-3 text-sm font-medium">{originalLabel}</h2>
+                  <Box border="bottom" paddingX="2u" paddingY="1.5u">
+                    <Title tagName="h2" size="xxsmall" weight="medium">
+                      {originalLabel}
+                    </Title>
+                  </Box>
                   <ImageCanvas
                     key={props.sourceSrc}
                     {...canvasProps}
@@ -749,7 +753,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           maxLength={4000}
                           disabled={!props.canEdit || busy}
                           onChange={(event) => editRegion({ text: event.target.value })}
-                          className="min-h-20"
+                          minHeight="medium"
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
@@ -760,7 +764,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           disabled={!props.canEdit || busy}
                           placeholder={intl.formatMessage(messages.replacementHint)}
                           onChange={(event) => editTranslation("text", event.target.value)}
-                          className="min-h-20"
+                          minHeight="medium"
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
@@ -771,7 +775,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           disabled={!props.canEdit || busy}
                           placeholder={intl.formatMessage(messages.instructionsHint)}
                           onChange={(event) => editTranslation("instructions", event.target.value)}
-                          className="min-h-20"
+                          minHeight="medium"
                         />
                       </label>
                     </>

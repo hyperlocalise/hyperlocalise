@@ -15,6 +15,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { contentEditorSourceChangedMessages } from "@/components/content-editor/shared/content-editor.messages";
 
@@ -22,13 +23,13 @@ import { contentEditorSourceChangedMessages } from "@/components/content-editor/
 export function ContentEditorSourceChangedBadge() {
   const intl = useIntl();
   return (
-    <Badge
-      intent="warning"
-      appearance="outline"
-      weight="regular"
-      title={intl.formatMessage(contentEditorSourceChangedMessages.tooltip)}
-    >
-      <FormattedMessage {...contentEditorSourceChangedMessages.badge} />
-    </Badge>
+    <Tooltip>
+      <TooltipTrigger render={<Badge intent="warning" appearance="outline" weight="regular" />}>
+        <FormattedMessage {...contentEditorSourceChangedMessages.badge} />
+      </TooltipTrigger>
+      <TooltipContent>
+        {intl.formatMessage(contentEditorSourceChangedMessages.tooltip)}
+      </TooltipContent>
+    </Tooltip>
   );
 }

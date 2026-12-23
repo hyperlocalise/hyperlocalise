@@ -17,6 +17,7 @@ import * as SDK from "@ui-sdk/react/switch";
 
 import { cn } from "@/lib/primitives/cn";
 
+/** Turns one setting on or off at once. If the change waits for a Save button, use `Checkbox`. */
 function Switch({
   className,
   size = "default",

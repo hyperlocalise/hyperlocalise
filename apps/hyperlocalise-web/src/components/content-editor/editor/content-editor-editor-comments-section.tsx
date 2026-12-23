@@ -611,9 +611,11 @@ export const ContentEditorEditorCommentsSection = observer(
         ) : (
           <Box position="relative">
             <Textarea
+              aria-label={intl.formatMessage(contentEditorEditorPanelMessages.commentPlaceholder)}
               value={commentDraft}
               onChange={(event) => handleCommentDraftChange(event.currentTarget.value)}
-              className="min-h-20 resize-y rounded-lg border-border bg-background px-3 py-3 leading-relaxed text-foreground placeholder:text-subtle-foreground"
+              minHeight="medium"
+              resize="vertical"
               placeholder={intl.formatMessage(contentEditorEditorPanelMessages.commentPlaceholder)}
               disabled={!canAddComment || isPostingComment || isResolvingComment}
               data-cat-comment-input="true"
@@ -624,11 +626,11 @@ export const ContentEditorEditorCommentsSection = observer(
         {supportsIssueComments ? (
           <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <Tabs value={commentInputType} onValueChange={handleCommentInputTypeChange}>
-              <TabsList className="h-8">
-                <TabsTrigger value="comment" className="px-3 text-xs">
+              <TabsList size="small">
+                <TabsTrigger value="comment">
                   <FormattedMessage {...contentEditorEditorPanelMessages.commentTypeComment} />
                 </TabsTrigger>
-                <TabsTrigger value="issue" className="px-3 text-xs">
+                <TabsTrigger value="issue">
                   <FormattedMessage {...contentEditorEditorPanelMessages.commentTypeIssue} />
                 </TabsTrigger>
               </TabsList>

@@ -122,6 +122,11 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       }
     : undefined;
 
+  const getAiErrorMessage = (error: unknown) =>
+    isAiCreditExhaustedError(error)
+      ? intl.formatMessage(aiCreditExhaustedMessages.exhausted)
+      : null;
+
   const panel = (
     <ContentEditorFileViewPanel
       segment={fileViewSegment}
@@ -197,10 +202,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
                 );
                 return { suggestion: result.aiSuggestion, reasoning: result.aiReasoning ?? "" };
               },
-              getErrorMessage: (error) =>
-                isAiCreditExhaustedError(error)
-                  ? intl.formatMessage(aiCreditExhaustedMessages.exhausted)
-                  : null,
+              getErrorMessage: getAiErrorMessage,
             }
           : undefined
       }
@@ -260,6 +262,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
                   reasoning: result.aiReasoning ?? undefined,
                 };
               },
+              getErrorMessage: getAiErrorMessage,
             }
           : undefined
       }

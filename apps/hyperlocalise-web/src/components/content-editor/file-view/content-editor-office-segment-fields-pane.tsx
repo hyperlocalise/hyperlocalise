@@ -28,7 +28,6 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorFileViewMessages as m } from "./content-editor-file-view.messages";
 import {
@@ -156,9 +155,9 @@ export function ContentEditorOfficeSegmentFieldsPane({
           </Button>
         ) : null}
         {failedCount > 0 && !isSaving ? (
-          <p role="alert" className="w-full text-xs text-destructive">
+          <Box tagName="p" role="alert" width="full" textSize="xsmall" textTone="critical">
             <FormattedMessage {...m.officeSaveDraftsFailed} values={{ count: failedCount }} />
-          </p>
+          </Box>
         ) : null}
       </Box>
       <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1.5u">
@@ -213,7 +212,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           placeholder={sourceText}
                           value={officeFieldText(segment.targetText)}
                           readOnly={readOnly}
-                          className={cn("min-h-9 rounded-md py-2", readOnly && "bg-transparent")}
+                          minHeight="line"
                           onChange={(event) =>
                             onChange(
                               segment.id,

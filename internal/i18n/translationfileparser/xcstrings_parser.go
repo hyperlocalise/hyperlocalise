@@ -664,6 +664,12 @@ func xcstringsLeafContext(base string, steps []xcstringsPathStep) string {
 
 // MarshalXCStrings rewrites target-locale stringUnit values while preserving catalog metadata.
 func MarshalXCStrings(template, sourceTemplate []byte, values map[string]string, sourceLocale, targetLocale string) ([]byte, error) {
+	return keepTextLayout(template, func(plain []byte) ([]byte, error) {
+		return marshalXCStrings(plain, sourceTemplate, values, sourceLocale, targetLocale)
+	})
+}
+
+func marshalXCStrings(template, sourceTemplate []byte, values map[string]string, sourceLocale, targetLocale string) ([]byte, error) {
 	targetLocale = strings.TrimSpace(targetLocale)
 	if targetLocale == "" {
 		return nil, fmt.Errorf("xcstrings marshal: target locale is required")
@@ -736,7 +742,7 @@ func MarshalXCStrings(template, sourceTemplate []byte, values map[string]string,
 	if bytes.Contains(template, []byte(`" : `)) {
 		separator = " : "
 	}
-	content, err := marshalJSONInTemplateOrder(root, trimUTF8BOM(template), separator)
+	content, err := marshalJSONInTemplateOrder(root, template, separator)
 	if err != nil {
 		return nil, fmt.Errorf("xcstrings encode: %w", err)
 	}

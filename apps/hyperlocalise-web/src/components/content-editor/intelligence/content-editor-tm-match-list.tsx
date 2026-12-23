@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Badge } from "@/components/ui/badge";
 import {
   ContentEditorPluralSuggestionCoverage,
   type ContentEditorPluralSuggestionTarget,
@@ -34,7 +37,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
-import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorEditTmSegmentButton } from "./content-editor-edit-tm-segment";
 import { ContentEditorShowLessButton } from "./content-editor-show-more-fade";
@@ -43,30 +45,29 @@ import { tmMatchBand, type TmMatchBand } from "./tm-match-quality";
 /** Text longer than this, or on several lines, is clamped to two lines until expanded. */
 const TM_CLAMP_MIN_CHARS = 140;
 
-const BAND_CLASS_NAME: Record<TmMatchBand, string> = {
-  full: "border-success-border bg-success-muted text-success",
-  high: "border-warning-border bg-warning-muted text-warning",
-  low: "border-destructive-border bg-destructive-muted text-destructive",
+const BAND_INTENT: Record<TmMatchBand, SemanticIntent> = {
+  full: "success",
+  high: "warning",
+  low: "destructive",
 };
 
 /** The match % chip, coloured by band (100 / 85–99 / below 85). */
 export function ContentEditorTmMatchPercent({
   matchPercent,
-  className,
+  size,
 }: {
   matchPercent: number;
-  className?: string;
+  size?: "default" | "xs";
 }) {
   return (
-    <span
-      className={cn(
-        "rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums",
-        BAND_CLASS_NAME[tmMatchBand(matchPercent)],
-        className,
-      )}
+    <Badge
+      size={size}
+      intent={BAND_INTENT[tmMatchBand(matchPercent)]}
+      appearance="muted"
+      numeric="tabular"
     >
       <FormattedMessage {...messages.matchPercentShort} values={{ matchPercent }} />
-    </span>
+    </Badge>
   );
 }
 
@@ -231,26 +232,30 @@ function TranslationMemoryRow({
           </Column>
         </Columns>
         <Rows spacing="0.5u" align="start">
-          <p
-            className={cn(
-              "text-pretty whitespace-pre-line text-sm leading-relaxed text-foreground",
-              clamp && "line-clamp-2",
-            )}
+          <Text
+            wrapStyle="pretty"
+            preserveWhitespace
+            lineHeight="relaxed"
+            lineClamp={clamp ? 2 : undefined}
+            size="small"
+            tone="content"
           >
             {target}
-          </p>
+          </Text>
           <ContentEditorPluralSuggestionCoverage
             target={pluralTarget}
             suggestion={match.targetText}
           />
-          <p
-            className={cn(
-              "text-pretty whitespace-pre-line text-xs leading-relaxed text-subtle-foreground",
-              clamp && "line-clamp-2",
-            )}
+          <Text
+            wrapStyle="pretty"
+            preserveWhitespace
+            lineHeight="relaxed"
+            lineClamp={clamp ? 2 : undefined}
+            size="xsmall"
+            tone="subtlest"
           >
             {sourceNode}
-          </p>
+          </Text>
           {isLong ? (
             <Button
               type="button"
@@ -304,7 +309,7 @@ export function ContentEditorTmMatchList({
 
   return (
     <>
-      <ul className="divide-y divide-border">
+      <List variant="divided">
         {visibleMatches.map((match, index) => (
           <TranslationMemoryRow
             key={match.id}
@@ -319,7 +324,7 @@ export function ContentEditorTmMatchList({
             onTmSegmentMutated={onTmSegmentMutated}
           />
         ))}
-      </ul>
+      </List>
       {canCollapse && !isExpanded ? (
         <Box display="flex" alignX="center" border="top" paddingY="1u">
           <Button

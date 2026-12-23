@@ -1027,7 +1027,7 @@ html {
   }
 }
 
-/* Document editor canvas (components/document-editor). */
+/* Document editor canvas (packages/editing-documents). */
 .document-editor-content {
   font-size: 1rem;
   line-height: 1.7;
@@ -1269,7 +1269,7 @@ html {
    stacks and fans on hover; this only restyles it. */
 .toaster {
   font-family: var(--font-sans);
-  --toast-mute: color-mix(in srgb, var(--foreground) 52%, var(--card));
+  --toast-mute: color-mix(in srgb, var(--foreground) 62%, var(--card));
   --toast-wash: color-mix(in srgb, var(--foreground) 6%, var(--card));
 }
 

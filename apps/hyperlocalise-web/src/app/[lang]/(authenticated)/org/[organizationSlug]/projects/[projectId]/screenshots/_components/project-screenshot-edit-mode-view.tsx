@@ -294,15 +294,14 @@ export function ProjectScreenshotEditModeView({
             padding="1.5u"
           >
             <ImageIcon className="size-5 shrink-0 text-primary" />
-            <Text
-              tagName="span"
-              lineClamp={1}
-              weight="medium"
-              size="inherit"
-              title={replacement?.name}
-            >
-              {replacement?.name}
-            </Text>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                render={<Text tagName="span" lineClamp={1} weight="medium" size="inherit" />}
+              >
+                {replacement?.name}
+              </TooltipTrigger>
+              <TooltipContent>{replacement?.name}</TooltipContent>
+            </Tooltip>
           </Box>
           <AlertDialogFooter>
             <AlertDialogCancel>
@@ -594,7 +593,6 @@ function BindingRow({
           type="button"
           className="min-w-0 flex-1 text-start"
           aria-pressed={isSelected}
-          aria-label={intl.formatMessage(messages.selectLabel, { key: binding.key })}
           onClick={onSelect}
         >
           <Text tagName="span" lineClamp={2} size="small" weight="medium">
@@ -631,38 +629,56 @@ function BindingRow({
             {isBusy ? <Spinner size="sm" /> : null}
             {isAuto ? (
               <>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  disabled={isBusy}
-                  aria-label={intl.formatMessage(messages.acceptLabel, { key: binding.key })}
-                  title={intl.formatMessage(messages.accept)}
-                  onClick={onAccept}
-                >
-                  <CheckIcon />
-                </Button>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  disabled={isBusy}
-                  aria-label={intl.formatMessage(messages.rejectLabel, { key: binding.key })}
-                  title={intl.formatMessage(messages.reject)}
-                  onClick={onRemove}
-                >
-                  <XIcon />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        disabled={isBusy}
+                        aria-label={intl.formatMessage(messages.acceptLabel, { key: binding.key })}
+                        onClick={onAccept}
+                      />
+                    }
+                  >
+                    <CheckIcon />
+                  </TooltipTrigger>
+                  <TooltipContent>{intl.formatMessage(messages.accept)}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        disabled={isBusy}
+                        aria-label={intl.formatMessage(messages.rejectLabel, { key: binding.key })}
+                        onClick={onRemove}
+                      />
+                    }
+                  >
+                    <XIcon />
+                  </TooltipTrigger>
+                  <TooltipContent>{intl.formatMessage(messages.reject)}</TooltipContent>
+                </Tooltip>
               </>
             ) : (
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                disabled={isBusy}
-                aria-label={intl.formatMessage(messages.removeLabel, { key: binding.key })}
-                title={intl.formatMessage(messages.remove)}
-                onClick={onRemove}
-              >
-                <TrashIcon />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      disabled={isBusy}
+                      aria-label={intl.formatMessage(messages.removeLabel, { key: binding.key })}
+                      onClick={onRemove}
+                    />
+                  }
+                >
+                  <TrashIcon />
+                </TooltipTrigger>
+                <TooltipContent>{intl.formatMessage(messages.remove)}</TooltipContent>
+              </Tooltip>
             )}
           </Box>
         ) : null}

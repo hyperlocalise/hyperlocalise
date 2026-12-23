@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
@@ -78,7 +79,7 @@ export function ContentEditorFormatChecks({
 
   return (
     <Box overflow="hidden" borderRadius="medium" border="standard">
-      <ul className="divide-y divide-border">
+      <List variant="divided">
         {checks.map((check) => (
           <li
             key={check.id}
@@ -97,7 +98,11 @@ export function ContentEditorFormatChecks({
                   {formatCheckStatusLabel(check.status, intl)}
                 </Badge>
               </Row>
-              <p className="mt-1 text-sm leading-relaxed text-subtle-foreground">{check.message}</p>
+              <Box paddingTop="0.5u">
+                <Text size="small" lineHeight="relaxed" tone="subtlest">
+                  {check.message}
+                </Text>
+              </Box>
               {check.passageText ? (
                 <GuidelinePassage className="mt-2" text={check.passageText} />
               ) : null}
@@ -126,7 +131,7 @@ export function ContentEditorFormatChecks({
             </Box>
           </li>
         ))}
-      </ul>
+      </List>
     </Box>
   );
 }

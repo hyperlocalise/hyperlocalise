@@ -30,6 +30,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPanelTitle } from "@/components/ui/status-panel";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { countRunes } from "@/lib/qa/count-runes";
@@ -207,15 +208,21 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
           badge={
             hasTmMatches ? (
               // Just the number, so the section title keeps the room in a narrow panel.
-              <Badge
-                variant="success"
-                size="sm"
-                numeric="tabular"
-                aria-label={tmMatchCountLabel}
-                title={tmMatchCountLabel}
-              >
-                {tmMatchList.length}
-              </Badge>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Badge
+                      variant="success"
+                      size="sm"
+                      numeric="tabular"
+                      aria-label={tmMatchCountLabel}
+                    />
+                  }
+                >
+                  {tmMatchList.length}
+                </TooltipTrigger>
+                <TooltipContent>{tmMatchCountLabel}</TooltipContent>
+              </Tooltip>
             ) : null
           }
         >
@@ -465,9 +472,9 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
           icon={ImagesIcon}
         >
           {showHtmlPreview && loadVisualContextPreview ? (
-            <div
-              className={
-                visualScreenshots.length > 0 || visualCanUpload || showVideo ? "mb-3" : undefined
+            <Box
+              paddingBottom={
+                visualScreenshots.length > 0 || visualCanUpload || showVideo ? "1.5u" : undefined
               }
             >
               <ContentEditorHtmlPreview
@@ -479,10 +486,12 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
                 loadPreview={loadVisualContextPreview}
                 lookupString={props.lookupPreviewString}
               />
-            </div>
+            </Box>
           ) : null}
           {showVideo && loadVisualContextVideo ? (
-            <div className={visualScreenshots.length > 0 || visualCanUpload ? "mb-3" : undefined}>
+            <Box
+              paddingBottom={visualScreenshots.length > 0 || visualCanUpload ? "1.5u" : undefined}
+            >
               <ContentEditorVideoPreview
                 assets={videoAssets}
                 isPending={isVideoPending}
@@ -494,7 +503,7 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
                 loadVideo={loadVisualContextVideo}
                 lookupString={props.lookupPreviewString}
               />
-            </div>
+            </Box>
           ) : null}
           {showRendered && visualScreenshots.length === 0 ? (
             visualCanUpload && onUploadVisualContext ? (

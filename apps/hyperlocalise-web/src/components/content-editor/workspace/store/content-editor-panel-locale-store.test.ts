@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { MultilingualDrafts } from "@/components/content-editor/multilingual/content-editor-multilingual-drafts";
+import { MultilingualDrafts } from "@/components/content-editor/multilingual/store/content-editor-multilingual-drafts-store";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 
 import { ContentEditorPanelLocaleStore } from "./content-editor-panel-locale-store";

@@ -352,7 +352,7 @@ describe("everyday file work on a version branch", () => {
       await skipEditorIntroduction(page);
       await page
         .getByRole("link", {
-          name: uiText(contentEditorPageHeaderMessages.backToFilesLabel),
+          name: uiText(contentEditorPageHeaderMessages.backToFiles),
           exact: true,
         })
         .click();

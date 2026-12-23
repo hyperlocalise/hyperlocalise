@@ -53,6 +53,7 @@ import {
   typeTranslation,
 } from "./content-editor-fixture";
 import type { PersonName } from "./emulator-identity";
+import { displayNameOfEmail } from "./job-page-fixture";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -119,17 +120,28 @@ export async function chooseBulkAction(
   await page.getByRole("menuitem", { name: uiText(item, values), exact: true }).click();
 }
 
-/** Adds tags to the ticked strings through More → Edit tags…. */
-export async function addTagsToSelected(page: Page, tags: readonly string[]) {
+/** Adds and removes tags on the ticked strings through More → Edit tags…. */
+export async function editTagsOfSelected(
+  page: Page,
+  { add = [], remove = [] }: { add?: readonly string[]; remove?: readonly string[] },
+) {
   await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkEditTags);
   const dialog = page.getByRole("dialog").filter({
     has: page.getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true }),
   });
   await dialog
     .getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true })
-    .fill(tags.join(", "));
+    .fill(add.join(", "));
+  await dialog
+    .getByLabel(uiText(contentEditorKeyTagsDialogMessages.removeLabel), { exact: true })
+    .fill(remove.join(", "));
   await button(dialog, contentEditorKeyTagsDialogMessages.save).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
+/** Adds tags to the ticked strings through More → Edit tags…. */
+export async function addTagsToSelected(page: Page, tags: readonly string[]) {
+  await editTagsOfSelected(page, { add: tags });
 }
 
 /** Opens More → Add to a task… for the ticked strings, and returns its dialog. */
@@ -559,7 +571,10 @@ export async function handTaskTo(
   await page
     .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
     .click({ timeout: UI_TIMEOUT_MS });
-  await page.getByRole("option").filter({ hasText: email }).click({ timeout: UI_TIMEOUT_MS });
+  await page
+    .getByRole("option")
+    .filter({ hasText: await displayNameOfEmail(email) })
+    .click({ timeout: UI_TIMEOUT_MS });
 }
 
 /** Opens a task's page and sets the task it comes after, picked by its title. */

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import {
   normalizeDifferentReviewer,
   type DifferentReviewer,
@@ -22,7 +23,7 @@ import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { WorkflowCredentialField } from "./workflow-credential-field";
-import { WorkflowDataPanel } from "./workflow-data-panel";
+import { WorkflowJsonValue, WorkflowDataPanel } from "./workflow-data-panel";
 import { DecideNodeFields } from "./decide-node-fields";
 import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-field";
 import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
@@ -458,7 +459,8 @@ export function VisualWorkflowConfigPanel({
     <Tabs
       value={shownTab}
       onValueChange={(value) => setTab(value as StepSettingsTab)}
-      className="h-full min-h-0 gap-0"
+      spacing="0"
+      height="fill"
     >
       {/* Back and Delete step are icons, so the tabs fit beside them in the panel's one header row. */}
       <Box
@@ -490,15 +492,14 @@ export function VisualWorkflowConfigPanel({
         {onChangeContract ? (
           <TabsList
             aria-label={intl.formatMessage(messages.stepSettingsTabs)}
-            className="min-w-0 flex-1 group-data-horizontal/tabs:h-8"
+            width="fill"
+            size="small"
           >
             {STEP_SETTINGS_TABS.filter((entry) => entry.value !== "test" || hasTestTab).map(
               (entry) => (
                 // A tab is as wide as its name and gives way only when the row runs out of room.
-                <TabsTrigger key={entry.value} value={entry.value} className="min-w-0 flex-auto">
-                  <Text tagName="span" lineClamp={1} size="inherit">
-                    <FormattedMessage {...entry.message} />
-                  </Text>
+                <TabsTrigger key={entry.value} value={entry.value} truncate>
+                  <FormattedMessage {...entry.message} />
                 </TabsTrigger>
               ),
             )}
@@ -533,12 +534,12 @@ export function VisualWorkflowConfigPanel({
         paddingX="2u"
         paddingY="1.5u"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+        <IconTile tone="content">
           {createElement(catalogItemByType(node.data.catalogType).icon, {
             className: "size-4 text-foreground",
             "aria-hidden": true,
           })}
-        </span>
+        </IconTile>
         <Rows spacing="0" minWidth="0">
           <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
             <FormattedMessage {...visualWorkflowNodeTitleMessage(node.data.catalogType)} />
@@ -551,7 +552,7 @@ export function VisualWorkflowConfigPanel({
       {onChangeContract ? (
         <>
           {hasTestTab && onChangeTestData ? (
-            <TabsContent value="test" className="min-h-0 overflow-y-auto p-4">
+            <TabsContent value="test" padding="2u" overflow="auto">
               <WorkflowTestDataPanel
                 node={node}
                 value={testData}
@@ -565,7 +566,7 @@ export function VisualWorkflowConfigPanel({
               />
             </TabsContent>
           ) : null}
-          <TabsContent value="outputs" className="min-h-0 overflow-y-auto p-4">
+          <TabsContent value="outputs" padding="2u" overflow="auto">
             <WorkflowDataPanel
               section="outputs"
               node={node}
@@ -576,10 +577,7 @@ export function VisualWorkflowConfigPanel({
           </TabsContent>
         </>
       ) : null}
-      <TabsContent
-        value="configuration"
-        className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4"
-      >
+      <TabsContent value="configuration" spacing="2u" padding="2u" overflow="auto">
         {/* Without the tabs nothing else names this part. */}
         {onChangeContract ? null : (
           <Title tagName="h2" size="xxsmall" weight="medium">
@@ -765,6 +763,7 @@ export function VisualWorkflowConfigPanel({
               {config.cases.map((caseEntry, index) => (
                 <Row key={caseEntry.id} spacing="1u" alignY="center" width="auto">
                   <Input
+                    aria-label={intl.formatMessage(messages.switchCaseValue, { index: index + 1 })}
                     value={caseEntry.value}
                     onChange={(event) => {
                       const cases = config.cases.map((entry, caseIndex) =>
@@ -4232,9 +4231,7 @@ export function VisualWorkflowConfigPanel({
             <Label>
               <FormattedMessage {...messages.nodeOutputTitle} />
             </Label>
-            <pre className="max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs">
-              {JSON.stringify(node.data.lastOutput ?? node.data.lastError, null, 2)}
-            </pre>
+            <WorkflowJsonValue value={node.data.lastOutput ?? node.data.lastError} />
           </Box>
         ) : null}
       </TabsContent>
@@ -4470,6 +4467,8 @@ function KeyValueEditor({
   const intl = useIntl();
   const resolvedKeyLabel = keyLabel ?? intl.formatMessage(messages.keyValueKey);
   const resolvedValueLabel = valueLabel ?? intl.formatMessage(messages.keyValueValue);
+  const fieldName = (field: string, index: number) =>
+    intl.formatMessage(messages.keyValueFieldName, { list: label, field, row: index + 1 });
 
   return (
     <Box display="grid" spacing="1u">
@@ -4477,6 +4476,7 @@ function KeyValueEditor({
       {pairs.map((pair, index) => (
         <Box key={`kv-${index}`} display="grid" spacing="0.75u">
           <Input
+            aria-label={fieldName(resolvedKeyLabel, index)}
             value={pair.key}
             placeholder={resolvedKeyLabel}
             onChange={(event) => {
@@ -4489,6 +4489,7 @@ function KeyValueEditor({
           />
           <Row spacing="1u" alignY="center" width="auto">
             <Input
+              aria-label={fieldName(resolvedValueLabel, index)}
               value={pair.value}
               placeholder={resolvedValueLabel}
               onChange={(event) => {
@@ -4863,9 +4864,9 @@ function PickAssigneeFields({
             if (choice) onChangeConfig({ ...config, strategy: choice.value });
           }}
         >
-          <TabsList aria-labelledby="vw-pick-assignee-strategy-label" className="w-full">
+          <TabsList aria-labelledby="vw-pick-assignee-strategy-label" width="fill">
             {STRATEGY_CHOICES.map((choice) => (
-              <TabsTrigger key={choice.value} value={choice.value} className="flex-1">
+              <TabsTrigger key={choice.value} value={choice.value}>
                 <FormattedMessage {...choice.label} />
               </TabsTrigger>
             ))}
@@ -5904,6 +5905,7 @@ function MemberPickerField({
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
+            aria-label={placeholder ?? intl.formatMessage(messages.pickAssigneeSearchPeople)}
             placeholder={
               selected.length === 0
                 ? (placeholder ?? intl.formatMessage(messages.pickAssigneeSearchPeople))

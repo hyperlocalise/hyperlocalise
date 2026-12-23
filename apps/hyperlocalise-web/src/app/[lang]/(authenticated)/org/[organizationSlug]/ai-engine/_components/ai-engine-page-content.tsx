@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
+import { IconTile } from "@/components/ui/icon-tile";
 import { engineNote } from "@/components/model-picker/engine-note";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
@@ -97,7 +99,7 @@ export function AiEnginePageContent({
     >
       <PageHeader titleVisibility="visible" title={t(m.title)} description={t(m.intro)} />
       {!canManageAiEngine ? (
-        <p>{t(m.noAccess)}</p>
+        <Text size="inherit">{t(m.noAccess)}</Text>
       ) : query.isLoading ? (
         <Skeleton height={72} width="full" />
       ) : !settings ? (
@@ -151,9 +153,9 @@ export function AiEnginePageContent({
                     paddingY="1.5u"
                     data-testid={`ai-provider-${p}`}
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    <IconTile tone="content" size="lg">
                       <ProviderLogo provider={p} large />
-                    </span>
+                    </IconTile>
                     <Text tagName="div" minWidth="0" flexSize="grow" size="small">
                       <Text tagName="div" weight="medium" size="inherit">
                         {name}
@@ -171,15 +173,11 @@ export function AiEnginePageContent({
                           : t(m.keyHint, { provider: name })}
                       </Text>
                     </Text>
-                    <span
-                      className={
-                        connection
-                          ? "hidden rounded-full bg-success-muted px-2 py-1 text-xs text-success sm:block"
-                          : "hidden rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground sm:block"
-                      }
-                    >
-                      {t(connection ? m.connected : m.notConnected)}
-                    </span>
+                    <Box hideBelow="small">
+                      <Badge intent={connection ? "success" : "neutral"} appearance="muted">
+                        {t(connection ? m.connected : m.notConnected)}
+                      </Badge>
+                    </Box>
                     {settings.canManage && (
                       <Button
                         variant="outline"
@@ -197,7 +195,7 @@ export function AiEnginePageContent({
               })}
             </div>
           </SettingsSection>
-          <section>
+          <Box tagName="section">
             <SettingsItem
               label={t(m.included)}
               description={t(m.includedHint)}
@@ -224,7 +222,7 @@ export function AiEnginePageContent({
                   </Text>
                 </SettingsItem>
               ))}
-          </section>
+          </Box>
           {provider && (
             <ProviderDialog
               initialProvider={provider}

@@ -296,13 +296,13 @@ describe("ProjectSettingsPageContent", () => {
     renderSettings();
 
     const nav = await screen.findByRole("navigation", { name: "Project settings sections" });
-    expect(within(nav).queryByText("Unsaved changes")).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("img", { name: "Unsaved changes" })).not.toBeInTheDocument();
 
     const identifier = await screen.findByLabelText("Identifier");
     await user.type(identifier, "x");
 
     expect(
-      within(within(nav).getByRole("button", { name: /^General/ })).getByText("Unsaved changes"),
+      within(nav).getByRole("button", { name: /^General.*Unsaved changes$/ }),
     ).toBeInTheDocument();
 
     await openSection(user, "Locales");

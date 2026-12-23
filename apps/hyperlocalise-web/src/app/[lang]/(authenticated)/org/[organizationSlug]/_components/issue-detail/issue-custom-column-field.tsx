@@ -167,29 +167,28 @@ export function IssueCustomColumnField({
 
     return (
       <Textarea
+        aria-label={column.label}
         value={draft}
         onChange={(event) => onDraftChange(event.currentTarget.value)}
         onBlur={onCommit}
         disabled={disabled}
         placeholder={placeholder}
         rows={3}
-        className="min-h-20 border-transparent bg-transparent px-2 shadow-none hover:bg-accent-muted focus-visible:border-ring focus-visible:bg-accent-muted"
+        variant="inline"
+        minHeight="medium"
       />
     );
   }
 
   return (
     <Input
+      aria-label={column.label}
       value={draft}
       onChange={(event) => onDraftChange(event.currentTarget.value)}
       onBlur={onCommit}
       disabled={disabled}
       placeholder={emptyValue}
       variant={variant === "sidebar" ? "inline" : "default"}
-      className={cn(
-        variant === "sidebar" && "w-full px-2 text-start hover:bg-accent-muted",
-        variant === "main" ? "w-full" : "max-w-full",
-      )}
     />
   );
 }

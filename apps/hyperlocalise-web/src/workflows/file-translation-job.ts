@@ -63,6 +63,7 @@ import {
   withCliBillingMetadata,
   type CliTokenUsage,
 } from "@/lib/translation/cli-token-usage";
+import { jobOutputFilename, withLocaleSuffix } from "@/lib/translation/job-output-filename";
 import { fileLocaleMemoryChunks } from "@/lib/translation/file-locale-memory-chunks";
 import {
   customPlaceholderFeedback,
@@ -186,15 +187,7 @@ function getSandboxInputFilename(attachmentFilename: string): string {
 }
 
 function getSandboxOutputFilename(attachmentFilename: string, targetLocale: string): string {
-  const inputFilename = sanitizeSandboxFilename(attachmentFilename);
-  const lastDot = inputFilename.lastIndexOf(".");
-  if (lastDot === -1) {
-    return `${inputFilename}-${targetLocale}`;
-  }
-
-  const name = inputFilename.slice(0, lastDot);
-  const ext = inputFilename.slice(lastDot);
-  return `${name}-${targetLocale}${ext}`;
+  return withLocaleSuffix(sanitizeSandboxFilename(attachmentFilename), targetLocale);
 }
 
 function getSandboxOutputFilenamePattern(attachmentFilename: string): string {
@@ -570,10 +563,14 @@ async function prepareSandboxStep(sandboxId: string) {
 async function writeSourceFileStep(sandboxId: string, filename: string, content: Buffer | string) {
   "use step";
   const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
+  const { withoutGettextByteOrderMark } = await import("@/lib/projects/files/text-file-encoding");
   return writeFileToSandbox(
     sandboxId,
     filename,
-    typeof content === "string" ? Buffer.from(content, "utf8") : content,
+    withoutGettextByteOrderMark(
+      filename,
+      typeof content === "string" ? Buffer.from(content, "utf8") : content,
+    ),
   );
 }
 
@@ -590,6 +587,7 @@ async function recreateSandboxWithSourceStep(input: {
     disposeTranslationSandbox,
     writeFileToSandbox,
   } = await import("@/lib/translation/sandbox");
+  const { withoutGettextByteOrderMark } = await import("@/lib/projects/files/text-file-encoding");
 
   if (input.previousSandboxId) {
     try {
@@ -604,7 +602,10 @@ async function recreateSandboxWithSourceStep(input: {
   await writeFileToSandbox(
     sandboxId,
     input.filename,
-    typeof input.content === "string" ? Buffer.from(input.content, "utf8") : input.content,
+    withoutGettextByteOrderMark(
+      input.filename,
+      typeof input.content === "string" ? Buffer.from(input.content, "utf8") : input.content,
+    ),
   );
   return { sandboxId };
 }
@@ -1648,7 +1649,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       for (const targetLocale of parsedInput.targetLocales) {
         if (failedLocales.includes(targetLocale)) continue;
         try {
-          const outputFilename = getSandboxOutputFilename(sandboxSourceFilename, targetLocale);
+          const sandboxOutputFilename = getSandboxOutputFilename(
+            sandboxSourceFilename,
+            targetLocale,
+          );
+          const outputFilename = jobOutputFilename(sandboxSourceFilename, targetLocale);
           let translatedContent: Buffer;
           if (sourceIsPdf) {
             const rendered = await renderPdfTranslationStep({
@@ -1675,7 +1680,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             }
             translatedContent = rendered.content;
           } else {
-            translatedContent = await readOutputStep(sandboxId, outputFilename, 2);
+            translatedContent = await readOutputStep(sandboxId, sandboxOutputFilename, 2);
           }
           await logDiagnosticsStep(
             claim.job.id,

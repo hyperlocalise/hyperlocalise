@@ -124,11 +124,9 @@ func EmptyPluralCases(locale, message string) []string {
 			switch element := element.(type) {
 			case icuparser.PluralElement:
 				pluralType := string(element.Type())
-				required := pluralrules.Categories(locale, pluralType)
 				for _, option := range element.Options {
 					walk(option.Value)
-					_, used := required[option.Selector]
-					if option.Selector != "other" && !used {
+					if option.Selector != "other" && !pluralrules.Selects(locale, pluralType, option.Selector) {
 						continue
 					}
 					if !blankElements(option.Value) {

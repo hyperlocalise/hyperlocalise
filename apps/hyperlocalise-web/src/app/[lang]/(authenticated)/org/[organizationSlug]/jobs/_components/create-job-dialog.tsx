@@ -77,6 +77,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -285,7 +286,7 @@ function CreateJobPropertyPicker({
             type="button"
             variant="ghost"
             disabled={disabled || isLoading}
-            aria-label={ariaLabel}
+            aria-label={`${ariaLabel}: ${triggerLabel}`}
             className={cn(propertyTriggerClassName, "max-w-48")}
           />
         }
@@ -1298,7 +1299,7 @@ export function CreateJobDialog({
                 required={titleRequired}
                 autoFocus
                 maxLength={256}
-                className="h-auto rounded-none border-0 bg-transparent px-0 py-1 text-base font-medium shadow-none focus-visible:ring-0 md:text-lg"
+                variant="title"
               />
 
               <MarkdownEditor
@@ -1514,22 +1515,30 @@ export function CreateJobDialog({
                 ) : null}
 
                 {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    aria-pressed={withReviewStep}
-                    title={intl.formatMessage(createJobDialogMessages.reviewStepHint)}
-                    disabled={createJob.isPending}
-                    className={cn(
-                      propertyTriggerClassName,
-                      withReviewStep &&
-                        "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
-                    )}
-                    onClick={() => setWithReviewStep((current) => !current)}
-                  >
-                    <ListChecksIcon data-icon="inline-start" />
-                    {intl.formatMessage(createJobDialogMessages.reviewStepLabel)}
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          aria-pressed={withReviewStep}
+                          disabled={createJob.isPending}
+                          className={cn(
+                            propertyTriggerClassName,
+                            withReviewStep &&
+                              "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
+                          )}
+                          onClick={() => setWithReviewStep((current) => !current)}
+                        />
+                      }
+                    >
+                      <ListChecksIcon data-icon="inline-start" />
+                      {intl.formatMessage(createJobDialogMessages.reviewStepLabel)}
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {intl.formatMessage(createJobDialogMessages.reviewStepHint)}
+                    </TooltipContent>
+                  </Tooltip>
                 ) : null}
 
                 {reviewStep ? (

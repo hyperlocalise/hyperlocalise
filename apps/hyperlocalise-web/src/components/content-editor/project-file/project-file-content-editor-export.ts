@@ -32,6 +32,7 @@ import { serializeEditorFilteredExportViaGoSvc } from "@/lib/projects/content-ed
 
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 
+/** Downloads the strings of the list. `truncated` tells that more strings match than the file holds. */
 export async function downloadProjectFileContentEditorExport(input: {
   goSvcClient: GoSvcClient;
   organizationSlug: string;
@@ -53,7 +54,7 @@ export async function downloadProjectFileContentEditorExport(input: {
   /** Export only this string, by key or id: the list shows a linked string alone. */
   onlySegment?: string | null;
   intl: ContentEditorFormatMessageIntl;
-}) {
+}): Promise<{ exported: number; truncated: boolean }> {
   const collected = await collectCatFilteredExportRows({
     organizationSlug: input.organizationSlug,
     projectId: input.projectId,
@@ -110,7 +111,5 @@ export async function downloadProjectFileContentEditorExport(input: {
   anchor.remove();
   URL.revokeObjectURL(objectUrl);
 
-  if (collected.truncated) {
-    console.warn(`Filtered export truncated at ${collected.rows.length} segments (server limit).`);
-  }
+  return { exported: collected.rows.length, truncated: collected.truncated };
 }

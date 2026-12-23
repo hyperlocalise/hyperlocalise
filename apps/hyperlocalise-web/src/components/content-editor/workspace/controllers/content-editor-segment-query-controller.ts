@@ -13,6 +13,7 @@
 import {
   QueriesObserver,
   QueryObserver,
+  type FetchQueryOptions,
   type QueryClient,
   type QueryKey,
   type QueryObserverOptions,
@@ -98,6 +99,7 @@ export type ContentEditorSegmentQueryWorkspace = Pick<
   | "setCommentsLoading"
   | "setQueueTargetLoadingSegmentIds"
   | "setSegmentTargetLoading"
+  | "showsFileViewFields"
   | "showsGrid"
   | "showsMultilingual"
   | "ui"
@@ -126,7 +128,7 @@ function planEquals(left: SyncPlan | null, right: SyncPlan | null) {
 
 /**
  * Observes the selected segment's target and comments, and the targets of the rows around
- * it, in the query cache, and applies each result to the workspace in one MobX action.
+ * it or on screen, in the query cache, and applies each result to the workspace in one MobX action.
  *
  * Selection changes reach the queries through a MobX reaction, not a React render, so a
  * new selection's cached target, comments and loading flags land in the same update as
@@ -187,6 +189,27 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
     this.forgetApplied();
   }
 
+  /**
+   * Reads one string's target, from the cache when it is there. Bulk actions use it for ticked
+   * rows the list has not drawn yet, whose translations nothing else has asked for.
+   */
+  async loadTarget(segmentId: string) {
+    const { ports, workspace } = this;
+    if (
+      !ports ||
+      (ports.fileScopeKey !== undefined && ports.fileScopeKey !== workspace.fileScopeKey)
+    ) {
+      return;
+    }
+    const generation = workspace.fileScopeGeneration;
+    const target = await ports.queryClient.fetchQuery(
+      ports.targetQuery(segmentId, { enabled: true }) as FetchQueryOptions<SegmentTarget, Error>,
+    );
+    if (workspace.fileScopeGeneration === generation) {
+      workspace.applySegmentTarget(segmentId, target);
+    }
+  }
+
   private readPlan(): SyncPlan | null {
     const { workspace } = this;
     // Read the workspace before the ports: a reaction that started without ports must
@@ -201,7 +224,12 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
       ? (workspace.findSegmentIdByKeyOrId(rawSelectedId) ?? rawSelectedId)
       : null;
     const showsGrid = workspace.showsGrid;
-    const viewportIds = showsGrid ? workspace.ui.loadSideBySideSegmentIds : undefined;
+    // The grid's rows are among the file's strings.
+    const onScreenIds = workspace.showsFileViewFields
+      ? workspace.queue.segments.map((segment) => segment.id)
+      : showsGrid
+        ? workspace.ui.loadSideBySideSegmentIds
+        : undefined;
     const workspaceFileScopeKey = workspace.fileScopeKey;
 
     const ports = this.ports;
@@ -212,7 +240,7 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
       return { ports, enabled: false, selectedSegmentId: null, neighbourSegmentIds: [] };
     }
 
-    const candidateIds = viewportIds ?? ports.adjacentSegmentIds(rawSelectedId);
+    const candidateIds = onScreenIds ?? ports.adjacentSegmentIds(rawSelectedId);
     const neighbourSegmentIds = [
       ...new Set(
         candidateIds

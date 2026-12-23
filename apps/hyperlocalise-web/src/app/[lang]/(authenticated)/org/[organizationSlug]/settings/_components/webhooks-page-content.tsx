@@ -12,6 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -805,19 +811,20 @@ function SecretDialog({
           </Text>
         ) : null}
         {secret ? (
-          <Box position="relative">
-            <Input readOnly value={secret} font="mono" className="pe-24" />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="absolute top-1/2 end-2 -translate-y-1/2"
-              onClick={() => handleCopy(secret)}
-            >
-              {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
-              <FormattedMessage {...(copied ? messages.copied : messages.copy)} />
-            </Button>
-          </Box>
+          <InputGroup>
+            <InputGroupInput
+              readOnly
+              aria-label={intl.formatMessage(messages.secretDialogTitle)}
+              value={secret}
+              font="mono"
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton size="compact" onClick={() => handleCopy(secret)}>
+                {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
+                <FormattedMessage {...(copied ? messages.copied : messages.copy)} />
+              </InputGroupButton>
+            </InputGroupAddon>
+          </InputGroup>
         ) : null}
         <DialogFooter>
           <Button type="button" onClick={onClose}>

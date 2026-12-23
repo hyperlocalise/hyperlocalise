@@ -15,16 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const jobsGroupedListMessages = defineMessages({
-  collapseGroupAria: {
-    defaultMessage: "Collapse {date}",
-    id: "x0r3Ay7I6n",
-    description: "Accessible label to collapse a job date group",
-  },
-  expandGroupAria: {
-    defaultMessage: "Expand {date}",
-    id: "LUtLZVTrSE",
-    description: "Accessible label to expand a job date group",
-  },
   loadingAria: {
     defaultMessage: "Loading jobs",
     id: "Hsz2q13V4l",

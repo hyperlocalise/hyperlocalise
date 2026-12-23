@@ -12,6 +12,7 @@
  */
 import type { ContentEditorWorkspaceServices } from "@/components/content-editor/shared/dependencies";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { saveMultilingualDraft } from "@/components/content-editor/multilingual/store/save-multilingual-draft";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 
@@ -112,6 +113,7 @@ export class ContentEditorPanelLocaleController {
 
   /** Puts `text` in the followed cell and saves it, as typing in the cell would. */
   async saveText(text: string, save: (text: string) => Promise<void>) {
-    await this.workspace.panelLocale.changeText(text)?.save(save);
+    const draft = this.workspace.panelLocale.changeText(text);
+    if (draft) await saveMultilingualDraft(draft, save);
   }
 }

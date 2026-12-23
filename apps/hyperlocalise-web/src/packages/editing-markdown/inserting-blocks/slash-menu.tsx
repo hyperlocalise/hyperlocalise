@@ -21,7 +21,7 @@ import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 
-import { formatMarkdownSlashShortcut, type MarkdownSlashCommandItem } from "./slash-menu-items";
+import { formatMarkdownSlashShortcut, type MarkdownSlashCommandItem } from "../slash-menu-items";
 import { floatingHost } from "../suggesting/floating-host";
 import { useSuggestionHighlight } from "../suggesting/use-suggestion-highlight";
 

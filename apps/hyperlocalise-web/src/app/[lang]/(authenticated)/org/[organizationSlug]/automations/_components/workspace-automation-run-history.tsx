@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -30,6 +31,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import {
@@ -276,10 +278,10 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
       ) : (
         <>
           {hasError ? (
-            <div className="rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2">
+            <Alert announce="static" intent="destructive" size="compact">
               {/* Error text can hold literal * and _, so it is never read as markdown. */}
               <RunSummaryValue value={run.error} plainText />
-            </div>
+            </Alert>
           ) : null}
           {report ? (
             <MarkdownContent
@@ -334,12 +336,15 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
       <Text tagName="span" size="inherit">
         {formatTriggerSource(intl, run.triggerSource)}
       </Text>
-      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit" title={headline ?? undefined}>
-        {headline ??
-          (expandable
-            ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
-            : EMPTY_CELL)}
-      </Text>
+      <Tooltip whenTruncated disabled={!headline}>
+        <TooltipTrigger render={<Text tagName="span" lineClamp={1} tone="subtle" size="inherit" />}>
+          {headline ??
+            (expandable
+              ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
+              : EMPTY_CELL)}
+        </TooltipTrigger>
+        <TooltipContent>{headline}</TooltipContent>
+      </Tooltip>
       <Text tagName="span" tone="subtle" size="inherit">
         {run.completedAt
           ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })

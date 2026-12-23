@@ -860,10 +860,10 @@ export function DashboardPageView({
               renderLink={renderLink}
             />
           </Rows>
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
+          <Row tagName="section" spacing="2u" collapseBelow="large">
             <OverviewConnectAgentCard compact className="min-w-0 flex-1" />
             {slackConnectCard}
-          </section>
+          </Row>
           <OverviewDeveloperResources />
         </>
       ) : null}
@@ -942,15 +942,15 @@ export function DashboardPageView({
       {isSetup ? null : (
         <>
           {qaAttentionCard}
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
             {isPersonal ? waitingSection : activitySection}
             {projectsSection}
-          </section>
+          </Row>
           {!isPersonal && (queriesSection || automationsSection) ? (
-            <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+            <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
               {queriesSection}
               {automationsSection}
-            </section>
+            </Row>
           ) : null}
         </>
       )}
@@ -987,9 +987,12 @@ function OverviewListRow({
     <Item className="flex-nowrap gap-2 rounded-none border-0 px-3 py-3">
       {avatar ? <ItemMedia>{avatar}</ItemMedia> : null}
       <ItemContent className="min-w-0">
-        <ItemTitle className="line-clamp-2 w-full wrap-anywhere" title={title}>
-          {title}
-        </ItemTitle>
+        <Tooltip whenTruncated>
+          <TooltipTrigger render={<ItemTitle className="line-clamp-2 w-full wrap-anywhere" />}>
+            {title}
+          </TooltipTrigger>
+          <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
         {description ? (
           <ItemDescription className="wrap-anywhere text-xs">{description}</ItemDescription>
         ) : null}

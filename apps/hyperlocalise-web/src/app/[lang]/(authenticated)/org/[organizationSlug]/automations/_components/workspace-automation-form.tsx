@@ -203,6 +203,7 @@ import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webfl
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
 import type { WebflowConnectionSummary } from "@/lib/webflow/types";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useScrollToFirstFieldError } from "./use-scroll-to-first-field-error";
 
 const api = createApiClient();
@@ -949,22 +950,32 @@ function HeaderModelSelector({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        disabled={disabled}
-        render={
-          <Button
-            type="button"
-            variant="quiet"
-            aria-label={intl.formatMessage(workspaceAutomationFormMessages.modelLabel)}
-            title={intl.formatMessage(workspaceAutomationFormMessages.modelDescription)}
-            className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
-          />
-        }
-      >
-        <BrainIcon className="size-4" />
-        <FormattedMessage {...AUTOMATION_MODEL_MESSAGES[form.model]} />
-        <CaretDownIcon className="size-3.5" />
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              disabled={disabled}
+              render={
+                <Button
+                  type="button"
+                  variant="quiet"
+                  className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
+                />
+              }
+            />
+          }
+        >
+          <BrainIcon className="size-4" />
+          <VisuallyHidden>
+            <FormattedMessage {...workspaceAutomationFormMessages.modelLabel} />:{" "}
+          </VisuallyHidden>
+          <FormattedMessage {...AUTOMATION_MODEL_MESSAGES[form.model]} />
+          <CaretDownIcon className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent>
+          {intl.formatMessage(workspaceAutomationFormMessages.modelDescription)}
+        </TooltipContent>
+      </Tooltip>
       <DropdownMenuContent minWidth="xs" align="start">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
@@ -2424,6 +2435,7 @@ function SuggestionChip({
     suggestion.kind === "skill"
       ? suggestion.skill.name
       : intl.formatMessage(SUGGESTED_TOOL_LABELS[suggestion.toolId]);
+  const addLabel = intl.formatMessage(workspaceAutomationFormMessages.addSuggestion, { name });
   const unavailableHint =
     suggestion.availability === "trigger_mismatch"
       ? intl.formatMessage(workspaceAutomationFormMessages.skillNotApplicableHint)
@@ -2447,9 +2459,7 @@ function SuggestionChip({
         variant="ghost"
         size="compact"
         disabled={disabled || unavailableHint !== null}
-        aria-label={intl.formatMessage(workspaceAutomationFormMessages.addSuggestion, {
-          name,
-        })}
+        aria-label={unavailableHint ? `${addLabel}, ${unavailableHint}` : addLabel}
         shape="pill"
         className="gap-1.5 pe-1.5 ps-2.5"
         onClick={() => onAdd(suggestion)}
@@ -2462,7 +2472,7 @@ function SuggestionChip({
         {name}
         {unavailableHint ? (
           <Text tagName="span" tone="subtle" size="inherit">
-            {unavailableHint}
+            {` ${unavailableHint}`}
           </Text>
         ) : null}
       </Button>
@@ -3083,7 +3093,7 @@ function ToolsSettings({
                   id="email-recipients"
                   value={form.emailRecipients.join("\n")}
                   disabled={disabled || !emailProviderConnected}
-                  className="min-h-20 rounded-lg"
+                  minHeight="medium"
                   placeholder={"ops@company.com\ndev@company.com"}
                   onChange={(event) =>
                     onChange({
@@ -3214,7 +3224,6 @@ function ToolsSettings({
                     value={form.contentfulEntryId}
                     disabled={disabled}
                     size="sm"
-                    className="rounded-lg"
                     placeholder={intl.formatMessage(
                       workspaceAutomationFormMessages.contentfulEntryIdPlaceholder,
                     )}
@@ -4921,7 +4930,8 @@ export function WorkspaceAutomationEditor({
               placeholder={intl.formatMessage(
                 workspaceAutomationFormMessages.untitledAutomationPlaceholder,
               )}
-              className="h-auto rounded-none border-0 bg-transparent px-0 py-0 text-2xl font-medium shadow-none ring-0 focus-visible:ring-0 md:text-2xl"
+              variant="title"
+              size="lg"
               onChange={(event) => onChange({ ...form, name: event.target.value })}
             />
             <FieldError size="xsmall">{errors.name}</FieldError>
@@ -5001,6 +5011,7 @@ export function WorkspaceAutomationEditor({
       <AutomationAssistantSummary organizationSlug={organizationSlug} />
 
       <Tabs
+        spacing="3u"
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as WorkspaceAutomationEditorTab)}
       >
@@ -5008,7 +5019,7 @@ export function WorkspaceAutomationEditor({
         {hasHistory ? (
           // The rule runs the editor's width, and the active tab's underline sits on it.
           <Box border="bottom">
-            <TabsList variant="line" className="-ms-[3px]">
+            <TabsList variant="line">
               <TabsTrigger value="settings">
                 <FormattedMessage {...workspaceAutomationFormMessages.settingsTab} />
               </TabsTrigger>
@@ -5019,10 +5030,7 @@ export function WorkspaceAutomationEditor({
           </Box>
         ) : null}
 
-        <TabsContent
-          value="settings"
-          className={cn("flex flex-col gap-6", hasHistory ? "mt-4" : undefined)}
-        >
+        <TabsContent value="settings" spacing="3u">
           <TriggerSettings
             automationId={automationId}
             contentfulConnected={contentfulConnected}
@@ -5056,7 +5064,8 @@ export function WorkspaceAutomationEditor({
               id="automation-instructions"
               value={form.instructions}
               disabled={disabled}
-              className="min-h-80 resize-y rounded-xl border-border bg-muted font-sans leading-6"
+              minHeight="xlarge"
+              resize="vertical"
               placeholder={intl.formatMessage(
                 form.skillIds.length > 0
                   ? workspaceAutomationFormMessages.instructionsWithSkillsPlaceholder
@@ -5120,7 +5129,7 @@ export function WorkspaceAutomationEditor({
         </TabsContent>
 
         {hasHistory ? (
-          <TabsContent value="history" className="mt-4 flex flex-col gap-3">
+          <TabsContent value="history" spacing="1.5u">
             {onRefreshRunHistory ? (
               <Row spacing="0" alignX="end" width="auto">
                 <Button

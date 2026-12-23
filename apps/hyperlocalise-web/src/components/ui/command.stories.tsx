@@ -64,7 +64,7 @@ export const Overview: Story = {
     );
     await userEvent.type(canvas.getByRole("combobox"), "pull");
     await expect(canvas.getAllByRole("option")).toHaveLength(1);
-    await expect(canvas.getByRole("group", { name: "Automation" })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("group", { name: "Automation" })).toBeVisible());
   },
 };
 
@@ -168,7 +168,7 @@ export const PickerInDialog: Story = {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
     await waitFor(() => expect(trigger).toHaveFocus());
-    await expect(dialog).toBeVisible();
+    await waitFor(() => expect(dialog).toBeVisible());
 
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
@@ -186,7 +186,9 @@ export const NoMatches: Story = {
     </Command>
   ),
   play: async ({ canvas }) => {
-    await expect(within(canvas.getByRole("status")).getByText("No languages found.")).toBeVisible();
+    await waitFor(() =>
+      expect(within(canvas.getByRole("status")).getByText("No languages found.")).toBeVisible(),
+    );
     await expect(canvas.queryByRole("option")).not.toBeInTheDocument();
   },
 };

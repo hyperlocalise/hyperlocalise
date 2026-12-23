@@ -13,12 +13,13 @@
  * Version 2.0 or later.
  */
 import { useId, useState } from "react";
-import { EyeIcon, EyeSlashIcon, KeyIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
+import { KeyIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { tmsUserConnectCtaQueryKey } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,9 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { apiClient } from "@/lib/api-client-instance";
-import { Box } from "@/components/ui/layout/box";
 
 import { crowdinUserPatConnectDialogMessages } from "./crowdin-user-pat-connect-dialog.messages";
 
@@ -51,7 +50,6 @@ export function CrowdinUserPatConnectDialog({
   const intl = useIntl();
   const tokenFieldId = useId();
   const [personalAccessToken, setPersonalAccessToken] = useState("");
-  const [showToken, setShowToken] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const queryClient = useQueryClient();
 
@@ -95,7 +93,6 @@ export function CrowdinUserPatConnectDialog({
       ]);
 
       setPersonalAccessToken("");
-      setShowToken(false);
       onOpenChange(false);
       toast.success(
         intl.formatMessage(crowdinUserPatConnectDialogMessages.connected, {
@@ -121,7 +118,6 @@ export function CrowdinUserPatConnectDialog({
           onOpenChange(nextOpen);
           if (!nextOpen) {
             setPersonalAccessToken("");
-            setShowToken(false);
           }
         }
       }}
@@ -146,31 +142,16 @@ export function CrowdinUserPatConnectDialog({
           <FieldDescription>
             <FormattedMessage {...crowdinUserPatConnectDialogMessages.tokenHelp} />
           </FieldDescription>
-          <Box position="relative">
-            <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id={tokenFieldId}
-              type={showToken ? "text" : "password"}
-              autoComplete="off"
-              value={personalAccessToken}
-              onChange={(event) => setPersonalAccessToken(event.target.value)}
-              placeholder={intl.formatMessage(crowdinUserPatConnectDialogMessages.tokenPlaceholder)}
-              className="ps-9 pe-9"
-            />
-            <Button
-              variant="quiet"
-              size="icon-xs"
-              onClick={() => setShowToken((current) => !current)}
-              className="absolute inset-y-0 end-2 my-auto"
-              aria-label={intl.formatMessage(
-                showToken
-                  ? crowdinUserPatConnectDialogMessages.hideToken
-                  : crowdinUserPatConnectDialogMessages.showToken,
-              )}
-            >
-              {showToken ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-            </Button>
-          </Box>
+          <PasswordInput
+            id={tokenFieldId}
+            autoComplete="off"
+            value={personalAccessToken}
+            onChange={(event) => setPersonalAccessToken(event.target.value)}
+            placeholder={intl.formatMessage(crowdinUserPatConnectDialogMessages.tokenPlaceholder)}
+            icon={<KeyIcon aria-hidden />}
+            showLabel={intl.formatMessage(crowdinUserPatConnectDialogMessages.showToken)}
+            hideLabel={intl.formatMessage(crowdinUserPatConnectDialogMessages.hideToken)}
+          />
         </Field>
 
         <DialogFooter>

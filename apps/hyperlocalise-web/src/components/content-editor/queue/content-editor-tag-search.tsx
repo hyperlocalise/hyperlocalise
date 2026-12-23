@@ -22,6 +22,7 @@ import { fetchProjectFileContentEditorLabels } from "@/components/content-editor
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import {
   isValidLabelId,
@@ -241,18 +242,25 @@ export function useContentEditorTagSearch({
                     onMouseEnter={() => setHighlight(index)}
                   >
                     <TagIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                    <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" title={tag}>
-                      {tag}
-                    </Text>
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger
+                        render={<Text tagName="span" minWidth="0" lineClamp={1} size="inherit" />}
+                      >
+                        {tag}
+                      </TooltipTrigger>
+                      <TooltipContent>{tag}</TooltipContent>
+                    </Tooltip>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="px-2 py-1.5 break-words text-muted-foreground">
-                {pending && isValidLabelId(pending)
-                  ? intl.formatMessage(messages.noMatch, { tag: pending })
-                  : intl.formatMessage(messages.typeTag)}
-              </p>
+              <Box paddingX="1u" paddingY="0.75u">
+                <Text size="inherit" breakBehavior="word" tone="subtle">
+                  {pending && isValidLabelId(pending)
+                    ? intl.formatMessage(messages.noMatch, { tag: pending })
+                    : intl.formatMessage(messages.typeTag)}
+                </Text>
+              </Box>
             )}
           </Box>
         </ScrollArea>
@@ -277,9 +285,14 @@ export function useContentEditorTagSearch({
               className="inline-flex h-5 max-w-40 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-primary-border bg-primary-muted px-1.5 font-mono text-xs leading-none font-medium text-primary select-none"
             >
               <TagIcon className="size-3 shrink-0 opacity-70" />
-              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" title={tag}>
-                {tag}
-              </Text>
+              <Tooltip whenTruncated>
+                <TooltipTrigger
+                  render={<Text tagName="span" minWidth="0" lineClamp={1} size="inherit" />}
+                >
+                  {tag}
+                </TooltipTrigger>
+                <TooltipContent>{tag}</TooltipContent>
+              </Tooltip>
               <button
                 type="button"
                 className="-m-1 shrink-0 touch-manipulation rounded-sm p-1 opacity-70 transition-[opacity,transform] duration-feedback ease-out-quint focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"

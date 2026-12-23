@@ -190,15 +190,18 @@ export function ContentEditorCharacterMeter({
             />
           </span>
         ) : null}
-        <span
+        <Text
+          tagName="span"
+          size="inherit"
+          numeric="tabular"
           aria-hidden
-          className={cn(
-            "min-w-0 truncate tabular-nums",
-            state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
-          )}
+          minWidth="0"
+          lineClamp={1}
+          weight={state === "over" ? "medium" : undefined}
+          tone={state === "over" ? "critical" : "subtle"}
         >
           {countLabel}
-        </span>
+        </Text>
       </div>
     );
   }
@@ -223,14 +226,16 @@ export function ContentEditorCharacterMeter({
             />
           </span>
         ) : null}
-        <span
-          className={cn(
-            "shrink-0 whitespace-nowrap tabular-nums",
-            state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
-          )}
+        <Text
+          tagName="span"
+          size="inherit"
+          numeric="tabular"
+          flexSize="fixed"
+          weight={state === "over" ? "medium" : undefined}
+          tone={state === "over" ? "critical" : "subtle"}
         >
           {countLabel}
-        </span>
+        </Text>
         <CharacterMeterStatus state={state} count={count} maxLength={maxLength} />
       </div>
     );
@@ -259,14 +264,15 @@ export function ContentEditorCharacterMeter({
         textSize="small"
         width="auto"
       >
-        <span
-          className={cn(
-            "tabular-nums",
-            state === "over" ? "font-medium text-destructive" : "text-muted-foreground",
-          )}
+        <Text
+          tagName="span"
+          size="inherit"
+          numeric="tabular"
+          weight={state === "over" ? "medium" : undefined}
+          tone={state === "over" ? "critical" : "subtle"}
         >
           {countLabel}
-        </span>
+        </Text>
         <CharacterMeterStatus state={state} count={count} maxLength={maxLength} />
       </Row>
     </div>

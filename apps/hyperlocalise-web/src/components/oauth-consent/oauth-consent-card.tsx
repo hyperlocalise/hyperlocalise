@@ -16,6 +16,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
@@ -73,7 +74,7 @@ export function OauthConsentCard({
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-6">
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-resting">
-        <div className="mb-5 flex items-center justify-center gap-3">
+        <Box display="flex" alignY="center" alignX="center" spacing="1.5u" paddingBottom="2.5u">
           <OauthPartnerLogoMark>
             <Image
               src={partnerLogoSrc}
@@ -93,7 +94,7 @@ export function OauthConsentCard({
               className="size-full object-contain"
             />
           </OauthPartnerLogoMark>
-        </div>
+        </Box>
 
         <Rows spacing="1u" textAlign="center">
           <h1 className="text-xl font-semibold tracking-tight">{title}</h1>

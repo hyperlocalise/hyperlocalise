@@ -31,6 +31,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { CONTENT_EDITOR_LAYOUT_SLOT_LABELS } from "./content-editor-layout-labels";
 import { contentEditorLayoutMessages as messages } from "./content-editor-layout.messages";
@@ -70,19 +71,20 @@ export const ContentEditorLayoutPanelMenu = observer(function ContentEditorLayou
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="quiet"
-            size="icon-compact"
-            aria-label={label}
-            title={label}
-          />
-        }
-      >
-        <DotsThreeIcon className="size-4" aria-hidden />
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button type="button" variant="quiet" size="icon-compact" aria-label={label} />
+              }
+            />
+          }
+        >
+          <DotsThreeIcon className="size-4" aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent align="end" width="xs">
         {isTool ? (
           <DropdownMenuSub>

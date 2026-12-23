@@ -325,14 +325,14 @@ export function GuidelineDocumentAssignments({
           ))}
         </Box>
         {canUpdate && !isGlobal ? (
-          <div>
+          <Box>
             <ProjectPicker
               organizationSlug={organizationSlug}
               assignedIds={assignedIds}
               onAssign={(projectId) => attachDocument.mutate(projectId)}
               pending={attachDocument.isPending}
             />
-          </div>
+          </Box>
         ) : null}
       </Box>
     </Rows>

@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 import { createElement, useState } from "react";
-import { RewritePopover } from "../rewriting-with-ai/rewrite-popover";
-import type { MarkdownSelectionAiConfig } from "../markdown-editor.types";
+import { RewritePopover } from "@/packages/rewriting-with-ai/rewrite-popover";
+import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
@@ -30,7 +30,7 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
-import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "../linking/link-dialog";
+import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "../link-dialog";
 import { formattingMessages } from "./formatting.messages";
 
 function BubbleMenuButton({

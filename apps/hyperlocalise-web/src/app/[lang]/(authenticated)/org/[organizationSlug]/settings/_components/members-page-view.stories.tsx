@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, screen } from "storybook/test";
 
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -139,18 +139,18 @@ export const ChangeRoleDialogOpen: Story = {
   args: {
     editingMember: mina,
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "Change role" })).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByRole("dialog", { name: "Change role" })).toBeInTheDocument();
     await expect(
-      canvas.getByText("Choose a new workspace role for Mina Chen."),
+      await screen.findByText("Choose a new workspace role for Mina Chen."),
     ).toBeInTheDocument();
   },
 };
 
 export const OpensChangeRoleFromMenu: Story = {
   play: async ({ canvas, args }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Actions for Mina Chen" }));
-    await userEvent.click(await canvas.findByText("Change role..."));
+    await userEvent.click(await canvas.findByRole("button", { name: "Actions for Mina Chen" }));
+    await userEvent.click(await screen.findByText("Change role..."));
     await expect(args.onEditingMemberChange).toHaveBeenCalledWith(mina);
   },
 };
@@ -159,10 +159,10 @@ export const InviteDialogOpen: Story = {
   args: {
     isInviteOpen: true,
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "Invite member" })).toBeInTheDocument();
-    await expect(canvas.getByText("Team")).toBeInTheDocument();
-    await expect(canvas.getByText("Default team")).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByRole("dialog", { name: "Invite member" })).toBeInTheDocument();
+    await expect(await screen.findByText("Team")).toBeInTheDocument();
+    await expect(await screen.findByText("Default team")).toBeInTheDocument();
   },
 };
 
@@ -183,9 +183,7 @@ export const WithProjectAccess: Story = {
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole("columnheader", { name: "Projects" })).toBeInTheDocument();
     await expect(canvas.getByText("All projects")).toBeInTheDocument();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Show the projects Mina Chen can see" }),
-    );
+    await userEvent.click(canvas.getByRole("button", { name: /Show what Mina Chen can see$/ }));
     await expect(args.projectAccess?.onOpen).toHaveBeenCalledWith(mina);
   },
 };

@@ -460,6 +460,12 @@ function forgetTips() {
 export const FirstRunCard: Story = {
   decorators: KeyboardMove.decorators,
   beforeEach: forgetTips,
+  parameters: {
+    a11y: {
+      // The grid behind the open dialog can't take focus until the dialog closes.
+      config: { rules: [{ id: "scrollable-region-focusable", enabled: false }] },
+    },
+  },
 };
 
 /** Picking a starting layout on the first-run card, then the layout tour. */
@@ -469,7 +475,7 @@ export const FirstRun: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const picker = await body.findByRole("dialog", { name: "How do you like to work?" });
-    await userEvent.click(within(picker).getByRole("button", { name: /^Review:/ }));
+    await userEvent.click(within(picker).getByRole("button", { name: /^Review/ }));
 
     await body.findByText("This is where you translate");
     await userEvent.click(body.getByRole("button", { name: "Next" }));

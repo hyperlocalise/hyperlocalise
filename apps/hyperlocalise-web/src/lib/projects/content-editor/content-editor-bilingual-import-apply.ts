@@ -80,6 +80,7 @@ export async function importCatBilingualRows(input: {
       status: input.status ?? "needs_review",
       // A translation whose inline tags differ from the source would never reach the file.
       requireMatchingInlineTags: true,
+      ignoreLineBreakStyle: true,
       ...(input.protections ? { protections: input.protections } : {}),
     });
     protectedCounts.hidden += result.hidden ?? 0;

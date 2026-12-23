@@ -131,7 +131,9 @@ export const AddsAStep: Story = {
     await waitFor(async () => {
       const box = step()!.getBoundingClientRect();
       const view = canvasElement.querySelector<HTMLElement>(".react-flow")!.getBoundingClientRect();
-      await expect(box.left >= view.left && box.left < view.right).toBe(true);
+      // Its middle, because a step can be wider than a narrow canvas.
+      const middle = box.left + box.width / 2;
+      await expect(middle > view.left && middle < view.right).toBe(true);
     });
 
     await userEvent.click(canvas.getByRole("button", { name: "Undo" }));

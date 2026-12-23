@@ -27,6 +27,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { GlossaryResponse } from "@/lib/glossary/glossary-api.schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
@@ -182,26 +183,38 @@ function BreadcrumbCrumbContent({
 
   if (isLast || !crumb.href) {
     return (
-      <BreadcrumbPage
-        className={cn(
-          "block truncate font-semibold text-foreground",
-          isLast ? "text-base" : "text-sm",
-        )}
-        title={tooltip}
-      >
-        {crumb.label}
-      </BreadcrumbPage>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <BreadcrumbPage
+              className={cn(
+                "block truncate font-semibold text-foreground",
+                isLast ? "text-base" : "text-sm",
+              )}
+            />
+          }
+        >
+          {crumb.label}
+        </TooltipTrigger>
+        <TooltipContent>{tooltip}</TooltipContent>
+      </Tooltip>
     );
   }
 
   return (
-    <BreadcrumbLink
-      render={<OrgNavLink href={crumb.href} />}
-      className="block truncate font-medium text-muted-foreground hover:text-foreground"
-      title={crumb.label}
-    >
-      {crumb.label}
-    </BreadcrumbLink>
+    <Tooltip whenTruncated>
+      <TooltipTrigger
+        render={
+          <BreadcrumbLink
+            render={<OrgNavLink href={crumb.href} />}
+            className="block truncate font-medium text-muted-foreground hover:text-foreground"
+          />
+        }
+      >
+        {crumb.label}
+      </TooltipTrigger>
+      <TooltipContent>{crumb.label}</TooltipContent>
+    </Tooltip>
   );
 }
 
