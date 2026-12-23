@@ -18,23 +18,24 @@ import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
   CheckCircleIcon,
+  CheckIcon,
   CircleDashedIcon,
   PencilSimpleIcon,
   ProhibitIcon,
-  RobotIcon,
   UserCircleIcon,
   WarningCircleIcon,
-  XCircleIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { AgentLoader, AgentProgress } from "@/components/ui/agent-progress";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyH4 } from "@/components/ui/typography";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { cn } from "@/lib/primitives/cn";
 
 import type { JobDetailField, JobRetryPlan } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -155,13 +156,8 @@ function ActionRow({
   );
 }
 
-const STAGE_BADGE_VARIANT = {
-  preparing: "secondary",
-  translating: "secondary",
-  succeeded: "success",
-  failed: "destructive",
-  stopped: "outline",
-} as const satisfies Record<JobActivityRunStage, string>;
+/** With many locales at work, only the first few get a unicorn. The rest show a plain rainbow. */
+const MAX_UNICORNS = 3;
 
 const STAGE_LABEL = {
   preparing: messages.stagePreparing,
@@ -244,15 +240,84 @@ function RunSummary({ run }: { run: JobActivityRun }) {
   }
 }
 
-function LocaleStatusIcon({
-  locale,
-  runActive,
+const MARK_TONES = {
+  positive: "bg-success-muted text-success",
+  critical: "bg-destructive-muted text-destructive",
+  // An agent's finished run stays grey: green is for a check that passed or a person's approval.
+  neutral: "bg-muted text-muted-foreground",
+} as const;
+
+/** A small icon on a tinted disc. It carries the row's only colour, so the text stays neutral. */
+function StatusMark({
+  tone,
+  label,
+  children,
 }: {
-  locale: JobActivityLocale;
-  runActive: boolean;
+  tone: keyof typeof MARK_TONES;
+  label?: string;
+  children: ReactNode;
 }) {
+  return (
+    <span
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-full [&_svg]:size-2.5",
+        MARK_TONES[tone],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function RunMark({ stage, live }: { stage: JobActivityRunStage; live: boolean }) {
+  switch (stage) {
+    case "preparing":
+    case "translating":
+      return live ? (
+        <AgentLoader />
+      ) : (
+        <CircleDashedIcon aria-hidden className="size-4 text-muted-foreground" />
+      );
+    case "succeeded":
+      return (
+        <StatusMark tone="neutral">
+          <CheckIcon weight="bold" />
+        </StatusMark>
+      );
+    case "failed":
+      return (
+        <StatusMark tone="critical">
+          <XIcon weight="bold" />
+        </StatusMark>
+      );
+    case "stopped":
+      return <ProhibitIcon aria-hidden className="size-4 text-muted-foreground" />;
+    default:
+      return assertNever(stage);
+  }
+}
+
+function LocaleStatusIcon({ locale, live }: { locale: JobActivityLocale; live: boolean }) {
   const intl = useIntl();
   switch (locale.status) {
+    case "translating":
+    case "retrying":
+      if (live) {
+        return (
+          <AgentLoader
+            label={intl.formatMessage(
+              locale.status === "retrying"
+                ? messages.localeStatusRetrying
+                : messages.localeStatusTranslating,
+            )}
+          />
+        );
+      }
+    // Without a live run it is only waiting, so it looks the same.
+    // falls through
     case "pending":
       return (
         <CircleDashedIcon
@@ -260,42 +325,25 @@ function LocaleStatusIcon({
           className="size-4 text-muted-foreground"
         />
       );
-    case "translating":
-    case "retrying":
-      return runActive ? (
-        <Spinner
-          aria-label={intl.formatMessage(
-            locale.status === "retrying"
-              ? messages.localeStatusRetrying
-              : messages.localeStatusTranslating,
-          )}
-          className="text-muted-foreground"
-        />
-      ) : (
-        <CircleDashedIcon
-          aria-label={intl.formatMessage(messages.localeStatusPending)}
-          className="size-4 text-muted-foreground"
-        />
-      );
     case "completed":
       return (
-        <CheckCircleIcon
-          weight="fill"
-          aria-label={intl.formatMessage(messages.localeStatusCompleted)}
-          className="size-4 text-success"
-        />
+        <StatusMark tone="positive" label={intl.formatMessage(messages.localeStatusCompleted)}>
+          <CheckIcon weight="bold" />
+        </StatusMark>
       );
     case "failed":
       return (
-        <XCircleIcon
-          weight="fill"
-          aria-label={intl.formatMessage(messages.localeStatusFailed)}
-          className="size-4 text-destructive"
-        />
+        <StatusMark tone="critical" label={intl.formatMessage(messages.localeStatusFailed)}>
+          <XIcon weight="bold" />
+        </StatusMark>
       );
     default:
       return assertNever(locale.status);
   }
+}
+
+function isLocaleWorking(locale: JobActivityLocale) {
+  return locale.status === "translating" || locale.status === "retrying";
 }
 
 /** Why a waiting locale has no progress, and when it goes on. */
@@ -306,7 +354,7 @@ function LocaleRetryNote({ retry, now }: { retry: JobRetryPlan; now: number }) {
   return (
     <Text
       tagName="span"
-      className="col-span-3 col-start-2 -mt-1"
+      className="basis-full ps-6 pb-1"
       size="xsmall"
       tone="subtle"
       numeric="tabular"
@@ -330,13 +378,17 @@ function LocaleRetryNote({ retry, now }: { retry: JobRetryPlan; now: number }) {
 
 function LocaleRow({
   locale,
-  runActive,
+  live,
+  unicorn,
   now,
 }: {
   locale: JobActivityLocale;
-  runActive: boolean;
+  live: boolean;
+  unicorn: boolean;
   now: number;
 }) {
+  const waitingRetry =
+    live && locale.status === "retrying" && isRetryWaiting(locale.retry, now) ? locale.retry : null;
   const hasCounts = locale.totalCount != null && locale.totalCount > 0;
   const percent = hasCounts
     ? Math.min(100, Math.round(((locale.translatedCount ?? 0) / locale.totalCount!) * 100))
@@ -345,33 +397,25 @@ function LocaleRow({
       : 0;
 
   return (
-    <li className="grid grid-cols-[1rem_4.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-      <LocaleStatusIcon locale={locale} runActive={runActive} />
-      <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+    <li
+      className={cn(
+        "relative flex min-h-7 items-center gap-x-2 text-sm before:absolute before:-start-5.5 before:top-0 before:h-3.5 before:w-4 before:rounded-es-md before:border-s before:border-b before:border-border",
+        // The note takes a line of its own, and the first line keeps its height.
+        waitingRetry && "flex-wrap",
+      )}
+    >
+      <LocaleStatusIcon locale={locale} live={live} />
+      <Text tagName="span" lineClamp={1} weight="medium" size="inherit" className="leading-7">
         {locale.locale}
       </Text>
-      {locale.status === "failed" && !hasCounts ? (
-        // An empty bar says nothing about a locale that never started.
-        <Text tagName="span" size="xsmall" tone="critical">
-          <FormattedMessage {...messages.localeNotTranslated} />
-        </Text>
-      ) : (
-        <Progress
-          value={percent}
-          aria-label={locale.locale}
-          size="medium"
-          tone={
-            locale.status === "completed"
-              ? "positive"
-              : locale.status === "failed"
-                ? "critical"
-                : "primary"
-          }
-        />
-      )}
-      <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-        {locale.status === "retrying" && runActive ? (
-          <Text tagName="span" size="inherit" tone="subtle">
+      <span className="ms-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
+        {locale.reusedCount ? (
+          <Text tagName="span" size="inherit" tone="inherit" className="hidden sm:inline">
+            <FormattedMessage {...messages.localeReused} values={{ count: locale.reusedCount }} />
+          </Text>
+        ) : null}
+        {locale.status === "retrying" && live ? (
+          <Text tagName="span" size="inherit" tone="inherit">
             <FormattedMessage {...messages.localeStatusRetrying} />
           </Text>
         ) : null}
@@ -384,18 +428,27 @@ function LocaleRow({
             }}
           />
         ) : null}
-        {locale.reusedCount ? (
-          <span className="hidden sm:inline">
-            <FormattedMessage {...messages.localeReused} values={{ count: locale.reusedCount }} />
-          </span>
-        ) : null}
+        {locale.status === "failed" && !hasCounts ? (
+          // An empty bar says nothing about a locale that never started.
+          <FormattedMessage {...messages.localeNotTranslated} />
+        ) : live && isLocaleWorking(locale) ? (
+          <AgentProgress
+            value={percent}
+            unicorn={unicorn}
+            aria-label={locale.locale}
+            className="w-20 sm:w-28"
+          />
+        ) : (
+          <Progress
+            value={percent}
+            aria-label={locale.locale}
+            size="medium"
+            tone="neutral"
+            className="w-20 sm:w-28"
+          />
+        )}
       </span>
-      {runActive &&
-      locale.status === "retrying" &&
-      locale.retry &&
-      isRetryWaiting(locale.retry, now) ? (
-        <LocaleRetryNote retry={locale.retry} now={now} />
-      ) : null}
+      {waitingRetry ? <LocaleRetryNote retry={waitingRetry} now={now} /> : null}
     </li>
   );
 }
@@ -405,30 +458,40 @@ function RunCard({
   selectedId,
   onSelect,
   buildJobHref,
+  stale,
   now,
 }: {
   run: JobActivityRun;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   buildJobHref: (jobId: string) => string | null;
+  /** The last refresh failed, so this may be old news and must not look live. */
+  stale: boolean;
   now: number;
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
   const showStart = open && run.steps.some((event) => event.type === "job_started");
-  const runActive = isRunActive(run.stage);
+  const live = isRunActive(run.stage) && !stale;
   const followUpHref = run.followUpJobId ? buildJobHref(run.followUpJobId) : null;
+  const withUnicorn = new Set(
+    run.locales
+      .filter(isLocaleWorking)
+      .slice(0, MAX_UNICORNS)
+      .map((locale) => locale.locale),
+  );
 
   return (
     <Box tagName="li" position="relative" display="flex" spacing="1.5u">
-      <span className="flex size-5 shrink-0 items-center justify-center bg-background pt-3">
-        <RobotIcon className="size-4 text-muted-foreground" />
+      <span className="flex size-5 shrink-0 items-center justify-center bg-background">
+        <RunMark stage={run.stage} live={live} />
       </span>
       <section
         aria-label={intl.formatMessage(messages.agentName) + " · " + run.id}
-        className="min-w-0 flex-1 space-y-3 rounded-lg border bg-card p-3"
+        className="min-w-0 flex-1"
       >
-        <Row tagName="header" spacing="1.5u" alignX="spaceBetween" alignY="center">
+        <Row tagName="header" spacing="1u" alignY="center">
+          <UnicornIcon className="size-4.5 shrink-0" />
           <Text minWidth="0" lineClamp={1} size="small" tone="subtle">
             <FormattedMessage
               {...(showStart ? messages.expandedStart : messages.runStarted)}
@@ -448,29 +511,39 @@ function RunCard({
               }}
             />
           </Text>
-          <Badge
-            variant={STAGE_BADGE_VARIANT[run.stage]}
-            className={runActive ? "bg-primary-muted text-primary" : undefined}
-          >
-            {runActive ? <Spinner aria-hidden className="size-3" /> : null}
+          <Text tagName="span" size="xsmall" tone="subtle" className="ms-auto shrink-0">
             <FormattedMessage {...STAGE_LABEL[run.stage]} />
-          </Badge>
+          </Text>
         </Row>
 
         <Text size="small" tone="subtle">
           <RunSummary run={run} />
         </Text>
 
+        {live && run.stage === "preparing" ? (
+          <AgentProgress
+            value={null}
+            aria-label={intl.formatMessage(messages.stagePreparing)}
+            className="my-1"
+          />
+        ) : null}
+
         {run.locales.length > 0 ? (
-          <ul className="space-y-2">
+          <ul className="mt-1">
             {run.locales.map((locale) => (
-              <LocaleRow key={locale.locale} locale={locale} runActive={runActive} now={now} />
+              <LocaleRow
+                key={locale.locale}
+                locale={locale}
+                live={live}
+                unicorn={withUnicorn.has(locale.locale)}
+                now={now}
+              />
             ))}
           </ul>
         ) : null}
 
         {followUpHref ? (
-          <Text size="small">
+          <Text size="small" className="mt-2">
             <Link href={followUpHref} className="underline underline-offset-4">
               <FormattedMessage
                 {...(run.locales.some((locale) => locale.status === "completed")
@@ -545,6 +618,7 @@ export function JobActivityView({
               key={item.id}
               run={item}
               buildJobHref={buildJobHref}
+              stale={loadFailed}
               now={now}
             />
           ) : (
