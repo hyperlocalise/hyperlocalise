@@ -29,8 +29,8 @@ import {
 import {
   allowedTranslationImportProtections,
   TranslationImportProtectionOptions,
-} from "@/components/translation-import/translation-import-protection-options";
-import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
+} from "@/packages/importing-translations/translation-import-protection-options";
+import { TranslationImportStatusToggle } from "@/packages/importing-translations/translation-import-status-toggle";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import { catBilingualImportAccept } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import {

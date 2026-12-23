@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
+import type { TranslationImportStatus } from "./importing-translations.types";
 import { cn } from "@/lib/primitives/cn";
 
 import { TranslationImportReviewOnlyNote } from "./translation-import-protection-options";

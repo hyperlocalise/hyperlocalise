@@ -16,7 +16,7 @@ import { useId } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
-import type { TranslationImportProtections } from "@/lib/projects/files/translation-file-import-state-schema";
+import type { TranslationImportProtections } from "./importing-translations.types";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";

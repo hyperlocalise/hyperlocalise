@@ -26,8 +26,8 @@ import {
   contentEditorImportDialogMessages,
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { translationImportProtectionOptionsMessages } from "@/components/translation-import/translation-import-protection-options.messages";
-import { translationImportStatusToggleMessages } from "@/components/translation-import/translation-import-status-toggle.messages";
+import { translationImportProtectionOptionsMessages } from "@/packages/importing-translations/translation-import-protection-options.messages";
+import { translationImportStatusToggleMessages } from "@/packages/importing-translations/translation-import-status-toggle.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
