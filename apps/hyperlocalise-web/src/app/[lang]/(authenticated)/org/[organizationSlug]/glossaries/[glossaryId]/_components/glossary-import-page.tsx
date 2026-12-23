@@ -188,22 +188,31 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
 
   if (glossaryQuery.isPending) {
     return (
-      <main className="mx-auto grid w-full max-w-3xl gap-4 py-8" aria-busy="true">
+      <Box
+        tagName="main"
+        centered
+        width="full"
+        maxWidth="article"
+        display="grid"
+        spacing="2u"
+        paddingY="4u"
+        aria-busy="true"
+      >
         <Skeleton height={10} width={64} />
         <Skeleton height={64} width="full" />
-      </main>
+      </Box>
     );
   }
   if (!glossary) {
     return (
-      <main className="mx-auto w-full max-w-3xl py-8">
+      <Box tagName="main" centered width="full" maxWidth="article" paddingY="4u">
         <LoadError
           title={<FormattedMessage {...detailMessages.loadGlossaryFailed} />}
           description={glossaryQuery.error?.message}
           onRetry={() => void glossaryQuery.refetch()}
           retrying={glossaryQuery.isFetching}
         />
-      </main>
+      </Box>
     );
   }
 
@@ -211,8 +220,14 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
   const busy = startPreview.isPending || startPreview.isSuccess;
 
   return (
-    <main
-      className="mx-auto grid w-full max-w-3xl gap-6 py-8"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="article"
+      display="grid"
+      spacing="3u"
+      paddingY="4u"
       data-testid="page-glossary-import-new"
     >
       <PageHeader
@@ -354,7 +369,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
           </Box>
         </>
       )}
-    </main>
+    </Box>
   );
 });
 
@@ -470,14 +485,14 @@ const FileStep = observer(function FileStep({
       ) : null}
       {upload && store.needsMapping ? (
         <Box display="grid" spacing="1.5u">
-          <div>
+          <Box>
             <TypographyH2 size="small">
               <FormattedMessage {...messages.mappingTitle} />
             </TypographyH2>
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.mappingDescription} />
             </Text>
-          </div>
+          </Box>
           <GlossaryImportColumnMapping
             inspection={upload.inspection}
             // A copy, so that a change to one column renders the table again.

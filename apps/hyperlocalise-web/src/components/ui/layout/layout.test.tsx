@@ -202,6 +202,15 @@ describe("layout components", () => {
     expect(markup).not.toMatch(/spacingY|pushToEnd|textNumeric/i);
   });
 
+  it("stacks and stretches a flex Box below its collapse breakpoint", () => {
+    const markup = renderToStaticMarkup(
+      <Box display="flex" alignY="center" border="standard" collapseBelow="small" />,
+    );
+    expect(markup).toContain("max-sm:flex-col max-sm:items-stretch");
+    expect(markup).toContain("items-center");
+    expect(markup).not.toMatch(/collapseBelow/i);
+  });
+
   it("stacks and stretches a Row below its collapse breakpoint", () => {
     const markup = renderToStaticMarkup(
       <Row spacing="0.75u" alignY="center" collapseBelow="medium">

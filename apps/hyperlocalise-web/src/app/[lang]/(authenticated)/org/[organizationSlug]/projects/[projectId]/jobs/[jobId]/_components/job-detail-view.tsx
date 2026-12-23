@@ -228,7 +228,16 @@ export function JobDetailView({
   }
 
   return (
-    <main data-testid="page-job-detail" className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+    <Box
+      data-testid="page-job-detail"
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="2.5u"
+    >
       <Row spacing="2u" alignY="start" alignX="spaceBetween" collapseBelow="small">
         <Box minWidth="0">
           {renderBackLink?.({
@@ -241,11 +250,13 @@ export function JobDetailView({
             title
           )}
           {metrics.length > 0 ? (
-            <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2">
-              {metrics.map((metric) => (
-                <MetricItem key={metric.label} {...metric} />
-              ))}
-            </div>
+            <Box paddingTop="1u">
+              <Row spacing="3u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                {metrics.map((metric) => (
+                  <MetricItem key={metric.label} {...metric} />
+                ))}
+              </Row>
+            </Box>
           ) : null}
         </Box>
         {headerActions ? (
@@ -283,6 +294,6 @@ export function JobDetailView({
           </aside>
         </div>
       ) : null}
-    </main>
+    </Box>
   );
 }

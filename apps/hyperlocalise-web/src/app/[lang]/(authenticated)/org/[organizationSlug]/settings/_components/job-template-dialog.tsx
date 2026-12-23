@@ -27,6 +27,7 @@ import {
   JobTemplateAssignmentFields,
   type JobTemplateAssigneeOptions,
 } from "@/components/job-templates/job-template-assignment-fields";
+import { Grid } from "@/components/ui/layout/grid";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -238,7 +239,7 @@ export function JobTemplateDialog({
                   <legend className="mb-1 text-sm font-medium">
                     <FormattedMessage {...messages.presetLabel} />
                   </legend>
-                  <div className="grid gap-2 sm:grid-cols-3">
+                  <Grid columns={{ small: 3, base: 1 }} spacing="1u">
                     {PRESETS.map((choice) => (
                       <button
                         key={choice.value}
@@ -263,7 +264,7 @@ export function JobTemplateDialog({
                         </Text>
                       </button>
                     ))}
-                  </div>
+                  </Grid>
                 </fieldset>
               ) : null}
 
@@ -504,7 +505,7 @@ function JobTemplateStepEditor({
           )}
         </Row>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
           <Field density="compact">
             <FieldLabel htmlFor={ids.kind}>
               <FormattedMessage {...messages.stepKindLabel} />
@@ -550,7 +551,7 @@ function JobTemplateStepEditor({
               }
             />
           </Field>
-        </div>
+        </Grid>
 
         <JobTemplateAssignmentFields
           value={step.assignment}
@@ -561,7 +562,7 @@ function JobTemplateStepEditor({
           onChange={(assignment) => onChange({ assignment })}
         />
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
           <Field density="compact">
             <FieldLabel htmlFor={ids.due}>
               <FormattedMessage {...messages.dueInHoursLabel} />
@@ -625,7 +626,7 @@ function JobTemplateStepEditor({
               />
             </Field>
           ) : null}
-        </div>
+        </Grid>
       </Box>
     </ListItem>
   );

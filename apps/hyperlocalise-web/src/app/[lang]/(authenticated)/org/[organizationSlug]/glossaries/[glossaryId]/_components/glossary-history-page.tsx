@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { PageHeader } from "@/components/ui/page-header";
 import { FormattedMessage } from "react-intl";
 
@@ -30,13 +31,21 @@ export function GlossaryHistoryPage({
   glossaryId: string;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+    >
       <PageHeader
         titleVisibility="visible"
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
       />
       <GlossaryActivityFeed organizationSlug={organizationSlug} glossaryId={glossaryId} />
-    </main>
+    </Box>
   );
 }

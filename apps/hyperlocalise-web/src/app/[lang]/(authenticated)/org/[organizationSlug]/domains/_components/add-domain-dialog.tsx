@@ -52,9 +52,10 @@ import {
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
 import { cn } from "@/lib/primitives/cn";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import {
@@ -420,21 +421,21 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           {step === "connect" && linkedDomain && record ? (
             <>
               <Row spacing="2u" alignX="spaceBetween" alignY="center" width="auto">
-                <div>
-                  <h3 className="font-semibold">
+                <Box>
+                  <Title tagName="h3" size="xxsmall">
                     {intl.formatMessage(messages.verifyDomain, { domain: linkedDomain.domainKey })}
-                  </h3>
+                  </Title>
                   <Text size="small" tone="subtle">
                     {intl.formatMessage(messages.verifyDescription)}
                   </Text>
-                </div>
+                </Box>
                 <Badge variant="secondary">{intl.formatMessage(messages.pending)}</Badge>
               </Row>
               <FieldSet density="compact">
                 <FieldLegend variant="label">
                   {intl.formatMessage(messages.verificationMethod)}
                 </FieldLegend>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <Grid columns={{ small: 3, base: 1 }} spacing="1u">
                   {(
                     [
                       ["dns_txt", messages.dnsTxt, messages.dnsTxtDescription, true],
@@ -454,9 +455,11 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                         store.setAddDomainError(null);
                       }}
                     >
-                      <span className="grid gap-0.5">
+                      <Box tagName="span" display="grid" spacing="0.25u">
                         <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                          <span>{intl.formatMessage(label)}</span>
+                          <Text tagName="span" size="inherit">
+                            {intl.formatMessage(label)}
+                          </Text>
                           {recommended ? (
                             <Badge variant="secondary" size="sm">
                               {intl.formatMessage(messages.recommended)}
@@ -466,10 +469,10 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                         <span className="text-xs font-normal opacity-75">
                           {intl.formatMessage(description)}
                         </span>
-                      </span>
+                      </Box>
                     </Button>
                   ))}
-                </div>
+                </Grid>
               </FieldSet>
               {method === "dns_txt" ? (
                 <dl className="grid gap-4 rounded-xl border border-border bg-muted-faint p-4 text-sm">
@@ -525,7 +528,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   padding="2u"
                   textSize="small"
                 >
-                  <p>{intl.formatMessage(messages.metaInstruction)}</p>
+                  <Text size="inherit">{intl.formatMessage(messages.metaInstruction)}</Text>
                   <Box
                     display="flex"
                     minWidth="0"
@@ -581,15 +584,17 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   {intl.formatMessage(messages.editLocalesHelp, { domain })}
                 </Text>
               ) : (
-                <div>
-                  <h3 className="font-semibold">{intl.formatMessage(messages.marketsTitle)}</h3>
+                <Box>
+                  <Title tagName="h3" size="xxsmall">
+                    {intl.formatMessage(messages.marketsTitle)}
+                  </Title>
                   <Text size="small" tone="subtle">
                     {intl.formatMessage(messages.marketsDescription, { domain })}
                   </Text>
                   <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.dataForSeo)}
                   </Text>
-                </div>
+                </Box>
               )}
               {pending && !recommendations.length ? (
                 <Text role="status" size="small" tone="subtle">
@@ -629,16 +634,22 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                               store.toggleAddDomainMarket(market.marketId, checked === true)
                             }
                           />
-                          <span className="grid gap-1 text-sm">
-                            <span className="flex items-center justify-between gap-3 font-medium">
-                              <span>
+                          <Box tagName="span" display="grid" spacing="0.5u" textSize="small">
+                            <Row
+                              tagName="span"
+                              spacing="1.5u"
+                              alignX="spaceBetween"
+                              alignY="center"
+                              textWeight="medium"
+                            >
+                              <Text tagName="span" size="inherit">
                                 {DOMAIN_RESEARCH_MARKETS.find((item) => item.id === market.marketId)
                                   ?.label ?? market.marketId.replaceAll("-", " ")}
-                              </span>
+                              </Text>
                               <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                                 {tierLabel}
                               </Text>
-                            </span>
+                            </Row>
                             <Text tagName="span" tone="subtle" size="inherit">
                               {intl.formatMessage(messages.rankingKeywords, {
                                 count: market.organicCount,
@@ -650,7 +661,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                               {" · "}
                               {intl.formatMessage(messages.topTen, { count: market.top10Count })}
                             </Text>
-                          </span>
+                          </Box>
                         </label>
                       );
                     })(),
@@ -713,12 +724,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           ) : null}
           {step === "project" && mode !== "edit" ? (
             <>
-              <div>
-                <h3 className="font-semibold">{intl.formatMessage(messages.projectTitle)}</h3>
+              <Box>
+                <Title tagName="h3" size="xxsmall">
+                  {intl.formatMessage(messages.projectTitle)}
+                </Title>
                 <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.projectDescription, { domain })}
                 </Text>
-              </div>
+              </Box>
               <FieldSet density="compact">
                 <FieldLegend variant="label">
                   {intl.formatMessage(messages.projectAttachment)}
@@ -738,12 +751,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       store.setAddDomainError(null);
                     }}
                   >
-                    <span className="grid gap-0.5">
-                      <span>{intl.formatMessage(messages.createProject)}</span>
+                    <Box tagName="span" display="grid" spacing="0.25u">
+                      <Text tagName="span" size="inherit">
+                        {intl.formatMessage(messages.createProject)}
+                      </Text>
                       <span className="text-xs font-normal opacity-75">
                         {intl.formatMessage(messages.namedAfterDomain)}
                       </span>
-                    </span>
+                    </Box>
                   </Button>
                   <Button
                     type="button"
@@ -757,8 +772,10 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       store.setAddDomainError(null);
                     }}
                   >
-                    <span className="grid gap-0.5">
-                      <span>{intl.formatMessage(messages.existingProject)}</span>
+                    <Box tagName="span" display="grid" spacing="0.25u">
+                      <Text tagName="span" size="inherit">
+                        {intl.formatMessage(messages.existingProject)}
+                      </Text>
                       <span className="text-xs font-normal opacity-75">
                         {projectsLoading
                           ? intl.formatMessage(messages.loadingProjects)
@@ -768,7 +785,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                               })
                             : intl.formatMessage(messages.noProjects)}
                       </span>
-                    </span>
+                    </Box>
                   </Button>
                   <Button
                     type="button"
@@ -781,12 +798,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       store.setAddDomainError(null);
                     }}
                   >
-                    <span className="grid gap-0.5">
-                      <span>{intl.formatMessage(messages.leaveUnassigned)}</span>
+                    <Box tagName="span" display="grid" spacing="0.25u">
+                      <Text tagName="span" size="inherit">
+                        {intl.formatMessage(messages.leaveUnassigned)}
+                      </Text>
                       <span className="text-xs font-normal opacity-75">
                         {intl.formatMessage(messages.assignLater)}
                       </span>
-                    </span>
+                    </Box>
                   </Button>
                 </Row>
                 {projectMode === "existing" ? (

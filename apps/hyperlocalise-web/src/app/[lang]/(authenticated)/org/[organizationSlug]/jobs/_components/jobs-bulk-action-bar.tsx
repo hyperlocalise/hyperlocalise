@@ -273,7 +273,14 @@ export function JobsBulkActionBar({
             {...countedProgress}
           />
         ) : null}
-        <div className="ms-auto flex flex-wrap items-center gap-2">
+        <Row
+          spacing="1u"
+          pushToEnd
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <Popover open={assignOpen} onOpenChange={setAssignOpen}>
             <PopoverTrigger
               render={<Button type="button" variant="outline" size="sm" disabled={isPending} />}
@@ -416,7 +423,7 @@ export function JobsBulkActionBar({
           >
             <XIcon />
           </Button>
-        </div>
+        </Row>
       </div>
 
       <AlertDialog

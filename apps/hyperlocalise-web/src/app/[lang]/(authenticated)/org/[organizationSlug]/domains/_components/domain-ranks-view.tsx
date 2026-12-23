@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -158,18 +159,18 @@ export const DomainRanksView = observer(function DomainRanksView({
               "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
-            <span>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnKeyword} />
-            </span>
+            </Text>
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnPosition} />
             </Text>
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnChange} />
             </Text>
-            <span>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnUrl} />
-            </span>
+            </Text>
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnVolume} />
             </Text>
@@ -177,7 +178,7 @@ export const DomainRanksView = observer(function DomainRanksView({
               <FormattedMessage {...messages.columnDevice} />
             </Text>
           </div>
-          <div className="divide-y divide-border">
+          <Rows spacing="0" dividers>
             {ranks.map((row) => {
               const delta =
                 row.position != null && row.previousPosition != null
@@ -217,7 +218,7 @@ export const DomainRanksView = observer(function DomainRanksView({
                 </div>
               );
             })}
-          </div>
+          </Rows>
         </Box>
       )}
 

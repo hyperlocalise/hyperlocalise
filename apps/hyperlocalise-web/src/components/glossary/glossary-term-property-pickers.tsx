@@ -316,7 +316,9 @@ export function StatusLabel({
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)}>
       <TermStatusIcon status={status} />
-      <span>{readableEnumLabel(status)}</span>
+      <Text tagName="span" size="inherit">
+        {readableEnumLabel(status)}
+      </Text>
     </span>
   );
 }

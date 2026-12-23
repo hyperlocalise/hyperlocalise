@@ -572,9 +572,9 @@ export function GlossaryConceptTableFooter({
           <TermUsageDot status="admitted" />
           <FormattedMessage {...messages.statusAdmitted} />
         </Box>
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage {...messages.legendQa} />
-        </span>
+        </Text>
         {children}
       </Row>
     </Box>
@@ -745,10 +745,21 @@ export function DeleteConceptsDialog({
             </ListItem>
           ) : null}
         </List>
-        <p className="flex items-start gap-2 rounded-lg bg-destructive-muted px-3 py-2 text-xs text-destructive">
+        <Box
+          tagName="p"
+          display="flex"
+          alignY="start"
+          spacing="1u"
+          borderRadius="medium"
+          background="critical"
+          paddingX="1.5u"
+          paddingY="1u"
+          textSize="xsmall"
+          textTone="critical"
+        >
           <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
           <FormattedMessage {...messages.deleteDialogWarning} />
-        </p>
+        </Box>
         {progress}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>

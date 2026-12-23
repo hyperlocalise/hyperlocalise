@@ -377,7 +377,14 @@ export function TeamDetailPageView({
         aria-label={intl.formatMessage(teamDetailPageViewMessages.sectionLabel)}
         minWidth="0"
       >
-        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Box
+          paddingBottom="1.5u"
+          display="flex"
+          spacing="1.5u"
+          alignY="center"
+          alignX="spaceBetween"
+          collapseBelow="small"
+        >
           <Rows spacing="0.5u">
             <Title tagName="h2" typographyRole="section-title" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.membersHeading} />
@@ -411,7 +418,7 @@ export function TeamDetailPageView({
               <FormattedMessage {...teamDetailPageViewMessages.addMember} />
             </Button>
           ) : null}
-        </div>
+        </Box>
 
         {isLoading ? (
           <Text className="py-8" size="small" tone="subtle">
@@ -429,14 +436,14 @@ export function TeamDetailPageView({
             </Text>
           </Box>
         ) : pageState.members.length === 0 ? (
-          <div className="flex flex-col gap-2 py-10">
+          <Box display="flex" flexDirection="column" spacing="1u" paddingY="5u">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.emptyTitle} />
             </Text>
             <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...teamDetailPageViewMessages.emptyDescription} />
             </Text>
-          </div>
+          </Box>
         ) : (
           <Table layout="fixed" frame="outline" rowHover stackBelow="medium">
             <MembersTableHeader showActions={pageState.canManageMembers} />
@@ -465,7 +472,14 @@ export function TeamDetailPageView({
                             {identityInitials(member.email)}
                           </AvatarFallback>
                         </Avatar>
-                        <p className="min-w-0 truncate text-sm leading-[18px] font-medium text-foreground">
+                        <Text
+                          tagName="p"
+                          size="small"
+                          minWidth="0"
+                          lineClamp={1}
+                          weight="medium"
+                          tone="content"
+                        >
                           {member.email}
                           {isCurrentUser ? (
                             <>
@@ -473,7 +487,7 @@ export function TeamDetailPageView({
                               <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
                             </>
                           ) : null}
-                        </p>
+                        </Text>
                       </Row>
                     </TableRowHeader>
 

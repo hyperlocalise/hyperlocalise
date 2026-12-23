@@ -129,9 +129,9 @@ export function InboxGlossaryProposalPanel({
         </Text>
         {reasons.length > 0 ? (
           <Rows spacing="0.5u">
-            <h3 className="text-xs font-medium text-muted-foreground">
+            <Title tagName="h3" typographyRole="label-title" tone="subtle">
               {intl.formatMessage(messages.glossaryPanelReason)}
-            </h3>
+            </Title>
             {reasons.map((reason) => (
               <Text key={reason} lineHeight="loose" size="small" wrapStyle="pretty" tone="content">
                 {reason}

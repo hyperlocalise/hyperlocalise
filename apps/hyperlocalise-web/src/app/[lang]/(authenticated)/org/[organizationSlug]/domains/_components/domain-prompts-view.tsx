@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
@@ -91,7 +92,7 @@ export const DomainPromptsView = observer(function DomainPromptsView({
         </Row>
       </form>
 
-      <section className="grid gap-3 md:grid-cols-2">
+      <Grid tagName="section" columns={{ medium: 2, base: 1 }} spacing="1.5u">
         {catalog.promptResults.map((result) => (
           <Card
             key={result.engine}
@@ -116,7 +117,7 @@ export const DomainPromptsView = observer(function DomainPromptsView({
             </CardContent>
           </Card>
         ))}
-      </section>
+      </Grid>
     </Box>
   );
 });

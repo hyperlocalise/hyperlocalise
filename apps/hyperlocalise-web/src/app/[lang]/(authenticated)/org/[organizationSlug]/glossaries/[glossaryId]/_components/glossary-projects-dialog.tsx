@@ -310,9 +310,15 @@ const ProjectRow = observer(function ProjectRow({
               />
             </Button>
           ) : (
-            <span className="shrink-0 py-0.5 text-xs text-muted-foreground">
+            <Box
+              tagName="span"
+              flexSize="fixed"
+              paddingY="0.25u"
+              textSize="xsmall"
+              textTone="subtle"
+            >
               <FormattedMessage {...messages.onlyGlossary} />
-            </span>
+            </Box>
           )}
           <Button
             type="button"
