@@ -359,9 +359,9 @@ export function SanityConnectionPanel({
 
           {showConnectedDetails ? (
             <>
-              <p className="text-sm leading-6 text-muted-foreground">
+              <Text lineHeight="loose" size="small" tone="subtle">
                 <FormattedMessage {...sanityConnectionPanelMessages.connectedDescription} />
-              </p>
+              </Text>
               {projectsQuery.isPending ? <Skeleton height={4} width={32} /> : null}
               {projects.length > 0 ? (
                 <Rows spacing="0.5u">
@@ -385,12 +385,12 @@ export function SanityConnectionPanel({
           {!showConnectedDetails || needsReauthorization || isApiTokenConnected ? (
             <>
               {needsReauthorization ? (
-                <p className="text-sm leading-6 text-muted-foreground">
+                <Text lineHeight="loose" size="small" tone="subtle">
                   <FormattedMessage
                     {...pipesConnectionPanelMessages.reconnectHint}
                     values={{ providerName }}
                   />
-                </p>
+                </Text>
               ) : null}
 
               {showAuthMethodSelect ? (
@@ -432,9 +432,9 @@ export function SanityConnectionPanel({
 
               {isOAuthMode && oauthSupported && !isOAuthConnected ? (
                 <>
-                  <p className="text-sm leading-6 text-muted-foreground">
+                  <Text lineHeight="loose" size="small" tone="subtle">
                     <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectIntro} />
-                  </p>
+                  </Text>
                   {userCanManage ? (
                     <Button
                       type="button"
@@ -458,9 +458,9 @@ export function SanityConnectionPanel({
               {isApiTokenMode && apiKeySupported ? (
                 <>
                   {!isApiTokenConnected ? (
-                    <p className="text-sm leading-6 text-muted-foreground">
+                    <Text lineHeight="loose" size="small" tone="subtle">
                       <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectIntro} />
-                    </p>
+                    </Text>
                   ) : null}
                   <Field className="gap-2">
                     <FieldLabel htmlFor={apiTokenFieldId}>

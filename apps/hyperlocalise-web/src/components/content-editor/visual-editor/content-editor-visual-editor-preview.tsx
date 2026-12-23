@@ -124,7 +124,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
     <>
       <section
         data-node="trust"
-        className="border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
+        className="flex flex-col gap-6 border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
       >
         <Row spacing="0" alignX="center">
           {renderNode(
@@ -134,7 +134,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
             "block text-center text-2xs font-medium tracking-[0.18em] text-gray-400 uppercase",
           )}
         </Row>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
           {HOME_LOGOS.map((logo) => (
             <span key={logo} className="text-sm font-semibold tracking-tight text-gray-300">
               {logo}

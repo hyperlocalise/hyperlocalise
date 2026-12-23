@@ -125,9 +125,15 @@ function RoleSelectItem({
         <Text tagName="span" weight="medium" size="inherit">
           {getRoleLabel(role, intl)}
         </Text>
-        <p className="text-pretty text-xs leading-5 wrap-break-word text-muted-foreground">
+        <Text
+          lineHeight="loose"
+          wrapStyle="pretty"
+          size="xsmall"
+          breakBehavior="word"
+          tone="subtle"
+        >
           {getRoleDescription(role, intl)}
-        </p>
+        </Text>
       </Rows>
     </SelectItem>
   );
@@ -691,11 +697,11 @@ export function MembersPageView({
             </Text>
           </Box>
         ) : members.length === 0 ? (
-          <div className="py-10">
+          <div className="flex flex-col gap-2 py-10">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
             </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
             </Text>
           </div>

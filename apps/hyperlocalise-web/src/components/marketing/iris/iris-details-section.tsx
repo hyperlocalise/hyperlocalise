@@ -77,9 +77,9 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
               <Title tagName="h3" typographyRole="card-title" lineHeight="snug" wrapStyle="balance">
                 <FormattedMessage {...item.title} />
               </Title>
-              <p className="text-sm leading-6 text-pretty text-muted-foreground">
+              <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                 <FormattedMessage {...item.body} />
-              </p>
+              </Text>
             </Box>
           ))}
         </ul>
@@ -110,9 +110,9 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
                 <Title tagName="h3" typographyRole="section-title" weight="medium">
                   <FormattedMessage {...title} />
                 </Title>
-                <p className="text-sm leading-6 text-pretty text-muted-foreground">
+                <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                   <FormattedMessage {...body} />
-                </p>
+                </Text>
                 {link ? (
                   <Link
                     className="mt-auto rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"

@@ -150,9 +150,9 @@ export function LoopsConnectionPanel({
             })}
           </Text>
         ) : (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...loopsConnectionPanelMessages.connectIntro} />
-          </p>
+          </Text>
         )}
         <Field>
           <FieldLabel htmlFor={apiKeyFieldId}>

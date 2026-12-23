@@ -17,6 +17,7 @@ import { FormattedMessage, type MessageDescriptor } from "react-intl";
 import { useEffect, useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -180,9 +181,14 @@ function MailchimpTreeGroup({
             })
           )}
           {(unsupportedItems ?? []).map((resource) => (
-            <div
+            <Box
               key={resource.id}
-              className="flex items-start gap-2 px-2 py-1 text-muted-foreground"
+              display="flex"
+              alignY="start"
+              spacing="1u"
+              paddingX="1u"
+              paddingY="0.5u"
+              textTone="subtle"
               title={resource.reason}
             >
               <Checkbox checked={false} disabled aria-label={resource.name} />
@@ -191,11 +197,11 @@ function MailchimpTreeGroup({
                 <Text tagName="span" display="block" lineClamp={1} size="inherit">
                   {resource.name}
                 </Text>
-                <span className="block text-xs leading-snug">
+                <Text tagName="span" display="block" size="xsmall" lineHeight="snug">
                   <FormattedMessage {...connectorSettingsMessages.dragAndDrop} />
-                </span>
+                </Text>
               </Text>
-            </div>
+            </Box>
           ))}
         </div>
       ) : null}
@@ -288,11 +294,11 @@ export function MailchimpResourceTree({
         </Box>
       </ScrollArea>
       {library.warnings.length > 0 ? (
-        <ul className="space-y-1 text-xs text-muted-foreground">
+        <List size="xsmall" tone="subtle" spacing="0.5u">
           {library.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
-        </ul>
+        </List>
       ) : null}
     </Rows>
   );

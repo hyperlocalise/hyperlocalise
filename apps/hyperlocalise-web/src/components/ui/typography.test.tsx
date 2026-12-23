@@ -194,6 +194,15 @@ describe("typography components", () => {
     expect(text).toMatch(/class="[^"]*text-sm[^"]*leading-relaxed/);
     expect(text).not.toMatch(/lineHeight/i);
     expect(title).toContain("leading-snug");
+
+    const loose = (size: "small" | "large") =>
+      renderToStaticMarkup(
+        <Text size={size} lineHeight="loose">
+          Copy
+        </Text>,
+      );
+    expect(loose("small")).toContain("leading-6");
+    expect(loose("large")).toContain("leading-8");
   });
 
   it("does not leak token props onto inline code", () => {

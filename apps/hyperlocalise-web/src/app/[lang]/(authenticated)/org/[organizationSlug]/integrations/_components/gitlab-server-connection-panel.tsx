@@ -390,9 +390,9 @@ export function GitLabServerConnectionPanel({
     >
       <Box display="grid" spacing="1.5u">
         {connectionsQuery.isError ? null : connections.length === 0 ? (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...messages.intro} />
-          </p>
+          </Text>
         ) : (
           <ul className="grid gap-2">
             {connections.map((connection) => (

@@ -230,7 +230,7 @@ function JobsSectionHeader({ title, description }: { title: string; description?
         {title}
       </TypographyP>
       {description ? (
-        <TypographyP className="leading-6" size="small" tone="subtle">
+        <TypographyP lineHeight="loose" size="small" tone="subtle">
           {description}
         </TypographyP>
       ) : null}

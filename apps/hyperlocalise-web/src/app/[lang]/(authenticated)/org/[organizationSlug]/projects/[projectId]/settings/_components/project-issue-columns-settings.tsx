@@ -425,14 +425,16 @@ export function ProjectIssueColumnsSettings({
 
       {columnsQuery.isSuccess ? (
         <Box display="grid" spacing="2.5u">
-          <div>
-            <TypographyP size="small" weight="medium" tone="content">
-              <FormattedMessage {...messages.systemTitle} />
-            </TypographyP>
-            <TypographyP className="mt-1" size="xsmall" tone="subtle">
-              <FormattedMessage {...messages.systemDescription} />
-            </TypographyP>
-            <div className="mt-2 grid gap-2">
+          <Rows spacing="1u">
+            <Rows spacing="0.5u">
+              <TypographyP size="small" weight="medium" tone="content">
+                <FormattedMessage {...messages.systemTitle} />
+              </TypographyP>
+              <TypographyP size="xsmall" tone="subtle">
+                <FormattedMessage {...messages.systemDescription} />
+              </TypographyP>
+            </Rows>
+            <Box display="grid" spacing="1u">
               {ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS.map((field) => (
                 <div
                   key={field.key}
@@ -446,8 +448,8 @@ export function ProjectIssueColumnsSettings({
                   </Badge>
                 </div>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Rows>
 
           <Rows spacing="0.5u">
             <TypographyP size="small" weight="medium" tone="content">

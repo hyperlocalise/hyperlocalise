@@ -228,9 +228,9 @@ function AgentsSection() {
             <Title tagName="h3" typographyRole="section-title" weight="medium">
               <FormattedMessage {...m.mcpTitle} />
             </Title>
-            <p className="text-sm leading-6 text-pretty text-muted-foreground">
+            <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
               <FormattedMessage {...m.mcpBody} />
-            </p>
+            </Text>
           </Box>
         </div>
       </div>

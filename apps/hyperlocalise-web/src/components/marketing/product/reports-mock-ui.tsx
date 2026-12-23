@@ -104,11 +104,14 @@ function ReportsDashboard({ focus }: { focus: ReportFocus }) {
 
       <div className="grid grid-cols-2 gap-3 border-b border-border/50 px-4 py-4">
         {metrics.map((metric) => (
-          <div key={metric.label} className="rounded-lg border border-border/60 px-3 py-2.5">
+          <div
+            key={metric.label}
+            className="flex flex-col gap-1 rounded-lg border border-border/60 px-3 py-2.5"
+          >
             <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
               {metric.label}
             </div>
-            <div className="mt-1 font-heading text-2xl font-medium tabular-nums text-foreground">
+            <div className="font-heading text-2xl font-medium tabular-nums text-foreground">
               {metric.value}
             </div>
           </div>

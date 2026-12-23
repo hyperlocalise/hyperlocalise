@@ -140,13 +140,13 @@ function CrowdinOAuthSetupFields({
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.requiredOAuthScopesTitle} />
           </Text>
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage
               {...(providerKind === "crowdin"
                 ? tmsProviderCredentialPanelMessages.crowdinOAuthScopesDescription
                 : tmsProviderCredentialPanelMessages.phraseOAuthScopesDescription)}
             />
-          </p>
+          </Text>
         </Rows>
         {providerKind === "crowdin" || providerKind === "phrase" ? (
           <List spacing="1u">
@@ -158,7 +158,9 @@ function CrowdinOAuthSetupFields({
                 <code className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                   {entry.scope}
                 </code>
-                <span className="text-sm leading-6 text-muted-foreground">{entry.description}</span>
+                <Text tagName="span" lineHeight="loose" size="small" tone="subtle">
+                  {entry.description}
+                </Text>
               </li>
             ))}
           </List>
@@ -403,23 +405,23 @@ export function TmsProviderCredentialPanel({
       ) : null}
 
       {isOAuthProvider && !isOAuthConnected ? (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage
             {...tmsProviderCredentialPanelMessages.connectOAuthIntro}
             values={{ providerName }}
           />
-        </p>
+        </Text>
       ) : isCrowdinPatMode && !isPatConnected ? (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage {...tmsProviderCredentialPanelMessages.crowdinPatIntro} />
-        </p>
+        </Text>
       ) : !isOAuthProvider ? (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage
             {...tmsProviderCredentialPanelMessages.saveCredentialsIntro}
             values={{ providerName }}
           />
-        </p>
+        </Text>
       ) : null}
 
       <Field className="gap-2">

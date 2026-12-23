@@ -461,12 +461,21 @@ function EditorRow({
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 md:items-center">
         <AutomationIconTile tone={tone}>{icon}</AutomationIconTile>
-        <Box minWidth="0" flexSize="grow">
-          <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-foreground">
+        <Box display="flex" flexDirection="column" spacing="0.5u" minWidth="0" flexSize="grow">
+          <Row
+            spacing="1u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            textSize="small"
+            textTone="content"
+          >
             {title}
-          </div>
+          </Row>
           {description ? (
-            <div className="mt-1 text-xs text-pretty text-muted-foreground">{description}</div>
+            <Text tagName="div" size="xsmall" wrapStyle="pretty" tone="subtle">
+              {description}
+            </Text>
           ) : null}
         </Box>
       </div>
@@ -1219,9 +1228,9 @@ function AddToolMenu({
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <AutomationToolMenuIcon icon={siGithub} />
-                <span className="min-w-0 flex-1">
+                <Box tagName="span" minWidth="0" flexSize="grow">
                   <FormattedMessage {...workspaceAutomationFormMessages.githubToolsMenu} />
-                </span>
+                </Box>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="min-w-56">
                 <DropdownMenuItem
@@ -1828,9 +1837,9 @@ function AddToolMenu({
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <UploadSimpleIcon className={BUILT_IN_MENU_ICON_CLASS} />
-                <span className="min-w-0 flex-1">
+                <Box tagName="span" minWidth="0" flexSize="grow">
                   <FormattedMessage {...workspaceAutomationFormMessages.jobsToolsMenu} />
-                </span>
+                </Box>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="min-w-56">
                 <DropdownMenuItem
@@ -1881,9 +1890,9 @@ function AddToolMenu({
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <CheckSquareIcon className={BUILT_IN_MENU_ICON_CLASS} />
-                <span className="min-w-0 flex-1">
+                <Box tagName="span" minWidth="0" flexSize="grow">
                   <FormattedMessage {...workspaceAutomationFormMessages.issuesToolsMenu} />
-                </span>
+                </Box>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="min-w-56">
                 <DropdownMenuItem
@@ -2004,7 +2013,9 @@ function AddToolMenu({
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <AutomationToolMenuIcon icon={siGoogle} colored={false} />
-                <span className="min-w-0 flex-1">{COMING_SOON_GOOGLE_MENU_LABEL}</span>
+                <Box tagName="span" minWidth="0" flexSize="grow">
+                  {COMING_SOON_GOOGLE_MENU_LABEL}
+                </Box>
                 <ComingSoonBadge className="ms-0" />
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="min-w-56">
@@ -2282,9 +2293,9 @@ function SkillsSettings({
                 <DropdownMenuSub key={category}>
                   <DropdownMenuSubTrigger className="gap-2.5">
                     <CategoryIcon className="size-4" />
-                    <span className="flex-1">
+                    <Box tagName="span" flexSize="grow">
                       <FormattedMessage {...SKILL_CATEGORY_LABELS[category]} />
-                    </span>
+                    </Box>
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="w-72">
                     {WORKSPACE_AUTOMATION_SKILLS.filter((skill) => skill.category === category).map(
@@ -2309,7 +2320,14 @@ function SkillsSettings({
                                 onClick={() => onAddSkill(skill.id)}
                               >
                                 <SkillIcon skill={skill} className="mt-0.5 shrink-0" />
-                                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <Box
+                                  tagName="span"
+                                  display="flex"
+                                  minWidth="0"
+                                  flexSize="grow"
+                                  flexDirection="column"
+                                  spacing="0.25u"
+                                >
                                   <span>{skill.name}</span>
                                   {/* Under the name: beside it, the wording squeezes the name onto two lines. */}
                                   {availability === "trigger_mismatch" ? (
@@ -2329,7 +2347,7 @@ function SkillsSettings({
                                       {formatSkillConnectFirstHint(intl, missingIntegrations)}
                                     </Text>
                                   ) : null}
-                                </span>
+                                </Box>
                                 {availability === "attached" ? (
                                   <DropdownMenuHint>
                                     <FormattedMessage

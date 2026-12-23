@@ -457,16 +457,16 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
         <div
           role="img"
           aria-label={intl.formatMessage(messages.emptyFlowAriaLabel)}
-          className="rounded-lg border bg-background p-4 sm:p-5"
+          className="flex flex-col gap-4 rounded-lg border bg-background p-4 sm:p-5"
         >
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
             <Text tagName="span" size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.emptyDiagramTitle} />
             </Text>
             <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
               HTTPS
             </span>
-          </div>
+          </Row>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,0.8fr)_auto_minmax(0,1fr)] items-center gap-2">
             <Box display="grid" spacing="1u">
               <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">

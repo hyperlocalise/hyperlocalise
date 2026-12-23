@@ -71,7 +71,7 @@ export function AiEngineCurrentSetupPanel({
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
       <Row spacing="2u" alignX="spaceBetween" alignY="start" wrap="wrap" constrainChildren={false}>
         <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
@@ -95,7 +95,7 @@ export function AiEngineCurrentSetupPanel({
         ) : null}
       </Row>
 
-      <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <SetupField
           label={<FormattedMessage {...aiEnginePageContentMessages.currentSetupProviderLabel} />}
           value={

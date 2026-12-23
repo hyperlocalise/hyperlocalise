@@ -219,7 +219,7 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
           <CardDescription className="text-muted-foreground">{copy.description}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <TypographyP className="leading-6" size="small" tone="subtle">
+          <TypographyP lineHeight="loose" size="small" tone="subtle">
             {copy.body}
           </TypographyP>
 

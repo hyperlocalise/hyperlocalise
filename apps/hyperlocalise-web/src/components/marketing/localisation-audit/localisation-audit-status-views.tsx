@@ -26,6 +26,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -479,14 +480,14 @@ export function LocalisationAuditRunningView({
           </div>
         </div>
 
-        <div className="mt-8 max-w-2xl rounded-2xl border border-border p-5 sm:p-6">
-          <Text weight="medium" size="inherit">
-            {copy.emailWhenReadyHeading}
-          </Text>
-          <TypographyP className="mt-1" tone="subtle">
-            {copy.emailWhenReadyBody}
-          </TypographyP>
-          <div className="mt-4">{emailForm}</div>
+        <div className="flex flex-col gap-4 mt-8 max-w-2xl rounded-2xl border border-border p-5 sm:p-6">
+          <Rows spacing="0.5u">
+            <Text weight="medium" size="inherit">
+              {copy.emailWhenReadyHeading}
+            </Text>
+            <TypographyP tone="subtle">{copy.emailWhenReadyBody}</TypographyP>
+          </Rows>
+          <div>{emailForm}</div>
         </div>
       </div>
     </StatusShell>
@@ -508,9 +509,9 @@ function StatusCard({
 }) {
   return (
     <StatusShell>
-      <div className="max-w-2xl">
+      <div className="flex flex-col gap-8 max-w-2xl">
         <DomainLine domainKey={domainKey} />
-        <div className="mt-8 rounded-2xl border border-border p-6 sm:p-8">
+        <div className="rounded-2xl border border-border p-6 sm:p-8">
           <span
             className={cn(
               "flex size-10 items-center justify-center rounded-full",

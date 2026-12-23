@@ -283,9 +283,9 @@ export function GrowthStackOverview() {
                 <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em] text-balance">
                   <FormattedMessage {...column.title} />
                 </h3>
-                <p className="text-sm leading-6 text-pretty text-muted-foreground">
+                <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                   <FormattedMessage {...column.body} />
-                </p>
+                </Text>
               </Box>
             </Box>
           ))}
@@ -350,13 +350,13 @@ function TranslationPipelinePanel({ step }: { step: number }) {
         ))}
       </Box>
       <div className="grid grid-cols-2 border-t border-border/50 text-xs">
-        <div className="border-e border-border/50 px-4 py-3">
+        <div className="flex flex-col gap-1 border-e border-border/50 px-4 py-3">
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             <FormattedMessage {...m.tmsPanelMemory} />
           </div>
-          <div className="mt-1 font-medium text-foreground">
+          <Text tagName="div" weight="medium" tone="content" size="inherit">
             <FormattedMessage {...m.tmsPanelMemoryValue} values={{ percent: 64 }} />
-          </div>
+          </Text>
         </div>
         <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="1.5u">
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
@@ -395,9 +395,9 @@ export function IntegrationsSection({ integrations }: { integrations: HomepageIn
           >
             <FormattedMessage {...m.integrationsTitle} />
           </h2>
-          <p className="text-lg leading-8 text-pretty text-muted-foreground">
+          <Text lineHeight="loose" size="large" wrapStyle="pretty" tone="subtle">
             <FormattedMessage {...m.integrationsBody} />
-          </p>
+          </Text>
         </div>
         <p className="mt-10 text-sm text-muted-foreground">
           <FormattedMessage {...m.integrationsLabel} />
@@ -473,7 +473,7 @@ export function QuickStartGuidesSection() {
       aria-labelledby="quick-start-heading"
       className="scroll-mt-16 border-t border-border"
     >
-      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
+      <div className="flex flex-col gap-8 mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
         <Row spacing="2u" alignX="spaceBetween" alignY="end" wrap="wrap" constrainChildren={false}>
           <div className="flex max-w-2xl flex-col gap-3">
             <h2
@@ -493,7 +493,7 @@ export function QuickStartGuidesSection() {
             <FormattedMessage {...m.guidesAll} /> <span aria-hidden>↗</span>
           </a>
         </Row>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {QUICK_START_GUIDES.map((guide) => (
             <li key={guide.href}>
               <a
@@ -506,9 +506,15 @@ export function QuickStartGuidesSection() {
                     ↗
                   </Text>
                 </span>
-                <span className="text-sm leading-6 text-pretty text-muted-foreground">
+                <Text
+                  tagName="span"
+                  lineHeight="loose"
+                  size="small"
+                  wrapStyle="pretty"
+                  tone="subtle"
+                >
                   <FormattedMessage {...guide.body} />
-                </span>
+                </Text>
               </a>
             </li>
           ))}

@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 import { AgentPulse } from "./agent-pulse";
 import type { AgentTodoItem } from "@/lib/agent-contracts/tool-context";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 
@@ -71,12 +72,12 @@ export function AgentTodoProgress({ items }: { items: AgentTodoItem[] }) {
     <section
       aria-live="polite"
       aria-relevant="text"
-      className="mb-3 rounded-lg border border-border bg-muted/30 p-3"
+      className="flex flex-col gap-2 mb-3 rounded-lg border border-border bg-muted/30 p-3"
       role="status"
     >
-      <p className="mb-2 font-medium text-sm text-foreground">
+      <Text weight="medium" size="small" tone="content">
         <FormattedMessage {...agentTodoProgressMessages.title} />
-      </p>
+      </Text>
       <List spacing="0.75u">
         {items.map((item) => (
           <Row tagName="li" spacing="1u" alignY="start" textSize="small" width="auto" key={item.id}>

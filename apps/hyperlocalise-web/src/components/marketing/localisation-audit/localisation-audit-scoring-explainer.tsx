@@ -13,6 +13,7 @@
 import { CheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -187,13 +188,17 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background tabular-nums">
               {index + 1}
             </span>
-            <Box minWidth="0">
-              <Text weight="medium" size="inherit">
-                {step.title}
-              </Text>
-              <p className="mt-1 text-pretty text-sm text-muted-foreground">{step.body}</p>
+            <Rows spacing="2u" minWidth="0">
+              <Rows spacing="0.5u">
+                <Text weight="medium" size="inherit">
+                  {step.title}
+                </Text>
+                <Text wrapStyle="pretty" size="small" tone="subtle">
+                  {step.body}
+                </Text>
+              </Rows>
               {index === steps.length - 1 ? (
-                <ul className="mt-4 space-y-1.5">
+                <List spacing="0.75u">
                   {LOCALISATION_AUDIT_COVERAGE_STEPS.map((coverage, stepIndex) => (
                     <li
                       key={coverage.localeCount}
@@ -224,9 +229,9 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
                       </Text>
                     </li>
                   ))}
-                </ul>
+                </List>
               ) : null}
-            </Box>
+            </Rows>
           </Row>
         ))}
       </ol>

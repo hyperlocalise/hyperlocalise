@@ -50,7 +50,6 @@ import type {
 } from "@/lib/visual-workflows/schema/types";
 import { cn } from "@/lib/primitives/cn";
 import { Rows } from "@/components/ui/layout/rows";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -816,8 +815,8 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
       {showPorts ? (
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-2">
-          <Box minWidth="0">
-            <p className="mb-1 text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Rows spacing="0.5u" minWidth="0">
+            <p className="text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Inputs"
                 id="xOduwNEWmK"
@@ -835,10 +834,10 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 />
               ))}
             </Rows>
-          </Box>
+          </Rows>
 
-          <Box minWidth="0">
-            <p className="mb-1 text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Rows spacing="0.5u" minWidth="0">
+            <p className="text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Outputs"
                 id="AfVZqT7lYf"
@@ -862,7 +861,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 />
               ))}
             </Rows>
-          </Box>
+          </Rows>
         </div>
       ) : null}
       {data.runStatus && data.runStatus !== "idle" ? (

@@ -388,11 +388,13 @@ function ModelDetail({
           {model.providerName}
         </Text>
         <p className="mt-4 text-pretty text-sm leading-relaxed text-foreground">{model.story}</p>
-        <div className="mt-5 rounded-lg bg-muted/50 p-3">
+        <div className="flex flex-col gap-1 mt-5 rounded-lg bg-muted/50 p-3">
           <Text size="xsmall" weight="medium" tone="subtle">
             {useWhenLabel}
           </Text>
-          <p className="mt-1 text-pretty text-sm text-foreground">{model.useWhen}</p>
+          <Text wrapStyle="pretty" size="small" tone="content">
+            {model.useWhen}
+          </Text>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <BillingBadge model={model} />

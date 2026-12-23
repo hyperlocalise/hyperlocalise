@@ -622,11 +622,11 @@ export function AutomationsPageView({
             {isLoading ? (
               <AutomationListSkeleton showProject={showProject} />
             ) : error ? (
-              <div className="px-4 py-10">
+              <div className="flex flex-col gap-1 px-4 py-10">
                 <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...automationsPageViewMessages.loadError} />
                 </TypographyP>
-                <TypographyP className="mt-1" size="xsmall" tone="subtle">
+                <TypographyP size="xsmall" tone="subtle">
                   {error instanceof Error
                     ? error.message
                     : intl.formatMessage(automationsPageViewMessages.loadErrorFallback)}

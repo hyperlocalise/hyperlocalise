@@ -274,19 +274,23 @@ function CompareSection() {
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[.85fr_1.15fr] lg:items-center">
-        <div className="max-w-xl">
-          <Eyebrow>
-            <FormattedMessage {...messages.compareEyebrow} />
-          </Eyebrow>
-          <h2 className="mt-5 whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
-            <FormattedMessage {...messages.compareHeadline} />
-          </h2>
-          <p className="mt-6 text-lg leading-8 text-muted-foreground">
-            <FormattedMessage {...messages.compareBody} />
-          </p>
-          <p className="mt-5 text-sm text-muted-foreground">
-            <FormattedMessage {...messages.compareHint} />
-          </p>
+        <div className="flex flex-col gap-6 max-w-xl">
+          <Rows spacing="2.5u">
+            <Eyebrow>
+              <FormattedMessage {...messages.compareEyebrow} />
+            </Eyebrow>
+            <h2 className="whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
+              <FormattedMessage {...messages.compareHeadline} />
+            </h2>
+          </Rows>
+          <Rows spacing="2.5u">
+            <Text lineHeight="loose" size="large" tone="subtle">
+              <FormattedMessage {...messages.compareBody} />
+            </Text>
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.compareHint} />
+            </Text>
+          </Rows>
         </div>
         <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
           <SectionMeshBackground src={LAVENDER_MESH_GRADIENT_SRC} className="opacity-80" />
@@ -406,17 +410,19 @@ function AudienceSection() {
             </div>
           </Box>
         </div>
-        <div>
-          <Eyebrow>
-            <FormattedMessage {...messages.audienceEyebrow} />
-          </Eyebrow>
-          <h2 className="mt-5 whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
-            <FormattedMessage {...messages.audienceHeadline} />
-          </h2>
-          <p className="mt-6 text-lg leading-8 text-muted-foreground">
+        <Rows spacing="3u">
+          <Rows spacing="2.5u">
+            <Eyebrow>
+              <FormattedMessage {...messages.audienceEyebrow} />
+            </Eyebrow>
+            <h2 className="whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
+              <FormattedMessage {...messages.audienceHeadline} />
+            </h2>
+          </Rows>
+          <Text lineHeight="loose" size="large" tone="subtle">
             <FormattedMessage {...messages.audienceBody} />
-          </p>
-        </div>
+          </Text>
+        </Rows>
       </div>
     </section>
   );

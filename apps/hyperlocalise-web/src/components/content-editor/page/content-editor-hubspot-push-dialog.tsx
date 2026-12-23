@@ -313,7 +313,7 @@ function HubspotPushNotes({
 }) {
   return (
     <Box display="flex" flexSize="fixed" flexDirection="column" spacing="1u">
-      <p className="text-xs leading-5 text-muted-foreground">
+      <Text lineHeight="loose" size="xsmall" tone="subtle">
         <Text tagName="span" weight="medium" tone="content" size="inherit">
           <FormattedMessage {...messages.pushPolicyLabel} />
         </Text>
@@ -323,7 +323,7 @@ function HubspotPushNotes({
             ? messages.pushPolicyOverwrite
             : messages.pushPolicyKeepRemote)}
         />
-      </p>
+      </Text>
       <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
         <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">

@@ -28,6 +28,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -310,10 +312,10 @@ export function WorkspaceAutomationIntercomSettings({
           <FormattedMessage {...connectorSettingsMessages.helpCenter} />
         </Label>
         {canLoad && helpCentersQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingHelpCenters} />
-          </div>
+          </Row>
         ) : helpCentersQuery.isError ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.helpCentersLoadError} />
@@ -409,7 +411,7 @@ export function WorkspaceAutomationIntercomSettings({
           </Text>
         )}
         {localeMappingRows.length > 0 ? (
-          <ul className="space-y-1 text-xs text-muted-foreground">
+          <List size="xsmall" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
               <li key={`${row.role}-${row.projectLocale}`}>
                 {row.role === "source"
@@ -423,7 +425,7 @@ export function WorkspaceAutomationIntercomSettings({
                   : intl.formatMessage(connectorSettingsMessages.unmappedSkipped)}
               </li>
             ))}
-          </ul>
+          </List>
         ) : null}
       </Rows>
 
@@ -436,10 +438,10 @@ export function WorkspaceAutomationIntercomSettings({
             <FormattedMessage {...connectorSettingsMessages.selectHelpCenterFirst} />
           </Text>
         ) : canLoadCollections && collectionsQuery.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingCollections} />
-          </div>
+          </Row>
         ) : collectionsQuery.isError ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.intercomCollectionsLoadError} />

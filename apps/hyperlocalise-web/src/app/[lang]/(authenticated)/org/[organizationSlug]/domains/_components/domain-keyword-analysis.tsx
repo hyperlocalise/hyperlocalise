@@ -21,7 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import type { KeywordIdea, SerpResult } from "@/lib/domains/research-prototype";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Title } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { keywordScreenMessages as messages } from "./domain-keyword-screen.messages";
 import { domainKeywordsViewMessages as shared } from "./domain-keywords-view.messages";
 
@@ -101,16 +101,18 @@ export function DomainKeywordAnalysis({
         )}
       </Box>
       <Box tagName="section" borderRadius="medium" border="standard">
-        <Box border="bottom" padding="2u">
-          <Title tagName="h3" size="xxsmall">
-            {t(messages.serp)}
-          </Title>
-          <p className="mt-1 break-words text-sm text-muted-foreground">
-            {keyword?.keyword ?? t(messages.chooseKeyword)}
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">
+        <Box display="flex" flexDirection="column" spacing="1u" border="bottom" padding="2u">
+          <Rows spacing="0.5u">
+            <Title tagName="h3" size="xxsmall">
+              {t(messages.serp)}
+            </Title>
+            <Text breakBehavior="word" size="small" tone="subtle">
+              {keyword?.keyword ?? t(messages.chooseKeyword)}
+            </Text>
+          </Rows>
+          <Text size="xsmall" tone="subtle">
             {t(messages.organicResults, { count: results.length })}
-          </p>
+          </Text>
         </Box>
         {loading ? (
           <p className="p-4 text-sm text-muted-foreground">{t(shared.serpLoading)}</p>

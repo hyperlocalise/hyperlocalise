@@ -535,11 +535,11 @@ export function IssueSheetImportDialog({
               </TypographyP>
             ) : null}
             {previewResult.warnings.length > 0 ? (
-              <div className="rounded-xl border bg-muted/20 p-3 text-sm">
+              <div className="flex flex-col gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
                 <Text weight="medium" size="inherit">
                   <FormattedMessage {...messages.warningsTitle} />
                 </Text>
-                <div className="mt-2">
+                <div>
                   <List spacing="0.5u" tone="subtle">
                     {previewResult.warnings.slice(0, 8).map((warning, index) => (
                       <ListItem key={`${warning.row}-${index}`}>
@@ -556,11 +556,11 @@ export function IssueSheetImportDialog({
               </div>
             ) : null}
             {previewResult.errors.length > 0 ? (
-              <div className="rounded-xl border border-destructive-border bg-destructive-muted p-3 text-sm">
+              <div className="flex flex-col gap-2 rounded-xl border border-destructive-border bg-destructive-muted p-3 text-sm">
                 <Text weight="medium" tone="critical" size="inherit">
                   <FormattedMessage {...messages.errorsTitle} />
                 </Text>
-                <div className="mt-2">
+                <div>
                   <List spacing="0.5u" tone="subtle">
                     {previewResult.errors.slice(0, 8).map((error, index) => (
                       <ListItem key={`${error.row}-${index}`}>

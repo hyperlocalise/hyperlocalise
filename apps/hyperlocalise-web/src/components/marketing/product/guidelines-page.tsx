@@ -305,11 +305,11 @@ function DailyAuditSection({ locale }: { locale: AppLocale }) {
                 <FormattedMessage {...messages.auditAgainstFile} />
               </span>
             </div>
-            <div className="mt-6 border-t border-border pt-5">
+            <div className="flex flex-col gap-3 mt-6 border-t border-border pt-5">
               <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 <FormattedMessage {...messages.auditLastRun} />
               </p>
-              <div className="mt-3 space-y-3">
+              <div className="space-y-3">
                 {auditFindings.map((finding) => (
                   <Row
                     key={finding.target}

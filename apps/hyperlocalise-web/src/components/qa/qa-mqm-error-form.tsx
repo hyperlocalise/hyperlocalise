@@ -400,9 +400,15 @@ export function QaMqmErrorForm({
                   <Text tagName="span" weight="medium" size="inherit">
                     {mqmDimensionLabel(value, intl)}
                   </Text>
-                  <span className="text-pretty text-xs leading-5 text-muted-foreground">
+                  <Text
+                    tagName="span"
+                    lineHeight="loose"
+                    wrapStyle="pretty"
+                    size="xsmall"
+                    tone="subtle"
+                  >
                     {mqmDimensionHelp(value, intl)}
-                  </span>
+                  </Text>
                 </Rows>
               </SelectItem>
             ))}

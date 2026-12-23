@@ -582,13 +582,13 @@ function EventInspector({
             <FormattedMessage {...messages.lastProgress} />
           </h4>
           {progress.map((event) => (
-            <p key={event.id} className="text-xs leading-5">
+            <Text key={event.id} lineHeight="loose" size="xsmall">
               {stepMessage(event)}
               <br />
               {stepDetail(event)}
               <br />
               {utc(event.createdAt)}
-            </p>
+            </Text>
           ))}
           {retries.map((event) => (
             <Text key={event.id} size="xsmall">

@@ -25,6 +25,7 @@ import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -218,9 +219,9 @@ function ProductDetailsSection({ content }: ProductPageProps) {
             <div className="text-base font-semibold leading-7">
               <ProductMessage messageKey="exploreRestTitle" />
             </div>
-            <p className="text-sm leading-6 text-muted-foreground">
+            <Text lineHeight="loose" size="small" tone="subtle">
               <ProductMessage messageKey="exploreRestDescription" />
-            </p>
+            </Text>
           </Rows>
           <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
             {content.related.map((link) => (
@@ -244,16 +245,16 @@ function ProductDetailsSection({ content }: ProductPageProps) {
 
 function ProductCta({ content }: ProductPageProps) {
   return (
-    <Box id="waitlist" textAlign="center">
+    <Rows spacing="4u" textAlign="center" id="waitlist">
       <h2 className="font-heading text-4xl leading-[1.04] font-semibold tracking-normal text-balance sm:text-5xl">
         <ProductMessage messageKey={content.cta.headlineKey} />
       </h2>
-      <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
         <Button render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}>
           <ProductMessage messageKey="ctaJoinEarlyAccess" />
         </Button>
       </div>
-    </Box>
+    </Rows>
   );
 }
 
