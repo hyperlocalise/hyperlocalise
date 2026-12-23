@@ -772,18 +772,18 @@ export function IssueSheetCreateIssueDialog({
                     showIcon={false}
                     className={propertyTriggerClassName}
                   >
-                    <span className="flex items-center gap-1.5">
+                    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                       <IssueStatusIcon status={status} />
                       {issueStatusLabel(intl, status)}
-                    </span>
+                    </Row>
                   </SelectTrigger>
                   <SelectContent>
                     {statusItems.map((item) => (
                       <SelectItem key={item.value} value={item.value} label={item.label}>
-                        <span className="flex items-center gap-2">
+                        <Row tagName="span" spacing="1u" alignY="center" width="auto">
                           <IssueStatusIcon status={item.value} />
                           {item.label}
-                        </span>
+                        </Row>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -805,18 +805,18 @@ export function IssueSheetCreateIssueDialog({
                       showIcon={false}
                       className={propertyTriggerClassName}
                     >
-                      <span className="flex items-center gap-1.5">
+                      <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                         <IssuePriorityIcon priority={priority} size="sm" />
                         {priority}
-                      </span>
+                      </Row>
                     </SelectTrigger>
                     <SelectContent>
                       {priorityItems.map((item) => (
                         <SelectItem key={item.value} value={item.value} label={item.label}>
-                          <span className="flex items-center gap-2">
+                          <Row tagName="span" spacing="1u" alignY="center" width="auto">
                             <IssuePriorityIcon priority={item.value} size="sm" />
                             {item.label}
-                          </span>
+                          </Row>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -840,12 +840,12 @@ export function IssueSheetCreateIssueDialog({
                     showIcon={false}
                     className={propertyTriggerClassName}
                   >
-                    <span className="flex items-center gap-1.5">
+                    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                       <TagIcon className="size-3.5" />
                       {templateKey
                         ? issueSheetTemplateLabel(intl, templateKey)
                         : intl.formatMessage(issueSheetTemplateMessages.noTemplateLabel)}
-                    </span>
+                    </Row>
                   </SelectTrigger>
                   <SelectContent>
                     {templateItems.map((item) => (

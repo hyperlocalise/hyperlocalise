@@ -894,9 +894,9 @@ function TriggerMenu({
         {/* Same gap as a plain item, so the labels line up. */}
         <DropdownMenuSubTrigger className="gap-2.5">
           <group.icon className={TRIGGER_MENU_ICON_CLASS} />
-          <span className="flex-1">
+          <Box tagName="span" flexSize="grow">
             <FormattedMessage {...group.label} />
-          </span>
+          </Box>
           {options.includes(selected) ? <CheckIcon className="size-4" /> : null}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="w-80">{options.map(renderItem)}</DropdownMenuSubContent>

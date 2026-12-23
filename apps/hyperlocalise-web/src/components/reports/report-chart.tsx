@@ -21,6 +21,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Box } from "@/components/ui/layout/box";
 
 import { activityTabMessages } from "./activity-tab.messages";
 
@@ -100,10 +101,10 @@ export function ChartLegend({
   return (
     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
       {Object.entries(config).map(([key, entry]) => (
-        <span key={key} className="inline-flex items-center gap-1.5">
+        <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="0.75u">
           <span aria-hidden className="size-2.5 rounded-xs" style={{ background: entry.color }} />
           {entry.label}
-        </span>
+        </Box>
       ))}
     </div>
   );

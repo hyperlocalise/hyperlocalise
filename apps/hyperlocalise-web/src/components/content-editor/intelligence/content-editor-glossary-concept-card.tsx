@@ -301,7 +301,15 @@ export function ContentEditorGlossaryConceptCard({
         )}
         onClick={onToggle}
       >
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <Row
+          tagName="span"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          minWidth="0"
+        >
           <span className="truncate text-base font-semibold text-foreground">
             {concept.primaryTerm}
           </span>
@@ -313,7 +321,7 @@ export function ContentEditorGlossaryConceptCard({
               {teamName}
             </Badge>
           ) : null}
-        </span>
+        </Row>
         {createElement(expanded ? CaretUpIcon : CaretDownIcon, {
           className: "size-4 shrink-0 text-muted-foreground",
           "aria-hidden": true,

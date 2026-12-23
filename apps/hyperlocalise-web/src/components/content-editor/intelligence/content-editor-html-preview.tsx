@@ -187,9 +187,9 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
               values={{ title: screen.title, viewport: viewportLabel }}
             />
           </Text>
-          <span className="shrink-0">
+          <Box tagName="span" flexSize="fixed">
             <FormattedMessage {...messages.places} values={{ count: activeNodeIds.size }} />
-          </span>
+          </Box>
         </figcaption>
         {/* One frame per revision and viewport: switching starts from a fresh frame. */}
         <HtmlPreviewFrame

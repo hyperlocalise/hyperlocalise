@@ -283,7 +283,14 @@ export function DistributionDelivery({
             return (
               <TableRow key={locale.locale}>
                 <TableRowHeader>
-                  <span className="flex flex-wrap items-center gap-2">
+                  <Row
+                    tagName="span"
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     {language}
                     <Text tagName="span" font="mono" size="xsmall" weight="regular" tone="subtle">
                       {locale.locale}
@@ -297,10 +304,10 @@ export function DistributionDelivery({
                         <FormattedMessage {...messages.nextRelease} />
                       </Badge>
                     ) : null}
-                  </span>
+                  </Row>
                 </TableRowHeader>
                 <TableCell>
-                  <span className="flex items-center gap-1">
+                  <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                     <span
                       className={
                         locale.displayName ? "min-w-0 break-words" : "text-muted-foreground"
@@ -319,7 +326,7 @@ export function DistributionDelivery({
                         <PencilSimpleIcon />
                       </Button>
                     ) : null}
-                  </span>
+                  </Row>
                 </TableCell>
                 <TableCell numeric>
                   {locale.publishedStrings === null
@@ -327,7 +334,14 @@ export function DistributionDelivery({
                     : intl.formatNumber(locale.publishedStrings)}
                 </TableCell>
                 <TableCell>
-                  <span className="flex flex-wrap items-center gap-2">
+                  <Row
+                    tagName="span"
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     <Switch
                       checked={isOn}
                       disabled={!canEdit || isLast || availability.isPending}
@@ -349,7 +363,7 @@ export function DistributionDelivery({
                         <FormattedMessage {...messages.required} />
                       </Badge>
                     ) : null}
-                  </span>
+                  </Row>
                 </TableCell>
               </TableRow>
             );

@@ -38,6 +38,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -288,10 +289,10 @@ export function ProjectOverviewHeader({
       className="flex flex-wrap items-center gap-x-2 gap-y-1"
     >
       {isTms ? (
-        <span className="inline-flex items-center gap-1.5">
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
           <DatabaseIcon className="size-3.5" />
           {providerLabel}
-        </span>
+        </Box>
       ) : showBranch ? (
         <BranchSwitcher
           organizationSlug={organizationSlug}

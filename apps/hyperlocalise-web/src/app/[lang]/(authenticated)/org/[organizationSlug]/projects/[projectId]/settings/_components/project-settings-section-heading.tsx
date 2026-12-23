@@ -14,7 +14,7 @@
  */
 import type { ReactNode } from "react";
 
-import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -66,14 +66,14 @@ export function ProjectSettingsSectionHeading({
         >
           {createElement(icon, { className: "size-4" })}
         </span>
-        <Box minWidth="0">
+        <Rows spacing="0.5u" minWidth="0">
           <ProjectSectionTitle>{title}</ProjectSectionTitle>
           {description ? (
-            <TypographyP className="mt-1" size="small" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               {description}
             </TypographyP>
           ) : null}
-        </Box>
+        </Rows>
       </Row>
       {actions}
     </Row>

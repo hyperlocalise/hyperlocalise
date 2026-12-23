@@ -121,6 +121,9 @@ export function JobDetailTaskView({
   const descriptionSection =
     showDescriptionSection && renderDescriptionField ? (
       <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
         tagName="section"
         borderRadius="medium"
         border="standard"
@@ -130,7 +133,7 @@ export function JobDetailTaskView({
         <TypographyH4 tagName="h2">
           <FormattedMessage {...messages.descriptionHeading} />
         </TypographyH4>
-        <div className="mt-2">
+        <div>
           {renderDescriptionField({
             description,
             editable: canEditDescription,

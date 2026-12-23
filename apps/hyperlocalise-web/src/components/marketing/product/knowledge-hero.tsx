@@ -90,7 +90,7 @@ function HeroSignal({
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-primary-border bg-primary-muted text-primary">
         {createElement(icon, { className: "size-3.5" })}
       </span>
-      <div className="min-w-0 text-left">
+      <div className="min-w-0 text-start">
         <p className="text-[11px] font-medium text-foreground">{title}</p>
         <p className="text-[10px] text-muted-foreground">{description}</p>
       </div>

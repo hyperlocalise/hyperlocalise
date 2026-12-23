@@ -1329,7 +1329,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     total={conceptsQuery.data?.total ?? 0}
                   >
                     {conceptsQuery.data?.pagination.hasMore || store.conceptCursor ? (
-                      <span className="flex items-center gap-1">
+                      <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                         <Button
                           type="button"
                           variant="ghost"
@@ -1349,7 +1349,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                           <CaretRightIcon data-icon="inline-start" />
                           <FormattedMessage {...messages.nextPage} />
                         </Button>
-                      </span>
+                      </Row>
                     ) : null}
                   </GlossaryConceptTableFooter>
                 )

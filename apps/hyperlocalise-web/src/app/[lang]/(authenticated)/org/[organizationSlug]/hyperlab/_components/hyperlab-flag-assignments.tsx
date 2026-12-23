@@ -259,7 +259,7 @@ function ExperimentAssignments({
               )}
               {canWrite ? (
                 <HyperlabTableCell>
-                  <span className="flex justify-end gap-1">
+                  <Row tagName="span" spacing="0.5u" alignX="end" width="auto">
                     <Button
                       type="button"
                       size="sm"
@@ -278,7 +278,7 @@ function ExperimentAssignments({
                     >
                       <FormattedMessage {...messages.remove} />
                     </Button>
-                  </span>
+                  </Row>
                 </HyperlabTableCell>
               ) : null}
             </HyperlabTableRow>

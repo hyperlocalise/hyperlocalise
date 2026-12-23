@@ -452,14 +452,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       }}
                     >
                       <span className="grid gap-0.5">
-                        <span className="flex items-center gap-2">
+                        <Row tagName="span" spacing="1u" alignY="center" width="auto">
                           <span>{intl.formatMessage(label)}</span>
                           {recommended ? (
                             <Badge variant="secondary" size="sm">
                               {intl.formatMessage(messages.recommended)}
                             </Badge>
                           ) : null}
-                        </span>
+                        </Row>
                         <span className="text-xs font-normal opacity-75">
                           {intl.formatMessage(description)}
                         </span>

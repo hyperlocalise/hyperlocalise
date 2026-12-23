@@ -258,7 +258,14 @@ export function IntegrationSyncVisual({
               const status = statusFor(progress);
 
               return (
-                <li key={code} className="flex items-center gap-3 py-2">
+                <Box
+                  tagName="li"
+                  key={code}
+                  display="flex"
+                  alignY="center"
+                  spacing="1.5u"
+                  paddingY="1u"
+                >
                   <span className="w-10 shrink-0 font-mono text-[0.68rem] text-muted-foreground">
                     {code}
                   </span>
@@ -286,7 +293,7 @@ export function IntegrationSyncVisual({
                   <span className="flex sm:hidden">
                     <StatusChip status={status} compact />
                   </span>
-                </li>
+                </Box>
               );
             })}
           </ul>

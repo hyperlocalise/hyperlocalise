@@ -167,13 +167,13 @@ export function SlackChannelField({
             />
           }
         >
-          <span className="flex min-w-0 items-center gap-1.5">
+          <Row tagName="span" spacing="0.75u" alignY="center" width="auto" minWidth="0">
             {selected ? (
               <ChannelName channel={selected} />
             ) : (
               <FormattedMessage {...messages.chooseChannel} />
             )}
-          </span>
+          </Row>
           <CaretUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </PopoverTrigger>
         <PopoverContent align="start" width="lg" padding="0" spacing="0" sideOffset={4}>

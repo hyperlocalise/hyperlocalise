@@ -539,7 +539,13 @@ export function GitHubIntegrationRow({
                           )}
                         />
                       </Box>
-                      <Box minWidth="0" paddingX="2u">
+                      <Box
+                        display="flex"
+                        flexDirection="column"
+                        spacing="0.25u"
+                        minWidth="0"
+                        paddingX="2u"
+                      >
                         <Row spacing="1u" alignY="center">
                           <SimpleBrandIcon
                             icon={siGithub}
@@ -567,10 +573,16 @@ export function GitHubIntegrationRow({
                           ) : null}
                         </Row>
                         {repository.linkedProjects && repository.linkedProjects.length > 0 ? (
-                          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 ps-6 text-xs text-muted-foreground">
+                          <p className="flex min-w-0 flex-wrap items-center gap-x-1 ps-6 text-xs text-muted-foreground">
                             <FormattedMessage {...githubIntegrationRowMessages.usedByProjects} />
                             {repository.linkedProjects.slice(0, 3).map((project, index) => (
-                              <span key={project.id} className="inline-flex min-w-0 items-center">
+                              <Box
+                                tagName="span"
+                                key={project.id}
+                                display="inline-flex"
+                                minWidth="0"
+                                alignY="center"
+                              >
                                 <a
                                   href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.id)}/settings?section=repositories`}
                                   className="max-w-40 truncate underline-offset-2 hover:text-foreground hover:underline"
@@ -580,7 +592,7 @@ export function GitHubIntegrationRow({
                                 {index < Math.min(repository.linkedProjects!.length, 3) - 1
                                   ? ","
                                   : null}
-                              </span>
+                              </Box>
                             ))}
                             {repository.linkedProjects.length > 3 ? (
                               <FormattedMessage

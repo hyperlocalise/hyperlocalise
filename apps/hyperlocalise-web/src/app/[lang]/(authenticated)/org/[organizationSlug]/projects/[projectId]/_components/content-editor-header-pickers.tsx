@@ -449,12 +449,19 @@ export function ContentEditorRepositorySelect({
         )}
       >
         {selectedRepositoryFullName ? (
-          <span className="flex min-w-0 flex-1 items-center gap-2">
+          <Box
+            tagName="span"
+            display="flex"
+            minWidth="0"
+            flexSize="grow"
+            alignY="center"
+            spacing="1u"
+          >
             <RepositorySelectValueLabel
               value={selectedRepositoryFullName}
               count={repositoryCount}
             />
-          </span>
+          </Box>
         ) : (
           <SelectValue
             placeholder={intl.formatMessage(

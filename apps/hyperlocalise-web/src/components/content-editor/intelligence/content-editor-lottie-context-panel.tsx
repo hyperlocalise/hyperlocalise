@@ -91,14 +91,14 @@ function ContentEditorLottieContextPanelContent({
 
   return (
     <Rows tagName="section" spacing="1.5u">
-      <div>
+      <Rows spacing="0.5u">
         <h3 className="text-xs font-medium text-muted-foreground">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.title} />
         </h3>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.description} />
         </p>
-      </div>
+      </Rows>
 
       <Rows spacing="2u">
         <figure className="space-y-2">

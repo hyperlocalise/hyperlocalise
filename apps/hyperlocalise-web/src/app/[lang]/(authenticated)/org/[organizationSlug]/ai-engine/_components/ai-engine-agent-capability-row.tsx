@@ -44,9 +44,9 @@ export function AiEngineAgentCapabilityRow({
         !isLast && "border-b border-border",
       )}
     >
-      <Box minWidth="0" flexSize="grow">
+      <Box display="flex" flexDirection="column" spacing="0.25u" minWidth="0" flexSize="grow">
         <p className="text-base font-medium text-foreground">{name}</p>
-        <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{description}</p>
+        <p className="text-sm leading-6 text-muted-foreground">{description}</p>
       </Box>
 
       <div className="flex shrink-0 flex-col items-start gap-2 sm:min-w-[14rem] sm:items-end">

@@ -84,13 +84,13 @@ export function JobDetailSkeleton() {
               <Skeleton height={48} width="full" />
             </Box>
           </Box>
-          <section>
+          <Rows tagName="section" spacing="2u">
             <Skeleton height={5} width={24} />
-            <div className="mt-4 space-y-3">
+            <div className="space-y-3">
               <Skeleton height={16} width="full" />
               <Skeleton height={16} width="full" />
             </div>
-          </section>
+          </Rows>
         </Rows>
         <Rows tagName="aside" spacing="2.5u" minWidth="0">
           <section className="rounded-lg border border-border bg-card p-5 xl:sticky xl:top-5">

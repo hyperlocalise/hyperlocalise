@@ -217,9 +217,17 @@ export function McpServerConnectionPanel({
         {connections.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {connections.map((connection) => (
-              <li
+              <Box
+                tagName="li"
                 key={connection.id}
-                className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2"
+                display="flex"
+                alignY="start"
+                alignX="spaceBetween"
+                spacing="1.5u"
+                borderRadius="medium"
+                border="standard"
+                paddingX="1.5u"
+                paddingY="1u"
               >
                 <Box minWidth="0">
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -250,7 +258,7 @@ export function McpServerConnectionPanel({
                 >
                   <TrashIcon />
                 </Button>
-              </li>
+              </Box>
             ))}
           </ul>
         ) : null}

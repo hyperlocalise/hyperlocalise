@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -65,7 +66,7 @@ export function ReleaseName({
   release: Pick<OtaReleaseHistoryItem, "sequence" | "isLive" | "status">;
 }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    <Box tagName="span" display="inline-flex" flexWrap="wrap" alignY="center" spacing="1u">
       <Text tagName="span" weight="medium" size="inherit">
         <FormattedMessage {...messages.releaseName} values={{ sequence: release.sequence }} />
       </Text>
@@ -78,7 +79,7 @@ export function ReleaseName({
           <FormattedMessage {...messages.failed} />
         </Badge>
       ) : null}
-    </span>
+    </Box>
   );
 }
 

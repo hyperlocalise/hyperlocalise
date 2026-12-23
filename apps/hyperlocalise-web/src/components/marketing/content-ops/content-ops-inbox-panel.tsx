@@ -134,7 +134,7 @@ function InboxListItemContent({
   titleWeight?: "regular" | "bold";
 }) {
   return (
-    <Box minWidth="0">
+    <Rows spacing="0.25u" minWidth="0">
       <Row spacing="1u" alignX="spaceBetween" alignY="start">
         <TypographySmall lineClamp={1} weight={titleWeight === "bold" ? "bold" : undefined}>
           {title}
@@ -143,10 +143,8 @@ function InboxListItemContent({
           {timestamp}
         </span>
       </Row>
-      <TypographyMuted className="mt-0.5" lineClamp={1}>
-        {subtitle}
-      </TypographyMuted>
-    </Box>
+      <TypographyMuted lineClamp={1}>{subtitle}</TypographyMuted>
+    </Rows>
   );
 }
 

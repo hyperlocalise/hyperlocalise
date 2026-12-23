@@ -100,11 +100,11 @@ function MemoryItemRow({ item }: { item: MemoryItem }) {
   return (
     <Row spacing="1.5u" alignY="start" width="auto">
       <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-primary/80" />
-      <Box minWidth="0">
+      <Rows spacing="0.5u" minWidth="0">
         <Text lineClamp={1} size="small" weight="medium" tone="content">
           <FormattedMessage {...knowledgeMockMessages[item.titleKey]} />
         </Text>
-        <div className="mt-1 flex items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center">
           <span className="flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
             {item.tagIcon}
             <FormattedMessage {...knowledgeMockMessages[item.tagKey]} />
@@ -113,8 +113,8 @@ function MemoryItemRow({ item }: { item: MemoryItem }) {
           <span className="text-[10px] text-muted-foreground/50">
             <FormattedMessage {...knowledgeMockMessages[item.timestampKey]} />
           </span>
-        </div>
-      </Box>
+        </Row>
+      </Rows>
     </Row>
   );
 }

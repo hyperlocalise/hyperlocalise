@@ -433,12 +433,12 @@ export function ContentEditorFindReplaceDialog({
                   <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="inherit">
                     {current.sourcePath} · {current.key}
                   </Text>
-                  <span className="shrink-0">
+                  <Box tagName="span" flexSize="fixed">
                     <FormattedMessage
                       {...messages.matchPosition}
                       values={{ current: index + 1, total: matches.length }}
                     />
-                  </span>
+                  </Box>
                 </div>
                 <Text size="small" tone="subtle">
                   {current.sourceText}

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
@@ -817,14 +818,14 @@ function UploadDialog({
               checked={matchAfterUpload}
               onCheckedChange={(checked) => onMatchAfterUploadChange(checked === true)}
             />
-            <span className="flex flex-col gap-1">
+            <Rows tagName="span" spacing="0.5u">
               <Text tagName="span" weight="medium" size="inherit">
                 <FormattedMessage {...messages.matchAfterUpload} />
               </Text>
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.uploadMatchHelp} />
               </Text>
-            </span>
+            </Rows>
           </label>
           {matchAfterUpload ? (
             <div className="ms-6 flex flex-wrap items-center gap-2">
@@ -1228,7 +1229,9 @@ function ScreenshotCard({
           ) : null}
         </div>
         <div className={CARD_ORIGIN_ROW_CLASS}>
-          <span className="shrink-0">{sourceLabel(screenshot.source, intl)}</span>
+          <Box tagName="span" flexSize="fixed">
+            {sourceLabel(screenshot.source, intl)}
+          </Box>
           <span aria-hidden="true">·</span>
           <Text tagName="span" lineClamp={1} size="inherit" title={added}>
             {added}

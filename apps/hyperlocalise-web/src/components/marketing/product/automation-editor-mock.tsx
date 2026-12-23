@@ -127,14 +127,14 @@ function MockEditorPreview({
           highlight === "name" && "bg-primary-muted",
         )}
       >
-        <Box minWidth="0">
+        <Rows spacing="0.25u" minWidth="0">
           <p className="truncate text-[0.85rem] font-semibold tracking-[-0.02em] text-foreground">
             <FormattedMessage {...automationEditorMockMessages.automationName} />
           </p>
-          <p className="mt-0.5 text-[0.68rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+          <p className="text-[0.68rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
             Settings
           </p>
-        </Box>
+        </Rows>
         <span className="inline-flex size-2 shrink-0 rounded-full bg-primary-solid" aria-hidden />
       </div>
 

@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -416,14 +417,14 @@ function ChargeCell({ totals }: { totals: Totals }) {
       </Text>
     );
   return (
-    <span className="inline-flex flex-col items-end">
+    <Box tagName="span" display="inline-flex" flexDirection="column" alignY="end">
       {text}
       {totals.unrecordedCharges > 0 ? (
         <Text tagName="span" size="xsmall" tone="subtle">
           {intl.formatMessage(messages.someNotRecorded, { count: totals.unrecordedCharges })}
         </Text>
       ) : null}
-    </span>
+    </Box>
   );
 }
 

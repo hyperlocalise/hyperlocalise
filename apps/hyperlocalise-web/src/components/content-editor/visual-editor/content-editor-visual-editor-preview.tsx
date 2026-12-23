@@ -303,9 +303,9 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
 
       <footer className="border-t border-gray-200 bg-gray-1000 px-6 py-10 text-gray-300 sm:px-10">
         <div className="mx-auto grid max-w-5xl gap-8 sm:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))]">
-          <div>
+          <Rows spacing="1u">
             <div className="text-base font-semibold tracking-tight text-white">Acme</div>
-            <div className="mt-2 max-w-xs">
+            <div className="max-w-xs">
               {renderNode(
                 "ve-seg-footer-tagline",
                 "The operating system for modern localization teams.",
@@ -313,7 +313,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
                 "block text-sm leading-relaxed text-gray-600",
               )}
             </div>
-          </div>
+          </Rows>
           <div data-col="product">
             {renderNode(
               "ve-seg-footer-col-product",

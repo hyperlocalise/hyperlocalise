@@ -94,19 +94,19 @@ export function WorkspaceEmptyState({
       <ul className="grid gap-6 border-t border-border pt-8 sm:grid-cols-3">
         {features.map(
           ({ icon: FeatureIcon, title: featureTitle, description: featureDescription }, index) => (
-            <li key={index} className="flex flex-col gap-3">
+            <Rows tagName="li" key={index} spacing="1.5u">
               <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
                 <FeatureIcon className="size-4" />
               </span>
-              <div>
+              <Rows spacing="0.5u">
                 <Text size="small" weight="medium" tone="content">
                   {featureTitle}
                 </Text>
-                <p className="mt-1 text-sm leading-6 text-pretty text-muted-foreground">
+                <p className="text-sm leading-6 text-pretty text-muted-foreground">
                   {featureDescription}
                 </p>
-              </div>
-            </li>
+              </Rows>
+            </Rows>
           ),
         )}
       </ul>

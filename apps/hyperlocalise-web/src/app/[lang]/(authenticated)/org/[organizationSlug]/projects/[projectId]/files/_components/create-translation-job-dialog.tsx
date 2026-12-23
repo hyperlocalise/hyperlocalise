@@ -49,6 +49,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -172,10 +173,10 @@ function TargetLocalesField({
                 title={option.searchValue}
                 removeLabel={intl.formatMessage(messages.removeLocale, { locale: option.id })}
               >
-                <span className="inline-flex items-center gap-1">
+                <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
                   <LocaleFlag flag={option.flag} />
                   {option.id}
-                </span>
+                </Box>
               </ComboboxChip>
             ))}
           </ComboboxValue>
@@ -192,7 +193,14 @@ function TargetLocalesField({
           <ComboboxList>
             {(option: LocaleOption) => (
               <ComboboxItem key={option.id} value={option}>
-                <span className="flex min-w-0 flex-1 items-center gap-2">
+                <Box
+                  tagName="span"
+                  display="flex"
+                  minWidth="0"
+                  flexSize="grow"
+                  alignY="center"
+                  spacing="1u"
+                >
                   <LocaleFlag flag={option.flag} />
                   <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                     <Text tagName="span" display="block" lineClamp={1} size="inherit">
@@ -202,7 +210,7 @@ function TargetLocalesField({
                       {option.id}
                     </Text>
                   </Text>
-                </span>
+                </Box>
               </ComboboxItem>
             )}
           </ComboboxList>

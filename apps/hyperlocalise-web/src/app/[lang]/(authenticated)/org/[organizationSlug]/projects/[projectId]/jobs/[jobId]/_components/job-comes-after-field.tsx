@@ -29,6 +29,8 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -93,8 +95,8 @@ export function JobComesAfterField({
       : buildJobDetailHref(organizationSlug, projectId, afterJobId);
 
   return (
-    <span data-testid="job-comes-after-field" className="flex min-w-0 flex-col gap-1">
-      <span className="flex min-w-0 items-center gap-2">
+    <Rows tagName="span" data-testid="job-comes-after-field" spacing="0.5u" minWidth="0">
+      <Row tagName="span" spacing="1u" alignY="center">
         {!afterJobId ? (
           <Text tagName="span" tone="subtle" size="inherit">
             {intl.formatMessage(messages.none)}
@@ -115,13 +117,13 @@ export function JobComesAfterField({
             editing={editing}
           />
         ) : null}
-      </span>
+      </Row>
       {waiting && afterJobId ? (
         <Text tagName="span" size="xsmall" tone="subtle">
           {intl.formatMessage(messages.waiting)}
         </Text>
       ) : null}
-    </span>
+    </Rows>
   );
 }
 

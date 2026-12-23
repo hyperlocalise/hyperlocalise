@@ -85,15 +85,21 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
         <ScrollArea className="max-h-[60vh] pe-3">
           <Rows spacing="2.5u">
             {CONTENT_EDITOR_SHORTCUT_GROUPS.map((group) => (
-              <section key={group}>
-                <h3 className="mb-1 text-xs font-medium text-muted-foreground">
+              <Rows tagName="section" spacing="0.5u" key={group}>
+                <h3 className="text-xs font-medium text-muted-foreground">
                   {intl.formatMessage(GROUP_LABELS[group])}
                 </h3>
                 <DescriptionList layout="spread" divided labelTone="content">
                   {getCatShortcutDialogRows(isMac, group, { isDocked }).map(
                     ({ id, label, keys, alternateKeys }) => (
                       <DescriptionItem key={id} label={intl.formatMessage(label)}>
-                        <span className="flex shrink-0 items-center gap-1.5">
+                        <Box
+                          tagName="span"
+                          display="flex"
+                          flexSize="fixed"
+                          alignY="center"
+                          spacing="0.75u"
+                        >
                           <ShortcutKeys keys={keys} />
                           {alternateKeys ? (
                             <>
@@ -103,12 +109,12 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
                               <ShortcutKeys keys={alternateKeys} />
                             </>
                           ) : null}
-                        </span>
+                        </Box>
                       </DescriptionItem>
                     ),
                   )}
                 </DescriptionList>
-              </section>
+              </Rows>
             ))}
           </Rows>
         </ScrollArea>

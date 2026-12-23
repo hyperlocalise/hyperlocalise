@@ -13,6 +13,7 @@
 import { CheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
@@ -76,7 +77,15 @@ export function LocalisationAuditThresholdLegend({
   return (
     <ul className={cn("grid gap-3 sm:grid-cols-2 lg:grid-cols-4", className)}>
       {items.map((item) => (
-        <li key={item.key} className="flex gap-3 rounded-xl border border-border p-4">
+        <Box
+          tagName="li"
+          key={item.key}
+          display="flex"
+          spacing="1.5u"
+          borderRadius="panel"
+          border="standard"
+          padding="2u"
+        >
           <span
             className={cn(
               "flex size-6 shrink-0 items-center justify-center rounded-full border",
@@ -86,7 +95,7 @@ export function LocalisationAuditThresholdLegend({
           >
             {item.icon}
           </span>
-          <Box minWidth="0">
+          <Rows spacing="0.5u" minWidth="0">
             <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
               <Text tagName="span" weight="medium" size="inherit">
                 {item.label}
@@ -95,9 +104,11 @@ export function LocalisationAuditThresholdLegend({
                 {item.range}
               </Text>
             </p>
-            <p className="mt-1 text-pretty text-sm text-muted-foreground">{item.body}</p>
-          </Box>
-        </li>
+            <Text wrapStyle="pretty" size="small" tone="subtle">
+              {item.body}
+            </Text>
+          </Rows>
+        </Box>
       ))}
     </ul>
   );
@@ -130,9 +141,14 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
           const notice = copy.notices[index]!;
           const percent = Math.round(dimension.weightShare * PERCENT);
           return (
-            <li
+            <Box
+              tagName="li"
               key={dimension.dimension}
-              className="flex flex-col rounded-2xl border border-border p-5"
+              display="flex"
+              flexDirection="column"
+              borderRadius="large"
+              border="standard"
+              padding="2.5u"
             >
               <Row spacing="1.5u" alignX="spaceBetween" alignY="baseline">
                 <Text weight="medium" size="inherit">
@@ -160,14 +176,14 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
                   />
                 </span>
               </div>
-            </li>
+            </Box>
           );
         })}
       </ul>
 
       <ol className="mt-12 grid gap-8 lg:grid-cols-3">
         {steps.map((step, index) => (
-          <li key={step.title} className="flex gap-4">
+          <Row tagName="li" key={step.title} spacing="2u" width="auto">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background tabular-nums">
               {index + 1}
             </span>
@@ -211,7 +227,7 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
                 </ul>
               ) : null}
             </Box>
-          </li>
+          </Row>
         ))}
       </ol>
 

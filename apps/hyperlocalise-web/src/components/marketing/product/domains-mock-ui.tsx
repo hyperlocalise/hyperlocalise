@@ -83,14 +83,14 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
   return (
     <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
-        <div>
+        <Rows spacing="0.5u">
           <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...domainsMockMessages.auditPanelTitle} />
           </Text>
-          <div className="mt-1 text-xs text-muted-foreground">
+          <Text tagName="div" size="xsmall" tone="subtle">
             <FormattedMessage {...domainsMockMessages.lastRunLabel} />
-          </div>
-        </div>
+          </Text>
+        </Rows>
         <Text tagName="div" alignment="end" size="inherit">
           <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground">
             <FormattedMessage {...domainsMockMessages.overallScore} />

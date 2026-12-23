@@ -27,6 +27,7 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -198,14 +199,14 @@ export function PartOfSpeechDisplay({ value }: { value: string | null | undefine
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
       <span className="flex w-10 shrink-0 items-center">
         <PartOfSpeechMark value={value} />
       </span>
       <Text tagName="span" lineClamp={1} size="inherit">
         {readableEnumLabel(value)}
       </Text>
-    </span>
+    </Row>
   );
 }
 
@@ -219,14 +220,14 @@ export function GenderDisplay({ value }: { value: string | null | undefined }) {
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
       <span className="flex w-10 shrink-0 items-center">
         <GenderMark value={value} />
       </span>
       <Text tagName="span" lineClamp={1} size="inherit">
         {readableEnumLabel(value)}
       </Text>
-    </span>
+    </Row>
   );
 }
 
@@ -240,14 +241,14 @@ export function TermTypeDisplay({ value }: { value: string | null | undefined })
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
       <span className="flex w-10 shrink-0 items-center">
         <TermMark mark={termTypeMark(value)} />
       </span>
       <Text tagName="span" lineClamp={1} size="inherit">
         {readableEnumLabel(value)}
       </Text>
-    </span>
+    </Row>
   );
 }
 
@@ -505,14 +506,14 @@ export function TermTypePicker({
               <span className="flex w-10 shrink-0 pt-0.5">
                 <TermMark mark={termTypeMark(option)} />
               </span>
-              <span className="min-w-0">
+              <Box tagName="span" minWidth="0">
                 <Text tagName="span" display="block" size="inherit">
                   {readableEnumLabel(option)}
                 </Text>
                 <Text tagName="span" display="block" size="xsmall" tone="subtle">
                   {intl.formatMessage(termTypeDescriptionMessages[option])}
                 </Text>
-              </span>
+              </Box>
             </span>
           </SelectItem>
         ))}

@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -83,7 +84,7 @@ export function LocaleFlag({ flag, className }: { flag: string | null; className
 
 function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2.5">
+    <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1.25u">
       <LocaleFlag flag={option.flag} />
       <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {option.label}
@@ -91,7 +92,7 @@ function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
       <Text tagName="span" size="xsmall" tone="subtlest" font="mono">
         {option.code}
       </Text>
-    </span>
+    </Box>
   );
 }
 
@@ -257,7 +258,7 @@ export function SetupTargetLocalesField({
             {(option: SetupLocaleOption) => (
               <ComboboxItem key={option.code} value={option}>
                 {option.custom ? (
-                  <span className="flex items-center gap-2.5">
+                  <Row tagName="span" spacing="1.25u" alignY="center" width="auto">
                     <PlusIcon aria-hidden className="size-4" />
                     <Text tagName="span" size="small">
                       <FormattedMessage
@@ -265,7 +266,7 @@ export function SetupTargetLocalesField({
                         values={{ code: option.code }}
                       />
                     </Text>
-                  </span>
+                  </Row>
                 ) : (
                   <LocaleOptionRow option={option} />
                 )}

@@ -549,10 +549,10 @@ function FlagExperiments({ usage }: { usage: HyperlabUsage }) {
   }
   return (
     <Rows spacing="0.25u">
-      <span className="flex flex-wrap items-center gap-2">
+      <Row tagName="span" spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {first.name}
         <HyperlabStatusBadge experiment={first} />
-      </span>
+      </Row>
       {others.length > 0 ? (
         <Text tagName="span" size="xsmall" tone="subtlest">
           <FormattedMessage {...messages.moreExperiments} values={{ count: others.length }} />

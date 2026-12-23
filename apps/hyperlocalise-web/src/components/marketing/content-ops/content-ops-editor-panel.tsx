@@ -73,7 +73,7 @@ function EditorIssuesOverlay() {
   return (
     <section
       aria-label={intl.formatMessage(contentOpsMockStageMessages.editorIssuesPanelTitle)}
-      className="absolute inset-x-4 bottom-4 z-20 flex max-h-[16rem] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-4 sm:w-[24rem]"
+      className="absolute inset-x-4 bottom-4 z-20 flex max-h-[16rem] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:end-4 sm:w-[24rem]"
     >
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
         <Title

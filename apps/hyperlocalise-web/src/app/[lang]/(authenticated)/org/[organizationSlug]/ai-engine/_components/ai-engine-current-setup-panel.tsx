@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -98,14 +99,14 @@ export function AiEngineCurrentSetupPanel({
         <SetupField
           label={<FormattedMessage {...aiEnginePageContentMessages.currentSetupProviderLabel} />}
           value={
-            <span className="inline-flex flex-wrap items-center gap-2">
+            <Box tagName="span" display="inline-flex" flexWrap="wrap" alignY="center" spacing="1u">
               {providerLabel}
               {isIncluded ? (
                 <Badge variant="outline" size="sm">
                   <FormattedMessage {...aiEnginePageContentMessages.includedBadge} />
                 </Badge>
               ) : null}
-            </span>
+            </Box>
           }
         />
         <SetupField

@@ -14,6 +14,7 @@
  */
 import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -47,12 +48,14 @@ function Conversation({ channel }: { channel: ChannelId }) {
             className="object-cover"
           />
         </span>
-        <Box minWidth="0">
-          <p className="mb-1.5 text-xs font-semibold">Jamie</p>
+        <Rows spacing="0.75u" minWidth="0">
+          <Text size="xsmall" weight="semibold">
+            Jamie
+          </Text>
           <p className="text-sm leading-6 text-pretty">
             <FormattedMessage {...m.agentRequest} />
           </p>
-        </Box>
+        </Rows>
       </Row>
       <Row spacing="1.5u">
         <span

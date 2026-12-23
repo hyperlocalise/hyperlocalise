@@ -303,7 +303,7 @@ const DrawingBar = observer(function DrawingBar({
           </SegmentedControl>
         </>
       )}
-      <div className={cn("flex items-center justify-end gap-1", layout === "toolbar" && "ml-auto")}>
+      <div className={cn("flex items-center justify-end gap-1", layout === "toolbar" && "ms-auto")}>
         <Button
           size="icon-sm"
           variant="ghost"

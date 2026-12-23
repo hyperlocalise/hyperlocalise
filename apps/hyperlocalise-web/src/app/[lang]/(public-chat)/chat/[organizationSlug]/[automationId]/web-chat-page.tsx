@@ -208,11 +208,18 @@ export function WebChatPage({
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col px-4 py-6">
-      <Box tagName="header" border="bottom" paddingBottom="2u">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="0.5u"
+        tagName="header"
+        border="bottom"
+        paddingBottom="2u"
+      >
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {organizationName}
         </p>
-        <h1 className="mt-1 text-2xl font-medium tracking-tight">{agentName}</h1>
+        <h1 className="text-2xl font-medium tracking-tight">{agentName}</h1>
       </Box>
 
       {!available ? (

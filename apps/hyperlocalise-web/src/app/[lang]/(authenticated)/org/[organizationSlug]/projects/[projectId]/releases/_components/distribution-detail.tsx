@@ -357,7 +357,14 @@ export function DistributionDetail({
                 {intl.formatList(distribution.locales, { type: "unit" })}
               </DescriptionItem>
               <DescriptionItem label={<FormattedMessage {...tabMessages.destinationLabel} />}>
-                <span className="flex flex-wrap items-center gap-2">
+                <Row
+                  tagName="span"
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
                   {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
                   {isEditable && isLive ? (
                     <Button
@@ -369,7 +376,7 @@ export function DistributionDetail({
                       <FormattedMessage {...messages.move} />
                     </Button>
                   ) : null}
-                </span>
+                </Row>
               </DescriptionItem>
             </DescriptionList>
           </Section>
@@ -525,7 +532,14 @@ function TranslationReadiness({
                 <Text tagName="span" weight="medium" size="inherit">
                   {locale.locale}
                 </Text>
-                <span className="flex flex-wrap items-center gap-2">
+                <Row
+                  tagName="span"
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
                   <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
                     <FormattedMessage
                       {...messages.approvedCount}
@@ -567,7 +581,7 @@ function TranslationReadiness({
                       <FormattedMessage {...messages.openEditor} />
                     </Button>
                   ) : null}
-                </span>
+                </Row>
               </Row>
             </ListItem>
           );

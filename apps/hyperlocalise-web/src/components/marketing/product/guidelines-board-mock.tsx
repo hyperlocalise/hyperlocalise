@@ -109,7 +109,7 @@ function SourceFileButton({
         logoSrc={"logoSrc" in file ? file.logoSrc : undefined}
         size="sm"
       />
-      <span className="min-w-0 flex-1">
+      <Box tagName="span" minWidth="0" flexSize="grow">
         <Text
           tagName="span"
           display="block"
@@ -123,7 +123,7 @@ function SourceFileButton({
         <span className="block truncate text-[11px] text-muted-foreground">
           <FormattedMessage {...messages[file.metaKey]} />
         </span>
-      </span>
+      </Box>
     </button>
   );
 }

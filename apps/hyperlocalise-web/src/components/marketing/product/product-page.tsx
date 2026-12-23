@@ -215,14 +215,14 @@ function ProductDetailsSection({ content }: ProductPageProps) {
         ) : null}
 
         <div className="flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <Rows spacing="1u">
             <div className="text-base font-semibold leading-7">
               <ProductMessage messageKey="exploreRestTitle" />
             </div>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            <p className="text-sm leading-6 text-muted-foreground">
               <ProductMessage messageKey="exploreRestDescription" />
             </p>
-          </div>
+          </Rows>
           <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
             {content.related.map((link) => (
               <Button

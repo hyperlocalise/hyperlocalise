@@ -32,6 +32,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import {
   DropdownMenu,
@@ -256,13 +257,13 @@ function HeaderRow({
       )}
     >
       {selecting ? (
-        <span role="columnheader" className="flex">
+        <Row tagName="span" role="columnheader" spacing="0" width="auto">
           <Checkbox
             checked={allChecked}
             onCheckedChange={(checked) => selecting.onToggleAll(checked === true)}
             aria-label={intl.formatMessage(messages.selectAll)}
           />
-        </span>
+        </Row>
       ) : null}
       <span role="columnheader">
         <FormattedMessage {...messages.columnLanguage} />
@@ -365,15 +366,15 @@ function LanguageRow({
         }}
       >
         {selecting ? (
-          <span role="cell" className="flex">
+          <Row tagName="span" role="cell" spacing="0" width="auto">
             <Checkbox
               checked={checked}
               onCheckedChange={(next) => selecting.onToggle(row.locale, next === true)}
               aria-label={intl.formatMessage(messages.selectLanguage, { language: model.label })}
             />
-          </span>
+          </Row>
         ) : null}
-        <span role="cell" className="flex min-w-0 items-center gap-2.5">
+        <Row tagName="span" role="cell" spacing="1.25u" alignY="center" width="auto" minWidth="0">
           <LocaleFlag locale={row.locale} />
           {canExpand ? (
             <button
@@ -396,7 +397,7 @@ function LanguageRow({
               {model.label}
             </Text>
           )}
-        </span>
+        </Row>
         <span role="cell">
           <LanguageProgressBar
             row={row}
@@ -415,7 +416,7 @@ function LanguageRow({
             {languageStatusLabel(status, mode, intl)}
           </Text>
         </span>
-        <span role="cell" className="flex justify-end">
+        <Row tagName="span" role="cell" spacing="0" alignX="end" width="auto">
           <button
             type="button"
             onClick={() => onAction(action)}
@@ -424,7 +425,7 @@ function LanguageRow({
             {actionLabel(action, mode, intl)}
             <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </button>
-        </span>
+        </Row>
       </div>
       <Collapsible open={canExpand && expanded}>
         <CollapsibleContent className="border-t border-border/40 px-4 py-4">
@@ -452,15 +453,22 @@ function MobileLanguageRow({
   const body = (
     <>
       <LocaleFlag locale={model.row.locale} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-baseline justify-between gap-2">
+      <Box
+        tagName="span"
+        display="flex"
+        minWidth="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="0.25u"
+      >
+        <Row tagName="span" spacing="1u" alignX="spaceBetween" alignY="baseline">
           <Text tagName="span" weight="medium" lineClamp={1}>
             {model.label}
           </Text>
           <Text tagName="span" size="xsmall" weight="medium" className={cn("shrink-0", tone.text)}>
             {languageStatusLabel(model.status, mode, intl)}
           </Text>
-        </span>
+        </Row>
         <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
             {...messages.mobileProgress}
@@ -470,7 +478,7 @@ function MobileLanguageRow({
             }}
           />
         </Text>
-      </span>
+      </Box>
     </>
   );
 
@@ -551,7 +559,9 @@ function StatusFilterMenu({
                 label={filterLabel(option, intl)}
                 indicator="start"
               >
-                <span className="flex-1">{filterLabel(option, intl)}</span>
+                <Box tagName="span" flexSize="grow">
+                  {filterLabel(option, intl)}
+                </Box>
                 <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                   {intl.formatNumber(counts[option])}
                 </Text>
@@ -930,7 +940,7 @@ export function ProjectOverviewLanguages({
                   values={{ first: paged.first, last: paged.last, total: visible.length }}
                 />
               </Text>
-              <span className="flex items-center gap-2">
+              <Row tagName="span" spacing="1u" alignY="center" width="auto">
                 <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
                   <FormattedMessage
                     {...messages.pageOf}
@@ -959,7 +969,7 @@ export function ProjectOverviewLanguages({
                     <FormattedMessage {...messages.nextPage} />
                   </Button>
                 ) : null}
-              </span>
+              </Row>
             </nav>
           ) : null}
         </>

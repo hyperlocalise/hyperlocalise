@@ -116,14 +116,14 @@ function AgentSetupPanel({ scene }: { scene: ContentOpsTerminalScene }) {
   return (
     <div className="flex min-h-0 flex-col border-b border-border/50 lg:border-b-0 lg:border-e">
       <header className="flex items-center justify-between gap-2 border-b border-border/50 px-4 py-3">
-        <Box minWidth="0">
+        <Rows spacing="0.25u" minWidth="0">
           <p className="truncate text-sm font-semibold tracking-[-0.02em] text-foreground">
             {scene.automationName}
           </p>
-          <p className="mt-0.5 text-[0.65rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+          <p className="text-[0.65rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
             <FormattedMessage {...automationEditorIllustrationMessages.settingsTab} />
           </p>
-        </Box>
+        </Rows>
         <span className="inline-flex size-2 shrink-0 rounded-full bg-primary-solid" aria-hidden />
       </header>
 

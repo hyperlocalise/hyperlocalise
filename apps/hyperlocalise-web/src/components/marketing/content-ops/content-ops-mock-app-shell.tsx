@@ -133,7 +133,7 @@ function MockFloatingFooterPanel({
   closeLabel: string;
 }) {
   return (
-    <section className="absolute right-2 bottom-11 z-30 flex max-h-[min(16rem,42vh)] w-[min(24rem,calc(100%-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating">
+    <section className="absolute end-2 bottom-11 z-30 flex max-h-[min(16rem,42vh)] w-[min(24rem,calc(100%-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating">
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
         <Title
           tagName="h3"

@@ -166,8 +166,14 @@ export function PricingComparisonMatrix({
               const Icon = sectionIcon?.icon;
 
               return (
-                <Box key={section.id} paddingY="4u">
-                  <div className="mb-5 max-w-xl">
+                <Box
+                  display="flex"
+                  flexDirection="column"
+                  spacing="2.5u"
+                  key={section.id}
+                  paddingY="4u"
+                >
+                  <Box maxWidth="form">
                     <Row spacing="1.5u" alignY="center">
                       {Icon ? (
                         <span
@@ -187,7 +193,7 @@ export function PricingComparisonMatrix({
                     <TypographyP className="mt-2" size="small" tone="subtle">
                       {section.description}
                     </TypographyP>
-                  </div>
+                  </Box>
 
                   <div className="divide-y divide-border border-t border-border">
                     {section.rows.map((row) => (
@@ -195,12 +201,18 @@ export function PricingComparisonMatrix({
                         key={row.id}
                         className="grid grid-cols-[minmax(12rem,1.4fr)_repeat(4,minmax(6.5rem,1fr))] items-stretch gap-x-3"
                       >
-                        <Box minWidth="0" paddingY="2u">
+                        <Box
+                          display="flex"
+                          flexDirection="column"
+                          spacing="0.5u"
+                          minWidth="0"
+                          paddingY="2u"
+                        >
                           <Text size="small" tone="content">
                             {row.label}
                           </Text>
                           {row.detail ? (
-                            <p className="mt-1 text-xs leading-snug text-muted-foreground">
+                            <p className="text-xs leading-snug text-muted-foreground">
                               {row.detail}
                             </p>
                           ) : null}

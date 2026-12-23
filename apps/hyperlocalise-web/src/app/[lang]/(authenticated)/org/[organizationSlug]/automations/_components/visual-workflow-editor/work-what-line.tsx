@@ -371,7 +371,7 @@ function FileChecklist({
               const id = `vw-what-file-${file.sourceFileId}`;
               const checked = picked.includes(file.sourceFileId);
               return (
-                <li key={file.sourceFileId} className="flex items-center gap-2">
+                <Row tagName="li" key={file.sourceFileId} spacing="1u" alignY="center" width="auto">
                   <Checkbox
                     id={id}
                     checked={checked}
@@ -387,7 +387,7 @@ function FileChecklist({
                   <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
                     {file.path}
                   </Label>
-                </li>
+                </Row>
               );
             })}
           </ul>
@@ -409,7 +409,7 @@ function FileChecklist({
               {pickedBeyondList.map((sourceFileId) => {
                 const id = `vw-what-file-${sourceFileId}`;
                 return (
-                  <li key={sourceFileId} className="flex items-center gap-2">
+                  <Row tagName="li" key={sourceFileId} spacing="1u" alignY="center" width="auto">
                     <Checkbox
                       id={id}
                       checked
@@ -422,7 +422,7 @@ function FileChecklist({
                     <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
                       {sourceFileId}
                     </Label>
-                  </li>
+                  </Row>
                 );
               })}
             </ul>
@@ -487,7 +487,7 @@ function LocaleChecklist({
             {listed.map((code) => {
               const id = `vw-what-locale-${code}`;
               return (
-                <li key={code} className="flex items-center gap-2">
+                <Row tagName="li" key={code} spacing="1u" alignY="center" width="auto">
                   <Checkbox
                     id={id}
                     checked={locales.includes(code)}
@@ -507,7 +507,7 @@ function LocaleChecklist({
                       {code}
                     </Text>
                   </Label>
-                </li>
+                </Row>
               );
             })}
           </ul>

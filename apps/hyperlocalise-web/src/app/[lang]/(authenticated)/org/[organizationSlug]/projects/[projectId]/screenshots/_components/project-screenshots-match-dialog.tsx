@@ -15,6 +15,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -250,7 +251,7 @@ export function ProjectScreenshotsMatchDialog({
                           onCheckedChange={() => togglePicked(key)}
                           aria-label={key.key}
                         />
-                        <span className="flex min-w-0 flex-col">
+                        <Rows tagName="span" spacing="0" minWidth="0">
                           <Text tagName="span" lineClamp={1} size="inherit">
                             {key.sourceText}
                           </Text>
@@ -263,14 +264,14 @@ export function ProjectScreenshotsMatchDialog({
                           >
                             {key.key}
                           </Text>
-                        </span>
+                        </Rows>
                       </label>
                     </li>
                   ))}
                   {isSearching ? (
-                    <li className="flex justify-center py-3">
+                    <Box tagName="li" display="flex" alignX="center" paddingY="1.5u">
                       <Spinner />
-                    </li>
+                    </Box>
                   ) : results.length === 0 && picked.length === 0 ? (
                     <li className="px-3 py-3">
                       <TypographyP size="small" tone="subtle">

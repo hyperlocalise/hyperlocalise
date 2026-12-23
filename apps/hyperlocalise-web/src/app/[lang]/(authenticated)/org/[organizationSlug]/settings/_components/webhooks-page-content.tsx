@@ -500,7 +500,7 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
           [messages.emptyStepTwo, messages.emptyStepTwoDescription],
           [messages.emptyStepThree, messages.emptyStepThreeDescription],
         ].map(([title, description], index) => (
-          <li key={title.id} className="flex items-start gap-3">
+          <Row tagName="li" key={title.id} spacing="1.5u" alignY="start" width="auto">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
               {index + 1}
             </span>
@@ -512,7 +512,7 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
                 <FormattedMessage {...description} />
               </span>
             </Box>
-          </li>
+          </Row>
         ))}
       </ol>
     </section>

@@ -12,7 +12,11 @@
  */
 import type * as React from "react";
 
-/** Semantic containers supported by layout primitives; div remains the default. */
+/**
+ * Semantic containers supported by layout primitives; div remains the default. `span` is for
+ * layout inside a button, label or paragraph, where a div is not valid HTML, and `li` for list
+ * items that lay out their own content.
+ */
 export type LayoutTagName =
   | "div"
   | "main"
@@ -21,7 +25,9 @@ export type LayoutTagName =
   | "nav"
   | "aside"
   | "header"
-  | "footer";
+  | "footer"
+  | "li"
+  | "span";
 
 export type LayoutProps = {
   [Tag in LayoutTagName]: Omit<React.ComponentPropsWithRef<Tag>, "className" | "style"> &

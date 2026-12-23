@@ -159,10 +159,10 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
               {facts.map((fact) => (
-                <li key={fact} className="inline-flex items-center gap-1.5">
+                <Box tagName="li" key={fact} display="inline-flex" alignY="center" spacing="0.75u">
                   <CheckCircleIcon className="size-4 text-success" weight="fill" aria-hidden />
                   {fact}
-                </li>
+                </Box>
               ))}
             </ul>
           </Box>

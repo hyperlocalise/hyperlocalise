@@ -16,6 +16,7 @@ import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/lib/primitives/cn";
@@ -90,12 +91,12 @@ export function IssueTypePicker({
         className={cn(DEFAULT_TRIGGER_CLASS_NAME, triggerClassName)}
       >
         {appearance === "plain" ? (
-          <span className="flex min-w-0 items-center gap-2">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <IssueTypeDot type={value} />
             <Text tagName="span" lineClamp={1} size="inherit">
               {issueTypeLabel(intl, value)}
             </Text>
-          </span>
+          </Row>
         ) : (
           <Badge variant="outline" className="gap-1.5">
             <IssueTypeDot type={value} className="size-1.5" />
@@ -106,10 +107,10 @@ export function IssueTypePicker({
       <SelectContent>
         {items.map((type) => (
           <SelectItem key={type.value} value={type.value} label={type.label}>
-            <span className="flex items-center gap-2">
+            <Row tagName="span" spacing="1u" alignY="center" width="auto">
               <IssueTypeDot type={type.value} />
               {type.label}
-            </span>
+            </Row>
           </SelectItem>
         ))}
       </SelectContent>

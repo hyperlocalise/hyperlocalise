@@ -286,7 +286,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
       <JobStatusIcon job={job} />
       <Box minWidth="0" flexSize="grow">
         <TitleLink context={context} job={job}>
-          <span className="min-w-0">
+          <Box tagName="span" minWidth="0">
             <Text
               tagName="span"
               display="block"
@@ -304,7 +304,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
                 {jobSubtitle(job, intl)}
               </Text>
             </span>
-          </span>
+          </Box>
         </TitleLink>
       </Box>
       {job.externalProviderKind ? (
@@ -376,7 +376,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
           {createElement(expanded ? CaretDownIcon : CaretRightIcon, {
             className: "size-3.5 shrink-0 text-muted-foreground",
           })}
-          <span className="min-w-0">
+          <Box tagName="span" minWidth="0">
             <Text
               tagName="span"
               display="block"
@@ -397,7 +397,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
                 ].join(" · ")}
               </Text>
             </span>
-          </span>
+          </Box>
         </button>
         <LocaleChips localeIds={localeIds} />
         <JobTime job={first} now={context.now} />
@@ -718,7 +718,15 @@ function AvailableJobsCard({
           );
           const due = jobDueDate(job);
           return (
-            <li key={job.id} className="flex items-center gap-3 px-4 py-2.5">
+            <Box
+              tagName="li"
+              key={job.id}
+              display="flex"
+              alignY="center"
+              spacing="1.5u"
+              paddingX="2u"
+              paddingY="1.25u"
+            >
               <Column alignY="center">
                 {detailHref
                   ? context.renderJobLink({
@@ -747,7 +755,7 @@ function AvailableJobsCard({
                     children: intl.formatMessage(messages.availableAction),
                   })
                 : null}
-            </li>
+            </Box>
           );
         })}
       </ul>

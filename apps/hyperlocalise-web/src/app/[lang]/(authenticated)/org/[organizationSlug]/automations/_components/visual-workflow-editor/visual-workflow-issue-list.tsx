@@ -176,7 +176,7 @@ export function VisualWorkflowIssueList({
               values={{ current: index + 1, total: stops.length }}
             />
           </Text>
-          <span className="flex items-center gap-1">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
             <Button
               type="button"
               variant="ghost"
@@ -195,7 +195,7 @@ export function VisualWorkflowIssueList({
             >
               <CaretRightIcon />
             </Button>
-          </span>
+          </Row>
         </div>
       ) : null}
       {!node ? (
@@ -331,7 +331,7 @@ export function VisualWorkflowSetupChecklist({
                     aria-hidden
                     className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
                   />
-                  <span className="flex min-w-0 flex-col">
+                  <Rows tagName="span" spacing="0" minWidth="0">
                     <Text tagName="span" weight="medium" size="inherit">
                       {intl.formatMessage(
                         visualWorkflowNodeTitleMessage(stop.node.data.catalogType),
@@ -340,7 +340,7 @@ export function VisualWorkflowSetupChecklist({
                     <Text tagName="span" size="xsmall" tone="subtle">
                       {lines}
                     </Text>
-                  </span>
+                  </Rows>
                 </button>
               ) : (
                 <p className="flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm">

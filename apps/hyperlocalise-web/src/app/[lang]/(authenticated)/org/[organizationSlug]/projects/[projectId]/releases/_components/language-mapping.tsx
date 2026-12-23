@@ -373,14 +373,21 @@ function MappingRow({
         {alias}
       </TableRowHeader>
       <TableCell>
-        <span className="flex flex-wrap items-center gap-2">
+        <Row
+          tagName="span"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           {localeName(target)}
           {isTargetOff ? (
             <Badge intent="warning">
               <FormattedMessage {...messages.targetOff} />
             </Badge>
           ) : null}
-        </span>
+        </Row>
         {isTargetOff ? (
           <TypographyP size="small" tone="subtle">
             <FormattedMessage

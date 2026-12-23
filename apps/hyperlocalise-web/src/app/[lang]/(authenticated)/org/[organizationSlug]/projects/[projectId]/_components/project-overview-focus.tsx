@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/empty";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
@@ -317,14 +318,20 @@ export function AttentionList({
                 className="flex w-full items-center gap-3 py-2.5 text-start outline-none focus-visible:bg-muted/50"
               >
                 {icon}
-                <span className="flex min-w-0 flex-1 flex-col">
+                <Box
+                  tagName="span"
+                  display="flex"
+                  minWidth="0"
+                  flexSize="grow"
+                  flexDirection="column"
+                >
                   <Text tagName="span" weight="medium" lineClamp={1}>
                     {copy.title}
                   </Text>
                   <Text tagName="span" size="xsmall" tone="subtle" lineClamp={1}>
                     {copy.subtitle} · {copy.action}
                   </Text>
-                </span>
+                </Box>
                 <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
               </button>
             </li>
@@ -336,14 +343,14 @@ export function AttentionList({
             className="flex items-center gap-3 border-b border-border/50 py-2.5 last:border-b-0"
           >
             {icon}
-            <span className="flex min-w-0 flex-1 flex-col">
+            <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
               <Text tagName="span" size="small" weight="medium" lineClamp={1}>
                 {copy.title}
               </Text>
               <Text tagName="span" size="xsmall" tone="subtle" lineClamp={1}>
                 {copy.subtitle}
               </Text>
-            </span>
+            </Box>
             <Button
               type="button"
               size="sm"
@@ -872,14 +879,21 @@ function SetupStep({
       >
         {done ? <CheckCircleIcon /> : icon}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <Box
+        tagName="span"
+        display="flex"
+        minWidth="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="0.25u"
+      >
         <Text tagName="span" size="small" weight="medium">
           {title}
         </Text>
         <Text tagName="span" size="small" tone="subtle">
           {description}
         </Text>
-      </span>
+      </Box>
       {action}
     </li>
   );
