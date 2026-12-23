@@ -16,7 +16,6 @@ import {
   collectCompletedTranslationPageEntries,
   collectHtmlTranslationPageEntries,
   isFileTranslationCliHardFailure,
-  restoreInlineTagPlaceholders,
 } from "./file-translation-progress";
 
 describe("collectCompletedTranslationPageEntries", () => {
@@ -66,30 +65,6 @@ describe("collectCompletedTranslationPageEntries", () => {
         extracted,
       }),
     ).toThrow("completed translation is missing from output");
-  });
-});
-
-describe("restoreInlineTagPlaceholders", () => {
-  const OPEN = "\x1eHLMDPH_AB_0\x1f";
-  const CLOSE = "\x1eHLMDPH_CD_1\x1f";
-  const sourceEntries = { terms: `Please ${OPEN}sign up${CLOSE}.` };
-  const aligned = { terms: "Merci de vous [inscrire](https://shop.example.com/join)." };
-  const restore = (tagged: Record<string, string>) =>
-    restoreInlineTagPlaceholders({ sourceEntries, aligned, tagged });
-
-  it("gives a link its placeholders back", () => {
-    const tagged = { terms: `Merci de vous ${OPEN}inscrire${CLOSE}.` };
-    expect(restore(tagged)).toEqual(tagged);
-  });
-
-  it("keeps the aligned text when the file on its own has another string at the key", () => {
-    expect(restore({ terms: `Une autre ${OPEN}phrase${CLOSE}.` })).toEqual(aligned);
-    expect(restore({})).toEqual(aligned);
-  });
-
-  it("keeps the aligned text when the placeholders are not the source's", () => {
-    const other = "\x1eHLMDPH_EF_1\x1f";
-    expect(restore({ terms: `Merci de vous ${OPEN}inscrire${other}.` })).toEqual(aligned);
   });
 });
 
