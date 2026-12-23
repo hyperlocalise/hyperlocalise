@@ -15,6 +15,8 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
 import { rolloutToPercent } from "./hyperlab-schedule";
@@ -50,7 +52,7 @@ export function HyperlabAllocationBar({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <Rows spacing="1u">
       <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
         {parts.map((part) => (
           <span
@@ -68,15 +70,15 @@ export function HyperlabAllocationBar({
           <li key={part.key} className="flex items-center gap-1.5">
             <span className={cn("size-2 rounded-full", part.tint)} aria-hidden />
             <span>{part.label ?? <FormattedMessage {...messages.notOnTraffic} />}</span>
-            <span className="tabular-nums">
+            <Text tagName="span" numeric="tabular" size="inherit">
               <FormattedMessage
                 {...messages.percent}
                 values={{ value: rolloutToPercent(part.share) }}
               />
-            </span>
+            </Text>
           </li>
         ))}
       </ul>
-    </div>
+    </Rows>
   );
 }

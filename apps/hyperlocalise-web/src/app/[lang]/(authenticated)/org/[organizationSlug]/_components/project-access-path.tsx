@@ -16,6 +16,7 @@ import { useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectAccessPath, ProjectGrantRole } from "@/lib/go-svc/go-svc-project-grant-api";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 import { projectPeoplePanelMessages } from "../projects/[projectId]/settings/_components/project-people-panel.messages";
 
@@ -74,7 +75,9 @@ export function ProjectAccessPathList({
             aria-hidden
             className={cn("size-2 shrink-0 rounded-full", ACCESS_KIND_DOT[path.kind])}
           />
-          <span className="truncate">{formatProjectAccessPath(path, intl)}</span>
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {formatProjectAccessPath(path, intl)}
+          </Text>
         </li>
       ))}
     </ul>

@@ -16,6 +16,7 @@ import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/lib/primitives/cn";
 
@@ -91,7 +92,9 @@ export function IssueTypePicker({
         {appearance === "plain" ? (
           <span className="flex min-w-0 items-center gap-2">
             <IssueTypeDot type={value} />
-            <span className="truncate">{issueTypeLabel(intl, value)}</span>
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {issueTypeLabel(intl, value)}
+            </Text>
           </span>
         ) : (
           <Badge variant="outline" className="gap-1.5">

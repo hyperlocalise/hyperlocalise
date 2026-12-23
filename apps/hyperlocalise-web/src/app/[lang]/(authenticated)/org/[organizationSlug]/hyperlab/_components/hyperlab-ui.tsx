@@ -23,6 +23,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -59,11 +60,11 @@ export function HyperlabLoadError({
 
 export function HyperlabLoadingRows({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="flex flex-col gap-2">
+    <Rows spacing="1u">
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} shape="control" height={12} width="full" />
       ))}
-    </div>
+    </Rows>
   );
 }
 

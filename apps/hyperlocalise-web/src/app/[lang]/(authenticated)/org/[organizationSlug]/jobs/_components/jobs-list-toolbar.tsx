@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Popover,
   PopoverContent,
@@ -91,7 +93,7 @@ export function JobsListToolbar({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Input
           value={searchDraft}
           onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
@@ -149,7 +151,7 @@ export function JobsListToolbar({
                 )}
               />
               {onAvailableOnlyChange ? (
-                <div className="flex items-center gap-2 px-1">
+                <Box display="flex" alignY="center" spacing="1u" paddingX="0.5u">
                   <Checkbox
                     id="jobs-filter-available"
                     checked={availableOnly === true}
@@ -158,17 +160,17 @@ export function JobsListToolbar({
                   <Label htmlFor="jobs-filter-available" className="text-sm font-normal">
                     <FormattedMessage {...messages.availableToMe} />
                   </Label>
-                </div>
+                </Box>
               ) : null}
             </PopoverContent>
           </Popover>
         ) : null}
 
         {trailing}
-      </div>
+      </Row>
 
       {hasActiveFilters ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => {
             const label = formatJobsFilterChipLabel(intl, chip);
             return (
@@ -201,7 +203,7 @@ export function JobsListToolbar({
           <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
             <FormattedMessage {...messages.clearFilters} />
           </Button>
-        </div>
+        </Row>
       ) : null}
     </div>
   );

@@ -28,9 +28,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { columnStyles, useJobContentEditorHref, type ColumnKey } from "./jobs-kanban-board";
@@ -262,7 +264,12 @@ function TitleLink({
   job: JobRow;
 }) {
   const detailHref = context.buildDetailHref(context.organizationSlug, job.projectId, job.id);
-  if (!detailHref) return <div className="min-w-0 py-1">{children}</div>;
+  if (!detailHref)
+    return (
+      <Box minWidth="0" paddingY="0.5u">
+        {children}
+      </Box>
+    );
   return context.renderJobLink({ href: detailHref, kind: "title", children });
 }
 
@@ -278,20 +285,29 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
       data-job-id={job.id}
     >
       <JobStatusIcon job={job} />
-      <div className="min-w-0 flex-1">
+      <Box minWidth="0" flexSize="grow">
         <TitleLink context={context} job={job}>
           <span className="min-w-0">
-            <span className="block truncate font-medium text-foreground">
+            <Text
+              tagName="span"
+              display="block"
+              lineClamp={1}
+              weight="medium"
+              tone="content"
+              size="inherit"
+            >
               {myJobTitle(job, intl)}
-            </span>
+            </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={job} />
               <span aria-hidden>·</span>
-              <span className="truncate">{jobSubtitle(job, intl)}</span>
+              <Text tagName="span" lineClamp={1} size="inherit">
+                {jobSubtitle(job, intl)}
+              </Text>
             </span>
           </span>
         </TitleLink>
-      </div>
+      </Box>
       {job.externalProviderKind ? (
         <div className="hidden shrink-0 sm:block">
           <JobSourceLabel job={job} compact />
@@ -316,11 +332,13 @@ function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow
       data-job-id={job.id}
     >
       <JobStatusIcon job={job} />
-      <div className="min-w-0 flex-1">
+      <Column alignY="center">
         <TitleLink context={context} job={job}>
-          <span className="block truncate text-foreground">{label}</span>
+          <Text tagName="span" display="block" lineClamp={1} tone="content" size="inherit">
+            {label}
+          </Text>
         </TitleLink>
-      </div>
+      </Column>
       <JobTime job={job} now={context.now} />
       <div className="flex w-[7.5rem] shrink-0 justify-end">
         <MyJobActionButton job={job} context={context} />
@@ -348,7 +366,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
         <JobStatusIcon job={first} />
         <button
           type="button"
-          className="-mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-muted"
+          className="-mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start hover:bg-muted"
           aria-expanded={expanded}
           aria-label={intl.formatMessage(
             expanded ? messages.collapseRelatedAria : messages.expandRelatedAria,
@@ -360,16 +378,25 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
             className: "size-3.5 shrink-0 text-muted-foreground",
           })}
           <span className="min-w-0">
-            <span className="block truncate font-medium text-foreground">{title}</span>
+            <Text
+              tagName="span"
+              display="block"
+              lineClamp={1}
+              weight="medium"
+              tone="content"
+              size="inherit"
+            >
+              {title}
+            </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={first} />
               <span aria-hidden>·</span>
-              <span className="truncate">
+              <Text tagName="span" lineClamp={1} size="inherit">
                 {[
                   intl.formatMessage(messages.relatedJobsCount, { count: item.jobs.length }),
                   jobSubtitle(first, intl),
                 ].join(" · ")}
-              </span>
+              </Text>
             </span>
           </span>
         </button>
@@ -443,7 +470,7 @@ function MyJobsSectionCard({
       <button
         type="button"
         className={cn(
-          "flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors",
+          "flex w-full items-center gap-2 px-3 py-2.5 text-start transition-colors",
           style.headerClassName,
         )}
         aria-expanded={!collapsed}
@@ -461,7 +488,9 @@ function MyJobsSectionCard({
           weight: "fill",
           className: cn("size-4 shrink-0", style.iconClassName),
         })}
-        <span className="text-sm font-medium text-foreground">{title}</span>
+        <Text tagName="span" size="small" weight="medium" tone="content">
+          {title}
+        </Text>
         <span
           className={cn(
             "rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums",
@@ -486,7 +515,7 @@ function MyJobsSectionCard({
             ) : null,
           )}
           {hiddenCount > 0 ? (
-            <div className="px-3 py-2">
+            <Box paddingX="1.5u" paddingY="1u">
               <Button
                 type="button"
                 variant="ghost"
@@ -495,7 +524,7 @@ function MyJobsSectionCard({
               >
                 <FormattedMessage {...messages.showMore} values={{ count: hiddenCount }} />
               </Button>
-            </div>
+            </Box>
           ) : null}
         </div>
       )}
@@ -506,20 +535,30 @@ function MyJobsSectionCard({
 function MyJobsLoading() {
   const intl = useIntl();
   return (
-    <div
-      className="overflow-hidden rounded-xl border bg-card"
+    <Box
+      overflow="hidden"
+      borderRadius="panel"
+      border="standard"
+      background="surface"
       aria-busy="true"
       aria-label={intl.formatMessage(messages.loadingAria)}
     >
       {Array.from({ length: 5 }).map((_, index) => (
-        <div key={index} className="flex items-center gap-3 px-3 py-3">
+        <Box
+          key={index}
+          display="flex"
+          alignY="center"
+          spacing="1.5u"
+          paddingX="1.5u"
+          paddingY="1.5u"
+        >
           <Skeleton shape="round" size={4} />
           <Skeleton height={4} width={64} maxWidth="1/2" />
           <Skeleton height={4} width={16} align="end" />
           <Skeleton height={7} width={24} />
-        </div>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -681,7 +720,7 @@ function AvailableJobsCard({
           const due = jobDueDate(job);
           return (
             <li key={job.id} className="flex items-center gap-3 px-4 py-2.5">
-              <div className="min-w-0 flex-1">
+              <Column alignY="center">
                 {detailHref
                   ? context.renderJobLink({
                       href: detailHref,
@@ -689,7 +728,7 @@ function AvailableJobsCard({
                       children: myJobTitle(job, intl),
                     })
                   : myJobTitle(job, intl)}
-                <p className="truncate text-xs text-muted-foreground">
+                <Text lineClamp={1} size="xsmall" tone="subtle">
                   {[
                     jobSubtitle(job, intl),
                     due
@@ -700,8 +739,8 @@ function AvailableJobsCard({
                   ]
                     .filter(Boolean)
                     .join(" · ")}
-                </p>
-              </div>
+                </Text>
+              </Column>
               {detailHref
                 ? context.renderJobLink({
                     href: detailHref,

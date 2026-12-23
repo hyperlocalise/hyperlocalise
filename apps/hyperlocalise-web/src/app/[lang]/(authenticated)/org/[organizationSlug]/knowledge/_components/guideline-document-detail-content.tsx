@@ -31,9 +31,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyH1, TypographyP } from "@/components/ui/typography";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import {
   guidelineDocumentLocales,
@@ -203,7 +206,7 @@ export function GuidelineDocumentDetailContent({
         </TypographyP>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         {canEdit ? (
           <label
             htmlFor={switchId}
@@ -235,16 +238,16 @@ export function GuidelineDocumentDetailContent({
             <FormattedMessage {...messages.edit} />
           </Button>
         ) : null}
-      </div>
+      </Row>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-medium text-foreground">
+      <Rows tagName="section" spacing="1.5u">
+        <Title tagName="h2" typographyRole="card-title" weight="medium" tone="content">
           <FormattedMessage {...messages.contentTitle} />
-        </h2>
+        </Title>
         {preview ? (
-          <div className="rounded-xl border border-border px-4 py-3">
+          <Box borderRadius="panel" border="standard" paddingX="2u" paddingY="1.5u">
             <MarkdownPreview chrome="minimal" value={document.content ?? ""} />
-          </div>
+          </Box>
         ) : isText ? (
           <Empty frame="dashed">
             <EmptyHeader>
@@ -264,7 +267,7 @@ export function GuidelineDocumentDetailContent({
             <FormattedMessage {...messages.binaryContentNotice} />
           </TypographyP>
         )}
-      </section>
+      </Rows>
 
       {document.projectId == null ? (
         <GuidelineDocumentAssignments

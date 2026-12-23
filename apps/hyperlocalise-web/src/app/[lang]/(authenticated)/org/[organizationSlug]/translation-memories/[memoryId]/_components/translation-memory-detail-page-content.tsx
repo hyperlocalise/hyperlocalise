@@ -52,6 +52,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -350,16 +353,23 @@ const TranslationMemoryDetailPageContentView = observer(
         className="mx-auto flex w-full max-w-6xl flex-col gap-6"
         data-testid="page-translation-memory"
       >
-        <section className="grid gap-3">
+        <Box tagName="section" display="grid" spacing="1.5u">
           <OrgNavLink
             href={`/org/${organizationSlug}/translation-memories`}
             className="w-fit text-sm text-muted-foreground hover:text-foreground"
           >
             <FormattedMessage {...messages.backToList} />
           </OrgNavLink>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Row
+            spacing="1.5u"
+            alignX="spaceBetween"
+            alignY="start"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
+            <Rows spacing="0.5u" minWidth="0">
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                 <h1 className="text-2xl font-semibold tracking-tight">{memory.name}</h1>
                 <Badge intent="neutral" appearance="muted">
                   {memory.source === "native" ? (
@@ -368,7 +378,7 @@ const TranslationMemoryDetailPageContentView = observer(
                     <FormattedMessage {...messages.sourceProvider} />
                   )}
                 </Badge>
-              </div>
+              </Row>
               {memory.description ? (
                 <TypographyP size="small" tone="subtle" className="max-w-prose">
                   {memory.description}
@@ -427,8 +437,8 @@ const TranslationMemoryDetailPageContentView = observer(
                   </>
                 ) : null}
               </div>
-            </div>
-            <div className="flex items-center gap-1.5">
+            </Rows>
+            <Row spacing="0.75u" alignY="center" width="auto">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -492,8 +502,8 @@ const TranslationMemoryDetailPageContentView = observer(
                   <FormattedMessage {...messages.addEntry} />
                 </Button>
               ) : null}
-            </div>
-          </div>
+            </Row>
+          </Row>
           <TmImportHistory
             organizationSlug={organizationSlug}
             memoryId={memoryId}
@@ -514,7 +524,7 @@ const TranslationMemoryDetailPageContentView = observer(
               return null;
             }}
           />
-        </section>
+        </Box>
 
         <TmEntryExplorer
           organizationSlug={organizationSlug}
@@ -673,11 +683,19 @@ const TranslationMemoryDetailPageContentView = observer(
                 </Button>
               </div>
             ) : null}
-            <div className="grid gap-2">
+            <Box display="grid" spacing="1u">
               {(attachedProjectsQuery.data ?? []).map((project) => (
-                <div
+                <Box
                   key={project.projectId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                  display="flex"
+                  flexWrap="wrap"
+                  alignY="center"
+                  alignX="spaceBetween"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  paddingX="1.5u"
+                  paddingY="1u"
                 >
                   <OrgNavLink
                     href={`/org/${organizationSlug}/projects/${project.projectId}`}
@@ -685,7 +703,7 @@ const TranslationMemoryDetailPageContentView = observer(
                   >
                     {project.projectName}
                   </OrgNavLink>
-                  <div className="flex items-center gap-3">
+                  <Row spacing="1.5u" alignY="center" width="auto">
                     {canEdit ? (
                       <MemoryRoleSelect
                         id={`memory-project-role-${project.projectId}`}
@@ -715,8 +733,8 @@ const TranslationMemoryDetailPageContentView = observer(
                         <FormattedMessage {...messages.removeProject} />
                       </Button>
                     ) : null}
-                  </div>
-                </div>
+                  </Row>
+                </Box>
               ))}
               {attachedProjectsQuery.isSuccess &&
               (attachedProjectsQuery.data ?? []).length === 0 ? (
@@ -724,7 +742,7 @@ const TranslationMemoryDetailPageContentView = observer(
                   <FormattedMessage {...messages.noProjectsAssigned} />
                 </TypographyP>
               ) : null}
-            </div>
+            </Box>
           </DialogContent>
         </Dialog>
       </main>

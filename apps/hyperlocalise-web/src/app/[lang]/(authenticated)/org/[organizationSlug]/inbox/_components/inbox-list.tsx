@@ -30,8 +30,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyMuted, TypographySmall } from "@/components/ui/typography";
+import { Text, TypographyMuted, TypographySmall } from "@/components/ui/typography";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
@@ -265,12 +268,23 @@ function InboxListFiltersToolbar({
   const typeActive = filters.type !== "all";
 
   return (
-    <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <div
+    <Box
+      display="flex"
+      flexSize="fixed"
+      flexDirection="column"
+      spacing="0.75u"
+      border="bottom"
+      paddingX="1u"
+      paddingY="0.75u"
+    >
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row
           role="group"
           aria-label={intl.formatMessage(inboxListMessages.filterReadAria)}
-          className="flex min-w-0 items-center gap-0.5"
+          spacing="0.25u"
+          alignY="center"
+          width="auto"
+          minWidth="0"
         >
           {INBOX_READ_FILTERS.map((read) => {
             const isActive = filters.read === read;
@@ -288,8 +302,15 @@ function InboxListFiltersToolbar({
               </Button>
             );
           })}
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
+        </Row>
+        <Row
+          spacing="0.5u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          minWidth="0"
+        >
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -371,16 +392,16 @@ function InboxListFiltersToolbar({
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </div>
+        </Row>
+      </Row>
       {onMarkAllRead ? (
-        <div className="flex items-center justify-end">
+        <Row spacing="0" alignX="end" alignY="center">
           <Button type="button" variant="ghost" size="xs" onClick={onMarkAllRead}>
             <FormattedMessage {...inboxNotificationsMessages.markAllRead} />
           </Button>
-        </div>
+        </Row>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -559,13 +580,13 @@ export const InboxList = memo(function InboxList({
   ]);
 
   return (
-    <section className="flex max-h-[40svh] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-r">
+    <section className="flex max-h-[40svh] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-e">
       <InboxListFiltersToolbar
         filters={filters}
         onFiltersChange={setFilters}
         onMarkAllRead={showMarkAllRead ? onMarkAllRead : undefined}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1u">
         {isLoading ? (
           <ConversationListSkeleton />
         ) : isError ? (
@@ -573,7 +594,14 @@ export const InboxList = memo(function InboxList({
             <FormattedMessage {...inboxNotificationsMessages.loadError} />
           </TypographyMuted>
         ) : items.length === 0 && !isComposingNew ? (
-          <div className="flex flex-col items-start gap-2 px-3 py-4">
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignY="start"
+            spacing="1u"
+            paddingX="1.5u"
+            paddingY="2u"
+          >
             <TypographyMuted>
               <FormattedMessage
                 {...(filtersActive && isFilteredEmpty
@@ -599,16 +627,16 @@ export const InboxList = memo(function InboxList({
                 onLoadMore={onLoadMoreNotifications}
               />
             ) : null}
-          </div>
+          </Box>
         ) : (
-          <div className="flex flex-col gap-1">
+          <Rows spacing="0.5u">
             {isComposingNew ? <NewRequestListItem /> : null}
             {sections.map((section) => (
-              <div
+              <Rows
                 key={section.id}
                 role="group"
                 aria-labelledby={`inbox-section-${section.id}`}
-                className="flex flex-col gap-0.5"
+                spacing="0.25u"
               >
                 <InboxListSectionHeading id={section.id} count={section.rows.length} />
                 {section.rows.map((row) =>
@@ -637,7 +665,7 @@ export const InboxList = memo(function InboxList({
                     />
                   ),
                 )}
-              </div>
+              </Rows>
             ))}
             {hasMoreNotifications ? (
               <InboxLoadMoreNotifications
@@ -645,9 +673,9 @@ export const InboxList = memo(function InboxList({
                 onLoadMore={onLoadMoreNotifications}
               />
             ) : null}
-          </div>
+          </Rows>
         )}
-      </div>
+      </Box>
     </section>
   );
 });
@@ -665,10 +693,12 @@ function InboxListSectionHeading({ id, count }: { id: InboxListSectionId; count:
       id={`inbox-section-${id}`}
       className="flex items-center justify-between px-2 pt-3 pb-1 text-xs text-muted-foreground first:pt-1"
     >
-      <span className="font-medium">
+      <Text tagName="span" weight="medium" size="inherit">
         <FormattedMessage {...sectionHeadingMessage[id]} />
-      </span>
-      <span className="tabular-nums">{count}</span>
+      </Text>
+      <Text tagName="span" numeric="tabular" size="inherit">
+        {count}
+      </Text>
     </div>
   );
 }
@@ -766,7 +796,7 @@ function InboxLoadMoreNotifications({
   onLoadMore: () => void;
 }) {
   return (
-    <div className="w-full px-2 py-1">
+    <Box width="full" paddingX="1u" paddingY="0.5u">
       <Button
         type="button"
         variant="ghost"
@@ -777,13 +807,13 @@ function InboxLoadMoreNotifications({
       >
         <FormattedMessage {...inboxNotificationsMessages.loadMore} />
       </Button>
-    </div>
+    </Box>
   );
 }
 
 function listItemClassName(isSelected: boolean, isUnread = false) {
   return cn(
-    "relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-left transition-colors",
+    "relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-start transition-colors",
     isSelected
       ? "bg-accent text-foreground"
       : "text-foreground hover:bg-accent hover:text-foreground",
@@ -862,8 +892,8 @@ function InboxListItemContent({
 }) {
   const intl = useIntl();
   return (
-    <div className="min-w-0">
-      <div className="flex items-start justify-between gap-2">
+    <Box minWidth="0">
+      <Row spacing="1u" alignX="spaceBetween" alignY="start">
         <TypographySmall lineClamp={1} weight={titleWeight === "bold" ? "bold" : undefined}>
           {title}
         </TypographySmall>
@@ -879,7 +909,7 @@ function InboxListItemContent({
             ) : null}
           </span>
         ) : null}
-      </div>
+      </Row>
       <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
         {chips}
         <TypographyMuted className={cn("min-w-0", subtitleClassName)} lineClamp={1}>
@@ -887,7 +917,7 @@ function InboxListItemContent({
         </TypographyMuted>
       </div>
       {footer}
-    </div>
+    </Box>
   );
 }
 
@@ -933,23 +963,23 @@ const NewRequestListItem = memo(function NewRequestListItem() {
 
 function ConversationListSkeleton() {
   return (
-    <div className="flex flex-col gap-2">
+    <Rows spacing="1u">
       {Array.from({ length: 5 }).map((_, index) => (
         <div
           key={index}
           className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5"
         >
           <Skeleton shape="round" size={8} fixed />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
+          <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
+            <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <Skeleton height={4} width="3/4" />
               <Skeleton height={3} width={10} />
-            </div>
+            </Row>
             <Skeleton height={3} width="full" />
-          </div>
+          </Box>
         </div>
       ))}
-    </div>
+    </Rows>
   );
 }
 

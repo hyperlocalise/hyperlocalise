@@ -28,6 +28,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
+import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 
 import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
@@ -161,7 +162,7 @@ export function DictionariesPageView({
               <FormattedMessage {...dictionariesPageViewMessages.createDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <Box display="grid" spacing="2u">
             <Field className="gap-1.5">
               <FieldLabel htmlFor={nameId}>
                 <FormattedMessage {...dictionariesPageViewMessages.nameLabel} />
@@ -192,7 +193,7 @@ export function DictionariesPageView({
               />
             </Field>
             {createErrors.submit ? <FieldError>{createErrors.submit}</FieldError> : null}
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => onCreateDialogOpenChange(false)}>
               <FormattedMessage {...dictionariesPageViewMessages.cancel} />

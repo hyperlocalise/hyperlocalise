@@ -44,8 +44,11 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../_components/overview/overview-developer-resource-urls";
 import {
@@ -154,16 +157,18 @@ export function HyperlabKeysSection({
           <FormattedMessage key="used" {...messages.columnLastUsed} />,
           <FormattedMessage key="status" {...messages.columnStatus} />,
           <span key="actions" className="relative">
-            <span className="sr-only">
+            <VisuallyHidden>
               <FormattedMessage {...messages.columnActions} />
-            </span>
+            </VisuallyHidden>
           </span>,
         ]}
       >
         {keys.map((key) => (
           <HyperlabTableRow key={key.id}>
             <HyperlabTableCell>
-              <span className="font-medium break-words">{key.name}</span>
+              <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
+                {key.name}
+              </Text>
             </HyperlabTableCell>
             <HyperlabTableCell>
               <code className="font-mono text-xs text-muted-foreground">{key.keyPrefix}…</code>
@@ -198,7 +203,7 @@ export function HyperlabKeysSection({
   }
 
   return (
-    <section className="flex flex-col gap-3" data-testid="hyperlab-keys">
+    <Rows tagName="section" spacing="1.5u" data-testid="hyperlab-keys">
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.intro} />
       </TypographyP>
@@ -211,11 +216,11 @@ export function HyperlabKeysSection({
         />
       ) : null}
       {body}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.copyNote} />
         </TypographyP>
-        <div className="flex flex-wrap gap-1">
+        <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
           <ViewHyperlabFlagsLink organizationSlug={organizationSlug} />
           <Button
             size="sm"
@@ -226,8 +231,8 @@ export function HyperlabKeysSection({
             <FormattedMessage {...messages.guide} />
             <ArrowSquareOutIcon data-icon="inline-end" />
           </Button>
-        </div>
-      </div>
+        </Row>
+      </Row>
       {revoking ? (
         <RevokeHyperlabKeyDialog
           key={revoking.id}
@@ -236,7 +241,7 @@ export function HyperlabKeysSection({
           onClose={() => setRevoking(null)}
         />
       ) : null}
-    </section>
+    </Rows>
   );
 }
 

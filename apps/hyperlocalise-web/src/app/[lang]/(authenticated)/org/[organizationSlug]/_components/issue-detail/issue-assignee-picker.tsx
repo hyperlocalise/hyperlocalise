@@ -28,6 +28,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 
@@ -213,7 +214,7 @@ export function IssueAssigneePicker({
           triggerAvatar
         ) : (
           <>
-            <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-left", className)}>
+            <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-start", className)}>
               {triggerAvatar}
               <span className="min-w-0 truncate">{triggerLabel}</span>
             </span>
@@ -283,11 +284,19 @@ export function IssueAssigneePicker({
                         seed={member.userId}
                       />
                       <span className="min-w-0 flex-1 truncate">
-                        <span className="block truncate">{primaryLabel}</span>
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {primaryLabel}
+                        </Text>
                         {primaryLabel !== member.email ? (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {member.email}
-                          </span>
+                          </Text>
                         ) : null}
                       </span>
                     </CommandItem>

@@ -19,6 +19,10 @@ import { ArrowRightIcon, FileIcon, FolderIcon, FolderOpenIcon } from "@phosphor-
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
@@ -157,7 +161,7 @@ function FileTreeFolder({
         <span className="min-w-0 truncate font-medium">{folder.name}</span>
       </div>
       <CollapsibleContent>
-        <div role="group" className="flex flex-col">
+        <Rows role="group" spacing="0">
           {folder.children.map((child) => (
             <FileTreeNode
               key={child.type === "folder" ? `folder:${child.path}` : child.id}
@@ -172,7 +176,7 @@ function FileTreeFolder({
               fileMeta={fileMeta}
             />
           ))}
-        </div>
+        </Rows>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -307,9 +311,11 @@ export function CreateJobFileTree({
 
   return (
     <div className="flex shrink-0 flex-col gap-1.5 rounded-lg border border-border/80 bg-muted/20 p-2">
-      <div className="flex items-center justify-between gap-2 px-0.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="text-xs font-medium text-muted-foreground">{filesLabel}</p>
+      <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1u" paddingX="0.25u">
+        <Row spacing="1u" alignY="center" width="auto" minWidth="0">
+          <Text size="xsmall" weight="medium" tone="subtle">
+            {filesLabel}
+          </Text>
           {selectedIds.length > 0 ? (
             <p className="rounded-full bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary tabular-nums">
               {intl.formatMessage(createJobDialogMessages.filesSelectedCount, {
@@ -317,9 +323,9 @@ export function CreateJobFileTree({
               })}
             </p>
           ) : null}
-        </div>
+        </Row>
         {files.length > 0 ? (
-          <div className="flex items-center gap-1">
+          <Row spacing="0.5u" alignY="center" width="auto">
             <Button
               type="button"
               variant="ghost"
@@ -338,9 +344,9 @@ export function CreateJobFileTree({
             >
               <FormattedMessage {...createJobDialogMessages.clear} />
             </Button>
-          </div>
+          </Row>
         ) : null}
-      </div>
+      </Box>
 
       {isLoading ? (
         <div className="flex items-center gap-2 px-0.5 py-3 text-xs text-muted-foreground">

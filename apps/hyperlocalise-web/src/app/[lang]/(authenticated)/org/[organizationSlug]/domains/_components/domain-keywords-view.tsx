@@ -24,6 +24,10 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -251,7 +255,7 @@ const KeywordScreen = observer(function KeywordScreen({
         : intl.formatNumber(value, { maximumFractionDigits: 2 });
   }
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <Rows spacing="2u" minWidth="0">
       <form
         className="flex flex-wrap items-end gap-3 rounded-lg border border-border p-4"
         onSubmit={(event) => {
@@ -279,20 +283,24 @@ const KeywordScreen = observer(function KeywordScreen({
           {t(messages.search)}
         </Button>
       </form>
-      <p className="text-xs text-muted-foreground">{t(live ? messages.live : messages.preview)}</p>
+      <Text size="xsmall" tone="subtle">
+        {t(live ? messages.live : messages.preview)}
+      </Text>
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
+        <Rows spacing="2u" minWidth="0">
           {active ? (
             <section
               className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-border px-4 py-3"
               aria-label={active.keyword}
             >
-              <div className="min-w-0">
-                <h2 className="break-words text-base font-semibold">{active.keyword}</h2>
+              <Box minWidth="0">
+                <Title tagName="h2" breakBehavior="word" typographyRole="card-title">
+                  {active.keyword}
+                </Title>
                 <Badge variant="outline" className="mt-1">
                   {formatKeywordIntent(intl, active.intent)}
                 </Badge>
-              </div>
+              </Box>
               <dl className="flex flex-wrap gap-4">
                 {columns
                   .filter((col) => col.field !== "keyword")
@@ -307,8 +315,21 @@ const KeywordScreen = observer(function KeywordScreen({
               </dl>
             </section>
           ) : null}
-          <section className="min-w-0 overflow-hidden rounded-lg border border-border">
-            <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
+          <Box
+            tagName="section"
+            minWidth="0"
+            overflow="hidden"
+            borderRadius="medium"
+            border="standard"
+          >
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              spacing="1u"
+              border="bottom"
+              padding="1.5u"
+            >
               <Button
                 size="sm"
                 variant="outline"
@@ -319,9 +340,9 @@ const KeywordScreen = observer(function KeywordScreen({
                 {t(messages.filters)}
                 {activeFilterCount ? ` (${activeFilterCount})` : ""}
               </Button>
-              <span className="text-xs text-muted-foreground">
+              <Text tagName="span" size="xsmall" tone="subtle">
                 {t(messages.results, { count: rows.length })}
-              </span>
+              </Text>
               <Button
                 size="sm"
                 variant="ghost"
@@ -331,7 +352,7 @@ const KeywordScreen = observer(function KeywordScreen({
               >
                 {t(selectedRows.length ? messages.exportSelected : messages.export)}
               </Button>
-            </div>
+            </Box>
             {store.showFilters ? (
               <div
                 id="keyword-filters"
@@ -407,10 +428,10 @@ const KeywordScreen = observer(function KeywordScreen({
             ) : null}
             {selectedRows.length ? (
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2">
-                <span className="text-xs">
+                <Text tagName="span" size="xsmall">
                   {t(shared.selectedCount, { count: selectedRows.length })}
-                </span>
-                <div className="flex flex-wrap gap-2">
+                </Text>
+                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                   <Button size="sm" variant="ghost" onClick={() => store.clearSelection()}>
                     {t(messages.clearSelection)}
                   </Button>
@@ -433,7 +454,7 @@ const KeywordScreen = observer(function KeywordScreen({
                   >
                     {t(shared.sendToRanks)}
                   </Button>
-                </div>
+                </Row>
               </div>
             ) : null}
             <Table density="comfortable" rowHover>
@@ -520,10 +541,10 @@ const KeywordScreen = observer(function KeywordScreen({
                 ) : null}
               </TableBody>
             </Table>
-          </section>
-        </div>
+          </Box>
+        </Rows>
         <DomainKeywordAnalysis keyword={active} results={serpResults} loading={store.serpPending} />
       </div>
-    </div>
+    </Rows>
   );
 });

@@ -26,6 +26,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { resolveChatProjectLabel, type ChatProjectOption } from "./project-selector-model";
@@ -159,7 +160,9 @@ export function ProjectSelector({
         disabled
       >
         <FoldersIcon className="size-4 shrink-0" />
-        <span className="truncate">{selectedLabel}</span>
+        <Text tagName="span" lineClamp={1} size="inherit">
+          {selectedLabel}
+        </Text>
       </ProjectSelectorTrigger>
     );
   }

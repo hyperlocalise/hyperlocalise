@@ -29,10 +29,11 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Title, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { resolveProjectIcon } from "@/lib/projects/project-icon";
 
 import { dictionaryProjectsPanelMessages as messages } from "./dictionary-projects-panel.messages";
@@ -88,22 +89,29 @@ export function DictionaryProjectsPanel({
 
   return (
     <aside className="grid min-w-0 content-start gap-3 border-t border-border pt-5 xl:border-s xl:border-t-0 xl:ps-6 xl:pt-0">
-      <div className="grid gap-1">
+      <Box display="grid" spacing="0.5u">
         <Title tagName="h2" typographyRole="section-title" tone="content">
           <FormattedMessage {...messages.title} />
         </Title>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.help} />
         </TypographyP>
-      </div>
+      </Box>
 
       {loading ? (
         <div className="grid divide-y divide-border rounded-lg border border-border">
           {[0, 1].map((index) => (
-            <div key={index} className="flex items-center gap-2 px-3 py-2.5">
+            <Box
+              key={index}
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              paddingX="1.5u"
+              paddingY="1.25u"
+            >
               <Skeleton shape="tile" size={5} />
               <Skeleton height={3.5} width={28} />
-            </div>
+            </Box>
           ))}
         </div>
       ) : projects.length > 0 ? (
@@ -119,12 +127,12 @@ export function DictionaryProjectsPanel({
                   {project.name}
                 </OrgNavLink>
                 {showPriority && project.rank && project.dictionaryCount ? (
-                  <span className="text-xs text-muted-foreground">
+                  <Text tagName="span" size="xsmall" tone="subtle">
                     <FormattedMessage
                       {...messages.priority}
                       values={{ rank: project.rank, count: project.dictionaryCount }}
                     />
-                  </span>
+                  </Text>
                 ) : null}
               </span>
               {canManage ? (
@@ -144,9 +152,9 @@ export function DictionaryProjectsPanel({
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.empty} />
-        </p>
+        </Text>
       )}
 
       {showPriority ? (
@@ -226,14 +234,14 @@ function AssignProjectPicker({
         {assignable.length === 0 ? (
           <div className="grid justify-items-center gap-1 px-4 py-6 text-center">
             <FolderSimpleIcon aria-hidden className="mb-1 size-5 text-muted-foreground" />
-            <p className="text-sm font-semibold">
+            <Text size="small" weight="semibold">
               <FormattedMessage {...messages.noOtherProjects} />
-            </p>
-            <p className="text-xs text-muted-foreground">
+            </Text>
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage
                 {...(workspaceHasProjects ? messages.noOtherProjectsHelp : messages.noProjectsHelp)}
               />
-            </p>
+            </Text>
             <OrgNavLink
               href={`/org/${organizationSlug}/projects`}
               className="mt-1 text-sm font-semibold text-primary hover:underline"
@@ -262,9 +270,9 @@ function AssignProjectPicker({
                         size="xs"
                       />
                       <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
-                      <span className="text-xs text-muted-foreground">
+                      <Text tagName="span" size="xsmall" tone="subtle">
                         {intl.formatMessage(messages.localeCount, { count: project.localeCount })}
-                      </span>
+                      </Text>
                     </CommandItem>
                   )}
                 </CommandItems>

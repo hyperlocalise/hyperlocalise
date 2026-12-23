@@ -15,6 +15,8 @@
 import { FormattedMessage, useIntl } from "react-intl";
 import { ArrowClockwiseIcon, Spinner } from "@phosphor-icons/react";
 import { useDomainResearchCatalog } from "./domain-research-context";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import { getDomainMetricHistory } from "@/lib/domains/research-metric-history";
@@ -101,7 +103,7 @@ export function DomainOverviewView({
     },
   ];
   return (
-    <div className="grid gap-6">
+    <Box display="grid" spacing="3u">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((metric) => (
           <DomainMetricCard
@@ -113,8 +115,15 @@ export function DomainOverviewView({
         ))}
       </section>
       {live ? (
-        <section className="grid gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <Box tagName="section" display="grid" spacing="1.5u">
+          <Row
+            spacing="1.5u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             <TypographyP size="small" tone="subtle">
               {overview ? (
                 <FormattedMessage
@@ -145,7 +154,7 @@ export function DomainOverviewView({
                 />
               </Button>
             ) : null}
-          </div>
+          </Row>
           {overviewQuery.isError || overviewQuery.refresh.isError ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...overviewMessages.loadError} />
@@ -159,7 +168,7 @@ export function DomainOverviewView({
               <DomainOverviewTables overview={overview} />
             </>
           ) : null}
-        </section>
+        </Box>
       ) : (
         <>
           <TypographyP size="small" tone="subtle">
@@ -168,6 +177,6 @@ export function DomainOverviewView({
           <DomainOverviewTables overview={sampleOverview} />
         </>
       )}
-    </div>
+    </Box>
   );
 }

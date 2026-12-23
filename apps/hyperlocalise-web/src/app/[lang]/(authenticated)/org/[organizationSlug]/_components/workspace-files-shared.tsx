@@ -19,6 +19,8 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import type { ProjectFileRecord, ProjectFilesQuery } from "@/api/routes/project/project.schema";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -297,7 +299,9 @@ function FilesFilterField({
 }) {
   return (
     <div className={cn("grid min-w-0 gap-1.5", className)}>
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
+        {label}
+      </Text>
       {children}
     </div>
   );
@@ -369,7 +373,7 @@ export function WorkspaceFilesFilterBar({
     : intl.formatMessage(messages.allSyncStates);
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <FilesFilterField label={intl.formatMessage(messages.searchLabel)} className="min-w-0 flex-1">
         <div className="relative">
           <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -525,6 +529,6 @@ export function WorkspaceFilesFilterBar({
           </Select>
         </FilesFilterField>
       </div>
-    </div>
+    </Rows>
   );
 }

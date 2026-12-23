@@ -16,6 +16,7 @@ import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
+import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +29,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 
@@ -76,7 +78,7 @@ export function IssueSourcePathPicker({
           />
         }
       >
-        <span className="min-w-0 truncate text-left">{triggerLabel}</span>
+        <span className="min-w-0 truncate text-start">{triggerLabel}</span>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
@@ -113,11 +115,20 @@ export function IssueSourcePathPicker({
                       }}
                     >
                       <span className="min-w-0 flex-1 truncate">
-                        <span className="block truncate">{file.filename}</span>
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {file.filename}
+                        </Text>
                         {file.filename !== file.sourcePath ? (
-                          <span className="block truncate font-mono text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            font="mono"
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {file.sourcePath}
-                          </span>
+                          </Text>
                         ) : null}
                       </span>
                     </CommandItem>
@@ -127,14 +138,14 @@ export function IssueSourcePathPicker({
             )}
           </CommandList>
           {filesQuery.isError ? (
-            <div className="px-3 py-1">
+            <Box paddingX="1.5u" paddingY="0.5u">
               <LoadError
                 size="compact"
                 title={<FormattedMessage {...messages.loadError} />}
                 onRetry={() => void filesQuery.refetch()}
                 frame="none"
               />
-            </div>
+            </Box>
           ) : (
             <CommandEmpty>
               {filesQuery.isLoading ? (

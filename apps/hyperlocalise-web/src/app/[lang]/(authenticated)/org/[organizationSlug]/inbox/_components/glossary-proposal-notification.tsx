@@ -20,6 +20,10 @@ import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 
 import { getNotificationListItemVisual, INBOX_TONE_CLASS_NAMES } from "./inbox-list-item-visuals";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
@@ -80,12 +84,20 @@ export function InboxGlossaryProposalPanel({
   const glossaryHref = `/org/${organizationSlug}/glossaries/${encodeURIComponent(glossaryId ?? "")}`;
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-label={intl.formatMessage(messages.glossaryPanelLabel)}
-      className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5"
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2.5u"
     >
-      <div className="flex max-w-xl flex-col gap-4">
-        <div className="flex items-start gap-3">
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <Row spacing="1.5u" alignY="start">
           <span
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-lg",
@@ -94,11 +106,17 @@ export function InboxGlossaryProposalPanel({
           >
             {createElement(visual.typeIcon, { size: 16 })}
           </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="text-base font-medium text-pretty text-foreground">
+          <Rows spacing="0.25u" minWidth="0">
+            <Title
+              tagName="h2"
+              typographyRole="card-title"
+              weight="medium"
+              wrapStyle="pretty"
+              tone="content"
+            >
               {notification.payload.issueTitle}
-            </h2>
-            <p className="text-xs text-muted-foreground">
+            </Title>
+            <Text size="xsmall" tone="subtle">
               {[
                 visual.typeIconLabel,
                 targetLocale ? formatLocaleDisplayName(intl, targetLocale) : null,
@@ -106,14 +124,14 @@ export function InboxGlossaryProposalPanel({
               ]
                 .filter(Boolean)
                 .join(" · ")}
-            </p>
-          </div>
-        </div>
+            </Text>
+          </Rows>
+        </Row>
         <p className="text-sm leading-6 text-pretty text-foreground">
           {decisionText(notification, intl)}
         </p>
         {reasons.length > 0 ? (
-          <div className="flex flex-col gap-1">
+          <Rows spacing="0.5u">
             <h3 className="text-xs font-medium text-muted-foreground">
               {intl.formatMessage(messages.glossaryPanelReason)}
             </h3>
@@ -122,7 +140,7 @@ export function InboxGlossaryProposalPanel({
                 {reason}
               </p>
             ))}
-          </div>
+          </Rows>
         ) : null}
         {glossaryId ? (
           <Button
@@ -146,7 +164,7 @@ export function InboxGlossaryProposalPanel({
             <ArrowRightIcon className="size-3.5" />
           </Button>
         ) : null}
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }

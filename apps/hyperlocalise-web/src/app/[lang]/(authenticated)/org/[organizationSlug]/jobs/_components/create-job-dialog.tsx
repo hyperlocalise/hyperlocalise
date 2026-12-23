@@ -60,6 +60,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -368,11 +369,19 @@ function CreateJobPropertyPicker({
                       }}
                     >
                       <span className="min-w-0 flex-1 truncate">
-                        <span className="block truncate">{item.label}</span>
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {item.label}
+                        </Text>
                         {item.secondary ? (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {item.secondary}
-                          </span>
+                          </Text>
                         ) : null}
                       </span>
                     </CommandItem>
@@ -1287,7 +1296,16 @@ export function CreateJobDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pb-3">
+          <Box
+            display="flex"
+            minHeight="0"
+            flexSize="grow"
+            flexDirection="column"
+            spacing="1.5u"
+            overflow="scrollY"
+            paddingX="2.5u"
+            paddingBottom="1.5u"
+          >
             <Input
               id="create-job-title"
               name="title"
@@ -1349,7 +1367,7 @@ export function CreateJobDialog({
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-0.5 pt-1">
+            <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.25u" paddingTop="0.5u">
               <Select
                 value={kind}
                 items={kindItems}
@@ -1420,7 +1438,9 @@ export function CreateJobDialog({
                         <SelectItem key={item.value} value={item.value} label={item.label}>
                           <span className="flex flex-col">
                             <span>{item.label}</span>
-                            <span className="text-xs text-muted-foreground">{item.hint}</span>
+                            <Text tagName="span" size="xsmall" tone="subtle">
+                              {item.hint}
+                            </Text>
                           </span>
                         </SelectItem>
                       ))}
@@ -1514,7 +1534,7 @@ export function CreateJobDialog({
                       }}
                     />
                     {dueDate ? (
-                      <div className="border-t p-1.5">
+                      <Box border="top" padding="0.75u">
                         <Button
                           type="button"
                           variant="ghost"
@@ -1527,7 +1547,7 @@ export function CreateJobDialog({
                         >
                           {intl.formatMessage(createJobDialogMessages.clearDueDate)}
                         </Button>
-                      </div>
+                      </Box>
                     ) : null}
                   </PopoverContent>
                 </Popover>
@@ -1574,7 +1594,7 @@ export function CreateJobDialog({
                   multiple={false}
                 />
               ) : null}
-            </div>
+            </Box>
 
             {agentOnJob && !applyOnly && (
               <JobModelField
@@ -1616,7 +1636,7 @@ export function CreateJobDialog({
                 })}
               </p>
             ) : null}
-          </div>
+          </Box>
 
           {createJob.isPending && (isSingleRequest || (createProgress?.total ?? 0) > 1) ? (
             <Box paddingX="2.5u" paddingBottom="1.5u">

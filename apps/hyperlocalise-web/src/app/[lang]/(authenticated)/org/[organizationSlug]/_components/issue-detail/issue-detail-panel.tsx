@@ -41,6 +41,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { useCopy } from "@/components/ui/use-copy";
@@ -60,7 +61,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import {
   IssueColumnIcon,
   resolveIssueSheetColumnIcon,
@@ -150,7 +151,9 @@ function PropertyRow({
     >
       <dt className="flex w-[7.5rem] shrink-0 items-center gap-2 text-sm text-muted-foreground">
         {createElement(icon, { className: "size-3.5 shrink-0" })}
-        <span className="truncate">{label}</span>
+        <Text tagName="span" lineClamp={1} size="inherit">
+          {label}
+        </Text>
       </dt>
       <dd className="min-w-0 flex-1">{children}</dd>
     </div>
@@ -175,21 +178,33 @@ function ReadOnlyValue({
 
 function LinkedContextRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid gap-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <div className="text-sm text-foreground">{children}</div>
-    </div>
+    <Box display="grid" spacing="0.5u">
+      <Text tagName="span" size="xsmall" tone="subtle">
+        {label}
+      </Text>
+      <Text tagName="div" size="small" tone="content">
+        {children}
+      </Text>
+    </Box>
   );
 }
 
 function IssueDetailSkeleton() {
   return (
     <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-none">
-      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 py-5">
+      <Box
+        display="flex"
+        minHeight="0"
+        flexDirection="column"
+        spacing="2u"
+        overflow="scrollY"
+        paddingX="3u"
+        paddingY="2.5u"
+      >
         <Skeleton height={8} width="2/3" />
         <Skeleton height={40} width="full" />
         <Skeleton height={24} width="full" />
-      </div>
+      </Box>
       <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted/20 px-4 py-5 md:border-t-0 md:border-s">
         <Skeleton height={8} width="full" />
         <Skeleton height={7} width={24} align="end" />
@@ -436,33 +451,40 @@ const IssueDetailPanelView = observer(
 
     if (issueQuery.isLoading) {
       return (
-        <div aria-busy="true" aria-live="polite" className="flex min-h-0 flex-1 flex-col">
+        <Box
+          aria-busy="true"
+          aria-live="polite"
+          display="flex"
+          minHeight="0"
+          flexSize="grow"
+          flexDirection="column"
+        >
           <TypographyP className="sr-only">
             <FormattedMessage {...messages.loading} />
           </TypographyP>
           <IssueDetailSkeleton />
-        </div>
+        </Box>
       );
     }
 
     if (issueQuery.isError) {
       return (
-        <div className="px-6 py-5">
+        <Box paddingX="3u" paddingY="2.5u">
           <LoadError
             title={<FormattedMessage {...messages.loadError} />}
             onRetry={() => void issueQuery.refetch()}
           />
-        </div>
+        </Box>
       );
     }
 
     if (!issue) {
       return (
-        <div className="px-6 py-5">
+        <Box paddingX="3u" paddingY="2.5u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.notFound} />
           </TypographyP>
-        </div>
+        </Box>
       );
     }
 
@@ -528,12 +550,21 @@ const IssueDetailPanelView = observer(
           )}
           aria-busy={isSaving}
         >
-          <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto px-6 py-5">
+          <Box
+            display="flex"
+            minHeight="0"
+            minWidth="0"
+            flexDirection="column"
+            spacing="1.5u"
+            overflow="scrollY"
+            paddingX="3u"
+            paddingY="2.5u"
+          >
             <IssueDuplicateBanner
               organizationSlug={organizationSlug}
               relationships={relationships}
             />
-            <div className="flex items-center justify-between gap-2">
+            <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <button
                 type="button"
                 className="font-mono text-xs text-muted-foreground tabular-nums hover:text-foreground"
@@ -567,7 +598,7 @@ const IssueDetailPanelView = observer(
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : null}
-            </div>
+            </Row>
             {canEdit ? (
               <Textarea
                 value={titleDraft}
@@ -653,7 +684,7 @@ const IssueDetailPanelView = observer(
 
             {hasLinkedContext ? (
               <section className="mt-2 grid gap-3 border-t border-border pt-4">
-                <div className="flex items-center justify-between gap-2">
+                <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   <TypographyP
                     className="inline-flex items-center gap-1.5"
                     size="small"
@@ -683,8 +714,8 @@ const IssueDetailPanelView = observer(
                       <FormattedMessage {...messages.unlinkString} />
                     </Button>
                   ) : null}
-                </div>
-                <div className="grid gap-3">
+                </Row>
+                <Box display="grid" spacing="1.5u">
                   {issue.key ? (
                     <LinkedContextRow label={<FormattedMessage {...messages.fieldKey} />}>
                       <ReadOnlyValue value={issue.key} empty={emptyValue} />
@@ -708,7 +739,7 @@ const IssueDetailPanelView = observer(
                       />
                     </LinkedContextRow>
                   ) : null}
-                </div>
+                </Box>
               </section>
             ) : null}
 
@@ -736,7 +767,7 @@ const IssueDetailPanelView = observer(
               projectId={projectId}
               issueId={issue.id}
             />
-          </div>
+          </Box>
 
           <Collapsible
             open={sidebarOpen}
@@ -751,7 +782,7 @@ const IssueDetailPanelView = observer(
             >
               {sidebarOpen ? (
                 <div className="mb-4 flex flex-col gap-2">
-                  <div className="flex items-stretch gap-2">
+                  <Row spacing="1u" alignY="stretch">
                     {contentEditorHref ? (
                       <Button
                         variant="outline"
@@ -786,7 +817,7 @@ const IssueDetailPanelView = observer(
                     >
                       <ArrowRightIcon className="size-4 rtl:rotate-180" />
                     </CollapsibleTrigger>
-                  </div>
+                  </Row>
                   {showExternalLink && issue.linkUrl ? (
                     <Button
                       variant="ghost"
@@ -867,7 +898,9 @@ const IssueDetailPanelView = observer(
                         >
                           <span className="flex min-w-0 items-center gap-2">
                             <IssueStatusIcon status={issue.status} className="size-3.5" />
-                            <span className="truncate">{issueStatusLabel(intl, issue.status)}</span>
+                            <Text tagName="span" lineClamp={1} size="inherit">
+                              {issueStatusLabel(intl, issue.status)}
+                            </Text>
                           </span>
                         </SelectTrigger>
                         <SelectContent className="min-w-44">
@@ -939,10 +972,10 @@ const IssueDetailPanelView = observer(
                             {priority ? (
                               <span className="flex min-w-0 items-center gap-2">
                                 <IssuePriorityIcon priority={priority} size="sm" />
-                                <span className="truncate">
+                                <Text tagName="span" lineClamp={1} size="inherit">
                                   {priorityItems.find((item) => item.value === priority)?.label ??
                                     priority}
-                                </span>
+                                </Text>
                               </span>
                             ) : (
                               <SelectValue placeholder={emptyValue} />

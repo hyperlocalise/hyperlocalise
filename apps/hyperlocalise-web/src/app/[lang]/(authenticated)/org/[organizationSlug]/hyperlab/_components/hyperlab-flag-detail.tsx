@@ -24,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyH4, TypographyP } from "@/components/ui/typography";
 
@@ -180,8 +182,8 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
         ) : null}
         {detailQuery.isPending ? <HyperlabLoadingRows /> : null}
         {flag ? (
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center gap-2">
+          <Rows spacing="3u">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge variant="outline">
                 <FormattedMessage {...FLAG_KIND_BADGES[flag.kind]} />
               </Badge>
@@ -192,7 +194,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
                   <FormattedMessage {...messages.unsaved} />
                 </Badge>
               ) : null}
-            </div>
+            </Row>
             {saveMutation.error ? <SaveErrorAlert error={saveMutation.error} /> : null}
             <Field className="max-w-2xl">
               <FieldLabel htmlFor="hyperlab-flag-description">
@@ -206,7 +208,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
               />
             </Field>
             {flag.kind === "config" ? (
-              <section className="flex flex-col gap-3">
+              <Rows tagName="section" spacing="1.5u">
                 <TypographyH4 id="hyperlab-flag-config-label" className="pb-0">
                   <FormattedMessage {...messages.jsonTitle} />
                 </TypographyH4>
@@ -238,7 +240,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
                     />
                   </TypographyP>
                 ) : null}
-              </section>
+              </Rows>
             ) : (
               <div ref={assignments} tabIndex={-1} className="scroll-mt-4 outline-none">
                 <HyperlabFlagAssignments
@@ -278,7 +280,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
                 }}
               />
             ) : null}
-          </div>
+          </Rows>
         ) : null}
       </HyperlabPageShell>
     </>

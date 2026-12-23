@@ -21,6 +21,10 @@ import {
 import { FormattedMessage, FormattedNumber } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { dictionariesEmptyStateMessages as messages } from "./dictionaries-empty-state.messages";
 import { dictionariesPageViewMessages } from "./dictionaries-page-view.messages";
@@ -34,10 +38,18 @@ const SETUP_STEPS = [
 function SpellcheckExample() {
   return (
     <div className="grid min-w-0 gap-2.5 rounded-xl border border-white/25 bg-white/15 p-3 sm:p-4">
-      <div className="grid gap-1 rounded-lg bg-background px-3 py-2.5 text-foreground">
-        <p className="text-xs font-medium text-muted-foreground">
+      <Box
+        display="grid"
+        spacing="0.5u"
+        borderRadius="medium"
+        background="canvas"
+        paddingX="1.5u"
+        paddingY="1.25u"
+        textColor="foreground"
+      >
+        <Text size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...messages.before} />
-        </p>
+        </Text>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm font-medium">
           <span>
             <FormattedMessage
@@ -56,11 +68,19 @@ function SpellcheckExample() {
             <FormattedMessage {...messages.flagged} />
           </span>
         </div>
-      </div>
-      <div className="grid gap-1 rounded-lg bg-background px-3 py-2.5 text-foreground">
-        <p className="text-xs font-medium text-muted-foreground">
+      </Box>
+      <Box
+        display="grid"
+        spacing="0.5u"
+        borderRadius="medium"
+        background="canvas"
+        paddingX="1.5u"
+        paddingY="1.25u"
+        textColor="foreground"
+      >
+        <Text size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...messages.after} />
-        </p>
+        </Text>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm font-medium">
           <span>
             <FormattedMessage
@@ -73,7 +93,7 @@ function SpellcheckExample() {
             <FormattedMessage {...messages.accepted} />
           </span>
         </div>
-      </div>
+      </Box>
     </div>
   );
 }
@@ -82,7 +102,7 @@ export function DictionariesEmptyState({ onCreate }: { onCreate: () => void }) {
   return (
     <section className="grid gap-7">
       <div className="grid items-center gap-7 rounded-2xl bg-primary-solid p-6 text-white sm:p-9 xl:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
-        <div className="flex min-w-0 flex-col items-start gap-4">
+        <Rows spacing="2u" alignX="start" minWidth="0">
           <BookOpenTextIcon aria-hidden className="size-7" />
           <h2 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
             <FormattedMessage {...messages.title} />
@@ -94,18 +114,18 @@ export function DictionariesEmptyState({ onCreate }: { onCreate: () => void }) {
             <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...dictionariesPageViewMessages.createDictionary} />
           </Button>
-        </div>
+        </Rows>
         <SpellcheckExample />
       </div>
 
-      <div className="grid gap-3">
+      <Box display="grid" spacing="1.5u">
         <h3 className="text-xl font-semibold tracking-tight">
           <FormattedMessage {...messages.setupTitle} />
         </h3>
         <ol className="grid divide-y divide-border rounded-xl border border-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
           {SETUP_STEPS.map((step, index) => (
             <li key={step.title.id} className="grid content-start gap-2 p-5">
-              <div className="flex items-center gap-2.5">
+              <Row spacing="1.25u" alignY="center" width="auto">
                 <span
                   aria-hidden
                   className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
@@ -115,14 +135,14 @@ export function DictionariesEmptyState({ onCreate }: { onCreate: () => void }) {
                 <h4 className="font-semibold">
                   <FormattedMessage {...step.title} />
                 </h4>
-              </div>
+              </Row>
               <p className="text-sm leading-5 text-muted-foreground">
                 <FormattedMessage {...step.description} />
               </p>
             </li>
           ))}
         </ol>
-      </div>
+      </Box>
     </section>
   );
 }

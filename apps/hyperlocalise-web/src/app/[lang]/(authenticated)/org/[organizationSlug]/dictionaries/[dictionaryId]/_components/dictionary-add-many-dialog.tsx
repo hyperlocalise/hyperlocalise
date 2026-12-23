@@ -26,6 +26,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
@@ -199,7 +201,7 @@ function AddManyForm({
           <FormattedMessage {...messages.addManyDescription} values={{ locale }} />
         </DialogDescription>
       </DialogHeader>
-      <div className="grid gap-1.5">
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor={textareaId}>
           <FormattedMessage {...messages.wordsLabel} />
         </Label>
@@ -213,7 +215,7 @@ function AddManyForm({
           onChange={(event) => setText(event.target.value)}
           font="mono"
         />
-        <p id={helpId} className="text-xs text-muted-foreground">
+        <Text id={helpId} size="xsmall" tone="subtle">
           {allEntries.length > DICTIONARY_ADD_MANY_MAX
             ? intl.formatMessage(messages.tooManyWords, {
                 max: intl.formatNumber(DICTIONARY_ADD_MANY_MAX),
@@ -221,11 +223,11 @@ function AddManyForm({
             : intl.formatMessage(messages.addManyHelp, {
                 max: intl.formatNumber(DICTIONARY_ADD_MANY_MAX),
               })}
-        </p>
-      </div>
+        </Text>
+      </Box>
 
       {chunks.length > 0 ? (
-        <div className="overflow-hidden rounded-lg border border-border" aria-live="polite">
+        <Box overflow="hidden" borderRadius="medium" border="standard" aria-live="polite">
           <div className="flex flex-wrap items-center gap-4 bg-muted px-4 py-2 text-xs font-semibold">
             {summary && !pending ? (
               <>
@@ -262,7 +264,7 @@ function AddManyForm({
               ))}
             </ul>
           ) : null}
-        </div>
+        </Box>
       ) : null}
 
       {submitting ? <DictionaryImportProgress chunks={chunks} importRun={importRun} /> : null}
@@ -277,10 +279,10 @@ function AddManyForm({
         </Text>
       ) : null}
       <DialogFooter align="spaceBetween">
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.invalidSkipped} />
-        </p>
-        <div className="flex gap-2">
+        </Text>
+        <Row spacing="1u" width="auto">
           <Button type="button" variant="outline" disabled={submitting} onClick={onCancel}>
             <FormattedMessage {...messages.cancel} />
           </Button>
@@ -288,7 +290,7 @@ function AddManyForm({
             {submitting ? <Spinner data-icon="inline-start" /> : null}
             <FormattedMessage {...messages.addCount} values={{ count: addCount }} />
           </Button>
-        </div>
+        </Row>
       </DialogFooter>
     </form>
   );

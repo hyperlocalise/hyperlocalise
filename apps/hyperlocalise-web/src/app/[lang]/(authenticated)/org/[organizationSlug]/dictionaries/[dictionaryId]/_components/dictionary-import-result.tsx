@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
 import {
@@ -56,12 +58,12 @@ export function SkippedLineRow({ entry }: { entry: DictionarySkippedLine }) {
   const intl = useIntl();
   return (
     <li className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1.2fr)] items-baseline gap-3 px-4 py-2 text-xs">
-      <span className="font-mono text-muted-foreground">
+      <Text tagName="span" font="mono" tone="subtle" size="inherit">
         {intl.formatMessage(messages.lineNumber, { line: entry.line })}
-      </span>
-      <span className="truncate font-mono" title={entry.word}>
+      </Text>
+      <Text tagName="span" lineClamp={1} font="mono" size="inherit" title={entry.word}>
         {entry.word}
-      </span>
+      </Text>
       <span
         className={cn(isInvalidReason(entry.reason) ? "text-destructive" : "text-muted-foreground")}
       >
@@ -106,20 +108,20 @@ export function DictionaryImportResult({
       role="status"
       className="fixed end-6 bottom-20 z-40 w-[26rem] max-w-[calc(100vw-3rem)] overflow-hidden rounded-xl border border-border bg-popover shadow-floating"
     >
-      <div className="flex gap-3 p-4">
+      <Box display="flex" spacing="1.5u" padding="2u">
         <CheckCircleIcon
           aria-hidden
           weight="fill"
           className="mt-0.5 size-5 shrink-0 text-success"
         />
-        <div className="grid min-w-0 flex-1 gap-1">
-          <p className="text-sm font-semibold">
+        <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
+          <Text size="small" weight="semibold">
             {intl.formatMessage(messages.resultTitle, { count: summary.imported })}
             {summary.skipped > 0
               ? ` · ${intl.formatMessage(messages.resultSkipped, { count: summary.skipped })}`
               : null}
-          </p>
-          <p className="text-xs text-muted-foreground">
+          </Text>
+          <Text size="xsmall" tone="subtle">
             {[
               intl.formatMessage(messages.resultDescription, {
                 fileName,
@@ -134,9 +136,9 @@ export function DictionaryImportResult({
             ]
               .filter(Boolean)
               .join(" · ")}
-          </p>
+          </Text>
           {summary.skipped > 0 ? (
-            <div className="flex flex-wrap items-center gap-4 pt-1">
+            <Box display="flex" flexWrap="wrap" alignY="center" spacing="2u" paddingTop="0.5u">
               <Button
                 type="button"
                 variant="link"
@@ -160,9 +162,9 @@ export function DictionaryImportResult({
               >
                 <FormattedMessage {...messages.downloadSkipped} />
               </Button>
-            </div>
+            </Box>
           ) : null}
-        </div>
+        </Box>
         <Button
           type="button"
           variant="quiet"
@@ -172,9 +174,9 @@ export function DictionaryImportResult({
         >
           <XIcon className="size-3.5" />
         </Button>
-      </div>
+      </Box>
       {summary.skipped > 0 && expanded ? (
-        <div className="border-t border-border pb-2">
+        <Box border="top" paddingBottom="1u">
           <ul>
             {shown.map((entry) => (
               <SkippedLineRow key={`${entry.locale}:${entry.line}`} entry={entry} />
@@ -185,7 +187,7 @@ export function DictionaryImportResult({
               <FormattedMessage {...messages.moreInDownload} values={{ count: hidden }} />
             </p>
           ) : null}
-        </div>
+        </Box>
       ) : null}
     </section>
   );

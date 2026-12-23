@@ -22,6 +22,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyH1, TypographyP } from "@/components/ui/typography";
@@ -149,7 +150,7 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
       data-testid="page-guideline-upload"
       className="mx-auto flex w-full max-w-4xl flex-col gap-6"
     >
-      <header className="flex flex-col gap-3">
+      <Rows tagName="header" spacing="1.5u">
         <Button
           type="button"
           nativeButton={false}
@@ -162,15 +163,15 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
           <ArrowLeftIcon data-icon="inline-start" />
           <FormattedMessage {...messages.backToGuideline} />
         </Button>
-        <div className="flex flex-col gap-1">
+        <Rows spacing="0.5u">
           <TypographyH1 className="text-2xl md:text-3xl">
             <FormattedMessage {...messages.title} />
           </TypographyH1>
           <TypographyP tone="subtle">
             <FormattedMessage {...messages.description} />
           </TypographyP>
-        </div>
-      </header>
+        </Rows>
+      </Rows>
 
       <GuidelineScopeToolbar
         localeSuggestions={localeSuggestions}

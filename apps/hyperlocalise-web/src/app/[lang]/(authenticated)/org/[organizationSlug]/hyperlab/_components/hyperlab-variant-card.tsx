@@ -130,7 +130,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
     <Card role="group" aria-label={variant.key}>
       <CardHeader>
         <Row spacing="1.5u" align="spaceBetween" alignY="center">
-          <div className="flex flex-wrap items-center gap-2">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <CardTitle tagName="h2">{variant.key}</CardTitle>
             {variant.isControl ? (
               <Badge variant="outline">
@@ -145,9 +145,9 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                 />
               </TypographyP>
             ) : null}
-          </div>
+          </Row>
           {canEdit ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <RenameVariantDialog
                 variant={variant}
                 isPending={change.isPending}
@@ -197,7 +197,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                   }
                 />
               ) : null}
-            </div>
+            </Row>
           ) : null}
         </Row>
       </CardHeader>
@@ -407,7 +407,14 @@ const AssignmentRow = observer(function AssignmentRow({
   const id = `hyperlab-value-${assignment.id}`;
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <Row
+      spacing="1.5u"
+      alignX="spaceBetween"
+      alignY="end"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+    >
       <Field className="w-72 max-w-full">
         <FieldLabel htmlFor={id} className="break-all">
           {name}
@@ -432,7 +439,7 @@ const AssignmentRow = observer(function AssignmentRow({
           </FieldError>
         )}
       </Field>
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {canEdit && valueText !== saved ? (
           <Button
             type="button"
@@ -486,8 +493,8 @@ const AssignmentRow = observer(function AssignmentRow({
             <FormattedMessage {...messages.removeFlag} />
           </Button>
         ) : null}
-      </div>
-    </div>
+      </Row>
+    </Row>
   );
 });
 
@@ -582,7 +589,7 @@ function AttachFlagSheet({
           </SheetDescription>
         </SheetHeader>
         <SheetBody>
-          <div className="flex flex-col gap-4">
+          <Rows spacing="2u">
             <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
               <TabsList className="w-full">
                 <TabsTrigger value="existing">
@@ -644,7 +651,7 @@ function AttachFlagSheet({
                 </Field>
               </TabsContent>
             </Tabs>
-          </div>
+          </Rows>
         </SheetBody>
         <SheetFooter>
           {tab === "existing" ? (

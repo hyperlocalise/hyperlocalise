@@ -26,6 +26,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -108,7 +110,7 @@ function DictionaryEditDetailsForm({
           <FormattedMessage {...messages.description} />
         </DialogDescription>
       </DialogHeader>
-      <div className="grid gap-1.5">
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor={nameId}>
           <FormattedMessage {...messages.nameLabel} />
         </Label>
@@ -129,8 +131,8 @@ function DictionaryEditDetailsForm({
         >
           {intl.formatMessage(submitted && nameMissing ? messages.nameRequired : messages.nameHelp)}
         </p>
-      </div>
-      <div className="grid gap-1.5">
+      </Box>
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor={descriptionId}>
           <FormattedMessage {...messages.descriptionLabel} />
         </Label>
@@ -141,8 +143,12 @@ function DictionaryEditDetailsForm({
           maxLength={10000}
           onChange={(event) => setDescription(event.target.value)}
         />
-      </div>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      </Box>
+      {error ? (
+        <Text size="small" tone="critical">
+          {error}
+        </Text>
+      ) : null}
       <DialogFooter>
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
           <FormattedMessage {...messages.cancel} />

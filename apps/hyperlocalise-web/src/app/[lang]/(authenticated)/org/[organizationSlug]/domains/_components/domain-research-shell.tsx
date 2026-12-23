@@ -20,6 +20,7 @@ import { FormattedMessage } from "react-intl";
 import { DomainResearchContext } from "./domain-research-context";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -28,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { getResearchMarket, type DomainResearchNavId } from "@/lib/domains/research-prototype";
 import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -164,7 +165,14 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
   return (
     <WorkspacePageShell className="gap-5">
       <div className={styles.header}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <div className="min-w-0 space-y-1">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               <FormattedMessage {...messages.sectionLabel} />
@@ -174,11 +182,11 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
             </h1>
           </div>
           <DomainStatusBadge status={domain.status} />
-        </div>
+        </Row>
       </div>
 
       {store.showLocaleSelector && locale ? (
-        <div className="flex flex-wrap items-end gap-3">
+        <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
           <Field className="w-full sm:w-72">
             <FieldLabel htmlFor={localeSelectId}>
               <FormattedMessage {...messages.localeLabel} />
@@ -214,10 +222,10 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
               <FormattedMessage {...messages.editLocales} />
             </Button>
           ) : null}
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.localeScope} />
-          </p>
-        </div>
+          </Text>
+        </Row>
       ) : showNoLocalesState ? (
         <DomainResearchEmpty
           title={<FormattedMessage {...messages.noLocalesTitle} />}

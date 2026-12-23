@@ -16,6 +16,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import type { ActivityLogItem } from "@/lib/go-svc/go-svc-client.types";
@@ -99,7 +100,7 @@ export function HyperlabExperimentActivity({
     );
   }
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <ol className="divide-y divide-border rounded-xl ring-1 ring-border">
         {items.map((item) => {
           const status = STATUS_MESSAGES[String(item.payload.status)];
@@ -139,6 +140,6 @@ export function HyperlabExperimentActivity({
           <FormattedMessage {...messages.loadMore} />
         </Button>
       ) : null}
-    </div>
+    </Rows>
   );
 }

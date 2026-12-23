@@ -16,6 +16,8 @@ import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import type { AgentCapabilityModelSource } from "./ai-engine-agent-capabilities";
 import { aiEnginePageContentMessages } from "./ai-engine-page-content.messages";
@@ -42,13 +44,15 @@ export function AiEngineAgentCapabilityRow({
         !isLast && "border-b border-border",
       )}
     >
-      <div className="min-w-0 flex-1">
+      <Box minWidth="0" flexSize="grow">
         <p className="text-base font-medium text-foreground">{name}</p>
         <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{description}</p>
-      </div>
+      </Box>
 
       <div className="flex shrink-0 flex-col items-start gap-2 sm:min-w-[14rem] sm:items-end">
-        <p className="font-mono text-sm text-foreground">{effectiveModel}</p>
+        <Text font="mono" size="small" tone="content">
+          {effectiveModel}
+        </Text>
         <Badge variant="outline" size="sm">
           <FormattedMessage
             {...(modelSource === "included"

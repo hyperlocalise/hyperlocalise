@@ -47,6 +47,9 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
@@ -233,9 +236,9 @@ export function JobsBulkActionBar({
         aria-label={intl.formatMessage(messages.toolbarAria)}
         className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2 shadow-resting"
       >
-        <span className="text-sm font-medium tabular-nums" aria-live="polite">
+        <Text tagName="span" size="small" weight="medium" numeric="tabular" aria-live="polite">
           <FormattedMessage {...messages.selectedCount} values={{ count }} />
-        </span>
+        </Text>
         {isPending && confirm === null ? (
           <OperationProgress
             layout="inline"
@@ -277,11 +280,19 @@ export function JobsBulkActionBar({
                           onSelect={() => assign(member.workosUserId)}
                         >
                           <span className="min-w-0 flex-1 truncate">
-                            <span className="block truncate">{memberLabel(member)}</span>
+                            <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                              {memberLabel(member)}
+                            </Text>
                             {memberLabel(member) !== member.email ? (
-                              <span className="block truncate text-xs text-muted-foreground">
+                              <Text
+                                tagName="span"
+                                display="block"
+                                lineClamp={1}
+                                size="xsmall"
+                                tone="subtle"
+                              >
                                 {member.email}
-                              </span>
+                              </Text>
                             ) : null}
                           </span>
                         </CommandItem>
@@ -322,7 +333,7 @@ export function JobsBulkActionBar({
                 value={dueDraft}
                 onChange={(event) => setDueDraft(event.target.value)}
               />
-              <div className="flex items-center justify-between gap-2">
+              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
                   <FormattedMessage {...messages.clearDueDate} />
                 </Button>
@@ -334,7 +345,7 @@ export function JobsBulkActionBar({
                 >
                   <FormattedMessage {...messages.applyDueDate} />
                 </Button>
-              </div>
+              </Row>
             </PopoverContent>
           </Popover>
 
@@ -393,7 +404,7 @@ export function JobsBulkActionBar({
               />
             </AlertDialogDescription>
             {confirm === "cancel" ? (
-              <div className="flex items-center gap-2 pt-2">
+              <Box display="flex" alignY="center" spacing="1u" paddingTop="1u">
                 <Checkbox
                   id="jobs-bulk-cancel-later-steps"
                   checked={cancelLaterSteps}
@@ -403,7 +414,7 @@ export function JobsBulkActionBar({
                 <Label htmlFor="jobs-bulk-cancel-later-steps">
                   <FormattedMessage {...messages.cancelLaterSteps} />
                 </Label>
-              </div>
+              </Box>
             ) : null}
           </AlertDialogHeader>
           {isPending ? (

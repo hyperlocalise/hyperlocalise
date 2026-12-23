@@ -21,6 +21,7 @@ import {
   summarizeMetricHistory,
   type DomainMetricPoint,
 } from "@/lib/domains/research-metric-history";
+import { Title } from "@/components/ui/typography";
 import { domainMetricMessages as messages } from "./domain-metric.messages";
 import { createElement } from "react";
 
@@ -72,7 +73,9 @@ export function DomainMetricCard({
   return (
     <Card size="sm" className="min-w-0 rounded-lg border border-border bg-card py-0 ring-0">
       <CardContent className="p-4">
-        <h2 className="text-sm font-medium text-balance">{label}</h2>
+        <Title tagName="h2" size="xxsmall" weight="medium" wrapStyle="balance">
+          {label}
+        </Title>
         <p className="mt-2 text-3xl font-medium tabular-nums">{value}</p>
         <p className={cn("mt-2 flex items-center gap-1 text-sm tabular-nums", tone)}>
           {trend ? createElement(icon, { className: "size-4", "aria-hidden": true }) : null}

@@ -18,6 +18,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Table,
   TableBody,
@@ -155,12 +159,16 @@ export function WorkspaceGroupedTable<T>({
           Boolean(group.onLoadMore);
 
         return (
-          <section
+          <Box
+            tagName="section"
             key={group.id}
-            className="overflow-hidden rounded-xl border border-border bg-card"
+            overflow="hidden"
+            borderRadius="panel"
+            border="standard"
+            background="surface"
           >
             {showGroupHeaders ? (
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Row spacing="1u" alignY="center" collapseBelow="small">
                 <button
                   type="button"
                   className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-start text-sm font-medium text-foreground hover:bg-muted/40"
@@ -196,10 +204,18 @@ export function WorkspaceGroupedTable<T>({
                       )}
                     </span>
                   ) : null}
-                  <span className="truncate">{group.title}</span>
-                  <span className="font-normal tabular-nums text-muted-foreground">
+                  <Text tagName="span" lineClamp={1} size="inherit">
+                    {group.title}
+                  </Text>
+                  <Text
+                    tagName="span"
+                    weight="regular"
+                    numeric="tabular"
+                    tone="subtle"
+                    size="inherit"
+                  >
                     {group.count}
-                  </span>
+                  </Text>
                   {createElement(isCollapsed ? ArrowRightIcon : CaretDownIcon, {
                     className: "ms-auto size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
                   })}
@@ -209,7 +225,7 @@ export function WorkspaceGroupedTable<T>({
                     {group.headerActions}
                   </div>
                 ) : null}
-              </div>
+              </Row>
             ) : null}
 
             {isCollapsed ? null : (
@@ -279,7 +295,7 @@ export function WorkspaceGroupedTable<T>({
                 </TableBody>
               </Table>
             )}
-          </section>
+          </Box>
         );
       })}
     </div>
@@ -316,7 +332,7 @@ function MissingCellValue() {
   return (
     <>
       <span aria-hidden="true">—</span>
-      <span className="sr-only">{intl.formatMessage(messages.missingValue)}</span>
+      <VisuallyHidden>{intl.formatMessage(messages.missingValue)}</VisuallyHidden>
     </>
   );
 }

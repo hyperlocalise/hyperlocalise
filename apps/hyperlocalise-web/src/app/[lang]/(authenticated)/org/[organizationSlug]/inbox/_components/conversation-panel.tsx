@@ -25,7 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH4, TypographyMuted } from "@/components/ui/typography";
+import { Text, TypographyH4, TypographyMuted } from "@/components/ui/typography";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 
 import { ConversationMessageList } from "./conversation-message-list";
@@ -62,11 +62,11 @@ function InboxAiComposer({
 
   if (access.status === "denied") {
     return (
-      <div className="border-t border-border">
+      <Box border="top">
         <Box paddingX="3u" paddingY="1.5u">
           <UpgradePlanButton organizationSlug={organizationSlug} size="sm" />
         </Box>
-      </div>
+      </Box>
     );
   }
 
@@ -132,11 +132,17 @@ export function ConversationPanel({
     const composerDisabled = isSending || isStreaming;
 
     return (
-      <section
+      <Box
+        tagName="section"
         ref={panelRef}
-        className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
+        flexSize="fill"
+        display="flex"
+        height="full"
+        flexDirection="column"
+        overflow="hidden"
+        background="canvas"
       >
-        <header className="border-b border-border">
+        <Box tagName="header" border="bottom">
           <Box paddingX="3u" paddingY="1.5u" display="flex" alignItems="center">
             <Row spacing="1.5u" alignY="center">
               <ChatCircleIcon className="size-5 shrink-0 text-muted-foreground" />
@@ -150,9 +156,9 @@ export function ConversationPanel({
               </Rows>
             </Row>
           </Box>
-        </header>
+        </Box>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
           <ChatDockEmptyState
             onSelectSuggestion={(prompt) => {
               onDraftChange?.(prompt);
@@ -180,8 +186,8 @@ export function ConversationPanel({
               />
             </InboxPanelErrorBoundary>
           </InboxAiComposer>
-        </div>
-      </section>
+        </Box>
+      </Box>
     );
   }
 
@@ -192,8 +198,15 @@ export function ConversationPanel({
 
     if (onRetryConversationLoad) {
       return (
-        <section
-          className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+        <Box
+          tagName="section"
+          display="flex"
+          height="full"
+          minHeight="0"
+          minWidth="0"
+          flexDirection="column"
+          overflow="hidden"
+          background="canvas"
           data-testid="conversation-load-failed"
         >
           <LoadError
@@ -201,14 +214,21 @@ export function ConversationPanel({
             title={<FormattedMessage {...conversationPanelMessages.conversationLoadFailed} />}
             onRetry={onRetryConversationLoad}
           />
-        </section>
+        </Box>
       );
     }
 
     if (conversationNotFound) {
       return (
-        <section
-          className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+        <Box
+          tagName="section"
+          display="flex"
+          height="full"
+          minHeight="0"
+          minWidth="0"
+          flexDirection="column"
+          overflow="hidden"
+          background="canvas"
           data-testid="conversation-not-found"
         >
           <Box
@@ -227,12 +247,21 @@ export function ConversationPanel({
               <FormattedMessage {...conversationPanelMessages.conversationNotFoundDescription} />
             </TypographyMuted>
           </Box>
-        </section>
+        </Box>
       );
     }
 
     return (
-      <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background">
+      <Box
+        tagName="section"
+        display="flex"
+        height="full"
+        minHeight="0"
+        minWidth="0"
+        flexDirection="column"
+        overflow="hidden"
+        background="canvas"
+      >
         <Box
           display="flex"
           alignItems="center"
@@ -244,7 +273,7 @@ export function ConversationPanel({
             <FormattedMessage {...conversationPanelMessages.selectConversation} />
           </TypographyMuted>
         </Box>
-      </section>
+      </Box>
     );
   }
 
@@ -254,10 +283,18 @@ export function ConversationPanel({
   const composerDisabled = isSending || (isStreaming && !turnControls);
 
   return (
-    <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+    <Box
+      tagName="section"
+      flexSize="fill"
+      display="flex"
+      height="full"
+      flexDirection="column"
+      overflow="hidden"
+      background="canvas"
+    >
       <ConversationHeader conversation={conversation} jobs={jobs} jobsIsLoading={jobsIsLoading} />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
         {isWorkflowApproval ? (
           <HumanApprovalPanel interactionId={conversation.id} organizationSlug={organizationSlug} />
         ) : (
@@ -307,8 +344,8 @@ export function ConversationPanel({
             </InboxPanelErrorBoundary>
           </InboxAiComposer>
         ) : null}
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }
 
@@ -316,32 +353,46 @@ function ConversationPanelSkeleton() {
   const intl = useIntl();
 
   return (
-    <section
-      className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
+    <Box
+      tagName="section"
+      flexSize="fill"
+      display="flex"
+      height="full"
+      flexDirection="column"
+      overflow="hidden"
+      background="canvas"
       aria-busy="true"
       aria-label={intl.formatMessage(conversationPanelMessages.loadingConversation)}
     >
-      <header className="border-b border-border">
+      <Box tagName="header" border="bottom">
         <Box paddingX="3u" paddingY="1.5u">
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             <Skeleton height={5} width={52} />
             <Skeleton height={4} width={36} />
-          </div>
+          </Rows>
         </Box>
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 py-5">
+      </Box>
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="2u"
+        paddingX="3u"
+        paddingY="2.5u"
+      >
         {Array.from({ length: 3 }).map((_, index) => (
-          <div key={index} className="flex gap-3">
+          <Row key={index} spacing="1.5u">
             <Skeleton shape="round" size={8} fixed />
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
               <Skeleton height={4} width={24} />
               <Skeleton height={3} width="full" />
               <Skeleton height={3} width="4/5" />
-            </div>
-          </div>
+            </Box>
+          </Row>
         ))}
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }
 
@@ -357,7 +408,7 @@ function ConversationHeader({
   const intl = useIntl();
 
   return (
-    <header className="border-b border-border">
+    <Box tagName="header" border="bottom">
       <Box paddingX="3u" paddingY="1.5u" display="flex" alignItems="center">
         <Row spacing="1.5u" alignY="start">
           <ChatCircleDotsIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
@@ -365,36 +416,36 @@ function ConversationHeader({
             <TypographyH4 lineClamp={1} size="medium">
               {conversation.title}
             </TypographyH4>
-            <Box display="flex" flexWrap="wrap" alignItems="center" gap="1u">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge variant="outline" className="border-border bg-muted text-foreground">
                 {getSourceLabel(conversation.source, intl)}
               </Badge>
               <Badge variant="outline" className={statusStyles[conversation.status]}>
                 {getStatusLabel(conversation.status, intl)}
               </Badge>
-              <span className="text-xs text-muted-foreground">
+              <Text tagName="span" size="xsmall" tone="subtle">
                 <FormattedMessage
                   {...conversationPanelMessages.createdAt}
                   values={{ relativeTime: formatRelativeTime(conversation.createdAt, intl) }}
                 />
-              </span>
+              </Text>
               {jobsIsLoading ? (
-                <span className="text-xs text-muted-foreground">
+                <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage {...conversationPanelMessages.checkingLinkedJobs} />
-                </span>
+                </Text>
               ) : null}
               {!jobsIsLoading && jobs.length > 0 ? (
-                <span className="text-xs text-muted-foreground">
+                <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...conversationPanelMessages.linkedJobsCount}
                     values={{ count: jobs.length }}
                   />
-                </span>
+                </Text>
               ) : null}
-            </Box>
+            </Row>
           </Rows>
         </Row>
       </Box>
-    </header>
+    </Box>
   );
 }

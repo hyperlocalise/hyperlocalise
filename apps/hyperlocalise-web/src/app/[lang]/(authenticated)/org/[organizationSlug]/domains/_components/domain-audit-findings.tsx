@@ -18,6 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -28,7 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import {
   buildLocalisationAuditCriteria,
   groupLocalisationAuditCriteria,
@@ -106,7 +108,7 @@ function CheckRow({
 }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0">
-      <div className="min-w-0 flex-1">
+      <Box minWidth="0" flexSize="grow">
         <TypographyP size="small" weight="medium">
           {criterion.title}
         </TypographyP>
@@ -120,17 +122,19 @@ function CheckRow({
             />
           </TypographyP>
         ) : null}
-      </div>
-      <div className="flex items-center gap-2">
+      </Box>
+      <Row spacing="1u" alignY="center" width="auto">
         {criterion.score != null ? (
-          <span className="text-sm tabular-nums text-muted-foreground">{criterion.score}</span>
+          <Text tagName="span" size="small" numeric="tabular" tone="subtle">
+            {criterion.score}
+          </Text>
         ) : null}
         {stats ? (
           <Button size="sm" variant="ghost" onClick={() => onViewFindings(criterion.id)}>
             <FormattedMessage {...messages.viewFindings} />
           </Button>
         ) : null}
-      </div>
+      </Row>
     </li>
   );
 }
@@ -148,7 +152,7 @@ function CheckGroup({
 }) {
   if (criteria.length === 0) return null;
   return (
-    <section className="grid gap-1">
+    <Box tagName="section" display="grid" spacing="0.5u">
       <TypographyP size="small" tone="subtle" weight="medium">
         <FormattedMessage {...title} /> ({criteria.length})
       </TypographyP>
@@ -162,14 +166,14 @@ function CheckGroup({
           />
         ))}
       </ul>
-    </section>
+    </Box>
   );
 }
 
 function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) {
   return (
     <li className="grid gap-1.5 border-b border-border py-3 last:border-b-0">
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Badge variant={severityVariant(finding.severity)}>
           <FormattedMessage {...severityMessage(finding.severity)} />
         </Badge>
@@ -186,7 +190,7 @@ function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) 
         <TypographyP size="small" weight="medium">
           {finding.title}
         </TypographyP>
-      </div>
+      </Row>
       <TypographyP size="small" tone="subtle">
         {finding.summary}
       </TypographyP>
@@ -201,8 +205,16 @@ function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) 
         </a>
       ) : null}
       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-        {finding.templateKey ? <span className="font-mono">{finding.templateKey}</span> : null}
-        {finding.locale ? <span className="font-mono">{finding.locale}</span> : null}
+        {finding.templateKey ? (
+          <Text tagName="span" font="mono" size="inherit">
+            {finding.templateKey}
+          </Text>
+        ) : null}
+        {finding.locale ? (
+          <Text tagName="span" font="mono" size="inherit">
+            {finding.locale}
+          </Text>
+        ) : null}
         {finding.location ? <span>{finding.location}</span> : null}
       </div>
       {finding.evidence ? (
@@ -372,14 +384,21 @@ export function DomainAuditFindings({
 
       <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
         <CardContent className="grid gap-4 p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <Row
+            spacing="1u"
+            alignX="spaceBetween"
+            alignY="baseline"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             <TypographyH2 className="text-base">
               <FormattedMessage {...messages.findingsTitle} />
             </TypographyH2>
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.findingsCount} values={{ count: total }} />
             </TypographyP>
-          </div>
+          </Row>
 
           {run.previousRunId ? (
             <Tabs
@@ -398,7 +417,7 @@ export function DomainAuditFindings({
             </Tabs>
           ) : null}
 
-          <div className="flex flex-wrap gap-3">
+          <Row spacing="1.5u" wrap="wrap" constrainChildren={false} width="auto">
             <FilterSelect
               label={messages.filterSeverity}
               value={severity}
@@ -428,10 +447,10 @@ export function DomainAuditFindings({
               }))}
               onChange={resetPage(setLocale)}
             />
-          </div>
+          </Row>
 
           {selectedCheck ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <TypographyP size="small">
                 <FormattedMessage
                   {...messages.filterCheck}
@@ -441,7 +460,7 @@ export function DomainAuditFindings({
               <Button size="sm" variant="ghost" onClick={() => resetPage(setCreditId)(null)}>
                 <FormattedMessage {...messages.clearCheck} />
               </Button>
-            </div>
+            </Row>
           ) : null}
 
           {findings.length === 0 ? (
@@ -457,7 +476,7 @@ export function DomainAuditFindings({
           )}
 
           {total > FINDINGS_PAGE_SIZE ? (
-            <div className="flex items-center justify-between gap-3">
+            <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage
                   {...messages.pageRange}
@@ -468,7 +487,7 @@ export function DomainAuditFindings({
                   }}
                 />
               </TypographyP>
-              <div className="flex gap-2">
+              <Row spacing="1u" width="auto">
                 <Button
                   size="sm"
                   variant="outline"
@@ -485,8 +504,8 @@ export function DomainAuditFindings({
                 >
                   <FormattedMessage {...messages.nextPage} />
                 </Button>
-              </div>
-            </div>
+              </Row>
+            </Row>
           ) : null}
         </CardContent>
       </Card>

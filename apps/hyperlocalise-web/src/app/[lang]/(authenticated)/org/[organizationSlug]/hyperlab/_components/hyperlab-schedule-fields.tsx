@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -60,7 +61,7 @@ export function HyperlabScheduleFields({
   const timezoneItems = timezoneSelectItems(value.timezone);
 
   return (
-    <div className="flex flex-col gap-4">
+    <Rows spacing="2u">
       <MomentFields
         id="start"
         legend={<FormattedMessage {...messages.startsLabel} />}
@@ -122,7 +123,7 @@ export function HyperlabScheduleFields({
           </SelectContent>
         </Select>
       </Field>
-    </div>
+    </Rows>
   );
 }
 

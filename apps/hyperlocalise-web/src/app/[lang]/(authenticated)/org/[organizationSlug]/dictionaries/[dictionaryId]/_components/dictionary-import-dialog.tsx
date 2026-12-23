@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import { FileTextIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import {
@@ -204,15 +205,17 @@ function ImportForm({
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-muted text-primary">
             <FileTextIcon aria-hidden className="size-4.5" />
           </span>
-          <div className="grid min-w-0 flex-1">
-            <span className="truncate text-sm font-semibold">{file.name}</span>
-            <span className="text-xs text-muted-foreground">
+          <Box display="grid" minWidth="0" flexSize="grow">
+            <Text tagName="span" lineClamp={1} size="small" weight="semibold">
+              {file.name}
+            </Text>
+            <Text tagName="span" size="xsmall" tone="subtle">
               {intl.formatMessage(messages.fileSummary, { count: file.parsed.lineCount })}
               {file.parsed.hasLocaleColumn
                 ? ` · ${intl.formatMessage(messages.fileColumns)}`
                 : null}
-            </span>
-          </div>
+            </Text>
+          </Box>
           <Button
             type="button"
             variant="link"
@@ -229,9 +232,9 @@ function ImportForm({
           <FormattedMessage {...messages.chooseFile} />
         </Button>
       )}
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...messages.supportedFiles} />
-      </p>
+      </Text>
 
       {file?.parsed.hasLocaleColumn ? (
         <RadioGroup
