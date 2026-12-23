@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
+import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -42,6 +43,7 @@ import {
   SheetTrigger,
 } from "./sheet";
 import { Skeleton } from "./skeleton";
+import { Spinner } from "./spinner";
 
 /**
  * These components are styled by their props only. Each `@ts-expect-error` fails the type check if
@@ -59,6 +61,22 @@ describe("components without className", () => {
     );
     expect(screen.getByTestId("class")).not.toHaveClass("w-24");
     expect(screen.getByTestId("style").style.color).toBe("");
+  });
+
+  it("ignores styling passed to a spinner", () => {
+    render(
+      <IntlProvider locale="en" onError={() => undefined}>
+        {/* @ts-expect-error className is not a prop */}
+        <Spinner data-testid="class" className="size-9" />
+        {/* @ts-expect-error style is not a prop */}
+        <Spinner data-testid="style" style={{ color: "red" }} />
+        <Spinner data-testid="small" size="xs" tone="subtle" />
+      </IntlProvider>,
+    );
+    expect(screen.getByTestId("class")).toHaveClass("size-4");
+    expect(screen.getByTestId("class")).not.toHaveClass("size-9");
+    expect(screen.getByTestId("style").style.color).toBe("");
+    expect(screen.getByTestId("small")).toHaveClass("size-3", "text-muted-foreground");
   });
 
   it("ignores styling passed to the dialog parts", () => {

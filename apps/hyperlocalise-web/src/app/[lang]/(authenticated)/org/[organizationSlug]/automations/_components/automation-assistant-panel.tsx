@@ -329,7 +329,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
         <Rows ref={contentRef} spacing="2.5u">
           {/* A saved conversation is not known to be empty until it has loaded. */}
           {assistant.messages.length === 0 && assistant.status === "loading" ? (
-            <Spinner className="size-4 text-muted-foreground" />
+            <Spinner tone="subtle" />
           ) : null}
           {assistant.messages.length === 0 && assistant.status === "idle" ? (
             <TypographyMuted size="small">

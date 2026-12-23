@@ -93,7 +93,7 @@ export function KnowledgeFileSlot({
         </div>
         {status === "importing" ? (
           <Text tagName="span" size="small" tone="subtle" className="flex items-center gap-1.5">
-            <Spinner className="size-3.5" />
+            <Spinner size="sm" />
             <FormattedMessage {...messages.importing} />
           </Text>
         ) : status === "imported" ? (

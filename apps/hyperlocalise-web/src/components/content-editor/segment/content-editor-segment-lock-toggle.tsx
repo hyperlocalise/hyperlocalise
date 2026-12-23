@@ -76,7 +76,7 @@ export function ContentEditorSegmentLockToggle({
         }
       >
         {isPending ? (
-          <Spinner className="size-3.5" />
+          <Spinner size="sm" />
         ) : (
           <Icon className="size-4" weight={isLocked ? "fill" : "regular"} aria-hidden />
         )}

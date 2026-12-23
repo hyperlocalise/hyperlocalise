@@ -154,7 +154,7 @@ export function ContentEditorActivityLogDialog({
         <ScrollArea overscroll="contain" className="max-h-[min(28rem,60vh)]">
           {activityQuery.isLoading ? (
             <Box display="flex" alignY="center" alignX="center" spacing="1u" paddingY="4u">
-              <Spinner className="size-4" />
+              <Spinner />
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.loading} />
               </TypographyP>

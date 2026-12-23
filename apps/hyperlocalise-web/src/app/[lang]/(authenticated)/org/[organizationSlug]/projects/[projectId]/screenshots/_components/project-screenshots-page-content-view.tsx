@@ -1240,7 +1240,7 @@ function ScreenshotCard({
               role="status"
               title={matchStatusLabel}
             >
-              <Spinner className="size-3 shrink-0" />
+              <Spinner size="xs" />
               <Text tagName="span" lineClamp={1} size="inherit">
                 {matchStatusLabel}
               </Text>

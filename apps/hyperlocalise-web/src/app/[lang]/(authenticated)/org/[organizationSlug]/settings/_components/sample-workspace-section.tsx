@@ -75,7 +75,7 @@ async function readError(response: Response, fallback: string) {
 function StepIcon({ state }: { state: StepState }) {
   switch (state) {
     case "running":
-      return <Spinner className="text-muted-foreground" aria-hidden />;
+      return <Spinner tone="subtle" aria-hidden />;
     case "done":
       return <CheckCircleIcon weight="fill" className="size-4 text-primary" />;
     case "pending":

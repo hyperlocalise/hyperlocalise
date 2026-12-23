@@ -248,7 +248,7 @@ function CustomerIoTreeActions({
         textSize="small"
         textTone="subtle"
       >
-        <Spinner className="size-4" />
+        <Spinner />
         <FormattedMessage {...connectorSettingsMessages.loadingActions} />
       </Box>
     );

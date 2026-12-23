@@ -181,7 +181,7 @@ export const ContentEditorEditorImageTargetSection = observer(
           />
         ) : isLoading ? (
           <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
-            <Spinner className="size-5" />
+            <Spinner size="lg" />
           </div>
         ) : (
           <ContentEditorImagePreview

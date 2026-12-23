@@ -136,7 +136,7 @@ export function SearchField({
     >
       <InputGroupAddon className={cn(compact && "ps-2.5")}>
         {pending ? (
-          <Spinner className={cn(compact && "size-3.5")} />
+          <Spinner size={compact ? "sm" : "md"} />
         ) : (
           <MagnifyingGlassIcon className={cn(compact && "size-3.5")} aria-hidden />
         )}

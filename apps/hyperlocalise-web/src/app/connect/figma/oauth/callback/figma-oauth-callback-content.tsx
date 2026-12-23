@@ -33,7 +33,7 @@ function StatusBadge({ state }: { state: FigmaOauthCallbackState }) {
   if (state.kind === "pending") {
     return (
       <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
-        <Spinner className="size-5" />
+        <Spinner size="lg" />
       </span>
     );
   }

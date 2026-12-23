@@ -428,7 +428,9 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
     >
       <div className="flex min-w-24 flex-1 items-start gap-2">
         {ai.isLoading && !suggestion ? (
-          <Spinner className="mt-0.5 size-3.5 shrink-0" />
+          <Box paddingTop="0.25u">
+            <Spinner size="sm" />
+          </Box>
         ) : (
           <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
         )}
@@ -511,7 +513,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               }
             >
               {ai.isLoading ? (
-                <Spinner className="size-3" />
+                <Spinner size="xs" />
               ) : (
                 <ArrowClockwiseIcon className="size-3.5" aria-hidden />
               )}

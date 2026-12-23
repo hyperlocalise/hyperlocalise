@@ -201,7 +201,8 @@ export function AppShellFooter({
                     <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
                     {glossaryGuidanceStatus.isLoading ? (
                       <Spinner
-                        className="size-3.5 text-muted-foreground"
+                        size="sm"
+                        tone="subtle"
                         aria-label={intl.formatMessage(
                           appShellFooterMessages.glossaryGuidanceLoading,
                         )}

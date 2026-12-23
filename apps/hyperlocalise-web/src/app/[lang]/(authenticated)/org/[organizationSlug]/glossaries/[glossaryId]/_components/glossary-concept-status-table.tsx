@@ -595,7 +595,7 @@ export function GlossaryConceptBulkBar({
         >
           <FormattedMessage {...messages.clearSelection} />
         </button>
-        {busy ? <Spinner className="size-3.5" /> : null}
+        {busy ? <Spinner size="sm" /> : null}
       </Row>
       <Row spacing="0.5u" alignY="center" width="auto">
         <DropdownMenu>

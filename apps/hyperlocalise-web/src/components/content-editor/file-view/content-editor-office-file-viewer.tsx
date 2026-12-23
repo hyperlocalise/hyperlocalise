@@ -232,7 +232,7 @@ export function ContentEditorOfficeFileViewerPane({
       >
         {(isLoading || isMounting) && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 text-sm text-muted-foreground">
-            <Spinner className="size-5" />
+            <Spinner size="lg" />
           </div>
         )}
         {!src && !isLoading && readOnly ? (

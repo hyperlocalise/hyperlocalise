@@ -394,7 +394,7 @@ function EditModeSidePanel({
         textSize="small"
         textTone="subtle"
       >
-        <Spinner className="size-4" />
+        <Spinner />
         <FormattedMessage {...messages.loading} />
       </Box>
     );
@@ -623,7 +623,7 @@ function BindingRow({
         </button>
         {canManage ? (
           <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
-            {isBusy ? <Spinner className="size-3.5" /> : null}
+            {isBusy ? <Spinner size="sm" /> : null}
             {isAuto ? (
               <>
                 <Button
@@ -738,7 +738,7 @@ function StringSearch({
       <div className="mt-2">
         {status === "loading" && results.length === 0 ? (
           <Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
-            <Spinner className="size-3.5" />
+            <Spinner size="sm" />
             <FormattedMessage {...messages.searching} />
           </Row>
         ) : status === "error" ? (

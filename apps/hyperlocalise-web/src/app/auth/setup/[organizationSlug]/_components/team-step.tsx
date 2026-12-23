@@ -67,7 +67,7 @@ export function InviteRow({
           {getRoleLabel(invite.role, intl)}
         </Text>
         {invite.status === "sending" ? (
-          <Spinner className="size-3.5 text-muted-foreground" />
+          <Spinner size="sm" tone="subtle" />
         ) : invite.status === "sent" ? (
           <Text tagName="span" size="small" tone="positive">
             <FormattedMessage {...messages.inviteSent} />

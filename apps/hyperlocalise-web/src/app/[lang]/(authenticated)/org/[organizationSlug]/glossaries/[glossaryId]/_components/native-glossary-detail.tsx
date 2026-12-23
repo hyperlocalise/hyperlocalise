@@ -1007,7 +1007,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             />
             {conceptsRefreshing ? (
               <span role="status" aria-label={intl.formatMessage(messages.refreshingConcepts)}>
-                <Spinner className="size-3.5 text-muted-foreground" />
+                <Spinner size="sm" tone="subtle" />
               </span>
             ) : null}
             <div className="ms-auto flex items-center gap-1.5">
