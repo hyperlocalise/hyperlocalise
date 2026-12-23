@@ -99,13 +99,23 @@ type Story = StoryObj<typeof meta>;
 export const NamedRecipient: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
-    await expect(canvas.getByText("Hello Dev, and welcome to Hyperlocalise.")).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Open Hyperlocalise" })).toBeInTheDocument();
-    await expect(canvas.getByText(onboardingWelcomeEmailFixture.claudeSnippet)).toBeInTheDocument();
     await expect(
-      canvas.getByRole("heading", { name: "Use the CLI in GitHub Actions" }),
+      await canvas.findByText("Hello Dev, and welcome to Hyperlocalise.", {
+        selector: "p, h1, h2",
+      }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("heading", { name: "Create a project" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("link", { name: "Open Hyperlocalise" }),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByText(onboardingWelcomeEmailFixture.claudeSnippet),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("heading", { name: "Use the CLI in GitHub Actions" }),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("heading", { name: "Create a project" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -115,6 +125,8 @@ export const AnonymousRecipient: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
-    await expect(canvas.getByText("Hello, and welcome to Hyperlocalise.")).toBeInTheDocument();
+    await expect(
+      await canvas.findByText("Hello, and welcome to Hyperlocalise.", { selector: "p, h1, h2" }),
+    ).toBeInTheDocument();
   },
 };

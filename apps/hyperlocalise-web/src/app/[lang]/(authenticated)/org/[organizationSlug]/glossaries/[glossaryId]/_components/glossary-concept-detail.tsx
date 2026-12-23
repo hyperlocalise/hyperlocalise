@@ -798,6 +798,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             autoFocus={
                                               store.creatingTermDrafts.at(-1)?.id === term.id
                                             }
+                                            aria-label={intl.formatMessage(messages.termLabel)}
                                             className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
                                             placeholder={intl.formatMessage(messages.termLabel)}
                                             value={term.term}
@@ -1106,6 +1107,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                       <Row spacing="1u" alignY="center" width="auto">
                                         {canContribute ? (
                                           <Textarea
+                                            aria-label={intl.formatMessage(messages.termLabel)}
                                             className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
                                             value={draft.term}
                                             onChange={(event) =>
@@ -1367,6 +1369,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                     <Row spacing="1u" alignY="center" width="auto">
                                       <Textarea
                                         autoFocus
+                                        aria-label={intl.formatMessage(messages.termLabel)}
                                         className="min-w-32 min-h-8 resize-y px-2 py-1.5 leading-5"
                                         placeholder={intl.formatMessage(messages.termLabel)}
                                         value={store.newTermDraft.term}

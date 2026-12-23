@@ -178,8 +178,9 @@ export const Searchable: Story = {
     await expect(trigger).toHaveTextContent("Your key");
     await userEvent.click(trigger);
     const connect = await page.findByRole("button", { name: "Connect a provider" });
+    await waitFor(() => expect(page.getByPlaceholderText("Search models…")).toHaveFocus());
     await userEvent.tab();
-    await expect(connect).toHaveFocus();
+    await waitFor(() => expect(connect).toHaveFocus());
     await userEvent.tab({ shift: true });
     await expect(page.getByPlaceholderText("Search models…")).toHaveFocus();
     await userEvent.tab();
@@ -305,8 +306,10 @@ const checkNestedSelect: Story["play"] = async ({ canvas, canvasElement, userEve
   await waitFor(() => expect(page.getByRole("option", { name: "Locale 2" })).toHaveFocus());
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(page.queryByRole("listbox")).not.toBeInTheDocument());
-  await expect(page.getByRole("dialog", { name: "Assign a reviewer" })).toBeVisible();
-  await expect(trigger).toHaveFocus();
+  await waitFor(() =>
+    expect(page.getByRole("dialog", { name: "Assign a reviewer" })).toBeVisible(),
+  );
+  await waitFor(() => expect(trigger).toHaveFocus());
 };
 
 export const InDialog: Story = {

@@ -330,9 +330,18 @@ const ContentEditorWorkspaceContainerObserver = observer(
         <ContentEditorFileScopeSync
           store={store}
           fileScopeKey={fileScopeKey}
-          sourcePath={lazySegment?.sourcePath ?? store.fileContext.sourcePath}
+          // The store still describes the previous file here, so the new snapshot comes first.
+          sourcePath={
+            lazySegment?.sourcePath ??
+            queueSnapshot?.fileContext.sourcePath ??
+            store.fileContext.sourcePath
+          }
           sourceLocale={store.fileContext.sourceLocale}
-          targetLocale={lazySegment?.targetLocale ?? store.fileContext.targetLocale}
+          targetLocale={
+            lazySegment?.targetLocale ??
+            queueSnapshot?.fileContext.targetLocale ??
+            store.fileContext.targetLocale
+          }
         />
         <ContentEditorQueryBridge
           snapshot={queueSnapshot ?? null}

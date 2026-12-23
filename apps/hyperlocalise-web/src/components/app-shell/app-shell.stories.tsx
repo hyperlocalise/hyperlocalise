@@ -45,9 +45,12 @@ type Story = StoryObj<typeof meta>;
 
 export const WorkspaceDashboard: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: /Account/i })).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Email support" })).toBeInTheDocument();
-    await expect(canvas.getByText("Overview")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /Account/i })).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Email support" })).toBeInTheDocument();
+    await expect(
+      // The breadcrumb and the sidebar.
+      await canvas.findAllByRole("link", { name: "Overview", current: "page" }),
+    ).toHaveLength(2);
   },
 };
 
@@ -66,8 +69,11 @@ export const ProjectSettings: Story = {
     </AppShellStoryFrame>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
-    await expect(canvas.getByText("Settings")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Save changes" })).toBeInTheDocument();
+    await expect(
+      // The breadcrumb and the project panel.
+      await canvas.findAllByRole("link", { name: "Settings", current: "page" }),
+    ).toHaveLength(2);
   },
 };
 
@@ -98,20 +104,16 @@ export const ContentEditorFooter: Story = {
   render: () => (
     <AppShellStoryFrame autumnConfigured showBillingLink>
       <p className="text-sm text-muted-foreground">
-        Content editor routes enable style guide, glossary, and issue guidance controls in the
-        footer.
+        Content editor routes enable the guideline and glossary controls in the footer.
       </p>
     </AppShellStoryFrame>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Open style guide" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Open guideline" })).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "Open glossary guidance" }),
+      await canvas.findByRole("button", { name: "Glossary guidance" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Open Queries" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("button", { name: /Open AI credit usage:/i }),
-    ).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /^AI credit/ })).toBeInTheDocument();
   },
 };
 
@@ -164,15 +166,15 @@ export const LimitedAdminMenu: Story = {
 
 export const AccountMenuOpen: Story = {
   play: async ({ canvas }) => {
-    const accountButton = canvas.getByRole("button", { name: /Account/i });
+    const accountButton = await canvas.findByRole("button", { name: /Account/i });
     await userEvent.click(accountButton);
 
     const menu = within(document.body);
-    await expect(menu.getByText(appShellStoryUser.name)).toBeInTheDocument();
-    await expect(menu.getByText(appShellStoryUser.email)).toBeInTheDocument();
-    await expect(menu.getByRole("radio", { name: "Light" })).toBeInTheDocument();
-    await expect(menu.getByRole("radio", { name: "Dark" })).toBeInTheDocument();
-    await expect(menu.getByRole("radio", { name: "System" })).toBeInTheDocument();
+    await expect(await menu.findByText(appShellStoryUser.name)).toBeInTheDocument();
+    await expect(await menu.findByText(appShellStoryUser.email)).toBeInTheDocument();
+    await expect(await menu.findByRole("menuitemradio", { name: "Light" })).toBeInTheDocument();
+    await expect(await menu.findByRole("menuitemradio", { name: "Dark" })).toBeInTheDocument();
+    await expect(await menu.findByRole("menuitemradio", { name: "System" })).toBeInTheDocument();
   },
 };
 
@@ -227,8 +229,12 @@ export const CommandMenuFindsContent: Story = {
     await waitFor(() =>
       expect(screen.getByRole("option", { name: "Checkout and payments" })).toBeVisible(),
     );
-    await expect(screen.getByRole("option", { name: "Checkout terms" })).toBeVisible();
-    await expect(screen.getByRole("option", { name: /checkout tone/ })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Checkout terms" })).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: /checkout tone/ })).toBeVisible(),
+    );
     await expect(screen.queryByRole("option", { name: "Legal" })).not.toBeInTheDocument();
   },
 };

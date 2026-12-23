@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import {
   createOrganizationIssue,
@@ -59,10 +59,10 @@ export const MultiStatus: Story = {
 
 export const CollapsedSection: Story = {
   play: async ({ canvas }) => {
-    const openHeader = canvas.getByRole("button", { name: /Collapse Open/i });
+    const openHeader = await canvas.findByRole("button", { name: /^Open/ });
     await userEvent.click(openHeader);
     await expect(canvas.queryByText("Source string needs context")).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /Expand Open/i })).toBeInTheDocument();
+    await expect(openHeader).toHaveAttribute("aria-expanded", "false");
   },
 };
 
@@ -165,7 +165,7 @@ export const NarrowRow: Story = {
   },
   play: async ({ canvas }) => {
     const date = canvas.getByRole("time");
-    await expect(date).toBeVisible();
+    await waitFor(() => expect(date).toBeVisible());
     await expect(date.scrollWidth).toBeLessThanOrEqual(date.clientWidth);
     await expect(date.textContent?.length).toBeGreaterThan(0);
     await userEvent.hover(date);

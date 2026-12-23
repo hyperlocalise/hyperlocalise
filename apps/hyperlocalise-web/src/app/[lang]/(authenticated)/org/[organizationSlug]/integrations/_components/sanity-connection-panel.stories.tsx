@@ -12,7 +12,7 @@
  */
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { createCmsPipeMswHandlers, createSanityMswHandlers } from "./cms-msw-handlers";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
@@ -45,7 +45,7 @@ export const NotConnected: Story = {
 export const Connected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByText("Acme Studio")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Acme Studio")).toBeVisible());
   },
 };
 
@@ -60,7 +60,9 @@ export const ConnectedEmpty: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByText("No projects returned for this token.")).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByText("No projects returned for this token.")).toBeVisible(),
+    );
   },
 };
 
@@ -124,6 +126,6 @@ export const ReadOnly: Story = {
   args: { disabled: true },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "View only" }));
-    await expect(await canvas.findByText("Acme Studio")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Acme Studio")).toBeVisible());
   },
 };

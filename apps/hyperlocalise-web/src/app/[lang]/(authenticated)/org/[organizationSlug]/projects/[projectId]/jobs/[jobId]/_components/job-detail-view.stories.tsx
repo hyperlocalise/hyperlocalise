@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, within, waitFor } from "storybook/test";
 import { ListBulletsIcon, ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
@@ -553,7 +553,9 @@ export const AgentTimeline: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show timeline" }));
     await userEvent.click(await canvas.findByRole("button", { name: /The run failed/ }));
-    await expect(await canvas.findByRole("heading", { name: "Failure details" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("heading", { name: "Failure details" })).toBeVisible(),
+    );
     await userEvent.click(canvas.getByText("Event payload"));
   },
 };
@@ -582,6 +584,8 @@ export const AgentContext: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show timeline" }));
     await userEvent.click(await canvas.findByRole("button", { name: /Guidelines and glossary/ }));
-    await expect(await canvas.findByRole("heading", { name: "Translation context" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("heading", { name: "Translation context" })).toBeVisible(),
+    );
   },
 };

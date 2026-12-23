@@ -286,7 +286,7 @@ function PickerBody({
             </label>
           </div>
           {node.kind === "folder" && isOpen ? (
-            <ul role="group">{renderNodes(node.children, depth + 1)}</ul>
+            <ul>{renderNodes(node.children, depth + 1)}</ul>
           ) : null}
         </Box>
       );

@@ -114,14 +114,15 @@ export const WorkspaceJobs: Story = {
     now: fixedNow,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByRole("heading", { name: "Jobs" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Filter" })).toBeInTheDocument();
-    await expect(canvas.getByText("Translate marketing homepage")).toBeInTheDocument();
-    await expect(canvas.getByText("Running")).toBeInTheDocument();
-    await expect(canvas.getByText("Waiting for review")).toBeInTheDocument();
+    await expect(await canvas.findByRole("heading", { name: "Jobs" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Filter" })).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
+    await expect(await canvas.findByText("Translate marketing homepage")).toBeInTheDocument();
+    await expect(await canvas.findByText("Running")).toBeInTheDocument();
+    await expect(await canvas.findByText("Waiting for review")).toBeInTheDocument();
     await expect(canvasElement.querySelector("table")).toBeNull();
 
-    const filter = canvas.getByRole("button", { name: "Filter" });
+    const filter = await canvas.findByRole("button", { name: "Filter" });
     await userEvent.click(filter);
     const body = within(canvasElement.ownerDocument.body);
     const status = await body.findByRole("combobox", { name: "Status" });
@@ -129,7 +130,9 @@ export const WorkspaceJobs: Story = {
     status.focus();
     await userEvent.keyboard("{ArrowDown}");
     await userEvent.click(await body.findByRole("option", { name: "Running" }));
-    await expect(body.getByRole("combobox", { name: "Status" })).toHaveTextContent("Running");
+    await expect(await body.findByRole("combobox", { name: "Status" })).toHaveTextContent(
+      "Running",
+    );
     await expect(status).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     await expect(filter).toHaveFocus();

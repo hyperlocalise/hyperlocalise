@@ -833,13 +833,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             return (
               <div
                 key={entry.id}
-                data-entry-id={entry.id}
-                role="button"
-                tabIndex={0}
-                aria-current={isSelected ? "true" : undefined}
-                aria-label={intl.formatMessage(messages.openEntryAria, {
-                  sourceText: entry.sourceText,
-                })}
+                // A bigger target for the pointer. The keyboard opens the entry with its source text.
+                role="presentation"
                 className={cn(
                   "grid cursor-pointer gap-x-4 gap-y-1 border-b border-border px-4 py-3 last:border-b-0 hover:bg-accent-muted md:items-center",
                   canSelectEntries
@@ -848,12 +843,6 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   (isSelected || isChecked) && "bg-primary-muted/60",
                 )}
                 onClick={() => openEntry(entry)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    openEntry(entry);
-                  }
-                }}
               >
                 {canSelectEntries ? (
                   <div
@@ -877,9 +866,20 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   </div>
                 ) : null}
                 <Box minWidth="0">
-                  <TypographyP size="small" weight="medium" breakBehavior="word">
+                  <Button
+                    type="button"
+                    variant="link"
+                    align="start"
+                    className="max-w-full wrap-break-word whitespace-normal text-foreground"
+                    data-entry-id={entry.id}
+                    aria-current={isSelected ? "true" : undefined}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openEntry(entry);
+                    }}
+                  >
                     {entry.sourceText}
-                  </TypographyP>
+                  </Button>
                   {localePair ? null : (
                     <TypographyP size="xsmall" tone="subtle">
                       <FormattedMessage

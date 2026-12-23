@@ -41,7 +41,8 @@ const CHART_ROW_HEIGHT_PX = 32;
 const CHART_LABEL_WIDTH_PX = 112;
 const CHART_LABEL_MAX_CHARS = 16;
 const TREND_CHART_HEIGHT_PX = 160;
-const SHOW_CHARTS_STORAGE_KEY = "qa-overview-show-charts";
+/** Exported for stories, which must each start from the default. */
+export const SHOW_CHARTS_STORAGE_KEY = "qa-overview-show-charts";
 
 function readShowCharts() {
   try {
@@ -353,7 +354,12 @@ export function QaTrendChartCard({
           style={{ height: TREND_CHART_HEIGHT_PX }}
           aria-hidden
         >
-          <BarChart data={rows} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+          <BarChart
+            data={rows}
+            margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
+            // The chart is hidden from screen readers, so its bars must not take keyboard focus.
+            accessibilityLayer={false}
+          >
             <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" />
             <YAxis hide allowDecimals={false} />
             <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />

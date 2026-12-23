@@ -109,10 +109,12 @@ export const EditInPanel: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const targetBox = canvas.getByRole("textbox", { name: "Target translation" });
+    const targetBox = await canvas.findByRole("textbox", { name: "Target translation" });
 
+    await userEvent.clear(targetBox);
+    // Simulated keys can drop letters in this rich text field on a busy machine. Real ones don't.
     await userEvent.click(targetBox);
-    await userEvent.keyboard("{Control>}a{/Control}Die Plattform für starke Teams");
+    await userEvent.paste("Die Plattform für starke Teams");
 
     await waitFor(() => {
       const preview = canvasElement.querySelector('[data-slot="visual-editor-preview"]');

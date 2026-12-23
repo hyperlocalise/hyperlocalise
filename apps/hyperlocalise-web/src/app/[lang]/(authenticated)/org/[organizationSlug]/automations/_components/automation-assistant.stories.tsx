@@ -325,9 +325,9 @@ export const FollowUpChanges: Story = {
     await waitForTurnEnd(panel);
     await sendRequest(panel, userEvent, EMAIL_REQUEST);
     await waitForTurnEnd(panel);
-    await expect(canvas.getByText("The assistant updated this setup")).toBeInTheDocument();
-    await userEvent.click(panel.getAllByRole("button", { name: /Updated the setup/ })[0]!);
-    await expect(panel.getByText("Name set to “Competitor news brief”")).toBeInTheDocument();
+    await expect(await canvas.findByText("The assistant updated this setup")).toBeInTheDocument();
+    await userEvent.click((await panel.findAllByRole("button", { name: /Updated the setup/ }))[0]!);
+    await expect(await panel.findByText("Name set to “Competitor news brief”")).toBeInTheDocument();
   },
 };
 

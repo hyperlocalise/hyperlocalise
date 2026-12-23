@@ -436,7 +436,7 @@ describe("TmEntryExplorer", () => {
       expect(screen.getByText("Checkout")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("button", { name: "Open entry Checkout" }));
+    await user.click(screen.getByRole("button", { name: "Checkout" }));
 
     await waitFor(() => {
       expect(navigation.replace).toHaveBeenCalledWith(

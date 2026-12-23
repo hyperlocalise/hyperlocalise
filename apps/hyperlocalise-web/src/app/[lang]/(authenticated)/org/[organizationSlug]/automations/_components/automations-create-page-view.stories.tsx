@@ -44,17 +44,19 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("tab", { name: "Workflows", selected: true }),
+      await canvas.findByRole("tab", { name: "Workflows", selected: true }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "MTPE: AI translation, then post-edit" }),
+      await canvas.findByRole("button", { name: /^MTPE: AI translation, then post-edit/ }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("heading", { name: "What should happen?" })).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: /^Agent/ })).toHaveAttribute(
+    await expect(
+      await canvas.findByRole("heading", { name: "What should happen?" }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: /^Agent/ })).toHaveAttribute(
       "href",
       "/org/acme/automations/new",
     );
-    await expect(canvas.getByRole("button", { name: /^Workflow/ })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /^Workflow/ })).toBeInTheDocument();
     await expect(canvas.queryByText("Coming soon")).not.toBeInTheDocument();
   },
 };

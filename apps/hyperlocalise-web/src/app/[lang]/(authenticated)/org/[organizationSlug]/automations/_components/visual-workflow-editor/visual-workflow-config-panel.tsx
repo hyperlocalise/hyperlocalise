@@ -22,7 +22,7 @@ import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { WorkflowCredentialField } from "./workflow-credential-field";
-import { WorkflowDataPanel } from "./workflow-data-panel";
+import { WorkflowJsonValue, WorkflowDataPanel } from "./workflow-data-panel";
 import { DecideNodeFields } from "./decide-node-fields";
 import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-field";
 import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
@@ -4232,9 +4232,7 @@ export function VisualWorkflowConfigPanel({
             <Label>
               <FormattedMessage {...messages.nodeOutputTitle} />
             </Label>
-            <pre className="max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs">
-              {JSON.stringify(node.data.lastOutput ?? node.data.lastError, null, 2)}
-            </pre>
+            <WorkflowJsonValue value={node.data.lastOutput ?? node.data.lastError} />
           </Box>
         ) : null}
       </TabsContent>

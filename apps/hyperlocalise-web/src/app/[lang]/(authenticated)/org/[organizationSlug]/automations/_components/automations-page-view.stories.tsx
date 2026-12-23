@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, within, waitFor } from "storybook/test";
 
 import { automationsFixture, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsPageView } from "./automations-page-view";
@@ -61,28 +61,29 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByRole("heading", { name: "GitHub Auto-review" })).toBeInTheDocument();
-    await expect(canvas.getByText("On · 1 repository")).toBeInTheDocument();
-    await expect(canvas.getByText("Validate localisation on push")).toBeInTheDocument();
-    await expect(canvas.getByText("Release localisation check")).toBeInTheDocument();
-    await expect(canvas.getByText("Manual → 2 steps")).toBeInTheDocument();
-    await expect(canvas.getByText("Project")).toBeInTheDocument();
-    await expect(canvas.getAllByText("Marketing Site")).toHaveLength(2);
+    await expect(
+      await canvas.findByRole("heading", { name: "GitHub Auto-review" }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByText("On · 1 repository")).toBeInTheDocument();
+    await expect(await canvas.findByText("Validate localisation on push")).toBeInTheDocument();
+    await expect(await canvas.findByText("Release localisation check")).toBeInTheDocument();
+    await expect(await canvas.findByText("Manual → 2 steps")).toBeInTheDocument();
+    await waitFor(async () => expect(await canvas.findAllByText("Marketing Site")).toHaveLength(4));
     await expect(
       within(canvas.getByRole("link", { name: /Release localisation check/ })).getByText(
         "Workspace",
       ),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: /New automation/ })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: /New automation/ })).toHaveAttribute(
       "href",
       "/org/acme/automations/create",
     );
 
-    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Configure" }));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByRole("button", { name: "Save" })).toBeInTheDocument();
-    await expect(body.getByText("acme/app")).toBeInTheDocument();
-    await expect(body.getByLabelText("Enable Auto-review")).toBeInTheDocument();
+    await expect(await body.findByText("acme/app")).toBeInTheDocument();
+    await expect(await body.findByLabelText("Enable Auto-review")).toBeInTheDocument();
   },
 };
 
@@ -130,8 +131,8 @@ export const LoadError: Story = {
 
 export const FilterByStatus: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Paused 1" }));
-    await expect(canvas.getByText("Manual release checklist")).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: "Paused 1" }));
+    await expect(await canvas.findByText("Manual release checklist")).toBeInTheDocument();
     await expect(canvas.queryByText("Weekly translation sync")).not.toBeInTheDocument();
   },
 };
@@ -170,7 +171,9 @@ export const UnknownProject: Story = {
     projectNames: new Map(),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByLabelText("Unknown project")).toHaveLength(2);
+    await waitFor(async () =>
+      expect(await canvas.findAllByLabelText("Unknown project")).toHaveLength(4),
+    );
   },
 };
 
@@ -189,16 +192,18 @@ export const ProjectScoped: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Project")).toBeInTheDocument();
+    // Every row is from this project, so the Project column would say nothing.
+    await expect(await canvas.findByText("Last run")).toBeInTheDocument();
+    await expect(canvas.queryByText("Project")).not.toBeInTheDocument();
     await expect(canvas.queryByText("GitHub Auto-review")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Release localisation check")).not.toBeInTheDocument();
     await expect(
-      canvas.getByRole("link", { name: /Validate localisation on push/i }),
+      await canvas.findByRole("link", { name: /Validate localisation on push/i }),
     ).toHaveAttribute(
       "href",
       "/org/acme/projects/project-1/automations/11111111-1111-4111-8111-111111111111",
     );
-    await expect(canvas.getByRole("link", { name: /New automation/i })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: /New automation/i })).toHaveAttribute(
       "href",
       "/org/acme/projects/project-1/automations/create",
     );

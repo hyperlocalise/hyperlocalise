@@ -460,6 +460,12 @@ function forgetTips() {
 export const FirstRunCard: Story = {
   decorators: KeyboardMove.decorators,
   beforeEach: forgetTips,
+  parameters: {
+    a11y: {
+      // The grid behind the open dialog can't take focus until the dialog closes.
+      config: { rules: [{ id: "scrollable-region-focusable", enabled: false }] },
+    },
+  },
 };
 
 /** Picking a starting layout on the first-run card, then the layout tour. */

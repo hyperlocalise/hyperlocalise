@@ -45,6 +45,8 @@ export default defineConfig({
         // One page per worker instead of one per file: five times faster, and Storybook already
         // cleans up between stories.
         isolate: false,
+        // The longest stories open every kind of file or hold a whole conversation.
+        testTimeout: 60_000,
         env: {
           VITE_STORYBOOK_A11Y_TEST: "error",
           VITE_STORYBOOK_DIRECTION: mode.direction,

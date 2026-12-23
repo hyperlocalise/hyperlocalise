@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { EmailIntegrationRow } from "./email-integration-row";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
@@ -54,7 +54,7 @@ export const Disabled: Story = {
   parameters: { msw: { handlers: emailAgentHandlers(false) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByDisplayValue(inboundEmailAddress)).toBeVisible();
+    await waitFor(() => expect(canvas.getByDisplayValue(inboundEmailAddress)).toBeVisible());
   },
 };
 
@@ -62,8 +62,8 @@ export const Enabled: Story = {
   parameters: { msw: { handlers: emailAgentHandlers(true) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByDisplayValue(inboundEmailAddress)).toBeVisible();
-    await expect(canvas.getByRole("switch", { name: "Enable email agent" })).toBeChecked();
+    await waitFor(() => expect(canvas.getByDisplayValue(inboundEmailAddress)).toBeVisible());
+    await expect(await canvas.findByRole("switch", { name: "Enable email agent" })).toBeChecked();
   },
 };
 
@@ -71,7 +71,7 @@ export const ReadOnly: Story = {
   args: { userCanManage: false },
   parameters: { msw: { handlers: emailAgentHandlers(true) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Admins can connect")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Admins can connect")).toBeVisible());
   },
 };
 

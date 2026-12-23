@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
 
 import { createTeamDetail, memberDirectoryFixture } from "./teams.fixture";
 import { TeamDetailPageView } from "./team-detail-page-view";
@@ -60,9 +60,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Localization" })).toBeInTheDocument();
-    await expect(canvas.getByText("mina@example.com")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add member" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("heading", { name: "Localization" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("rowheader", { name: /^mina@example.com/ }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Add member" })).toBeInTheDocument();
   },
 };
 
@@ -91,9 +93,13 @@ export const AddMemberDialogOpen: Story = {
   args: {
     isAddMemberOpen: true,
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "Add team member" })).toBeInTheDocument();
-    await expect(canvas.getByText("sam@example.com")).toBeInTheDocument();
+  play: async () => {
+    await expect(
+      await screen.findByRole("dialog", { name: "Add team member" }),
+    ).toBeInTheDocument();
+    await expect(await screen.findByRole("combobox", { name: "Member" })).toHaveTextContent(
+      "sam@example.com",
+    );
   },
 };
 
@@ -101,10 +107,10 @@ export const ChangeRoleDialogOpen: Story = {
   args: {
     editingMember: team.members[1],
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "Change role" })).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByRole("dialog", { name: "Change role" })).toBeInTheDocument();
     await expect(
-      canvas.getByText("Choose a new team role for otto@example.com."),
+      await screen.findByText("Choose a new team role for otto@example.com."),
     ).toBeInTheDocument();
   },
 };

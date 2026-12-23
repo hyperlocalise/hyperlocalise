@@ -59,7 +59,7 @@ export const Guidelines: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Upload guideline" })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: "Upload guideline" })).toHaveAttribute(
       "href",
       "/org/acme/knowledge/upload",
     );

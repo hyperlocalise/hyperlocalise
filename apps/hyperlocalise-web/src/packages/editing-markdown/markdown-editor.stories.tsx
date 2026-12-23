@@ -288,7 +288,7 @@ export const SlashListInDialog: Story = {
     await waitFor(() =>
       expect(document.querySelector("[data-markdown-slash-menu]")).not.toBeInTheDocument(),
     );
-    await expect(dialog).toBeVisible();
+    await waitFor(() => expect(dialog).toBeVisible());
   },
 };
 

@@ -168,7 +168,7 @@ export const FilterBar: Story = {
   play: async ({ canvas }) => {
     const search = canvas.getByRole("textbox", { name: "Search" });
     const owner = canvas.getByRole("textbox", { name: "Owner" });
-    await expect(canvas.getByRole("spinbutton", { name: "Rows" })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("spinbutton", { name: "Rows" })).toBeVisible());
     await expect(search.getBoundingClientRect().width).toBeGreaterThanOrEqual(
       owner.getBoundingClientRect().width,
     );
