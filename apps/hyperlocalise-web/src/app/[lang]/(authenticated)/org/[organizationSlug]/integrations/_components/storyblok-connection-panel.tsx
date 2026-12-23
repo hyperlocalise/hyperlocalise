@@ -337,6 +337,9 @@ export function StoryblokConnectionPanel({
               variant="outline"
               size="icon"
               disabled={disabled}
+              aria-label={intl.formatMessage(
+                showAccessToken ? messages.hideToken : messages.showToken,
+              )}
               onClick={() => setShowAccessToken((current) => !current)}
             >
               {showAccessToken ? <EyeSlashIcon /> : <EyeIcon />}

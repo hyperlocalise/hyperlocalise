@@ -4448,6 +4448,7 @@ function KeyValueEditor({
               type="button"
               variant="ghost"
               size="icon-sm"
+              aria-label={intl.formatMessage(messages.removeKeyValuePair, { number: index + 1 })}
               onClick={() => onChange(pairs.filter((_, entryIndex) => entryIndex !== index))}
             >
               <TrashIcon className="size-4" />

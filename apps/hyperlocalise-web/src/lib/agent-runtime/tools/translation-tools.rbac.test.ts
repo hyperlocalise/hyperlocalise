@@ -185,16 +185,22 @@ describe("Agent Tools RBAC", () => {
           })),
         })),
       })),
-    } as any,
+    } as unknown as ToolContext["db"],
   });
 
   const toolCallInfo = { toolCallId: "test-tool-call", messages: [], context: {} };
 
-  async function executeTool(tool: any, input: any) {
+  type ToolResult = { success?: boolean; error?: string; jobId?: string; status?: string };
+  type ExecutableTool = {
+    // Each tool has its own input type, which `never` accepts.
+    execute?: (input: never, options: never) => unknown;
+  };
+
+  async function executeTool(tool: ExecutableTool, input: unknown) {
     if (!tool.execute) {
       throw new Error("Tool is missing execute");
     }
-    return tool.execute(input, toolCallInfo);
+    return (await tool.execute(input as never, toolCallInfo as never)) as ToolResult;
   }
 
   function dbSpy(
@@ -265,7 +271,7 @@ describe("Agent Tools RBAC", () => {
         projectId: null,
         createdByUserId: "user_other",
         filename: "private.json",
-      } as any);
+      } as Awaited<ReturnType<typeof getStoredFileForJobScope>>);
       vi.mocked(toolCanAccessStoredFile).mockResolvedValueOnce(false);
 
       const tool = createTranslationJobTool(mockCtx("admin"));
@@ -323,7 +329,7 @@ describe("Agent Tools RBAC", () => {
       }));
 
       const ctx = mockCtx("translator");
-      (ctx.db as any).select = selectMock;
+      Object.assign(ctx.db, { select: selectMock });
 
       const tool = createGetJobStatusTool(ctx);
       const result = await executeTool(tool, { jobId: "job_hidden" });

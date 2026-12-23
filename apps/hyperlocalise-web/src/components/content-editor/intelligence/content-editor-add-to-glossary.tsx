@@ -139,6 +139,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
       ),
     ];
   }, [store.glossaryCreated, scopedTeamGlossaries, teamId]);
+  const pickerListId = useId();
   const [pickerOpen, setPickerOpen] = useState(false);
   const selectedGlossaryId = store.glossarySelectedId;
   const isCreateDialogOpen = store.glossaryCreateDialogOpen;
@@ -368,6 +369,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                   disabled={isBusy}
                   role="combobox"
                   aria-expanded={pickerOpen}
+                  aria-controls={pickerOpen ? pickerListId : undefined}
                   aria-haspopup="listbox"
                   aria-label={intl.formatMessage(
                     contentEditorIntelligencePanelMessages.addToGlossaryPickerLabel,
@@ -396,6 +398,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                   )}
                 />
                 <CommandList
+                  id={pickerListId}
                   aria-label={intl.formatMessage(
                     contentEditorIntelligencePanelMessages.addToGlossaryPickerLabel,
                   )}

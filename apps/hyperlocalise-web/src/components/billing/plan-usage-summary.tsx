@@ -147,8 +147,9 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
         subscriptions: customer?.subscriptions,
         balances: customer?.balances,
         plans,
+        locale: intl.locale,
       }),
-    [customer?.balances, customer?.subscriptions, plans],
+    [customer?.balances, customer?.subscriptions, intl.locale, plans],
   );
   const meter = useMemo(() => resolveAiCreditMeter(customer?.balances), [customer?.balances]);
 
