@@ -79,4 +79,13 @@ describe("ContentEditorOverflowMenu", () => {
     await user.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.queryByRole("menuitem", { name: /^Find and replace…/ })).not.toBeInTheDocument();
   });
+
+  it("opens the shortcuts list with Shift and the question mark key", async () => {
+    const user = userEvent.setup();
+    renderOverflowMenu();
+
+    await user.keyboard("{Shift>}?{/Shift}");
+
+    expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
+  });
 });

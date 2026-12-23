@@ -73,13 +73,13 @@ describe("useAutomationPowerShortcuts", () => {
     await user.keyboard("{Control>}{Enter}{/Control}");
     expect(onPrimary).toHaveBeenCalledOnce();
 
-    await user.keyboard("?");
+    await user.keyboard("{Shift>}?{/Shift}");
     expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
     expect(screen.getByText("Test workflow")).toBeInTheDocument();
     expect(screen.getByText("Add a step")).toBeInTheDocument();
     expect(screen.queryByText("Configure with assistant")).not.toBeInTheDocument();
 
-    await user.keyboard("?");
+    await user.keyboard("{Shift>}?{/Shift}");
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).not.toBeInTheDocument(),
     );
@@ -92,7 +92,7 @@ describe("useAutomationPowerShortcuts", () => {
     const dialog = document.createElement("div");
     dialog.setAttribute("role", "dialog");
     document.body.append(dialog);
-    await user.keyboard("?");
+    await user.keyboard("{Shift>}?{/Shift}");
     expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).not.toBeInTheDocument();
     dialog.remove();
   });

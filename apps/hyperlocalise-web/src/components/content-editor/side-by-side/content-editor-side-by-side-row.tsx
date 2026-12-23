@@ -29,7 +29,7 @@ import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/c
 import { observer } from "mobx-react-lite";
 import { toast } from "sonner";
 import { useMemo, useState, type ReactNode } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useSegmentActivityOpener } from "../activity-log/content-editor-segment-activity";

@@ -15,7 +15,7 @@
 import { ListChecksIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button, ButtonChevron } from "@/components/ui/button";

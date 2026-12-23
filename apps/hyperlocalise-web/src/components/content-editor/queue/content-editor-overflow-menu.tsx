@@ -21,7 +21,7 @@ import {
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { useHotkeys } from "react-hotkeys-hook";
+import { hasOpenShortcutModal, useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorActivityLogDialog } from "@/components/content-editor/activity-log/content-editor-activity-log-dialog";
@@ -77,8 +77,8 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
 
   useHotkeys("?", () => store?.ui.openChromeDialog("shortcuts"), {
     enabled: Boolean(store),
-    useKey: true,
     preventDefault: true,
+    ignoreEventWhen: () => hasOpenShortcutModal(),
   });
   useHotkeys(getCatShortcutHotkey("findReplace"), () => store?.ui.openChromeDialog("findReplace"), {
     enabled: Boolean(store && findReplace),

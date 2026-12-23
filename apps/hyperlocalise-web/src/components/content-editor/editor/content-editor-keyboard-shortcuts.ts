@@ -30,7 +30,7 @@ type ShortcutKeyToken =
 export type ContentEditorShortcutGroup = "editing" | "navigation" | "workspace";
 
 type ContentEditorShortcutDefinition = {
-  /** `react-hotkeys-hook` binding. Letters and digits match the physical key. */
+  /** `useHotkeys` binding. Matches the character typed, whatever the keyboard layout. */
   hotkey: string;
   keys: readonly ShortcutKeyToken[];
   label: MessageDescriptor;

@@ -11,7 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
@@ -71,5 +71,15 @@ describe("Sidebar toggle", () => {
     await user.keyboard("{Control>}b{/Control}");
 
     await waitFor(() => expect(values).toEqual(["true", null]));
+  });
+
+  it("leaves the keys to a page that already used them", () => {
+    const { sidebar } = renderSidebar();
+    const press = createEvent.keyDown(document.body, { key: "b", ctrlKey: true });
+    press.preventDefault();
+
+    fireEvent(document.body, press);
+
+    expect(sidebar).toHaveAttribute("data-state", "expanded");
   });
 });
