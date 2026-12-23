@@ -30,9 +30,9 @@ import { QuoteDialog } from "./quote-dialog";
 import { quoteDialogMessages as quoteMessages } from "./quote-dialog.messages";
 import {
   formatCount,
-  formatRateAmount,
   formatShare,
   formatUsd,
+  ratePerBasis,
   stepLabel,
   unitLabel,
 } from "./report-format";
@@ -40,6 +40,7 @@ import { DownloadCsvButton, ReportEmpty, ReportSectionState } from "./report-sec
 import { Stat, StatGroup } from "@/components/ui/stat";
 import {
   costEstimateQuery,
+  isRefusedRead,
   useReportCsv,
   useCostEstimate,
   type SectionInput,
@@ -50,13 +51,6 @@ import { UnitSwitch } from "./word-counts-tab";
 type Estimate = NonNullable<ReturnType<typeof useCostEstimate>["data"]>;
 type EstimateRow = Estimate["rows"][number];
 type Intl = ReturnType<typeof useIntl>;
-
-const PER_BASIS = {
-  word: messages.perBasis_word,
-  character: messages.perBasis_character,
-  character_with_spaces: messages.perBasis_character_with_spaces,
-  hour: messages.perBasis_hour,
-} satisfies Record<RateBasis, unknown>;
 
 const BASIS_NOUN = {
   word: messages.basis_word,
@@ -97,7 +91,7 @@ function unratedByCard(rows: EstimateRow[]) {
 export function rateText(intl: Intl, row: Pick<EstimateRow, "pricing" | "rate" | "basis">) {
   if (row.pricing === "fixed") return intl.formatMessage(messages.fixedFee);
   if (row.pricing === "none" || !row.rate || !row.basis) return intl.formatMessage(messages.noRate);
-  return intl.formatMessage(PER_BASIS[row.basis], { rate: formatRateAmount(intl, row.rate) });
+  return ratePerBasis(intl, row.rate, row.basis);
 }
 
 /** The shares a single set of rates pays per band, when every priced row agrees on them. */
@@ -124,6 +118,11 @@ export function CostEstimateTab({
   const [quoting, setQuoting] = useState(false);
   const estimateInput = { ...input, state: { ...input.state, rateCard: rateCardName } };
   const estimate = useCostEstimate(estimateInput);
+  const refused = estimate.isError && isRefusedRead(estimate.error);
+  // A quote is made only from figures on screen: not another choice's, nor any go-svc now refuses.
+  const quotable = refused || estimate.isPlaceholderData ? undefined : estimate.data;
+  // Closed for good, so that a later reload does not bring the dialog back by itself.
+  if (refused && quoting) setQuoting(false);
   const wholeProject = input.state.jobIds.length === 0 && Boolean(input.state.projectId);
   if (input.state.jobIds.length === 0 && !wholeProject)
     return (
@@ -148,12 +147,7 @@ export function CostEstimateTab({
       >
         <UnitSwitch value={input.state.unit} onChange={(unit) => onChange({ unit })} />
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!estimate.data || estimate.isPlaceholderData}
-            onClick={() => setQuoting(true)}
-          >
+          <Button variant="outline" size="sm" disabled={!quotable} onClick={() => setQuoting(true)}>
             {intl.formatMessage(quoteMessages.openQuote)}
           </Button>
           <DownloadCsvButton
@@ -161,11 +155,11 @@ export function CostEstimateTab({
           />
         </Row>
       </Row>
-      {quoting ? (
+      {quoting && !refused ? (
         <QuoteDialog
           organizationSlug={input.organizationSlug}
           query={costEstimateQuery(estimateInput)}
-          estimate={estimate.isPlaceholderData ? undefined : estimate.data}
+          estimate={quotable}
           today={input.today}
           onClose={() => setQuoting(false)}
         />

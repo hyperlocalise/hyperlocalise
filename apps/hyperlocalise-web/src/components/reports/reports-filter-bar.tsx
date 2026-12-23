@@ -42,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { LoadError } from "@/components/ui/load-error";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AI_CHANNELS,
@@ -60,6 +61,7 @@ import { stepLabel } from "./report-format";
 import { ReportsDateRange } from "./reports-date-range";
 import { reportsPageMessages as messages } from "./reports-page.messages";
 import {
+  isRefusedRead,
   useReportSettings,
   useReportTasks,
   type ReportSettings,
@@ -134,6 +136,9 @@ export function ReportsFilterBar({
     ids: state.jobId ? [state.jobId] : [],
     enabled: filters.task === "one" && Boolean(state.jobId),
   });
+  const chosenTaskTitle = chosenTask.data?.find((task) => task.id === state.jobId)?.title;
+  const chosenTaskFailed =
+    filters.task === "one" && Boolean(state.jobId) && !chosenTaskTitle && chosenTask.isError;
 
   // Every filter sits behind one button; the chosen ones show as chips below the bar.
   const more: React.ReactNode[] = [];
@@ -184,13 +189,14 @@ export function ReportsFilterBar({
         projectId={state.projectId}
         value={state.jobId}
         onChange={(jobId) => onChange({ jobId })}
+        hideLookupFailure
       />,
     );
     if (state.jobId)
       chips.push({
         key: "task",
         filter: taskLabel,
-        value: chosenTask.data?.find((task) => task.id === state.jobId)?.title ?? "…",
+        value: chosenTaskTitle ?? unnamedTask(intl, chosenTask),
         clear: { jobId: null },
       });
   }
@@ -394,6 +400,13 @@ export function ReportsFilterBar({
           ) : null}
         </Row>
       ) : null}
+      {chosenTaskFailed ? (
+        <LoadError
+          size="compact"
+          title={intl.formatMessage(messages.chosenTaskLoadFailed)}
+          onRetry={() => void chosenTask.refetch()}
+        />
+      ) : null}
     </Rows>
   );
 }
@@ -495,15 +508,110 @@ export function ReportSelect({
   );
 }
 
-/** Search text, sent once typing pauses. */
-function useTaskSearch() {
+const SEARCH_PAUSE_MS = 250;
+
+/**
+ * Searches tasks once typing pauses. Only the answer to what is typed now counts: until it comes
+ * there are no tasks to pick, since earlier ones may be another search's or another project's.
+ */
+function useTaskSearch({
+  organizationSlug,
+  projectId,
+  chosenTitle,
+}: {
+  organizationSlug: string;
+  projectId: string | null;
+  /** A single picker's box shows the chosen task's title; that is not a search. */
+  chosenTitle?: string;
+}) {
   const [draft, setDraft] = useState("");
-  const [search, setSearch] = useState("");
+  const [sent, setSent] = useState("");
+  const typed = draft.trim() === chosenTitle?.trim() ? "" : draft.trim();
   useEffect(() => {
-    const timeout = window.setTimeout(() => setSearch(draft.trim()), 250);
+    const timeout = window.setTimeout(() => setSent(typed), SEARCH_PAUSE_MS);
     return () => window.clearTimeout(timeout);
-  }, [draft]);
-  return { search, setDraft };
+  }, [typed]);
+  // An emptied box goes back to the whole list at once, which was loaded before.
+  const search = typed ? sent : "";
+  const found = useReportTasks({ organizationSlug, projectId, search });
+  const answered = search === typed && !found.isPlaceholderData;
+  // As with a report's figures, a reload that fails keeps the tasks unless go-svc refused them.
+  const failed =
+    answered && found.isError && (found.data === undefined || isRefusedRead(found.error));
+  const tasks = answered && !failed ? found.data : undefined;
+  return {
+    setDraft,
+    tasks: tasks ?? [],
+    loading: !failed && tasks === undefined,
+    failed,
+    retry: found.refetch,
+  };
+}
+
+type TaskSearch = ReturnType<typeof useTaskSearch>;
+type TaskLookup = Pick<ReturnType<typeof useReportTasks>, "isError" | "isFetching" | "refetch">;
+
+/** What stands for a chosen task's name until it is looked up, or when it cannot be. */
+function unnamedTask(intl: ReturnType<typeof useIntl>, lookup: TaskLookup) {
+  return intl.formatMessage(
+    lookup.isFetching && !lookup.isError ? messages.taskNameLoading : messages.taskNameUnknown,
+  );
+}
+
+/**
+ * A task box's list. A failed search has none: `TasksLoadFailed` says so under the box, where the
+ * keyboard can reach its button, as Tab leaves the list.
+ */
+function TaskOptions({
+  search,
+  settings,
+}: {
+  search: TaskSearch;
+  settings: ReportSettings | undefined;
+}) {
+  const intl = useIntl();
+  if (search.failed) return null;
+  return (
+    <ComboboxContent>
+      <ComboboxEmpty>
+        {intl.formatMessage(search.loading ? messages.tasksLoading : messages.noTasks)}
+      </ComboboxEmpty>
+      <ComboboxList>
+        {(task: ReportTask) => (
+          <ComboboxItem key={task.id} value={task}>
+            <TaskDetails task={task} settings={settings} />
+          </ComboboxItem>
+        )}
+      </ComboboxList>
+    </ComboboxContent>
+  );
+}
+
+/** Says that a search, or looking up the chosen tasks, failed, and tries what failed again. */
+function TasksLoadFailed({
+  inputId,
+  search,
+  lookup,
+}: {
+  inputId: string;
+  search: TaskSearch;
+  /** Looking up the chosen tasks, when it failed. */
+  lookup: TaskLookup | null;
+}) {
+  const intl = useIntl();
+  if (!search.failed && !lookup) return null;
+  return (
+    <LoadError
+      size="compact"
+      title={intl.formatMessage(messages.tasksLoadFailed)}
+      onRetry={() => {
+        // The button goes away while it loads, so focus moves on to the box first.
+        document.getElementById(inputId)?.focus();
+        if (search.failed) void search.retry();
+        if (lookup) void lookup.refetch();
+      }}
+    />
+  );
 }
 
 /** The task's project, state and creation day, so two tasks named alike can be told apart. */
@@ -557,6 +665,7 @@ function TaskPicker({
   placeholder,
   width = "md",
   hideLabel,
+  hideLookupFailure = false,
 }: {
   organizationSlug: string;
   projectId: string | null;
@@ -567,10 +676,11 @@ function TaskPicker({
   width?: FieldWidth;
   /** In the filter bar, where the placeholder already says what the field is. */
   hideLabel?: boolean;
+  /** The filter bar says it itself, beside the task's chip. */
+  hideLookupFailure?: boolean;
 }) {
   const intl = useIntl();
   const id = useId();
-  const { search, setDraft } = useTaskSearch();
   const settings = useReportSettings(organizationSlug);
   const chosen = useReportTasks({
     organizationSlug,
@@ -578,13 +688,12 @@ function TaskPicker({
     ids: value ? [value] : [],
     enabled: Boolean(value),
   });
-  const selected = value ? (chosen.data?.find((task) => task.id === value) ?? null) : null;
-  // The input shows the chosen task's title; that is not a search.
-  const found = useReportTasks({
-    organizationSlug,
-    projectId,
-    search: selected && search === selected.title ? "" : search,
-  });
+  // A task picked here is known at once, even if looking it up again fails.
+  const [picked, setPicked] = useState<ReportTask | null>(null);
+  const selected =
+    [picked, ...(chosen.data ?? [])].find((task) => task !== null && task.id === value) ?? null;
+  const unnamed = value !== null && !selected;
+  const search = useTaskSearch({ organizationSlug, projectId, chosenTitle: selected?.title });
   const text = label ?? intl.formatMessage(messages.task);
   return (
     <Field width={width}>
@@ -592,33 +701,36 @@ function TaskPicker({
         {text}
       </FieldLabel>
       <Combobox<ReportTask>
-        items={found.data ?? []}
+        items={search.tasks}
         value={selected}
         filter={false}
         itemToValue={(task) => task.id}
         itemToLabel={(task) => task.title}
-        onQueryChange={(next) => setDraft(next)}
-        onValueChange={(task) => onChange(task?.id ?? null)}
+        onQueryChange={(next) => search.setDraft(next)}
+        onValueChange={(task) => {
+          setPicked(task);
+          onChange(task?.id ?? null);
+        }}
       >
         <ComboboxInput
           id={id}
           aria-label={text}
-          placeholder={placeholder ?? intl.formatMessage(messages.allTasks)}
+          placeholder={
+            unnamed
+              ? unnamedTask(intl, chosen)
+              : (placeholder ?? intl.formatMessage(messages.allTasks))
+          }
           showClear={Boolean(value)}
           clearLabel={intl.formatMessage(messages.clearTask)}
           className="w-full"
         />
-        <ComboboxContent>
-          <ComboboxEmpty>{intl.formatMessage(messages.noTasks)}</ComboboxEmpty>
-          <ComboboxList>
-            {(task: ReportTask) => (
-              <ComboboxItem key={task.id} value={task}>
-                <TaskDetails task={task} settings={settings.data} />
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
+        <TaskOptions search={search} settings={settings.data} />
       </Combobox>
+      <TasksLoadFailed
+        inputId={id}
+        search={search}
+        lookup={unnamed && chosen.isError && !hideLookupFailure ? chosen : null}
+      />
     </Field>
   );
 }
@@ -636,9 +748,8 @@ function TasksPicker({
 }) {
   const intl = useIntl();
   const id = useId();
-  const { search, setDraft } = useTaskSearch();
   const settings = useReportSettings(organizationSlug);
-  const found = useReportTasks({ organizationSlug, projectId, search });
+  const search = useTaskSearch({ organizationSlug, projectId });
   const chosen = useReportTasks({
     organizationSlug,
     projectId: null,
@@ -649,32 +760,45 @@ function TasksPicker({
   const [picked, setPicked] = useState<Map<string, ReportTask>>(() => new Map());
   const known = (jobId: string) =>
     picked.get(jobId) ?? chosen.data?.find((task) => task.id === jobId);
-  const selected = value.flatMap((jobId) => {
-    const task = known(jobId);
-    return task ? [task] : [];
-  });
+  // A task without a name yet still shows, so what the estimate covers can be seen and removed.
+  const selected = value.map(
+    (jobId): ReportTask =>
+      known(jobId) ?? {
+        id: jobId,
+        title: unnamedTask(intl, chosen),
+        projectId: null,
+        status: "",
+        createdAt: "",
+      },
+  );
+  const unnamed = value.some((jobId) => !known(jobId));
   return (
     <Field width="xl">
       <FieldLabel htmlFor={id} visuallyHidden>
         {intl.formatMessage(messages.tasks)}
       </FieldLabel>
       <Combobox<ReportTask, true>
-        items={found.data ?? []}
+        items={search.tasks}
         multiple
         value={selected}
         filter={false}
         itemToValue={(task) => task.id}
         itemToLabel={(task) => task.title}
-        onQueryChange={(next) => setDraft(next)}
+        onQueryChange={(next) => search.setDraft(next)}
         onValueChange={(tasks) => {
+          const added = tasks.filter((task) => !value.includes(task.id));
           setPicked(
-            (current) => new Map([...current, ...tasks.map((task) => [task.id, task] as const)]),
+            (current) => new Map([...current, ...added.map((task) => [task.id, task] as const)]),
           );
           // Chosen tasks still being looked up, or whose lookup failed, stay chosen; one the
           // lookup did not return (a deleted task, or one the viewer cannot open) is dropped.
-          const unknown =
-            chosen.isFetching || chosen.isError ? value.filter((jobId) => !known(jobId)) : [];
-          onChange([...unknown, ...tasks.map((task) => task.id)].slice(0, MAX_ESTIMATE_TASKS));
+          const mayExist = chosen.isFetching || chosen.isError;
+          onChange(
+            tasks
+              .filter((task) => mayExist || added.includes(task) || known(task.id))
+              .map((task) => task.id)
+              .slice(0, MAX_ESTIMATE_TASKS),
+          );
         }}
       >
         <ComboboxChips className="max-h-28 w-full overflow-y-auto">
@@ -698,17 +822,13 @@ function TasksPicker({
           </ComboboxValue>
           <ComboboxChipsInput id={id} placeholder={intl.formatMessage(messages.searchTasks)} />
         </ComboboxChips>
-        <ComboboxContent>
-          <ComboboxEmpty>{intl.formatMessage(messages.noTasks)}</ComboboxEmpty>
-          <ComboboxList>
-            {(task: ReportTask) => (
-              <ComboboxItem key={task.id} value={task}>
-                <TaskDetails task={task} settings={settings.data} />
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
+        <TaskOptions search={search} settings={settings.data} />
       </Combobox>
+      <TasksLoadFailed
+        inputId={id}
+        search={search}
+        lookup={unnamed && chosen.isError ? chosen : null}
+      />
     </Field>
   );
 }

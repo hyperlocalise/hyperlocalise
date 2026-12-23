@@ -29,15 +29,19 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { CostEstimate, ReportQuery } from "@/lib/go-svc/go-svc-reports-api";
 import { addDays } from "@/lib/reporting/report-period";
+import type { ReportUnit } from "@/lib/reporting/report-units";
 import { Box } from "@/components/ui/layout/box";
 
 import { quoteDialogMessages as messages } from "./quote-dialog.messages";
-import { formatCount, formatRateAmount, formatUsd, stepLabel } from "./report-format";
+import { formatCount, formatUsd, ratePerBasis, stepLabel, unitLabel } from "./report-format";
 import { saveReportDownload } from "./report-section";
 import { useReportCsv } from "./reports-queries";
 import { DownloadSimpleIcon, PrinterIcon } from "@phosphor-icons/react";
 
 const DEFAULT_VALID_DAYS = 30;
+
+/** An estimate with what its quantities count, as go-svc answers with it. */
+type QuotedEstimate = CostEstimate & { unit: ReportUnit };
 
 export type QuoteDetails = {
   client: string;
@@ -61,7 +65,7 @@ export function QuoteDialog({
   organizationSlug: string;
   /** The estimate's own query, as its CSV download sends it. */
   query: ReportQuery;
-  estimate: CostEstimate | undefined;
+  estimate: QuotedEstimate | undefined;
   today: string;
   onClose: () => void;
 }) {
@@ -186,7 +190,7 @@ export function escapeHtml(text: string) {
 }
 
 /** The printed quote as a standalone HTML page, every value escaped. */
-export function quoteDocument(intl: IntlShape, estimate: CostEstimate, quote: QuoteDetails) {
+export function quoteDocument(intl: IntlShape, estimate: QuotedEstimate, quote: QuoteDetails) {
   const t = (
     descriptor: Parameters<IntlShape["formatMessage"]>[0],
     values?: Record<string, string>,
@@ -200,18 +204,21 @@ export function quoteDocument(intl: IntlShape, estimate: CostEstimate, quote: Qu
         timeZone: "UTC",
       }),
     );
+  // What the quantities count, worded as in the estimate. A rate says its own unit, which may differ.
+  const unit = escapeHtml(unitLabel(intl, estimate.unit));
   const facts = [
     quote.client ? [t(messages.forLabel), escapeHtml(quote.client)] : null,
     quote.reference ? [t(messages.referenceLabel), escapeHtml(quote.reference)] : null,
     [t(messages.dateLabel), day(quote.issued)],
     [t(messages.validUntilLabel), day(addDays(quote.issued, quote.validDays))],
+    [t(messages.unitsLabel), unit],
   ].filter((fact): fact is string[] => fact !== null);
   const lines = estimate.rows.map((row) => {
     const rate =
       row.pricing === "none"
         ? t(messages.noRate)
-        : row.rate
-          ? escapeHtml(formatRateAmount(intl, row.rate))
+        : row.rate && row.basis
+          ? escapeHtml(ratePerBasis(intl, row.rate, row.basis))
           : "";
     const amount = row.pricing === "none" ? "" : escapeHtml(formatUsd(intl, row.costUsd));
     return `<tr>
@@ -255,7 +262,7 @@ export function quoteDocument(intl: IntlShape, estimate: CostEstimate, quote: Qu
   <thead><tr>
     <th>${t(messages.languageColumn)}</th>
     <th>${t(messages.stepColumn)}</th>
-    <th class="n">${t(messages.unitsColumn)}</th>
+    <th class="n">${unit}</th>
     <th class="n">${t(messages.rateColumn)}</th>
     <th class="n">${t(messages.amountColumn)}</th>
   </tr></thead>

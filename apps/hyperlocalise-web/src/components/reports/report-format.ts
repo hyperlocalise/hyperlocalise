@@ -15,9 +15,10 @@
 import type { IntlShape } from "react-intl";
 
 import type { ReportChange } from "@/lib/reporting/report-period";
-import type { ReportStep, ReportUnit, TaskStep } from "@/lib/reporting/report-units";
+import type { RateBasis, ReportStep, ReportUnit, TaskStep } from "@/lib/reporting/report-units";
 import type { MatchBucket } from "@/lib/reporting/word-analysis";
 
+import { costEstimateTabMessages } from "./cost-estimate-tab.messages";
 import { reportsPageMessages as messages } from "./reports-page.messages";
 
 /** Formatting shared by the Reports page's sections. */
@@ -45,6 +46,18 @@ export function formatRateAmount(intl: IntlShape, value: string) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 8,
   });
+}
+
+const PER_BASIS = {
+  word: costEstimateTabMessages.perBasis_word,
+  character: costEstimateTabMessages.perBasis_character,
+  character_with_spaces: costEstimateTabMessages.perBasis_character_with_spaces,
+  hour: costEstimateTabMessages.perBasis_hour,
+} as const satisfies Record<RateBasis, unknown>;
+
+/** A rate with the unit it is charged per: "$0.04 / character". */
+export function ratePerBasis(intl: IntlShape, rate: string, basis: RateBasis) {
+  return intl.formatMessage(PER_BASIS[basis], { rate: formatRateAmount(intl, rate) });
 }
 
 /** A share as a whole percentage, never rounded up to 100% or down to 0% when it is neither. */

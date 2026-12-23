@@ -31,6 +31,8 @@ type ReportsHandlerOptions = {
   wait?: "infinite";
   /** Endpoints that fail with a server error. */
   failing?: ReportsEndpoint[];
+  /** Task searches and lookups are refused as busy, which is not asked for again by itself. */
+  tasksBusy?: boolean;
   aiUsage?: AiUsageReport;
 };
 
@@ -54,6 +56,7 @@ export function createReportsMswHandlers({
   settings = createReportsSettings(),
   wait,
   failing = [],
+  tasksBusy = false,
   aiUsage,
 }: ReportsHandlerOptions = {}) {
   const bodies = {
@@ -68,6 +71,11 @@ export function createReportsMswHandlers({
           return HttpResponse.json(
             { error: "internal_error", message: "Internal server error" },
             { status: 500 },
+          );
+        if (tasksBusy && endpoint === "jobs")
+          return HttpResponse.json(
+            { error: "reports_busy", message: "Reports is busy" },
+            { status: 503 },
           );
         const query = new URL(request.url).searchParams;
         if (endpoint === "words" && query.get("groupBy") === "week")
