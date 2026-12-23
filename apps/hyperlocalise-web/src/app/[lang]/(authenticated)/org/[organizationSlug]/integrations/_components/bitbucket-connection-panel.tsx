@@ -27,7 +27,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { bitbucketConnectionPanelMessages as messages } from "./bitbucket-connection-panel.messages";
 import { IntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 
 const SIGN_IN_WINDOW_NAME = "hyperlocalise-bitbucket-sign-in";
 const SIGN_IN_WINDOW_WIDTH = 520;

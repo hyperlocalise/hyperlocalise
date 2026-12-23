@@ -20,7 +20,7 @@ import { toast } from "sonner";
 
 import { getSlackAgentViewModel } from "./slack-agent-view-model";
 import { slackIntegrationRowMessages } from "./slack-integration-row.messages";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { IntegrationRow } from "./integration-row";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";

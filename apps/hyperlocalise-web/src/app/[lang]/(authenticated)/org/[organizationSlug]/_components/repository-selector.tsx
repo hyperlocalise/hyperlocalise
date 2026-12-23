@@ -32,7 +32,7 @@ import {
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { SimpleBrandIcon } from "../integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import type { ChatRepository, ChatRepositoryProvider } from "./chat-repository";
 import { repositorySelectorMessages as messages } from "./repository-selector.messages";
 

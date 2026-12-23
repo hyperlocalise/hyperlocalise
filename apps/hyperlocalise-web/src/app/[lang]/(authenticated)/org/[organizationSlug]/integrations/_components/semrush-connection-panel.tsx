@@ -32,7 +32,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
 import { CollapsibleIntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { semrushConnectionPanelMessages } from "./semrush-connection-panel.messages";
 
 const api = createApiClient();

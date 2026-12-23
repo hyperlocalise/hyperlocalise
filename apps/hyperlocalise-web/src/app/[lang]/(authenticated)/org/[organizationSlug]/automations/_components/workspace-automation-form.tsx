@@ -60,8 +60,8 @@ import {
   siGoogledrive,
 } from "simple-icons";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
-import { IntegrationLogo } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";

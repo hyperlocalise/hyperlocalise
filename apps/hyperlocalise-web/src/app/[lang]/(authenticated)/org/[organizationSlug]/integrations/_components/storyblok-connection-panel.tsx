@@ -45,8 +45,8 @@ import {
 } from "@/lib/storyblok/constants";
 import type { StoryblokDiscoveryResult } from "@/lib/storyblok/types";
 
-import { IntegrationLogo } from "./integration-logo";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { storyblokConnectionPanelMessages as messages } from "./storyblok-connection-panel.messages";
 
