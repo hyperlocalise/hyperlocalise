@@ -63,6 +63,7 @@ import {
   withCliBillingMetadata,
   type CliTokenUsage,
 } from "@/lib/translation/cli-token-usage";
+import { jobOutputFilename, withLocaleSuffix } from "@/lib/translation/job-output-filename";
 import { fileLocaleMemoryChunks } from "@/lib/translation/file-locale-memory-chunks";
 import {
   customPlaceholderFeedback,
@@ -186,15 +187,7 @@ function getSandboxInputFilename(attachmentFilename: string): string {
 }
 
 function getSandboxOutputFilename(attachmentFilename: string, targetLocale: string): string {
-  const inputFilename = sanitizeSandboxFilename(attachmentFilename);
-  const lastDot = inputFilename.lastIndexOf(".");
-  if (lastDot === -1) {
-    return `${inputFilename}-${targetLocale}`;
-  }
-
-  const name = inputFilename.slice(0, lastDot);
-  const ext = inputFilename.slice(lastDot);
-  return `${name}-${targetLocale}${ext}`;
+  return withLocaleSuffix(sanitizeSandboxFilename(attachmentFilename), targetLocale);
 }
 
 function getSandboxOutputFilenamePattern(attachmentFilename: string): string {
@@ -1656,7 +1649,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       for (const targetLocale of parsedInput.targetLocales) {
         if (failedLocales.includes(targetLocale)) continue;
         try {
-          const outputFilename = getSandboxOutputFilename(sandboxSourceFilename, targetLocale);
+          const sandboxOutputFilename = getSandboxOutputFilename(
+            sandboxSourceFilename,
+            targetLocale,
+          );
+          const outputFilename = jobOutputFilename(sandboxSourceFilename, targetLocale);
           let translatedContent: Buffer;
           if (sourceIsPdf) {
             const rendered = await renderPdfTranslationStep({
@@ -1683,7 +1680,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             }
             translatedContent = rendered.content;
           } else {
-            translatedContent = await readOutputStep(sandboxId, outputFilename, 2);
+            translatedContent = await readOutputStep(sandboxId, sandboxOutputFilename, 2);
           }
           await logDiagnosticsStep(
             claim.job.id,

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import "@pierre/trees/web-components";
 
 import "../src/app/globals.css";
+import "./docs.css";
 import { QueryProvider } from "../src/components/query-provider";
 import { ThemeProvider } from "../src/components/theme-provider";
 import { Toaster } from "../src/components/ui/sonner";
@@ -41,6 +42,9 @@ const googleSans = Google_Sans({
   variable: "--font-google-sans",
   preload: false,
 });
+
+// Props that feature code shouldn't reach for, or that only help while debugging ui-sdk.
+const HIDDEN_PROPS = ["className", "style", "data-slot", "debug"];
 
 const preview: Preview = {
   globalTypes: {
@@ -141,7 +145,11 @@ const preview: Preview = {
         ],
       },
     },
+    docs: {
+      controls: { exclude: HIDDEN_PROPS },
+    },
     controls: {
+      exclude: HIDDEN_PROPS,
       matchers: {
         color: /(background|color)$/i,
         date: /Date$/i,

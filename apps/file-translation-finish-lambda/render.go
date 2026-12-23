@@ -11,17 +11,22 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
-var unsafeFilenameChars = regexp.MustCompile(`[^a-zA-Z0-9._-]`)
+var (
+	unsafeFilenameChars = regexp.MustCompile(`[^a-zA-Z0-9._-]`)
+	// reservedFilenameChars are the characters a file name cannot have on some systems.
+	reservedFilenameChars = regexp.MustCompile(`[\x00-\x1f\x7f/\\:*?"<>|]`)
+)
 
 // sanitizeFilename ports sanitizeSandboxFilename: the name the web app gave the file in the
-// sandbox, which its output names follow.
+// sandbox.
 func sanitizeFilename(filename string) string {
 	return unsafeFilenameChars.ReplaceAllString(filename, "_")
 }
 
-// outputFilename ports getSandboxOutputFilename: `messages.json` becomes `messages-fr-FR.json`.
+// outputFilename ports getOutputFilename: `messages.json` becomes `messages-fr-FR.json`. Accents,
+// spaces and other scripts stay, because people see this name.
 func outputFilename(sourceFilename, targetLocale string) string {
-	name := sanitizeFilename(sourceFilename)
+	name := reservedFilenameChars.ReplaceAllString(sourceFilename, "_")
 	dot := strings.LastIndex(name, ".")
 	if dot == -1 {
 		return name + "-" + targetLocale

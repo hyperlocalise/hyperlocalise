@@ -32,10 +32,6 @@ import type { IssueComment, IssueCommentAgentReply } from "./use-issue-comments"
 
 const issue = issueSheetIssuesFixture[0];
 
-const desktopViewport = {
-  defaultViewport: "desktop",
-} as const;
-
 const meta = {
   title: "App/Queries/Detail Panel",
   component: IssueDetailPanel,
@@ -55,6 +51,7 @@ const meta = {
       },
     },
   },
+  globals: { viewport: { value: "desktop", isRotated: false } },
   args: {
     organizationSlug: issueSheetOrganizationSlug,
     projectId: issueSheetProjectId,
@@ -71,7 +68,6 @@ export const Default: Story = {
     msw: {
       handlers: issueSheetMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -129,7 +125,6 @@ export const Blocked: Story = {
         ...issueSheetMswHandlers,
       ],
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await waitFor(async () => expect(await canvas.findByText("Blocked by 1")).toBeVisible());
@@ -187,7 +182,6 @@ function agentReplyParameters(
         ...issueSheetMswHandlers,
       ],
     },
-    viewport: desktopViewport,
   };
 }
 
@@ -263,7 +257,6 @@ export const WithExternalLink: Story = {
         pathname: `/org/${issueSheetOrganizationSlug}/projects/${issueSheetProjectId}/issue-sheet/issue_external_ref`,
       },
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -284,7 +277,6 @@ export const MinimizedSidebar: Story = {
     msw: {
       handlers: issueSheetMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -315,7 +307,6 @@ export const NotSubscribed: Story = {
     msw: {
       handlers: issueDetailNotSubscribedMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -333,7 +324,6 @@ export const WithCustomFields: Story = {
     msw: {
       handlers: issueSheetMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -369,7 +359,6 @@ export const WithFilledEnrichment: Story = {
         pathname: `/org/${issueSheetOrganizationSlug}/projects/${issueSheetProjectId}/issue-sheet/${issueSheetIssuesFixture[2].id}`,
       },
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
@@ -391,7 +380,6 @@ export const ColumnsLoadError: Story = {
     msw: {
       handlers: issueDetailColumnsErrorMswHandlers,
     },
-    viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
     await expect(
