@@ -33,6 +33,7 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type {
   GlossaryHistoryEventRecord,
   GlossaryHistoryPageResponse,
@@ -361,13 +362,21 @@ function ActivityRow({
   return (
     <Box tagName="article" display="grid" spacing="1u" paddingY="1.25u" textSize="small">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <time
-          dateTime={event.occurredAt}
-          title={intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
-          className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums"
-        >
-          {intl.formatTime(event.occurredAt)}
-        </time>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <time
+                dateTime={event.occurredAt}
+                className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums"
+              />
+            }
+          >
+            {intl.formatTime(event.occurredAt)}
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
+          </TooltipContent>
+        </Tooltip>
         <GlossaryPersonAvatar
           name={event.actorDisplayName}
           userId={event.actorUserId}

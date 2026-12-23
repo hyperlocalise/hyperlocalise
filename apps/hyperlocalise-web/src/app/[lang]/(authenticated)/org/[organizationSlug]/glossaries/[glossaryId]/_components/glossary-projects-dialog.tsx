@@ -50,6 +50,7 @@ import { cn } from "@/lib/primitives/cn";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   GlossaryProjectsDialogStore,
@@ -381,14 +382,20 @@ function GlossaryOrderItem({
         isCurrent && "border-primary-border bg-primary-muted",
       )}
     >
-      <span
-        aria-hidden
-        title={intl.formatMessage(messages.drag, { name })}
-        className="flex cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
-        onPointerDown={(event) => controls.start(event)}
-      >
-        <DotsSixVerticalIcon className="size-4" />
-      </span>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span
+              aria-hidden
+              className="flex cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
+              onPointerDown={(event) => controls.start(event)}
+            />
+          }
+        >
+          <DotsSixVerticalIcon className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.drag, { name })}</TooltipContent>
+      </Tooltip>
       <span className="w-4 text-center text-xs text-muted-foreground tabular-nums">
         {intl.formatNumber(rank)}
       </span>

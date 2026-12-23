@@ -270,7 +270,7 @@ describe("ProjectFileTreeContextMenu", () => {
     }
   });
 
-  it("disables rename or move for a repository-synced file", () => {
+  it("disables rename or move for a repository-synced file", async () => {
     const onMoveFile = vi.fn();
     renderMenu({
       fileActions: { onMoveFile },
@@ -279,10 +279,21 @@ describe("ProjectFileTreeContextMenu", () => {
 
     const moveItem = screen.getByRole("menuitem", { name: "Rename or move" });
     expect(moveItem).toHaveAttribute("aria-disabled", "true");
-    expect(moveItem).toHaveAttribute("title", "Move it in the repository");
+    await userEvent.hover(moveItem);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Move it in the repository");
   });
 
-  it("explains why a repository-synced file cannot be deleted here", () => {
+  it("explains why a repository-synced file cannot be deleted here", async () => {
+    renderMenu({
+      fileActions: { onDeleteFile: vi.fn() },
+      capabilities: { canDeleteFile: false, deleteDisabledTitle: "Remove it in the repository" },
+    });
+
+    await userEvent.hover(screen.getByRole("menuitem", { name: "Delete file" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Remove it in the repository");
+  });
+
+  it("does nothing when a delete that is not allowed is pressed", () => {
     vi.useFakeTimers();
     try {
       const close = vi.fn();
@@ -295,7 +306,6 @@ describe("ProjectFileTreeContextMenu", () => {
 
       const deleteItem = screen.getByRole("menuitem", { name: "Delete file" });
       expect(deleteItem).toHaveAttribute("aria-disabled", "true");
-      expect(deleteItem).toHaveAttribute("title", "Remove it in the repository");
       deleteItem.click();
       vi.runAllTimers();
       expect(close).not.toHaveBeenCalled();

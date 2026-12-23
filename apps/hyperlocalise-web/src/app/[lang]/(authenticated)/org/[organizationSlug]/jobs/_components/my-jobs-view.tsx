@@ -36,6 +36,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { columnStyles, useJobContentEditorHref, type ColumnKey } from "./jobs-kanban-board";
 import type { MyJobsTab } from "./jobs-list-url-state";
@@ -170,21 +171,24 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
   if (localeIds.length === 0) return null;
 
   return (
-    <span className="hidden min-w-0 items-center gap-1 md:flex" title={formatLocaleList(localeIds)}>
-      {visible.map((localeId) => (
-        <span
-          key={localeId}
-          className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
-        >
-          {localeId}
-        </span>
-      ))}
-      {hiddenCount > 0 ? (
-        <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
-          +{hiddenCount}
-        </Text>
-      ) : null}
-    </span>
+    <Tooltip>
+      <TooltipTrigger render={<span className="hidden min-w-0 items-center gap-1 md:flex" />}>
+        {visible.map((localeId) => (
+          <span
+            key={localeId}
+            className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
+          >
+            {localeId}
+          </span>
+        ))}
+        {hiddenCount > 0 ? (
+          <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
+            +{hiddenCount}
+          </Text>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{formatLocaleList(localeIds)}</TooltipContent>
+    </Tooltip>
   );
 }
 

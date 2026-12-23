@@ -40,6 +40,7 @@ import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -281,23 +282,32 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   const Icon = isOverdue ? WarningIcon : ClockIcon;
 
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs leading-none font-medium",
-        isOverdue
-          ? "bg-destructive-muted text-destructive"
-          : isSoon
-            ? "bg-warning-muted text-warning"
-            : "text-muted-foreground",
-      )}
-      title={intl.formatMessage(
-        isOverdue ? jobsKanbanBoardMessages.overdueMeta : jobsKanbanBoardMessages.dueMeta,
-        { due },
-      )}
-    >
-      <Icon className="size-3" weight={isOverdue ? "fill" : "regular"} />
-      <RelativeTime value={dueDate} distant="relative" now={now} />
-    </span>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            data-slot="due-chip"
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs leading-none font-medium",
+              isOverdue
+                ? "bg-destructive-muted text-destructive"
+                : isSoon
+                  ? "bg-warning-muted text-warning"
+                  : "text-muted-foreground",
+            )}
+          />
+        }
+      >
+        <Icon className="size-3" weight={isOverdue ? "fill" : "regular"} />
+        <RelativeTime value={dueDate} distant="relative" now={now} showTooltip={false} />
+      </TooltipTrigger>
+      <TooltipContent>
+        {intl.formatMessage(
+          isOverdue ? jobsKanbanBoardMessages.overdueMeta : jobsKanbanBoardMessages.dueMeta,
+          { due },
+        )}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -414,23 +424,29 @@ function JobBoardCard({
           : null}
       </Row>
 
-      <p
-        className="mt-1.5 line-clamp-2 text-sm leading-snug font-medium text-foreground"
-        title={name}
-      >
-        {name}
-      </p>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <p className="mt-1.5 line-clamp-2 text-sm leading-snug font-medium text-foreground" />
+          }
+        >
+          {name}
+        </TooltipTrigger>
+        <TooltipContent>{name}</TooltipContent>
+      </Tooltip>
 
       {failureSummary ? (
-        <p
-          className="mt-1.5 flex items-start gap-1 text-xs text-destructive"
-          title={failureSummary}
-        >
-          <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
-          <Text tagName="span" lineClamp={2} size="inherit">
-            {failureSummary}
-          </Text>
-        </p>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={<p className="mt-1.5 flex items-start gap-1 text-xs text-destructive" />}
+          >
+            <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
+            <Text tagName="span" lineClamp={2} size="inherit">
+              {failureSummary}
+            </Text>
+          </TooltipTrigger>
+          <TooltipContent>{failureSummary}</TooltipContent>
+        </Tooltip>
       ) : null}
 
       {hasMeta ? (

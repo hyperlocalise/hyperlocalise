@@ -193,6 +193,8 @@ Error: Failed to collect configuration for /[lang]/blog
 
 Text that people see belongs in a messages file. `hyperlocalise/no-hard-coded-text` fails `vp check` when it is written straight into JSX or into props such as `placeholder` and `aria-label`. For text that is the same in every language, add the word to the rule's `allow` list in `vite.config.ts`, or disable the rule on that line and say why. Marketing, legal pages and emails are left out on purpose.
 
+Don't use em dashes in text that people or agents read. Use a full stop, comma, colon or parentheses. `hyperlocalise/no-em-dash-copy` checks this.
+
 A message with a number in front of a noun needs a plural: `{count, plural, one {# file} other {# files}}`, with `count` passed as a number. `hyperlocalise/require-plural` checks this.
 
 Do not edit `lang/en-US.json` (or any other `lang/*.json`) when you add or change messages. The Hyperlocalise Web localize workflow ([`.github/workflows/hyperlocalise-web-localize.yml`](../../.github/workflows/hyperlocalise-web-localize.yml)) extracts `lang/en-US.json` from source and syncs translations after merge. Hand edits only cause merge conflicts.

@@ -264,7 +264,7 @@ describe("jobs list bulk actions", () => {
     expect(container.querySelector('[data-board-column="running"]')).toHaveTextContent("Copy two");
   });
 
-  it("shows unfinished locales alongside a successful file job's deadline", () => {
+  it("shows unfinished locales alongside a successful file job's deadline", async () => {
     renderJobs({
       canManageJobs: false,
       nativeJobs: [
@@ -278,7 +278,10 @@ describe("jobs list bulk actions", () => {
       ],
     });
     expect(screen.getByText("Unfinished: ja-JP, it-IT")).toBeVisible();
-    expect(screen.getByTitle(/^Due /)).toBeVisible();
+    const dueChip = document.querySelector("[data-slot='due-chip']")!;
+    expect(dueChip).toBeVisible();
+    await userEvent.hover(dueChip);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Due /);
   });
 
   it.each([

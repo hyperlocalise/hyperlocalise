@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent } from "storybook/test";
 
 import {
   createOrganizationIssue,
@@ -168,6 +168,7 @@ export const NarrowRow: Story = {
     await expect(date).toBeVisible();
     await expect(date.scrollWidth).toBeLessThanOrEqual(date.clientWidth);
     await expect(date.textContent?.length).toBeGreaterThan(0);
-    await expect(date.getAttribute("title")).toBeTruthy();
+    await userEvent.hover(date);
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(/\d{4}/);
   },
 };

@@ -520,8 +520,8 @@ export const PortCompatibility: Story = {
       canvas.getByTestId("visual-workflow-edge-trigger-request-triggeredAt"),
     ).toBeInTheDocument();
 
-    await expect(canvas.getByTitle("url: string")).toBeInTheDocument();
-    await expect(canvas.getByTitle("body: unknown (optional)")).toBeInTheDocument();
+    await expect(canvas.getByTestId("visual-workflow-port-url")).toBeInTheDocument();
+    await expect(canvas.getByTestId("visual-workflow-port-body")).toBeInTheDocument();
 
     for (const type of ["string", "number", "boolean", "object", "array", "unknown"]) {
       await expect(canvas.getAllByText(type).length).toBeGreaterThan(0);
@@ -542,7 +542,7 @@ export const PortCompatibility: Story = {
 
     // A port's dot takes its type's colour and sits on the card's edge, clear of the port's name.
     await expect(getComputedStyle(dataInput).color).not.toBe(getComputedStyle(optionalInput).color);
-    const urlName = within(canvas.getByTitle("url: string")).getByText("url");
+    const urlName = within(canvas.getByTestId("visual-workflow-port-url")).getByText("url");
     await expect(dataInput.getBoundingClientRect().right).toBeLessThanOrEqual(
       urlName.getBoundingClientRect().left,
     );
@@ -554,7 +554,7 @@ export const PortCompatibility: Story = {
 
     await expect(canvas.queryByTestId("visual-workflow-validation-issues")).not.toBeInTheDocument();
 
-    const requestNode = canvas.getByTitle("url: string").closest(".react-flow__node");
+    const requestNode = canvas.getByTestId("visual-workflow-port-url").closest(".react-flow__node");
     await expect(requestNode).not.toBeNull();
     await userEvent.click(requestNode!);
 
@@ -712,9 +712,9 @@ export const LeaveStepSettings: Story = {
     playgroundMode: true,
   },
   play: async ({ canvas }) => {
-    const requestNode = (await canvas.findByTitle("url: string", {}, { timeout: 10_000 })).closest(
-      ".react-flow__node",
-    );
+    const requestNode = (
+      await canvas.findByTestId("visual-workflow-port-url", {}, { timeout: 10_000 })
+    ).closest(".react-flow__node");
     await expect(requestNode).not.toBeNull();
     const openSettings = async () => {
       await userEvent.click(within(requestNode as HTMLElement).getByText("HTTP Request"));
@@ -769,9 +769,9 @@ export const UnsavedChanges: Story = {
     const expectUnsaved = (unsaved: boolean) =>
       waitFor(() => expect(args.onUnsavedChangesChange).toHaveBeenLastCalledWith(unsaved));
     const name = await canvas.findByRole("textbox", { name: "Workflow name" });
-    const requestNode = (await canvas.findByTitle("url: string", {}, { timeout: 10_000 })).closest(
-      ".react-flow__node",
-    );
+    const requestNode = (
+      await canvas.findByTestId("visual-workflow-port-url", {}, { timeout: 10_000 })
+    ).closest(".react-flow__node");
     await expectUnsaved(false);
 
     await userEvent.type(name, "!");
@@ -822,7 +822,7 @@ export const InvalidStep: Story = {
     playgroundMode: true,
   },
   play: async ({ canvas }) => {
-    const step = (await canvas.findByTitle("This step has a problem")).closest(
+    const step = (await canvas.findByText("This step has a problem")).closest(
       '[data-slot="card"]',
     ) as HTMLElement;
     await expect(stepBandShadow(step)).toContain(stepBandColour(step, "--destructive"));
@@ -840,7 +840,7 @@ export const InvalidStep: Story = {
 
     await waitFor(() => expect(stepBandShadow(step)).toContain(stepBandColour(step, "--ring")));
     await expect(stepBandShadow(step)).not.toContain(stepBandColour(step, "--destructive"));
-    await expect(canvas.getByTitle("This step has a problem")).toBeInTheDocument();
+    await expect(canvas.getByText("This step has a problem")).toBeInTheDocument();
 
     await expect(await canvas.findByLabelText("Slack channel ID")).toHaveAttribute(
       "aria-invalid",

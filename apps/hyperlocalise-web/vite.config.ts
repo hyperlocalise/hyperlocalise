@@ -190,6 +190,7 @@ export default defineConfig({
         { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
       ],
       "hyperlocalise/no-em-dash-copy": "error",
+      "hyperlocalise/no-native-title-tooltip": "error",
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-format-locale": "error",

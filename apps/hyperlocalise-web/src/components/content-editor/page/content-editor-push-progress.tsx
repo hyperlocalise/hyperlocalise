@@ -21,6 +21,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Meter } from "@/components/ui/meter";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { contentEditorPushProgressMessages as messages } from "./content-editor-push-progress.messages";
 
@@ -67,30 +68,38 @@ export function ContentEditorPushProgressPercents({
 }) {
   const intl = useIntl();
   return (
-    <span
-      className="inline-flex items-center gap-1 font-mono tabular-nums"
-      title={intl.formatMessage(messages.progressLabel, {
-        translated: translationProgress,
-        approved: approvalProgress,
-      })}
-      aria-label={intl.formatMessage(messages.progressLabel, {
-        translated: translationProgress,
-        approved: approvalProgress,
-      })}
-    >
-      <span className={cn("inline-block w-[4.5ch] text-end", TRANSLATED_TEXT_CLASS)}>
-        <FormattedMessage
-          {...messages.translationPercent}
-          values={{ percent: translationProgress }}
-        />
-      </span>
-      <Text tagName="span" size="inherit" aria-hidden>
-        ·
-      </Text>
-      <span className={cn("inline-block w-[4.5ch] text-end", APPROVED_TEXT_CLASS)}>
-        <FormattedMessage {...messages.approvalPercent} values={{ percent: approvalProgress }} />
-      </span>
-    </span>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            className="inline-flex items-center gap-1 font-mono tabular-nums"
+            aria-label={intl.formatMessage(messages.progressLabel, {
+              translated: translationProgress,
+              approved: approvalProgress,
+            })}
+          />
+        }
+      >
+        <span className={cn("inline-block w-[4.5ch] text-end", TRANSLATED_TEXT_CLASS)}>
+          <FormattedMessage
+            {...messages.translationPercent}
+            values={{ percent: translationProgress }}
+          />
+        </span>
+        <Text tagName="span" size="inherit" aria-hidden>
+          ·
+        </Text>
+        <span className={cn("inline-block w-[4.5ch] text-end", APPROVED_TEXT_CLASS)}>
+          <FormattedMessage {...messages.approvalPercent} values={{ percent: approvalProgress }} />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>
+        {intl.formatMessage(messages.progressLabel, {
+          translated: translationProgress,
+          approved: approvalProgress,
+        })}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

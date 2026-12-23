@@ -134,7 +134,9 @@ export const LocaleFilter: Story = {
     );
 
     await expect(args.onStateChange).toHaveBeenCalledWith({ locale: "fr-FR" });
-    await expect(canvas.getByTitle("Locale: fr-FR")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Remove Locale filter" }).parentElement,
+    ).toHaveTextContent("fr-FR");
   },
 };
 
@@ -149,10 +151,18 @@ export const ActiveChips: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByTitle("Status: Open")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Priority: P1")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Locale: de-DE")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Search: checkout")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Remove Status filter" }).parentElement,
+    ).toHaveTextContent("Open");
+    await expect(
+      canvas.getByRole("button", { name: "Remove Priority filter" }).parentElement,
+    ).toHaveTextContent("P1");
+    await expect(
+      canvas.getByRole("button", { name: "Remove Locale filter" }).parentElement,
+    ).toHaveTextContent("de-DE");
+    await expect(
+      canvas.getByRole("button", { name: "Remove Search filter" }).parentElement,
+    ).toHaveTextContent("checkout");
     await expect(canvas.getByRole("button", { name: "Clear" })).toBeInTheDocument();
     await expect(canvas.getByRole("searchbox", { name: "Search" })).toHaveValue("checkout");
   },

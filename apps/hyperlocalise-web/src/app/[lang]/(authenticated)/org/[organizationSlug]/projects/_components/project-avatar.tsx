@@ -14,6 +14,7 @@
  */
 import { ProjectIconTile } from "@/components/project-icon/project-icon-tile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { resolveProjectIcon } from "@/lib/projects/project-icon";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
@@ -37,27 +38,37 @@ export function ProjectAvatar({
     !compact && project.source === "external_tms" && Boolean(project.externalProviderKind);
 
   return (
-    <span className={cn("relative inline-flex shrink-0", className)} title={project.name}>
-      {project.logoUrl ? (
-        <Avatar size={compact ? "xs" : "default"} shape="square">
-          <AvatarImage src={project.logoUrl} alt="" referrerPolicy="no-referrer" fit="contain" />
-          <AvatarFallback tone="transparent">
-            <ProjectIconTile icon={icon} size={size} />
-          </AvatarFallback>
-        </Avatar>
-      ) : (
-        <ProjectIconTile icon={icon} size={size} />
-      )}
-      {showProviderMark ? (
-        <span className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-resting">
-          <TmsProviderBrandMark
-            providerKind={project.externalProviderKind}
-            compact
-            colored
-            className="size-4 rounded-md border-0 bg-transparent p-0"
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            data-slot="project-avatar"
+            className={cn("relative inline-flex shrink-0", className)}
           />
-        </span>
-      ) : null}
-    </span>
+        }
+      >
+        {project.logoUrl ? (
+          <Avatar size={compact ? "xs" : "default"} shape="square">
+            <AvatarImage src={project.logoUrl} alt="" referrerPolicy="no-referrer" fit="contain" />
+            <AvatarFallback tone="transparent">
+              <ProjectIconTile icon={icon} size={size} />
+            </AvatarFallback>
+          </Avatar>
+        ) : (
+          <ProjectIconTile icon={icon} size={size} />
+        )}
+        {showProviderMark ? (
+          <span className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-resting">
+            <TmsProviderBrandMark
+              providerKind={project.externalProviderKind}
+              compact
+              colored
+              className="size-4 rounded-md border-0 bg-transparent p-0"
+            />
+          </span>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{project.name}</TooltipContent>
+    </Tooltip>
   );
 }

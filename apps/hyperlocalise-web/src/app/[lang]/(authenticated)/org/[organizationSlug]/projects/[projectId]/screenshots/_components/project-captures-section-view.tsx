@@ -63,6 +63,7 @@ import type {
 import { formatVideoTime } from "@/lib/visual-context/video-captions";
 import { List, ListItem } from "@/components/ui/list";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 
@@ -365,9 +366,16 @@ function CaptureGroupCard({
       <Box display="flex" flexSize="grow" flexDirection="column" spacing="1.5u" padding="1.5u">
         <Row spacing="1u" alignY="start">
           <Column alignY="start">
-            <h3 className="truncate font-medium" title={group.title}>
-              {group.title}
-            </h3>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                // The trigger's own children fill the heading.
+                // oxlint-disable-next-line jsx-a11y/heading-has-content
+                render={<h3 className="truncate font-medium" />}
+              >
+                {group.title}
+              </TooltipTrigger>
+              <TooltipContent>{group.title}</TooltipContent>
+            </Tooltip>
             <Text lineClamp={1} font="mono" size="xsmall" tone="subtle" title={group.screenId}>
               {group.screenId}
             </Text>

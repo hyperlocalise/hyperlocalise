@@ -84,6 +84,7 @@ import { useHasGroupTranslationVariants } from "../groups/use-content-editor-gro
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
 import { Meter } from "@/components/ui/meter";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const KEY_WIDTH = 224;
 const LANGUAGE_WIDTH = 320;
@@ -431,7 +432,6 @@ const TranslationCell = observer(function TranslationCell({
         drafts.get(cellKey, query.data?.text ?? "");
         onActivate();
       }}
-      title={draft?.error ?? text ?? intl.formatMessage(messages.missing)}
     >
       {statusBarClassName ? (
         <span
@@ -440,15 +440,22 @@ const TranslationCell = observer(function TranslationCell({
         />
       ) : null}
       {text ? (
-        <span
-          dir="auto"
-          className={cn(
-            "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
-            lines === 2 ? "line-clamp-2" : "line-clamp-1",
-          )}
-        >
-          {formatInternalMarkupForDisplay(text)}
-        </span>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <span
+                dir="auto"
+                className={cn(
+                  "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
+                  lines === 2 ? "line-clamp-2" : "line-clamp-1",
+                )}
+              />
+            }
+          >
+            {formatInternalMarkupForDisplay(text)}
+          </TooltipTrigger>
+          <TooltipContent>{text}</TooltipContent>
+        </Tooltip>
       ) : (
         <span className="row-start-2 min-w-0">
           <span className="inline-flex items-center rounded-md border border-dashed border-border px-1.5 py-0.5 text-xs">
@@ -462,9 +469,12 @@ const TranslationCell = observer(function TranslationCell({
         </span>
       ) : null}
       {draft?.error ? (
-        <span role="alert" className="row-start-2 text-destructive">
-          {intl.formatMessage(messages.retry)}
-        </span>
+        <Tooltip>
+          <TooltipTrigger render={<span role="alert" className="row-start-2 text-destructive" />}>
+            {intl.formatMessage(messages.retry)}
+          </TooltipTrigger>
+          <TooltipContent>{draft.error}</TooltipContent>
+        </Tooltip>
       ) : null}
     </button>
   );
@@ -519,38 +529,38 @@ function LocaleColumnHeader({
         </span>
       ) : null}
       {progress && progressLabel ? (
-        <Box
-          pushToEnd
-          display="flex"
-          flexSize="fixed"
-          alignY="center"
-          spacing="0.75u"
-          title={progressLabel}
-        >
-          <span className="w-12">
-            <Meter
-              size="small"
-              label={progressLabel}
-              segments={[
-                { value: approved, tone: "positive" },
-                { value: progress.translated - approved, tone: "primary" },
-              ]}
-            />
-          </span>
-          <Text
-            tagName="span"
-            aria-hidden
-            size="xxsmall"
-            weight="regular"
-            tone="subtle"
-            numeric="tabular"
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.75u" />
+            }
           >
-            {intl.formatNumber(progress.translated / 100, {
-              style: "percent",
-              maximumFractionDigits: 0,
-            })}
-          </Text>
-        </Box>
+            <span className="w-12">
+              <Meter
+                size="small"
+                label={progressLabel}
+                segments={[
+                  { value: approved, tone: "positive" },
+                  { value: progress.translated - approved, tone: "primary" },
+                ]}
+              />
+            </span>
+            <Text
+              tagName="span"
+              aria-hidden
+              size="xxsmall"
+              weight="regular"
+              tone="subtle"
+              numeric="tabular"
+            >
+              {intl.formatNumber(progress.translated / 100, {
+                style: "percent",
+                maximumFractionDigits: 0,
+              })}
+            </Text>
+          </TooltipTrigger>
+          <TooltipContent>{progressLabel}</TooltipContent>
+        </Tooltip>
       ) : null}
     </Box>
   );
@@ -968,7 +978,6 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                   aria-colindex={1}
                   // In Select mode, named by the key alone, not the tick box's "Select …" label.
                   aria-labelledby={showSelection ? `${keyIdPrefix}-${row.index}` : undefined}
-                  title={rowKey}
                   className={cn(
                     "sticky start-0 z-10 col-start-1 row-span-full isolate flex h-full items-center gap-1.5 border-e bg-background px-3 font-mono text-xs transition-shadow",
                     isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
@@ -997,14 +1006,21 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                       }}
                     />
                   ) : null}
-                  <Text
-                    tagName="span"
-                    id={`${keyIdPrefix}-${row.index}`}
-                    lineClamp={1}
-                    size="inherit"
-                  >
-                    {rowKey}
-                  </Text>
+                  <Tooltip whenTruncated>
+                    <TooltipTrigger
+                      render={
+                        <Text
+                          tagName="span"
+                          id={`${keyIdPrefix}-${row.index}`}
+                          lineClamp={1}
+                          size="inherit"
+                        />
+                      }
+                    >
+                      {rowKey}
+                    </TooltipTrigger>
+                    <TooltipContent>{rowKey}</TooltipContent>
+                  </Tooltip>
                   {contentEditorRepeatCount(segment) > 0 ? (
                     <ContentEditorOccurrenceBadge
                       count={contentEditorRepeatCount(segment)}
@@ -1032,16 +1048,22 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                         className="row-span-full space-y-0.5 self-center px-4 py-2"
                       />
                     ) : column.index === 0 ? (
-                      <span
-                        dir="auto"
-                        title={segment.sourceText}
-                        className={cn(
-                          "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words px-4",
-                          lines === 2 ? "line-clamp-2" : "line-clamp-1",
-                        )}
-                      >
-                        {formatInternalMarkupForDisplay(segment.sourceText)}
-                      </span>
+                      <Tooltip whenTruncated>
+                        <TooltipTrigger
+                          render={
+                            <span
+                              dir="auto"
+                              className={cn(
+                                "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words px-4",
+                                lines === 2 ? "line-clamp-2" : "line-clamp-1",
+                              )}
+                            />
+                          }
+                        >
+                          {formatInternalMarkupForDisplay(segment.sourceText)}
+                        </TooltipTrigger>
+                        <TooltipContent>{segment.sourceText}</TooltipContent>
+                      </Tooltip>
                     ) : pluralForms ? (
                       <ContentEditorMultilingualKeyPluralCell
                         config={config}
