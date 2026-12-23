@@ -126,7 +126,7 @@ import {
   type ProjectIcon,
   type ProjectIconColor,
   type ProjectIconName,
-} from "@/lib/projects/project-icon";
+} from "./project-icon";
 
 /** Phosphor component for each pickable icon name. */
 export const PROJECT_ICON_COMPONENTS: Record<ProjectIconName, Icon> = {

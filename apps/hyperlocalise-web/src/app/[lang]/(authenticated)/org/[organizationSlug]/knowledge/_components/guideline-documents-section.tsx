@@ -42,7 +42,7 @@ import {
   WorkspaceGroupedTable,
   type WorkspaceGroupedTableColumn,
 } from "../../_components/workspace-grouped-table";
-import { ResourceIdentity } from "@/components/project-icon/resource-identity";
+import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
 import {
