@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
@@ -284,6 +285,29 @@ func TestEditorCatParseBackDocument(t *testing.T) {
 		document := editorCatDownloadedDocument(t, api, scope, sourcePath)
 		require.Contains(t, document, "Legal")
 		require.Empty(t, editorCatParseBack(t, api, scope, sourcePath, document).Unmapped)
+	})
+
+	t.Run("saves the rest of a saved copy with an edit, so the download shows the edit", func(t *testing.T) {
+		const sourcePath = "docs/guide.md"
+		source := []byte("# Welcome\n\nRead the guide first.\n")
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := mustEditorCatStoredSource(t, api, scope, sourcePath, source, "text/markdown")
+		entries, err := translationfileparser.NewDefaultStrategy().Parse(sourcePath, source)
+		require.NoError(t, err)
+		for key, text := range entries {
+			mustEditorCatKey(t, scope, fileID, key, text)
+		}
+		mustEditorCatSavedTarget(t, api, scope, fileID, sourcePath, "fr", []byte("# Bienvenue\n\nLisez le guide.\n"), time.Now().Add(-time.Hour))
+
+		document := editorCatDownloadedDocument(t, api, scope, sourcePath)
+		edited := strings.Replace(document, "Lisez le guide.", "Lisez d'abord le guide.", 1)
+		require.NotEqual(t, document, edited)
+		result := editorCatParseBack(t, api, scope, sourcePath, edited)
+		require.Empty(t, result.Unmapped)
+		for _, change := range result.Changes {
+			mustEditorCatTranslation(t, scope, change.ExternalStringID, "fr", change.TargetText, "draft")
+		}
+		require.Equal(t, edited, editorCatDownloadedDocument(t, api, scope, sourcePath))
 	})
 
 	t.Run("refuses what it cannot map", func(t *testing.T) {

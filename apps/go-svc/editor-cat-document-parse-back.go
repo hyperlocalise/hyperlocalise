@@ -111,7 +111,9 @@ func (api *editorCatAPI) parseBackDocument(r *http.Request, actor editorCatActor
 
 // parseBackKeys reads the segments as the download of the file writes them
 // (loadEditorCatReadyTranslationValues): the editor opens that document, so text compares equal
-// until someone edits it.
+// until someone edits it. Markdown can show a saved copy of the whole file instead. Its text
+// that differs from the segments counts as changed on purpose: the copy is shown until the
+// segments cover the file, so saving only the edited paragraph would leave the edit unseen.
 func (api *editorCatAPI) parseBackKeys(r *http.Request, actor editorCatActor, project editorCatProject, sourceFileID, targetLocale string) ([]editorCatParseBackKey, error) {
 	rows, err := api.Pool.Query(r.Context(), `
         select k.id::text, k.key, k.source_text,

@@ -159,6 +159,11 @@ func TestIssueSheetFeed(t *testing.T) {
 		}
 	})
 
+	t.Run("reads a cursor time with an offset Postgres refuses", func(t *testing.T) {
+		rec := issueSheetGet(t, api, scope, issue+"/feed?"+url.Values{"cursor": {"2026-06-01 10:00:00+20|1|" + first}}.Encode())
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	})
+
 	t.Run("deletes a comment with its replies", func(t *testing.T) {
 		require.Equal(t, http.StatusNotFound, issueSheetDelete(t, api, scope, other+"/comments/"+first).Code, "the comment is on another query")
 		require.Equal(t, http.StatusNotFound, issueSheetDelete(t, api, scope, issue+"/comments/"+uuid.NewString()).Code)

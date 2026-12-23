@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -12,9 +11,11 @@ import (
 
 type feedCursor struct {
 	createdAt string
-	sortRank  int
-	id        string
-	issueID   string
+	// after is createdAt as a time, for the query: Postgres refuses offsets that Go accepts.
+	after    time.Time
+	sortRank int
+	id       string
+	issueID  string
 }
 
 func parseFeedCursor(raw string) (feedCursor, bool) {
@@ -23,7 +24,8 @@ func parseFeedCursor(raw string) (feedCursor, bool) {
 		return feedCursor{}, false
 	}
 	createdAt := parts[0]
-	if !isFeedCursorTime(createdAt) {
+	after, ok := parseFeedCursorTime(createdAt)
+	if !ok {
 		return feedCursor{}, false
 	}
 	if parts[1] != "0" && parts[1] != "1" {
@@ -34,7 +36,7 @@ func parseFeedCursor(raw string) (feedCursor, bool) {
 	if !isLegacyIssueUUID(id) {
 		return feedCursor{}, false
 	}
-	cursor := feedCursor{createdAt: createdAt, sortRank: sortRank, id: id}
+	cursor := feedCursor{createdAt: createdAt, after: after, sortRank: sortRank, id: id}
 	if len(parts) == 4 {
 		if !isLegacyIssueUUID(parts[3]) {
 			return feedCursor{}, false
@@ -48,12 +50,13 @@ func parseFeedCursor(raw string) (feedCursor, bool) {
 // needs them, and RFC3339. Both parse with or without a fraction of a second.
 var feedCursorTimeLayouts = []string{"2006-01-02 15:04:05Z07", "2006-01-02 15:04:05Z07:00", time.RFC3339}
 
-// isFeedCursorTime reports whether the query can cast a cursor's time to timestamptz.
-func isFeedCursorTime(value string) bool {
-	return slices.ContainsFunc(feedCursorTimeLayouts, func(layout string) bool {
-		_, err := time.Parse(layout, value)
-		return err == nil
-	})
+func parseFeedCursorTime(value string) (time.Time, bool) {
+	for _, layout := range feedCursorTimeLayouts {
+		if parsed, err := time.Parse(layout, value); err == nil {
+			return parsed, true
+		}
+	}
+	return time.Time{}, false
 }
 
 func encodeFeedCursor(c feedCursor) string {
@@ -213,7 +216,7 @@ func (api *issueSheetAPI) queryFeedPage(
 	}
 	cursorFilter := ""
 	if cursor != nil {
-		args = append(args, cursor.createdAt, cursor.sortRank, cursor.id)
+		args = append(args, cursor.after, cursor.sortRank, cursor.id)
 		cursorFilter = ` and (feed.created_at, feed.sort_rank, feed.id) > ($4::timestamptz, $5, $6::uuid)`
 	}
 	args = append(args, limit)
