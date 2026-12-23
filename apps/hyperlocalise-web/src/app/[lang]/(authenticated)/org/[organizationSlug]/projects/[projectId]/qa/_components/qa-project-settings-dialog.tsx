@@ -778,35 +778,37 @@ const QaEstimationThreshold = observer(function QaEstimationThreshold({
   const intl = useIntl();
   const domainFloor = QA_DOMAIN_PROFILES[scoring.domain].minEstimationThreshold;
   return (
-    <Field orientation="horizontal" className="rounded-lg bg-muted-faint p-3">
-      <FieldContent>
-        <FieldLabel htmlFor="qa-estimation-threshold">
-          {intl.formatMessage(messages.estimationThreshold)}
-        </FieldLabel>
-        <FieldDescription>
-          {intl.formatMessage(messages.estimationThresholdHelp)}
-          {domainFloor > 0
-            ? ` ${intl.formatMessage(messages.estimationThresholdFloor, { domainFloor })}`
-            : null}
-        </FieldDescription>
-      </FieldContent>
-      <Input
-        id="qa-estimation-threshold"
-        type="number"
-        inputMode="numeric"
-        className="w-24"
-        min={QA_SCORE_THRESHOLD_MIN}
-        max={QA_SCORE_THRESHOLD_MAX}
-        step={1}
-        disabled={disabled}
-        value={scoring.estimationThreshold}
-        onChange={(event) => {
-          const value = Number(event.target.value);
-          if (!Number.isFinite(value)) return;
-          store.updateScoring(scoring, { estimationThreshold: clampScore(value) });
-        }}
-      />
-    </Field>
+    <Box background="faint" borderRadius="medium" padding="1.5u">
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor="qa-estimation-threshold">
+            {intl.formatMessage(messages.estimationThreshold)}
+          </FieldLabel>
+          <FieldDescription>
+            {intl.formatMessage(messages.estimationThresholdHelp)}
+            {domainFloor > 0
+              ? ` ${intl.formatMessage(messages.estimationThresholdFloor, { domainFloor })}`
+              : null}
+          </FieldDescription>
+        </FieldContent>
+        <Input
+          id="qa-estimation-threshold"
+          type="number"
+          inputMode="numeric"
+          className="w-24"
+          min={QA_SCORE_THRESHOLD_MIN}
+          max={QA_SCORE_THRESHOLD_MAX}
+          step={1}
+          disabled={disabled}
+          value={scoring.estimationThreshold}
+          onChange={(event) => {
+            const value = Number(event.target.value);
+            if (!Number.isFinite(value)) return;
+            store.updateScoring(scoring, { estimationThreshold: clampScore(value) });
+          }}
+        />
+      </Field>
+    </Box>
   );
 });
 

@@ -37,7 +37,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldContent,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -261,7 +267,7 @@ export function JobTemplateDialog({
                 </fieldset>
               ) : null}
 
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.name}>
                   <FormattedMessage {...messages.nameLabel} />
                 </FieldLabel>
@@ -275,7 +281,7 @@ export function JobTemplateDialog({
                 <FieldError errors={nameError ? [{ message: nameError }] : undefined} />
               </Field>
 
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.description}>
                   <FormattedMessage {...messages.descriptionLabel} />
                 </FieldLabel>
@@ -289,25 +295,24 @@ export function JobTemplateDialog({
                 />
               </Field>
 
-              <Field
-                orientation="horizontal"
-                className="items-start justify-between gap-4 rounded-lg border border-border p-4"
-              >
-                <Box display="grid" spacing="0.5u">
-                  <FieldLabel htmlFor={ids.startWithAi}>
-                    <FormattedMessage {...messages.startWithAiLabel} />
-                  </FieldLabel>
-                  <FieldDescription>
-                    <FormattedMessage {...messages.startWithAiHint} />
-                  </FieldDescription>
-                </Box>
-                <Switch
-                  id={ids.startWithAi}
-                  checked={values.startWithAi}
-                  disabled={disabled}
-                  onCheckedChange={(checked) => update({ startWithAi: checked })}
-                />
-              </Field>
+              <Box borderRadius="medium" border="standard" padding="2u">
+                <Field orientation="horizontal">
+                  <FieldContent>
+                    <FieldLabel htmlFor={ids.startWithAi}>
+                      <FormattedMessage {...messages.startWithAiLabel} />
+                    </FieldLabel>
+                    <FieldDescription>
+                      <FormattedMessage {...messages.startWithAiHint} />
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id={ids.startWithAi}
+                    checked={values.startWithAi}
+                    disabled={disabled}
+                    onCheckedChange={(checked) => update({ startWithAi: checked })}
+                  />
+                </Field>
+              </Box>
 
               <Box tagName="section" display="grid" spacing="1.5u">
                 <Title tagName="h3" size="xxsmall" weight="medium">
@@ -500,7 +505,7 @@ function JobTemplateStepEditor({
         </Row>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={ids.kind}>
               <FormattedMessage {...messages.stepKindLabel} />
             </FieldLabel>
@@ -526,7 +531,7 @@ function JobTemplateStepEditor({
               </SelectContent>
             </Select>
           </Field>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={ids.title}>
               <FormattedMessage {...messages.stepTitleLabel} />
             </FieldLabel>
@@ -557,7 +562,7 @@ function JobTemplateStepEditor({
         />
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={ids.due}>
               <FormattedMessage {...messages.dueInHoursLabel} />
             </FieldLabel>
@@ -574,7 +579,7 @@ function JobTemplateStepEditor({
             <FieldError errors={errors?.dueInHours ? [{ message: hoursError }] : undefined} />
           </Field>
           {index > 0 ? (
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={ids.reviewer}>
                 <FormattedMessage {...messages.differentReviewerLabel} />
               </FieldLabel>
@@ -601,7 +606,7 @@ function JobTemplateStepEditor({
             </Field>
           ) : null}
           {step.assignment.mode === "claim" ? (
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={ids.claimWithin}>
                 <FormattedMessage {...messages.claimWithinHoursLabel} />
               </FieldLabel>

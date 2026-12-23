@@ -77,7 +77,7 @@ export function ProjectSourceLocalePicker({
   }, [intl, value]);
 
   return (
-    <Field className="gap-1">
+    <Field density="compact">
       <FieldLabel htmlFor={fieldId}>
         <FormattedMessage {...projectLocalePickerMessages.sourceLocaleLabel} />
       </FieldLabel>
@@ -212,7 +212,7 @@ export function ProjectTargetLocalesPicker({
   }
 
   return (
-    <Field className="gap-1.5">
+    <Field density="compact">
       <FieldLabel id={fieldId}>
         {labelMessage ? (
           <FormattedMessage {...labelMessage} />

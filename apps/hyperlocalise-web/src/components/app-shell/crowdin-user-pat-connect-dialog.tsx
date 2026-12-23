@@ -139,7 +139,7 @@ export function CrowdinUserPatConnectDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Field className="gap-2">
+        <Field density="compact">
           <FieldLabel htmlFor={tokenFieldId}>
             <FormattedMessage {...crowdinUserPatConnectDialogMessages.tokenLabel} />
           </FieldLabel>

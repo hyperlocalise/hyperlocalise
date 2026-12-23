@@ -166,7 +166,7 @@ export function ProjectDialog({
           <ScrollArea overscroll="contain" height="fill">
             <Box display="grid" spacing="2u" paddingX="3u" paddingY="2u">
               {showTemplatePicker ? (
-                <Field className="gap-1.5">
+                <Field density="compact">
                   <FieldLabel htmlFor={templateId}>
                     <FormattedMessage {...projectDialogMessages.templateLabel} />
                   </FieldLabel>
@@ -198,7 +198,7 @@ export function ProjectDialog({
                   ) : null}
                 </Field>
               ) : null}
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={nameId}>
                   <FormattedMessage {...projectDialogMessages.nameLabel} />
                 </FieldLabel>
@@ -277,7 +277,7 @@ export function ProjectDialog({
                   }
                 />
                 <CollapsibleContent className="pt-2">
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor={descriptionId}>
                       <FormattedMessage {...projectDialogMessages.descriptionLabel} />
                     </FieldLabel>

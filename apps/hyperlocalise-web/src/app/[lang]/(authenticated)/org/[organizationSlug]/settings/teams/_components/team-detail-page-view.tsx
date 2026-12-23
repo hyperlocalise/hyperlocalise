@@ -253,7 +253,7 @@ function ChangeTeamMemberRoleDialog({
             </Select>
             <FieldDescription>{getTeamRoleDescription(role, intl, isVendorTeam)}</FieldDescription>
             {isLastManager && role !== "manager" ? (
-              <FieldDescription className="text-destructive">
+              <FieldDescription tone="critical">
                 <FormattedMessage {...teamDetailPageViewMessages.lastVendorManagerWarning} />
               </FieldDescription>
             ) : null}

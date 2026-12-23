@@ -29,7 +29,7 @@ import {
   ComboboxList,
   ComboboxValue,
 } from "@/components/ui/combobox";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, type FieldWidth } from "@/components/ui/field";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -143,7 +143,7 @@ export function ReportsFilterBar({
       <ReportSelect
         key="project"
         label={projectLabel}
-        className="w-full"
+        width="full"
         value={state.projectId ?? ALL}
         options={[
           { value: ALL, label: intl.formatMessage(messages.allProjects) },
@@ -178,7 +178,7 @@ export function ReportsFilterBar({
     more.push(
       <TaskPicker
         key="task"
-        className="w-full"
+        width="full"
         organizationSlug={organizationSlug}
         projectId={state.projectId}
         value={state.jobId}
@@ -199,7 +199,7 @@ export function ReportsFilterBar({
       <ReportSelect
         key="language"
         label={label}
-        className="w-full"
+        width="full"
         value={state.targetLocale ?? ALL}
         options={[
           { value: ALL, label: intl.formatMessage(messages.allLanguages) },
@@ -222,7 +222,7 @@ export function ReportsFilterBar({
       <ReportSelect
         key="step"
         label={label}
-        className="w-full"
+        width="full"
         value={state.step}
         options={REPORT_STEPS.map((step) => ({ value: step, label: stepLabel(intl, step) }))}
         onChange={(value) => onChange({ step: value as ReportsUrlState["step"] })}
@@ -292,7 +292,7 @@ export function ReportsFilterBar({
       <ReportSelect
         key="rateCard"
         label={intl.formatMessage(messages.rateCard)}
-        className="w-full"
+        width="full"
         value={chosenRateCard(state, settings) ?? ALL}
         disabled={settings.rateCardNames.length === 0}
         options={
@@ -408,7 +408,7 @@ function AiFilterSelect<T extends string>({
   return (
     <ReportSelect
       label={dimensionLabel(intl, dimension)}
-      className="w-full"
+      width="full"
       value={state.aiFilters[dimension] ?? ALL}
       options={[
         { value: ALL, label: intl.formatMessage(aiMessages.allValues) },
@@ -435,7 +435,7 @@ export function ReportSelect({
   options,
   onChange,
   disabled,
-  className,
+  width = "sm",
   hideLabel,
   placeholder,
 }: {
@@ -444,7 +444,7 @@ export function ReportSelect({
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
   disabled?: boolean;
-  className?: string;
+  width?: FieldWidth;
   /** In a table row, where the column heading already says what the field is. */
   hideLabel?: boolean;
   /** Shown while nothing is chosen. */
@@ -452,8 +452,8 @@ export function ReportSelect({
 }) {
   const id = useId();
   return (
-    <Field className={className ?? "w-full sm:w-48"}>
-      <FieldLabel htmlFor={id} className={hideLabel ? "sr-only" : undefined}>
+    <Field width={width}>
+      <FieldLabel htmlFor={id} visuallyHidden={hideLabel}>
         {label}
       </FieldLabel>
       <Select
@@ -547,7 +547,7 @@ function TaskPicker({
   onChange,
   label,
   placeholder,
-  className,
+  width = "md",
   hideLabel,
 }: {
   organizationSlug: string;
@@ -556,7 +556,7 @@ function TaskPicker({
   onChange: (jobId: string | null) => void;
   label?: string;
   placeholder?: string;
-  className?: string;
+  width?: FieldWidth;
   /** In the filter bar, where the placeholder already says what the field is. */
   hideLabel?: boolean;
 }) {
@@ -579,8 +579,8 @@ function TaskPicker({
   });
   const text = label ?? intl.formatMessage(messages.task);
   return (
-    <Field className={className ?? "w-full sm:w-64"}>
-      <FieldLabel htmlFor={id} className={hideLabel ? "sr-only" : undefined}>
+    <Field width={width}>
+      <FieldLabel htmlFor={id} visuallyHidden={hideLabel}>
         {text}
       </FieldLabel>
       <Combobox<ReportTask>
@@ -646,8 +646,8 @@ function TasksPicker({
     return task ? [task] : [];
   });
   return (
-    <Field className="w-full sm:w-80">
-      <FieldLabel htmlFor={id} className="sr-only">
+    <Field width="xl">
+      <FieldLabel htmlFor={id} visuallyHidden>
         {intl.formatMessage(messages.tasks)}
       </FieldLabel>
       <Combobox<ReportTask, true>

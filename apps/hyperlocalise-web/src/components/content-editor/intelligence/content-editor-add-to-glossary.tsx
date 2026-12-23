@@ -293,7 +293,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           {sharedWithTeamNote}
         </Text>
         <Box display="grid" minWidth="0" spacing="0.75u">
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={primaryTermId}>
               <FormattedMessage
                 {...contentEditorIntelligencePanelMessages.addToGlossaryPrimaryLabel}
@@ -314,7 +314,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         </Box>
         {translatable ? (
           <Box display="grid" minWidth="0" spacing="0.75u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={targetTermId}>
                 <FormattedMessage
                   {...contentEditorIntelligencePanelMessages.addToGlossaryTargetLabel}
@@ -334,7 +334,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             />
           </Box>
         ) : null}
-        <Field className="gap-1.5">
+        <Field density="compact">
           <FieldLabel htmlFor={definitionId}>
             <FormattedMessage
               {...contentEditorIntelligencePanelMessages.addToGlossaryDefinitionLabel}
@@ -472,7 +472,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             </DialogTitle>
           </DialogHeader>
           <FieldGroup>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={newGlossaryNameId}>
                 <FormattedMessage
                   {...contentEditorIntelligencePanelMessages.addToGlossaryCreateNameLabel}

@@ -108,7 +108,7 @@ function CrowdinOAuthSetupFields({
 
   return (
     <>
-      <Field className="gap-2">
+      <Field density="compact">
         <FieldLabel htmlFor={redirectUriFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthCallbackUrlLabel)}
         </FieldLabel>
@@ -175,7 +175,7 @@ function CrowdinOAuthSetupFields({
         ) : null}
       </Box>
 
-      <Field className="gap-2">
+      <Field density="compact">
         <FieldLabel htmlFor={oauthClientIdFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthClientIdLabel)}
         </FieldLabel>
@@ -193,7 +193,7 @@ function CrowdinOAuthSetupFields({
         />
       </Field>
 
-      <Field className="gap-2">
+      <Field density="compact">
         <FieldLabel htmlFor={oauthClientSecretFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthClientSecretLabel)}
         </FieldLabel>
@@ -380,7 +380,7 @@ export function TmsProviderCredentialPanel({
       ) : null}
 
       {isCrowdin && onCrowdinAuthModeChange && crowdinAuthModeFieldId ? (
-        <Field className="gap-2">
+        <Field density="compact">
           <FieldLabel htmlFor={crowdinAuthModeFieldId}>
             {intl.formatMessage(tmsProviderCredentialPanelMessages.authenticationMethodLabel)}
           </FieldLabel>
@@ -432,7 +432,7 @@ export function TmsProviderCredentialPanel({
         </Text>
       ) : null}
 
-      <Field className="gap-2">
+      <Field density="compact">
         <FieldLabel htmlFor={displayNameFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.displayNameLabel)}
         </FieldLabel>
@@ -447,7 +447,7 @@ export function TmsProviderCredentialPanel({
       </Field>
 
       {isCrowdinPatMode ? (
-        <Field className="gap-2">
+        <Field density="compact">
           <FieldLabel htmlFor={baseUrlFieldId}>
             {intl.formatMessage(tmsProviderCredentialPanelMessages.apiBaseUrlLabel)}
           </FieldLabel>
@@ -521,7 +521,7 @@ export function TmsProviderCredentialPanel({
       ) : null}
 
       {showOrgApiTokenField ? (
-        <Field className="gap-2">
+        <Field density="compact">
           <FieldLabel htmlFor={secretFieldId}>
             {intl.formatMessage(tmsProviderCredentialPanelMessages.apiTokenSecretLabel)}
           </FieldLabel>
@@ -578,7 +578,7 @@ export function TmsProviderCredentialPanel({
             }
           />
           <CollapsibleContent className="pt-1">
-            <Field className="gap-2">
+            <Field density="compact">
               <FieldLabel htmlFor={baseUrlFieldId}>
                 {intl.formatMessage(tmsProviderCredentialPanelMessages.baseUrlOptionalLabel)}
               </FieldLabel>

@@ -267,7 +267,7 @@ const KeywordScreen = observer(function KeywordScreen({
           store.commitLocalSearch(catalog);
         }}
       >
-        <Field className="min-w-48 flex-1">
+        <Field width="fill">
           <FieldLabel htmlFor="keyword-query">{t(messages.query)}</FieldLabel>
           <Input
             id="keyword-query"

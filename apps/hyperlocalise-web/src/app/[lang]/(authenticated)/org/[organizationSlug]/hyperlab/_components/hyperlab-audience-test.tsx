@@ -93,8 +93,8 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
         }}
       >
         {names.map((name) => (
-          <Field key={name} className="w-52 max-w-full">
-            <FieldLabel htmlFor={`hyperlab-sample-${name}`} className="break-all">
+          <Field key={name} width="sm">
+            <FieldLabel htmlFor={`hyperlab-sample-${name}`} breakBehavior="all">
               {HYPERLAB_ATTRIBUTE_PRESETS.find((preset) => preset.name === name)?.label ?? name}
             </FieldLabel>
             <Input

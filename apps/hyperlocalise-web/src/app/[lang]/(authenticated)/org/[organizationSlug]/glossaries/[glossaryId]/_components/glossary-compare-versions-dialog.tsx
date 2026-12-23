@@ -208,7 +208,7 @@ function VersionSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field className="gap-1.5">
+    <Field density="compact">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select value={value} onValueChange={(next) => next && onChange(next)}>
         <SelectTrigger id={id} width="full">

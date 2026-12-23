@@ -110,7 +110,7 @@ export function SetBudgetDialog({
         </DialogHeader>
         <Box display="grid" spacing="2u">
           <ReportSelect
-            className="w-full"
+            width="full"
             label={intl.formatMessage(messages.project)}
             placeholder={intl.formatMessage(messages.chooseProject)}
             value={projectId}
@@ -132,7 +132,7 @@ export function SetBudgetDialog({
             />
           </Field>
           <ReportSelect
-            className="w-full"
+            width="full"
             label={intl.formatMessage(messages.rateCard)}
             value={rateCard}
             options={[

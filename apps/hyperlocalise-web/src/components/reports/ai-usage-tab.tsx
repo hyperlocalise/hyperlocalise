@@ -486,7 +486,7 @@ function AiUsageTable({
         <>
           <ReportSelect
             label={intl.formatMessage(messages.groupBy)}
-            className="w-40"
+            width="xs"
             value={state.aiGroup}
             options={options}
             onChange={(value) => {
@@ -496,7 +496,7 @@ function AiUsageTable({
           />
           <ReportSelect
             label={intl.formatMessage(messages.thenBy)}
-            className="w-40"
+            width="xs"
             value={state.aiThen ?? NONE}
             options={[
               { value: NONE, label: intl.formatMessage(messages.thenByNone) },

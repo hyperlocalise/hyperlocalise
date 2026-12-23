@@ -59,6 +59,19 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog";
+import {
+  Field,
+  FieldContent,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldTitle,
+} from "./field";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
   Sheet,
@@ -234,6 +247,67 @@ describe("components without className", () => {
     expect(screen.getByTestId("class")).not.toHaveClass("p-9");
     expect(screen.queryByTestId("bar")?.className ?? "").not.toContain("p-9");
     expect(screen.getByTestId("style").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the field parts", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <FieldSet data-testid="set" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <FieldLegend data-testid="legend" className="p-9">
+            Legend
+          </FieldLegend>
+          {/* @ts-expect-error className is not a prop */}
+          <FieldGroup data-testid="group" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <Field data-testid="field" className="p-9">
+              {/* @ts-expect-error className is not a prop */}
+              <FieldContent data-testid="content" className="p-9">
+                {/* @ts-expect-error className is not a prop */}
+                <FieldLabel data-testid="label" className="p-9">
+                  Label
+                </FieldLabel>
+                {/* @ts-expect-error className is not a prop */}
+                <FieldTitle data-testid="title" className="p-9">
+                  Title
+                </FieldTitle>
+                {/* @ts-expect-error className is not a prop */}
+                <FieldDescription data-testid="description" className="p-9">
+                  Help
+                </FieldDescription>
+                {/* @ts-expect-error className is not a prop */}
+                <FieldError data-testid="error" className="p-9">
+                  Wrong
+                </FieldError>
+              </FieldContent>
+              <FieldControl
+                // @ts-expect-error className is not a prop
+                className="p-9"
+                render={<button type="button" data-testid="control" />}
+              />
+            </Field>
+            {/* @ts-expect-error className is not a prop */}
+            <FieldSeparator data-testid="separator" className="p-9" />
+          </FieldGroup>
+        </FieldSet>
+      </>,
+    );
+    for (const part of [
+      "set",
+      "legend",
+      "group",
+      "field",
+      "content",
+      "label",
+      "title",
+      "description",
+      "error",
+      "control",
+      "separator",
+    ]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
   });
 
   it("ignores styling passed to a spinner", () => {
