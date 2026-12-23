@@ -12,9 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { observer } from "mobx-react-lite";
+import { useState } from "react";
 import { PlusIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -33,7 +33,6 @@ import { formatSignedDelta } from "./domain-research-format";
 import { DomainResearchTextareaDialog } from "./domain-research-textarea-dialog";
 import { domainRanksViewMessages as messages } from "./domain-ranks-view.messages";
 import { liveDomainResearchQueryKey, useLiveDomainResearch } from "./use-live-domain-research";
-import { useDomainResearchShellStore } from "../store/domains-store-context";
 
 const RANK_GRID =
   "grid grid-cols-[minmax(12rem,1.2fr)_repeat(2,minmax(4rem,0.4fr))_minmax(10rem,1fr)_minmax(4.5rem,0.45fr)_minmax(5rem,0.4fr)] items-center gap-3 px-3 py-2.5";
@@ -50,7 +49,7 @@ function parseKeywordLines(value: string) {
   return [...unique.values()].slice(0, 20).map((keyword) => ({ keyword }));
 }
 
-export const DomainRanksView = observer(function DomainRanksView({
+export function DomainRanksView({
   linkedDomainId,
   organizationSlug,
 }: {
@@ -62,13 +61,41 @@ export const DomainRanksView = observer(function DomainRanksView({
   const { client: goSvcClient } = useGoSvcClient();
   const catalog = useDomainResearchCatalog(linkedDomainId);
   const liveResearch = useLiveDomainResearch(organizationSlug, linkedDomainId);
-  const { ui } = useDomainResearchShellStore();
+  const [addOpen, setAddOpen] = useState(false);
+  const marketId = catalog?.market.id;
+
+  function reloadResearch() {
+    return queryClient.invalidateQueries({
+      queryKey: liveDomainResearchQueryKey(organizationSlug ?? "", linkedDomainId),
+    });
+  }
+
+  const addKeywordsMutation = useMutation({
+    mutationFn: async (keywords: { keyword: string }[]) => {
+      await goSvcClient.domains.trackRanks(organizationSlug!, linkedDomainId, {
+        marketId: marketId!,
+        keywords,
+      });
+      await reloadResearch();
+    },
+    onSuccess: () => toast.success(intl.formatMessage(messages.addSuccess)),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.addError))),
+  });
+  const refreshMutation = useMutation({
+    mutationFn: async () => {
+      await goSvcClient.domains.refreshRanks(organizationSlug!, linkedDomainId);
+      await reloadResearch();
+    },
+    onSuccess: () => toast.success(intl.formatMessage(messages.refreshSuccess)),
+    onError: (error) =>
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.refreshError))),
+  });
 
   if (!catalog) {
     return null;
   }
 
-  const marketId = catalog.market.id;
   const ranks = catalog.ranks;
 
   async function addKeywords(value: string) {
@@ -80,40 +107,11 @@ export const DomainRanksView = observer(function DomainRanksView({
       toast.success(intl.formatMessage(messages.addSuccess));
       return true;
     }
-    ui.setRanksAddPending(true);
     try {
-      await goSvcClient.domains.trackRanks(organizationSlug, linkedDomainId, {
-        marketId,
-        keywords,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: liveDomainResearchQueryKey(organizationSlug, linkedDomainId),
-      });
-      toast.success(intl.formatMessage(messages.addSuccess));
+      await addKeywordsMutation.mutateAsync(keywords);
       return true;
-    } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.addError)));
+    } catch {
       return false;
-    } finally {
-      ui.setRanksAddPending(false);
-    }
-  }
-
-  async function refreshRanks() {
-    if (!organizationSlug || !liveResearch.live) {
-      return;
-    }
-    ui.setRanksRefreshPending(true);
-    try {
-      await goSvcClient.domains.refreshRanks(organizationSlug, linkedDomainId);
-      await queryClient.invalidateQueries({
-        queryKey: liveDomainResearchQueryKey(organizationSlug, linkedDomainId),
-      });
-      toast.success(intl.formatMessage(messages.refreshSuccess));
-    } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.refreshError)));
-    } finally {
-      ui.setRanksRefreshPending(false);
     }
   }
 
@@ -124,17 +122,17 @@ export const DomainRanksView = observer(function DomainRanksView({
           <Button
             size="sm"
             variant="outline"
-            pending={ui.ranksRefreshPending}
+            pending={refreshMutation.isPending}
             disabled={ranks.length === 0}
             onClick={() => {
-              void refreshRanks();
+              refreshMutation.mutate();
             }}
           >
             <ArrowClockwiseIcon data-icon="inline-start" />
             <FormattedMessage {...messages.refreshCta} />
           </Button>
         ) : null}
-        <Button size="sm" variant="outline" onClick={() => ui.setRanksAddOpen(true)}>
+        <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
           <PlusIcon />
           <FormattedMessage {...messages.addCta} />
         </Button>
@@ -146,7 +144,7 @@ export const DomainRanksView = observer(function DomainRanksView({
           title={<FormattedMessage {...messages.emptyTitle} />}
           description={<FormattedMessage {...messages.emptyDescription} />}
           action={
-            <Button size="sm" onClick={() => ui.setRanksAddOpen(true)}>
+            <Button size="sm" onClick={() => setAddOpen(true)}>
               <FormattedMessage {...messages.addCta} />
             </Button>
           }
@@ -223,16 +221,16 @@ export const DomainRanksView = observer(function DomainRanksView({
       )}
 
       <DomainResearchTextareaDialog
-        open={ui.ranksAddOpen}
+        open={addOpen}
         title={intl.formatMessage(messages.addTitle)}
         description={intl.formatMessage(messages.addDescription)}
         label={intl.formatMessage(messages.addLabel)}
         placeholder={intl.formatMessage(messages.addPlaceholder)}
         submitLabel={intl.formatMessage(messages.addSubmit)}
-        pending={ui.ranksAddPending}
-        onOpenChange={(open) => ui.setRanksAddOpen(open)}
+        pending={addKeywordsMutation.isPending}
+        onOpenChange={setAddOpen}
         onSubmit={addKeywords}
       />
     </Box>
   );
-});
+}
