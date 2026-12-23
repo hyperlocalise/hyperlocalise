@@ -184,19 +184,17 @@ export function ProjectIconPicker({
             setTab(next as PickerTab);
             setQuery("");
           }}
-          className="gap-0"
         >
-          <TabsList
-            variant="line"
-            className="h-10 w-full justify-start border-b border-border px-3"
-          >
-            <TabsTrigger value="icon" className="flex-none px-2">
-              {intl.formatMessage(projectIconPickerMessages.iconsTab)}
-            </TabsTrigger>
-            <TabsTrigger value="emoji" className="flex-none px-2">
-              {intl.formatMessage(projectIconPickerMessages.emojisTab)}
-            </TabsTrigger>
-          </TabsList>
+          <Box border="bottom" paddingX="2u">
+            <TabsList variant="line">
+              <TabsTrigger value="icon">
+                {intl.formatMessage(projectIconPickerMessages.iconsTab)}
+              </TabsTrigger>
+              <TabsTrigger value="emoji">
+                {intl.formatMessage(projectIconPickerMessages.emojisTab)}
+              </TabsTrigger>
+            </TabsList>
+          </Box>
         </Tabs>
 
         <Box border="bottom" paddingX="2u" paddingY="1.5u">

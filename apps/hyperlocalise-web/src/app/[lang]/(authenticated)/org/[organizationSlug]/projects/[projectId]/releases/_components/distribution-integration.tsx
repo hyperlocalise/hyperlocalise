@@ -262,7 +262,7 @@ function SetupPanels({
   const intl = useIntl();
   const isJson = integration.format === "json";
   return (
-    <Tabs defaultValue="javascript" className="min-w-0">
+    <Tabs defaultValue="javascript" spacing="3u">
       <TabsList variant="line" aria-label={intl.formatMessage(messages.panelsLabel)}>
         <TabsTrigger value="javascript">
           <FormattedMessage {...messages.panelJavaScript} />
@@ -275,7 +275,7 @@ function SetupPanels({
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="javascript" className="flex flex-col gap-4 pt-4">
+      <TabsContent value="javascript" spacing="2u">
         {OTA_SDK_PUBLISHED ? (
           <>
             <Step title={messages.install}>
@@ -303,7 +303,7 @@ function SetupPanels({
         )}
       </TabsContent>
 
-      <TabsContent value="http" className="flex flex-col gap-4 pt-4">
+      <TabsContent value="http" spacing="2u">
         <Step title={messages.httpRead} hint={messages.httpReadHint}>
           <CodeBlock snippet={curlSnippet(integration, locale)} />
         </Step>
@@ -317,7 +317,7 @@ function SetupPanels({
         )}
       </TabsContent>
 
-      <TabsContent value="hyperlab" className="flex flex-col gap-4 pt-4">
+      <TabsContent value="hyperlab" spacing="2u">
         <Step title={messages.hyperlabAsk} hint={messages.hyperlabAskHint}>
           <CodeBlock snippet={hyperlabRequestSnippet()} />
         </Step>

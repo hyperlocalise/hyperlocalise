@@ -240,16 +240,12 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           </Button>
         </section>
       ) : null}
-      <Tabs
-        value={tab}
-        onValueChange={(value) => pageStore.setTab(String(value))}
-        className="gap-6"
-      >
+      <Tabs value={tab} onValueChange={(value) => pageStore.setTab(String(value))} spacing="3u">
         <TabsList variant="line">
           <TabsTrigger value="findings">{intl.formatMessage(m.findings)}</TabsTrigger>
           <TabsTrigger value="projects">{intl.formatMessage(m.projects)}</TabsTrigger>
         </TabsList>
-        <TabsContent value="findings" className="flex flex-col gap-5">
+        <TabsContent value="findings" spacing="2.5u">
           <QaFindingFilterBar
             values={{ projectId, locale, checkType, severity, status }}
             projects={reports.map((row) => ({ value: row.projectId, label: row.projectName }))}
@@ -319,7 +315,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
             />
           ) : null}
         </TabsContent>
-        <TabsContent value="projects" className="flex flex-col gap-4">
+        <TabsContent value="projects" spacing="2u">
           {reportsQuery.isSuccess && !reports.length ? (
             <Empty frame="dashed">
               <EmptyHeader>

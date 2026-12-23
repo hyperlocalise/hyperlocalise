@@ -160,7 +160,7 @@ export function ReportsPage({
           const next = groups.find((entry) => entry.group === value);
           if (next) update({ tab: next.tabs[0] });
         }}
-        className="gap-6"
+        spacing="3u"
       >
         <Rows spacing="1u">
           <Row
@@ -198,7 +198,7 @@ export function ReportsPage({
             </Text>
           ) : null}
         </Rows>
-        <TabsContent value={group} className="flex flex-col gap-6">
+        <TabsContent value={group} spacing="3u">
           <ReportsFilterBar
             organizationSlug={organizationSlug}
             tab={tab}

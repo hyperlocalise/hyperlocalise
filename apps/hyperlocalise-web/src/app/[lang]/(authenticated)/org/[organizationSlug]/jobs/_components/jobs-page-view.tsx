@@ -666,7 +666,7 @@ export const JobsPageView = observer(function JobsPageView({
         <Tabs
           value={source}
           onValueChange={(value) => setSource(value === "tms" ? "tms" : "native")}
-          className="gap-4"
+          spacing="2u"
         >
           <TabsList variant="line" aria-label={intl.formatMessage(listMessages.source)}>
             <TabsTrigger value="native">

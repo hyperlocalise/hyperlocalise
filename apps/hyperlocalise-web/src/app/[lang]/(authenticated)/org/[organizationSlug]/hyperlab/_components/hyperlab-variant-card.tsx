@@ -590,7 +590,7 @@ function AttachFlagSheet({
         <SheetBody>
           <Rows spacing="2u">
             <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
-              <TabsList className="w-full">
+              <TabsList width="fill">
                 <TabsTrigger value="existing">
                   <FormattedMessage {...messages.existingFlagTab} />
                 </TabsTrigger>

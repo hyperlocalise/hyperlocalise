@@ -464,107 +464,104 @@ export function ContentEditorGuidelineSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <Tabs
-          value={tab}
-          onValueChange={(value) => {
-            if (isGuidelineTab(value)) {
-              setTab(value);
-            }
-          }}
-          className="min-h-0 flex-1 gap-0 bg-muted"
-        >
-          <Box paddingX="2u" paddingTop="2u">
-            <TabsList className="grid h-auto w-full grid-cols-2">
-              <TabsTrigger
-                value="guideline"
-                className="h-auto whitespace-normal px-2 py-2 leading-snug"
-              >
-                <FormattedMessage {...messages.tabGuideline} />
-              </TabsTrigger>
-              <TabsTrigger
-                value="style-guide"
-                className="h-auto whitespace-normal px-2 py-2 leading-snug"
-              >
-                <FormattedMessage {...messages.tabStyleGuide} />
-              </TabsTrigger>
-            </TabsList>
-          </Box>
+        <Box display="flex" flexDirection="column" flexSize="grow" minHeight="0" background="muted">
+          <Tabs
+            value={tab}
+            onValueChange={(value) => {
+              if (isGuidelineTab(value)) {
+                setTab(value);
+              }
+            }}
+            spacing="0"
+            height="fill"
+          >
+            <Box paddingX="2u" paddingTop="2u">
+              <TabsList width="fill">
+                <TabsTrigger value="guideline">
+                  <FormattedMessage {...messages.tabGuideline} />
+                </TabsTrigger>
+                <TabsTrigger value="style-guide">
+                  <FormattedMessage {...messages.tabStyleGuide} />
+                </TabsTrigger>
+              </TabsList>
+            </Box>
 
-          <TabsContent value="style-guide" className="flex min-h-0 flex-1 flex-col p-4">
-            {styleGuide.isPending ? (
-              <GuidelineLoading />
-            ) : styleGuide.isError ? (
-              <GuidelineError
-                onRetry={styleGuide.refetch}
-                actionHref={canEditStyleGuide ? settingsHref : null}
-                actionLabel={canEditStyleGuide ? messages.editStyleGuide : null}
-                onNavigate={close}
-              />
-            ) : styleGuide.content.trim() ? (
-              <GuidelinePanel>
-                <ScrollArea overscroll="contain" height="fill">
-                  <Box paddingX="2.5u" paddingY="2.5u">
-                    <MarkdownPreview
-                      value={styleGuide.content}
-                      variant="minimal"
-                      className="bg-transparent"
-                    />
-                  </Box>
-                </ScrollArea>
-                {canEditStyleGuide ? (
-                  <Box
-                    display="flex"
-                    alignX="end"
-                    border="top"
-                    background="faint"
-                    paddingX="2u"
-                    paddingY="1.5u"
-                  >
-                    <GuidelineLink
-                      href={settingsHref}
-                      label={messages.editStyleGuide}
-                      onNavigate={close}
-                      variant="outline"
-                    />
-                  </Box>
-                ) : null}
-              </GuidelinePanel>
-            ) : (
-              <GuidelineEmpty
-                emptyMessage={intl.formatMessage(messages.emptyStyleGuide)}
-                actionHref={canEditStyleGuide ? settingsHref : null}
-                actionLabel={canEditStyleGuide ? messages.editStyleGuide : null}
-                onNavigate={close}
-              />
-            )}
-          </TabsContent>
-          <TabsContent value="guideline" className="flex min-h-0 flex-1 flex-col p-4">
-            {documents.isPending ? (
-              <GuidelineLoading />
-            ) : documents.isError ? (
-              <GuidelineError
-                onRetry={documents.refetch}
-                actionHref={projectKnowledgeHref}
-                actionLabel={messages.openKnowledge}
-                onNavigate={close}
-              />
-            ) : (
-              <GuidelineDocumentList
-                key={documents.items.map((document) => document.id).join("|")}
-                documents={documents.items}
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                loadDocument={guidance.loadDocument}
-                enabled={guidance.enabled}
-                canOpenGuidelinePages={canOpenGuidelinePages}
-                emptyMessage={intl.formatMessage(messages.emptyGuideline)}
-                actionHref={projectKnowledgeHref}
-                actionLabel={messages.openKnowledge}
-                onNavigate={close}
-              />
-            )}
-          </TabsContent>
-        </Tabs>
+            <TabsContent value="style-guide" spacing="0" padding="2u">
+              {styleGuide.isPending ? (
+                <GuidelineLoading />
+              ) : styleGuide.isError ? (
+                <GuidelineError
+                  onRetry={styleGuide.refetch}
+                  actionHref={canEditStyleGuide ? settingsHref : null}
+                  actionLabel={canEditStyleGuide ? messages.editStyleGuide : null}
+                  onNavigate={close}
+                />
+              ) : styleGuide.content.trim() ? (
+                <GuidelinePanel>
+                  <ScrollArea overscroll="contain" height="fill">
+                    <Box paddingX="2.5u" paddingY="2.5u">
+                      <MarkdownPreview
+                        value={styleGuide.content}
+                        variant="minimal"
+                        className="bg-transparent"
+                      />
+                    </Box>
+                  </ScrollArea>
+                  {canEditStyleGuide ? (
+                    <Box
+                      display="flex"
+                      alignX="end"
+                      border="top"
+                      background="faint"
+                      paddingX="2u"
+                      paddingY="1.5u"
+                    >
+                      <GuidelineLink
+                        href={settingsHref}
+                        label={messages.editStyleGuide}
+                        onNavigate={close}
+                        variant="outline"
+                      />
+                    </Box>
+                  ) : null}
+                </GuidelinePanel>
+              ) : (
+                <GuidelineEmpty
+                  emptyMessage={intl.formatMessage(messages.emptyStyleGuide)}
+                  actionHref={canEditStyleGuide ? settingsHref : null}
+                  actionLabel={canEditStyleGuide ? messages.editStyleGuide : null}
+                  onNavigate={close}
+                />
+              )}
+            </TabsContent>
+            <TabsContent value="guideline" spacing="0" padding="2u">
+              {documents.isPending ? (
+                <GuidelineLoading />
+              ) : documents.isError ? (
+                <GuidelineError
+                  onRetry={documents.refetch}
+                  actionHref={projectKnowledgeHref}
+                  actionLabel={messages.openKnowledge}
+                  onNavigate={close}
+                />
+              ) : (
+                <GuidelineDocumentList
+                  key={documents.items.map((document) => document.id).join("|")}
+                  documents={documents.items}
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  loadDocument={guidance.loadDocument}
+                  enabled={guidance.enabled}
+                  canOpenGuidelinePages={canOpenGuidelinePages}
+                  emptyMessage={intl.formatMessage(messages.emptyGuideline)}
+                  actionHref={projectKnowledgeHref}
+                  actionLabel={messages.openKnowledge}
+                  onNavigate={close}
+                />
+              )}
+            </TabsContent>
+          </Tabs>
+        </Box>
       </SheetContent>
     </Sheet>
   );
