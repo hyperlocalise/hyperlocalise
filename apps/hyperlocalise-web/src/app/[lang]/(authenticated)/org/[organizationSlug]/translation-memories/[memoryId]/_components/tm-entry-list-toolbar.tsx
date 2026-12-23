@@ -27,7 +27,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonIndicator } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import {
@@ -46,11 +46,10 @@ import {
 } from "@/components/ui/select";
 import { ExpandingSearchField } from "@/components/ui/search-field";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { IssueLocalePicker } from "../../../_components/issue-detail/issue-locale-picker";
 import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
-import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
 import {
   getActiveTmEntryFilterChips,
@@ -251,31 +250,26 @@ export function TmEntryListToolbar({
           />
 
           <Popover>
-            <ToolbarTool label={filterLabel}>
-              <PopoverTrigger
+            <Tooltip>
+              <TooltipTrigger
                 render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={cn(
-                      TOOLBAR_TOOL_CLASS,
-                      "relative",
-                      filterChipCount > 0 && "text-foreground",
-                    )}
-                    aria-label={filterLabel}
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="pill"
+                        size="icon-compact"
+                        aria-label={filterLabel}
+                      />
+                    }
                   />
                 }
               >
                 <FunnelSimpleIcon />
-                {filterChipCount > 0 ? (
-                  <span
-                    aria-hidden
-                    className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
-                  />
-                ) : null}
-              </PopoverTrigger>
-            </ToolbarTool>
+                {filterChipCount > 0 ? <ButtonIndicator /> : null}
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{filterLabel}</TooltipContent>
+            </Tooltip>
             <PopoverContent align="end" padding="1.5u" spacing="1.5u" width="2xl">
               <PopoverHeader>
                 <PopoverTitle>
@@ -419,21 +413,25 @@ export function TmEntryListToolbar({
           </Popover>
 
           <Popover>
-            <ToolbarTool label={displayLabel}>
-              <PopoverTrigger
+            <Tooltip>
+              <TooltipTrigger
                 render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOLBAR_TOOL_CLASS}
-                    aria-label={displayLabel}
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="pill"
+                        size="icon-compact"
+                        aria-label={displayLabel}
+                      />
+                    }
                   />
                 }
               >
                 <SlidersHorizontalIcon />
-              </PopoverTrigger>
-            </ToolbarTool>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{displayLabel}</TooltipContent>
+            </Tooltip>
             <PopoverContent align="end" spacing="1.5u" width="xl">
               <Row spacing="1u" alignY="center" textSize="small" width="auto">
                 <Text tagName="span" flexSize="grow" tone="subtle" size="inherit">

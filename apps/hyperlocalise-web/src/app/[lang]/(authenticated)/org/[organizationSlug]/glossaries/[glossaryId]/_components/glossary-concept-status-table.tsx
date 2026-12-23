@@ -68,7 +68,6 @@ import { List, ListItem } from "@/components/ui/list";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
-import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { glossaryConceptStatusTableMessages as messages } from "./glossary-concept-status-table.messages";
 import { orderTerms } from "./glossary-term-lead";
 
@@ -224,22 +223,21 @@ export function GlossaryLanguagesMenu({
   });
   return (
     <DropdownMenu>
-      <ToolbarTool label={label}>
-        <DropdownMenuTrigger
-          disabled={languages.length === 0}
+      <Tooltip>
+        <TooltipTrigger
           render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className={TOOLBAR_TOOL_CLASS}
-              aria-label={label}
+            <DropdownMenuTrigger
+              disabled={languages.length === 0}
+              render={
+                <Button type="button" variant="pill" size="icon-compact" aria-label={label} />
+              }
             />
           }
         >
           <TranslateIcon />
-        </DropdownMenuTrigger>
-      </ToolbarTool>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{label}</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent align="end" minWidth="xs">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
