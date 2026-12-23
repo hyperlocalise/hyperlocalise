@@ -553,7 +553,8 @@ Start from these helpers:
 | `helpers/query-fixture.ts` | Add queries to a project, open one, change its status, type, priority or assignee, link it to another, filter the Queries page, and read what was saved and who was told. |
 | `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch (past its layout question and tour, or as a first visit with them open), save a translation, approve one or all of them, merge identical strings, open its files panel and choose an action from a file's menu there, and read what was saved. |
 | `helpers/project-files.ts` | Open a project's Files page on `main` or a version branch, pick a branch there, upload one file or several, have the agent translate it (and wait for the job), download its translations, choose an action from its menu, and read where the files are and whether one is hidden. |
-| `helpers/bilingual-files.ts` | Download the open editor's rows as XLIFF, change its targets with or without their inline tags, and import it again. |
+| `helpers/bilingual-files.ts` | Download the open editor's rows in any format, change the targets of an XLIFF with or without their inline tags, and import it again. |
+| `helpers/offline-review-files.ts` | Read and change the targets of a downloaded CSV, Word or TMX file, and save it as Excel or Word does, also with tracked changes. |
 | `helpers/html-email-fixture.ts` | A made-up marketing email in HTML, with layout tables, tokens and meta tags. |
 | `helpers/file-round-trip.ts` | Upload a file of one format, check its strings, approve translations and check the files that come back. It lists which flow covers each format. |
 | `helpers/project-branches.ts` | Open a project's Branches page, make a version branch, merge it with a choice for conflicts, or delete it. |
