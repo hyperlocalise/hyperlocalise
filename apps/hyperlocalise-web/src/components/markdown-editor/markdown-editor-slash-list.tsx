@@ -115,7 +115,7 @@ export const MarkdownSlashCommandList = forwardRef<
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => command(item)}
                 >
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-background text-muted-foreground">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border-faint bg-background text-muted-foreground">
                     {createElement(item.icon, { className: "size-3.5" })}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-medium leading-5">

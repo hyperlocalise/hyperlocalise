@@ -82,8 +82,18 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
   );
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Rows spacing="0.5u">
           <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...domainsMockMessages.auditPanelTitle} />
@@ -101,7 +111,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
             <FormattedMessage {...domainsMockMessages.scoreDelta} />
           </Text>
         </Box>
-      </div>
+      </Box>
 
       <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2u">
         <Rows spacing="1.5u">
@@ -148,7 +158,14 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
           })}
         </Rows>
 
-        <div className="flex flex-col gap-2 border-t border-border/50 pt-3">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+          border="top"
+          borderTone="faint"
+          paddingTop="1.5u"
+        >
           <Text tagName="div" size="xsmall" weight="semibold" tone="content">
             <FormattedMessage {...domainsMockMessages.issuesTitle} />
           </Text>
@@ -167,7 +184,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
               </li>
             ))}
           </ul>
-        </div>
+        </Box>
       </Box>
     </div>
   );

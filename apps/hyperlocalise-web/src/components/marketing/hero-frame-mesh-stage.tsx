@@ -26,7 +26,7 @@ export function HeroFrameLoadingShell() {
       aria-hidden
       className="overflow-hidden rounded-2xl border border-border bg-background shadow-floating"
     >
-      <div className="flex h-[min(42rem,78svh)] min-h-136 flex-col bg-muted/20" />
+      <div className="flex h-[min(42rem,78svh)] min-h-136 flex-col bg-muted-faint" />
     </div>
   );
 }

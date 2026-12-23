@@ -119,7 +119,7 @@ export function GlossarySettingsTab({
           {settings.requiredLocales.map((locale) => (
             <span
               key={locale}
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-muted/30 ps-2.5 pe-1 text-xs font-medium"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-muted-faint ps-2.5 pe-1 text-xs font-medium"
             >
               <span className={canManage ? undefined : "pe-1.5"}>{languageName(locale)}</span>
               {canManage ? (

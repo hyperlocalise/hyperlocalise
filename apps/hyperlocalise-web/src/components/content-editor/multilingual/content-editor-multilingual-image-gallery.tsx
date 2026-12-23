@@ -73,7 +73,7 @@ function sourceImageSrc(segment: ContentEditorSegment) {
 function ImageFrame({ aspectRatio, children }: { aspectRatio: number; children: ReactNode }) {
   return (
     <div
-      className="relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted/30"
+      className="relative flex w-full items-center justify-center overflow-hidden rounded-lg border border-border-faint bg-muted-faint"
       style={{ aspectRatio }}
     >
       {children}
@@ -118,7 +118,19 @@ function GalleryCard({
 }) {
   const intl = useIntl();
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 shadow-resting">
+    <Box
+      tagName="article"
+      display="flex"
+      minWidth="0"
+      flexDirection="column"
+      spacing="1.5u"
+      borderRadius="panel"
+      border="standard"
+      borderTone="faint"
+      background="surface"
+      padding="1.5u"
+      shadow="resting"
+    >
       <header className="flex min-h-8 items-center justify-between gap-2">
         <Box minWidth="0">
           <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
@@ -136,7 +148,7 @@ function GalleryCard({
           {footer}
         </Row>
       ) : null}
-    </article>
+    </Box>
   );
 }
 
@@ -610,7 +622,7 @@ export const ContentEditorMultilingualImageGallery = observer(
           </Box>
         </Box>
         <div
-          className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both"
+          className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both"
           role="region"
           aria-label={intl.formatMessage(messages.title)}
           aria-busy={isLoading}

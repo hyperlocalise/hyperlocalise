@@ -85,7 +85,7 @@ function StatusGroupHeader({
   return (
     <button
       type="button"
-      className="flex h-8 w-full items-center gap-2 bg-muted/40 px-3 text-start text-xs font-medium text-foreground hover:bg-muted/60"
+      className="flex h-8 w-full items-center gap-2 bg-muted-faint px-3 text-start text-xs font-medium text-foreground hover:bg-muted/60"
       aria-expanded={!collapsed}
       aria-label={intl.formatMessage(
         collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
@@ -137,7 +137,7 @@ export function IssueListRow({
   };
 
   return (
-    <div className="flex h-9 items-center gap-2.5 border-t border-border/50 px-3 text-sm first:border-t-0 hover:bg-muted/40">
+    <div className="flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0 hover:bg-muted/40">
       {selectionEnabled ? (
         <Checkbox
           checked={selected}
@@ -323,7 +323,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
           return (
             <section
               key={group.status}
-              className={cn(groupIndex > 0 && "border-t border-border/60")}
+              className={cn(groupIndex > 0 && "border-t border-border-faint")}
               data-status-group={group.status}
             >
               {hideHeaders ? null : (
@@ -340,7 +340,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                 />
               )}
               {isCollapsed ? null : (
-                <div className={cn(!hideHeaders && "border-t border-border/50")}>
+                <div className={cn(!hideHeaders && "border-t border-border-faint")}>
                   {group.issues.map((issue) => (
                     <IssueListRow
                       key={`${issue.projectId}:${issue.id}`}

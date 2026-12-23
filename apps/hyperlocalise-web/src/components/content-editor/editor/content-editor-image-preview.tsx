@@ -42,7 +42,7 @@ export function ContentEditorImagePreview({
     return (
       <div
         className={cn(
-          "flex min-h-40 items-center justify-center border border-dashed border-border bg-muted/30 text-sm text-muted-foreground",
+          "flex min-h-40 items-center justify-center border border-dashed border-border bg-muted-faint text-sm text-muted-foreground",
           className,
         )}
       >
@@ -70,7 +70,7 @@ export function ContentEditorImagePreview({
       trigger={
         <div
           className={cn(
-            "group relative overflow-hidden border border-border bg-muted/20",
+            "group relative overflow-hidden border border-border bg-muted-faint",
             fixedFrame && "flex items-center justify-center",
             className,
           )}

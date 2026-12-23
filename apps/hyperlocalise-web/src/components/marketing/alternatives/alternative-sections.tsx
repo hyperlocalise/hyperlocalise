@@ -322,7 +322,7 @@ export function AlternativeShiftSection({
       />
 
       <div className="relative grid gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-5 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8">
+        <div className="flex flex-col gap-5 rounded-[1.75rem] border border-border bg-muted-faint p-6 sm:p-8">
           <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
             <CompetitorLogo entry={entry} className="size-6 rounded-md" />
             <FormattedMessage {...shared.shiftBeforeLabel} values={values} />
@@ -454,7 +454,7 @@ export function AlternativeComparisonSection({
       <div className="overflow-hidden rounded-[1.75rem] border border-border bg-background">
         <table className="w-full border-collapse text-start text-sm">
           <thead>
-            <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
+            <tr className="border-b border-border bg-muted-faint text-xs font-semibold text-muted-foreground">
               <th scope="col" className="hidden w-[34%] px-6 py-4 text-start sm:table-cell">
                 <FormattedMessage {...shared.compareCapability} />
               </th>
@@ -474,7 +474,7 @@ export function AlternativeComparisonSection({
           </thead>
           <tbody>
             {story.comparison.rows.map((row, index) => (
-              <tr key={index} className="border-b border-border/70 last:border-b-0">
+              <tr key={index} className="border-b border-border-faint last:border-b-0">
                 <th
                   scope="row"
                   className="hidden px-6 py-4 text-start align-top font-semibold sm:table-cell"
@@ -807,7 +807,7 @@ export function AlternativePricingSection({
         body={<FormattedMessage {...shared.pricingIntro} values={values} />}
       />
       <div className="mx-auto grid w-full max-w-5xl gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8">
+        <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted-faint p-6 sm:p-8">
           <p className="flex items-center gap-2.5 text-base font-semibold">
             <CompetitorLogo entry={entry} className="size-8" />
             {entry.competitorName}
@@ -1436,7 +1436,7 @@ function PricingWorkedExample({
               return (
                 <li
                   key={index}
-                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium"
+                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted-faint px-3 py-1 text-xs font-medium"
                 >
                   <ChipIcon aria-hidden weight="duotone" className="size-3.5 text-primary" />
                   <FormattedMessage {...chip.label} />
@@ -1456,7 +1456,7 @@ function PricingWorkedExample({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-5 sm:p-6">
+        <div className="flex flex-col gap-3 rounded-2xl bg-muted-faint p-5 sm:p-6">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <CompetitorLogo entry={entry} className="size-6 rounded-md" />
             {entry.competitorName}

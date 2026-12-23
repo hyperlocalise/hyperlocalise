@@ -112,7 +112,7 @@ function CrowdinOAuthSetupFields({
         <FieldLabel htmlFor={redirectUriFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthCallbackUrlLabel)}
         </FieldLabel>
-        <InputGroup size="lg" className="bg-muted/30">
+        <InputGroup size="lg" className="bg-muted-faint">
           <InputGroupInput
             id={redirectUriFieldId}
             readOnly
@@ -135,7 +135,7 @@ function CrowdinOAuthSetupFields({
         </InputGroup>
       </Field>
 
-      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+      <div className="space-y-3 rounded-lg border border-border bg-muted-faint p-4">
         <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.requiredOAuthScopesTitle} />
@@ -334,7 +334,7 @@ export function TmsProviderCredentialPanel({
       }}
     >
       {isOAuthProvider && isOAuthConnected ? (
-        <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
+        <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
           <Text weight="medium" tone="content" size="inherit">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.oauthConnectedTitle}
@@ -358,7 +358,7 @@ export function TmsProviderCredentialPanel({
       ) : null}
 
       {isPatConnected ? (
-        <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
+        <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
           <Text weight="medium" tone="content" size="inherit">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.patConnectedTitle}

@@ -288,9 +288,19 @@ export function ContentEditorQueueToolbar({
       spacing="1u"
     >
       {jobId && onQueueAdvancedChange ? (
-        <div
+        <Box
           role="status"
-          className="flex w-full items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
+          display="flex"
+          width="full"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          borderRadius="standard"
+          border="standard"
+          background="faint"
+          paddingX="1u"
+          paddingY="0.5u"
+          textSize="xsmall"
         >
           <FormattedMessage {...contentEditorQueuePanelMessages.keyJobScope} />
           <Button
@@ -306,12 +316,22 @@ export function ContentEditorQueueToolbar({
           >
             <FormattedMessage {...contentEditorQueuePanelMessages.keyJobShowAll} />
           </Button>
-        </div>
+        </Box>
       ) : null}
       {onDismissNewTaskHint && isSelecting && onBulkCreateTask ? (
-        <div
+        <Box
           role="status"
-          className="flex w-full items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
+          display="flex"
+          width="full"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          borderRadius="standard"
+          border="standard"
+          background="faint"
+          paddingX="1u"
+          paddingY="0.5u"
+          textSize="xsmall"
         >
           <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHint} />
           <Button
@@ -323,7 +343,7 @@ export function ContentEditorQueueToolbar({
           >
             <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHintDismiss} />
           </Button>
-        </div>
+        </Box>
       ) : null}
       {showBulkBar ? (
         <ContentEditorBulkBar
@@ -575,7 +595,7 @@ function ContentEditorBulkBar({
     <div
       role="toolbar"
       aria-label={intl.formatMessage(contentEditorBulkBarMessages.barAria)}
-      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2 py-px"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted-faint px-2 py-px"
     >
       <span role="status" className="px-1 text-xs font-medium text-foreground tabular-nums">
         <FormattedMessage

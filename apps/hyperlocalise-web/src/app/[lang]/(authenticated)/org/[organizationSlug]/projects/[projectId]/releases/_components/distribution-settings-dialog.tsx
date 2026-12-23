@@ -226,8 +226,15 @@ export function DistributionSettingsDialog({
               </Alert>
             ) : null}
 
-            <section
-              className="grid gap-2 rounded-lg border bg-muted/40 px-4 py-3"
+            <Box
+              tagName="section"
+              display="grid"
+              spacing="1u"
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              paddingX="2u"
+              paddingY="1.5u"
               aria-labelledby="distribution-published-heading"
             >
               <Row
@@ -285,7 +292,7 @@ export function DistributionSettingsDialog({
                   <FormattedMessage {...messages.notPublished} />
                 </TypographyP>
               )}
-            </section>
+            </Box>
 
             <Field className="gap-1.5">
               <FieldLabel htmlFor="cdn-distribution-settings-name">

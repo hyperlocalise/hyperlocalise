@@ -67,15 +67,15 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
   const activeRule = rules[activeRuleIndex] ?? rules[0]!;
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box border="bottom" borderTone="faint" paddingX="2u" paddingY="1.5u">
         <Text tagName="div" size="small" weight="semibold" tone="content">
           <FormattedMessage {...guidelineMockMessages.styleGuidePanelTitle} />
         </Text>
         <Text tagName="div" size="xsmall" tone="subtle">
           <FormattedMessage {...guidelineMockMessages.styleGuidePanelSubtitle} />
         </Text>
-      </div>
+      </Box>
 
       <Box padding="2u" display="flex" flexDirection="column" spacing="2u">
         <Row spacing="1u" wrap="wrap" constrainChildren={false}>
@@ -92,7 +92,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
                 "rounded-full border px-3 py-1 text-[11px] leading-relaxed",
                 index === activeRuleIndex
                   ? "border-primary-border bg-primary-muted font-medium text-foreground"
-                  : "border-border/70 bg-background text-muted-foreground",
+                  : "border-border-faint bg-background text-muted-foreground",
               )}
             >
               {rule.label}
@@ -100,7 +100,13 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
           ))}
         </Row>
 
-        <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
+        <Box
+          borderRadius="panel"
+          border="standard"
+          borderTone="faint"
+          background="faint"
+          padding="2u"
+        >
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="text-[10px] font-semibold tracking-wide uppercase text-muted-foreground">
               <FormattedMessage {...guidelineMockMessages.styleDraftPreviewLabel} />
@@ -119,7 +125,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
               transition={{ duration: 0.24 }}
               className="space-y-3"
             >
-              <div className="flex flex-col gap-1 rounded-lg border border-border/50 bg-background/70 px-3 py-2.5">
+              <div className="flex flex-col gap-1 rounded-lg border border-border-faint bg-background/70 px-3 py-2.5">
                 <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                   <FormattedMessage {...guidelineMockMessages.styleBeforeLabel} />
                 </div>
@@ -144,7 +150,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
               </div>
             </motion.div>
           </AnimatePresence>
-        </div>
+        </Box>
       </Box>
     </div>
   );
@@ -179,15 +185,15 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
   const activeMarket = markets[activeMarketIndex] ?? markets[0]!;
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box border="bottom" borderTone="faint" paddingX="2u" paddingY="1.5u">
         <Text tagName="div" size="small" weight="semibold" tone="content">
           <FormattedMessage {...guidelineMockMessages.marketPanelTitle} />
         </Text>
         <Text tagName="div" size="xsmall" tone="subtle">
           <FormattedMessage {...guidelineMockMessages.marketPanelSubtitle} />
         </Text>
-      </div>
+      </Box>
 
       <div className="space-y-4 p-4">
         <Row spacing="1u">
@@ -198,7 +204,7 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
                 "flex-1 rounded-lg border px-3 py-2 text-center transition-colors",
                 index === activeMarketIndex
                   ? "border-primary-border bg-primary-muted"
-                  : "border-border/60 bg-background/80 opacity-60",
+                  : "border-border-faint bg-background/80 opacity-60",
               )}
             >
               <Text tagName="div" size="xsmall" weight="medium" tone="content">
@@ -266,8 +272,17 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
   const isReady = checkedCount >= items.length;
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box
+        display="flex"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <div>
           <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...guidelineMockMessages.compliancePanelTitle} />
@@ -285,7 +300,7 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
             <FormattedMessage {...guidelineMockMessages.complianceBlockedLabel} />
           </span>
         )}
-      </div>
+      </Box>
 
       <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2u">
         <div>
@@ -321,8 +336,8 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
                   isPending
                     ? "border-primary-border bg-primary-muted"
                     : isChecked
-                      ? "border-border/40 bg-background"
-                      : "border-transparent bg-muted/20",
+                      ? "border-border-faint bg-background"
+                      : "border-transparent bg-muted-faint",
                 )}
               >
                 <span
@@ -332,7 +347,7 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
                       ? "bg-success-solid text-success"
                       : isPending
                         ? "border border-primary-border text-primary"
-                        : "border border-border/60",
+                        : "border border-border-faint",
                   )}
                 >
                   {isChecked ? "✓" : isPending ? "…" : ""}

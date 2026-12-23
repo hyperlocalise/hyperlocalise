@@ -253,7 +253,7 @@ function HeaderRow({
       role="row"
       className={cn(
         selecting ? GRID_SELECT_CLASS : GRID_CLASS,
-        "h-10 border-b border-border/60 bg-muted/40 text-xs text-muted-foreground",
+        "h-10 border-b border-border-faint bg-muted-faint text-xs text-muted-foreground",
       )}
     >
       {selecting ? (
@@ -295,7 +295,7 @@ function SkeletonRows({ count, selecting }: { count: number; selecting: boolean 
           key={index}
           className={cn(
             selecting ? GRID_SELECT_CLASS : GRID_CLASS,
-            "h-12 border-b border-border/50 last:border-b-0",
+            "h-12 border-b border-border-faint last:border-b-0",
           )}
         >
           {selecting ? <span /> : null}
@@ -345,7 +345,7 @@ function LanguageRow({
     <div
       role="rowgroup"
       className={cn(
-        "border-b border-border/50 last:border-b-0",
+        "border-b border-border-faint last:border-b-0",
         checked && "bg-primary-muted/60",
         expanded && "bg-muted/25",
       )}
@@ -429,7 +429,7 @@ function LanguageRow({
         </Row>
       </div>
       <Collapsible open={canExpand && expanded}>
-        <CollapsibleContent className="border-t border-border/40 px-4 py-4">
+        <CollapsibleContent className="border-t border-border-faint px-4 py-4">
           {details}
         </CollapsibleContent>
       </Collapsible>
@@ -489,7 +489,7 @@ function MobileLanguageRow({
       // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The checkbox in the row does the same.
       <div
         className={cn(
-          "flex w-full cursor-pointer items-center gap-3 border-b border-border/50 py-3 last:border-b-0",
+          "flex w-full cursor-pointer items-center gap-3 border-b border-border-faint py-3 last:border-b-0",
           checked && "bg-primary-muted/60",
         )}
         onClick={(event) => {
@@ -511,7 +511,7 @@ function MobileLanguageRow({
     <button
       type="button"
       onClick={() => onOpen(model.row)}
-      className="flex w-full items-center gap-3 border-b border-border/50 py-3 text-start outline-none last:border-b-0 focus-visible:bg-muted/50"
+      className="flex w-full items-center gap-3 border-b border-border-faint py-3 text-start outline-none last:border-b-0 focus-visible:bg-muted/50"
     >
       {body}
       <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />

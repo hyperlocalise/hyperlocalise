@@ -1046,7 +1046,15 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deletePreview.length > 0 ? (
-            <div className="grid gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+            <Box
+              display="grid"
+              spacing="0.75u"
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              paddingX="1.5u"
+              paddingY="1.25u"
+            >
               {deletePreview.slice(0, DELETE_PREVIEW_LIMIT).map((entry) => (
                 <TypographyP key={entry.id} size="small" className="truncate">
                   <FormattedMessage
@@ -1070,7 +1078,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   />
                 </TypographyP>
               ) : null}
-            </div>
+            </Box>
           ) : null}
           {bulkDelete.isPending && bulkDeleteBatched ? (
             <Box display="grid" spacing="1u">

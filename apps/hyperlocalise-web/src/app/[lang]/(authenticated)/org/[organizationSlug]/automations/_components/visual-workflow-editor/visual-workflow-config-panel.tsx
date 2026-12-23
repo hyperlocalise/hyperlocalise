@@ -4752,7 +4752,7 @@ function PickAssigneeFields({
               />
             </li>
           ))}
-          <li className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3">
+          <li className="grid gap-2 rounded-lg border border-border bg-muted-faint p-3">
             <AssigneePeopleField
               id="vw-pick-assignee-fallback"
               label={intl.formatMessage(messages.pickAssigneeEveryoneElse)}
@@ -4813,7 +4813,7 @@ function PickAssigneeFields({
       <Collapsible defaultOpen={workDetailsInvalid}>
         <CollapsibleTrigger
           className={cn(
-            "group flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-left",
+            "group flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-muted-faint px-3 py-2 text-left",
             workDetailsInvalid ? "border-destructive/60" : null,
           )}
         >
@@ -4990,7 +4990,7 @@ function CreateTaskRulesFields({
             />
           </li>
         ))}
-        <li className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3">
+        <li className="grid gap-2 rounded-lg border border-border bg-muted-faint p-3">
           <AssigneePeopleField
             id="vw-create-task-rules-fallback"
             label={intl.formatMessage(workWhatMessages.rulesFallback)}

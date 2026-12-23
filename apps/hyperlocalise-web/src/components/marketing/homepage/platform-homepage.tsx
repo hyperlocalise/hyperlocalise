@@ -242,7 +242,7 @@ function WorkflowIllustration() {
   return (
     <div
       aria-hidden
-      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border/70 bg-background p-4 shadow-floating sm:p-5"
+      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border-faint bg-background p-4 shadow-floating sm:p-5"
     >
       <div className="flex items-center justify-between text-xs font-semibold">
         <FormattedMessage {...m.trustWorkflowLabel} />
@@ -272,7 +272,7 @@ function WorkflowStep({
     <div
       className={cn(
         "flex items-center gap-2 rounded-md px-2.5 py-2 text-[0.7rem] sm:text-xs",
-        active ? "bg-blue-100" : "bg-muted/70",
+        active ? "bg-blue-100" : "bg-muted-faint",
       )}
     >
       <span className="flex size-4 shrink-0 items-center justify-center text-primary" aria-hidden>
@@ -298,7 +298,7 @@ function AccessIllustration() {
   return (
     <div
       aria-hidden
-      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border/70 bg-background p-4 shadow-floating sm:p-5"
+      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border-faint bg-background p-4 shadow-floating sm:p-5"
     >
       <div className="flex items-center gap-2 text-xs font-semibold">
         <svg
@@ -498,7 +498,7 @@ export function PlatformHomepage({
         </div>
       </section>
       <TrustAndControlSection />
-      <section id="plans" className="bg-muted/70">
+      <Box tagName="section" id="plans" background="faint">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
           <SectionHeading title={m.pricingTitle} body={m.pricingBody} />
           <Box overflow="hidden" borderRadius="panel" border="standard" background="canvas">
@@ -515,7 +515,7 @@ export function PlatformHomepage({
             </Button>
           </div>
         </div>
-      </section>
+      </Box>
     </div>
   );
 }

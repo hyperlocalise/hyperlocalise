@@ -431,7 +431,18 @@ export function CreateDistributionDialog({
                 </>
               ) : (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-4 py-3">
+                  <Box
+                    display="flex"
+                    flexWrap="wrap"
+                    alignY="center"
+                    alignX="spaceBetween"
+                    spacing="1u"
+                    borderRadius="medium"
+                    border="standard"
+                    background="faint"
+                    paddingX="2u"
+                    paddingY="1.5u"
+                  >
                     <Box display="grid" minWidth="0" spacing="0.5u">
                       <Text tagName="span" lineClamp={1} size="small" weight="medium">
                         {draft.name.trim()}
@@ -449,7 +460,7 @@ export function CreateDistributionDialog({
                     >
                       <FormattedMessage {...messages.editContent} />
                     </Button>
-                  </div>
+                  </Box>
                   <RadioGroup
                     label={<FormattedMessage {...messages.deliverFrom} />}
                     variant="card"

@@ -51,7 +51,7 @@ export function statChangeTone(
 const StatGroupContext = createContext<StatGroupVariant | null>(null);
 
 const FRAMES: Record<StatGroupVariant, string> = {
-  strip: "border-s border-t border-border/60 px-4 py-3",
+  strip: "border-s border-t border-border-faint px-4 py-3",
   cards: "rounded-xl bg-card p-4 ring-1 ring-border",
 };
 
@@ -208,7 +208,7 @@ export function StatGroup({
         className={cn(
           "@container",
           strip && "overflow-hidden",
-          strip && frame === "outline" && "rounded-lg border border-border/60",
+          strip && frame === "outline" && "rounded-lg border border-border-faint",
         )}
       >
         <div

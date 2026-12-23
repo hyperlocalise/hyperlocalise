@@ -354,7 +354,9 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                         "flex size-7 shrink-0 items-center justify-center rounded-full border text-2xs font-semibold",
                         complete && "border-primary bg-primary-solid text-primary-foreground",
                         active && "border-primary bg-primary-muted text-primary",
-                        !active && !complete && "border-border bg-muted/40 text-muted-foreground",
+                        !active &&
+                          !complete &&
+                          "border-border bg-muted-faint text-muted-foreground",
                       )}
                     >
                       {complete ? <CheckCircleIcon /> : index + 1}
@@ -470,7 +472,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 </div>
               </FieldSet>
               {method === "dns_txt" ? (
-                <dl className="grid gap-4 rounded-xl border border-border bg-muted/30 p-4 text-sm">
+                <dl className="grid gap-4 rounded-xl border border-border bg-muted-faint p-4 text-sm">
                   <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
                     <dt className="text-muted-foreground">{intl.formatMessage(messages.host)}</dt>
                     <dd className="font-mono">{record.host}</dd>
@@ -492,7 +494,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   </div>
                 </dl>
               ) : method === "html_file" ? (
-                <dl className="grid gap-4 rounded-xl border border-border bg-muted/30 p-4 text-sm">
+                <dl className="grid gap-4 rounded-xl border border-border bg-muted-faint p-4 text-sm">
                   <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
                     <dt className="text-muted-foreground">{intl.formatMessage(messages.path)}</dt>
                     <dd className="font-mono">{linkedDomain.challenges.htmlFile.path}</dd>
@@ -514,7 +516,15 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   </div>
                 </dl>
               ) : (
-                <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-4 text-sm">
+                <Box
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="panel"
+                  border="standard"
+                  background="faint"
+                  padding="2u"
+                  textSize="small"
+                >
                   <p>{intl.formatMessage(messages.metaInstruction)}</p>
                   <Box
                     display="flex"
@@ -534,7 +544,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       variant="outline"
                     />
                   </Box>
-                </div>
+                </Box>
               )}
               <Text role="status" size="small" tone="subtle">
                 {method === "dns_txt"

@@ -1125,7 +1125,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
     <div
       data-slot="view-toolbar-active-filters"
       className={cn(
-        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-4 py-1.5",
+        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint px-4 py-1.5",
         className,
       )}
     >

@@ -940,7 +940,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 aria-rowindex={row.index + 2}
                 key={row.key}
                 className={cn(
-                  "group/row absolute start-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border/50 transition-colors",
+                  "group/row absolute start-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border-faint transition-colors",
                   isSelected ? "bg-accent/40" : "hover:bg-muted/30",
                 )}
                 style={{ top: row.start, height: row.size, width }}

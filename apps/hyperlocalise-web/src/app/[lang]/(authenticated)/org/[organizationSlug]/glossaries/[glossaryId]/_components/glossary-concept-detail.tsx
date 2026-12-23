@@ -108,7 +108,7 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 px-2",
+        "inline-flex items-center gap-1.5 rounded-md border border-border-faint bg-muted-faint px-2",
         compact ? "h-5" : "h-7 w-full",
       )}
       aria-hidden="true"
@@ -587,7 +587,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
             </div>
             <Box minHeight="0" minWidth="0">
               <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative min-w-0 flex-1">
+                <Box position="relative" minWidth="0" flexSize="grow">
                   <FunnelIcon className="absolute start-2 top-2.5 size-4 text-muted-foreground" />
                   <Input
                     className="ps-8"
@@ -596,7 +596,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                     disabled={isDirty}
                     onChange={(event) => store.setLanguageFilter(event.target.value)}
                   />
-                </div>
+                </Box>
                 <Button
                   type="button"
                   variant="outline"
@@ -1542,14 +1542,14 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
               <Text size="small" weight="medium" tone="content">
                 {reviewDraft.term || intl.formatMessage(messages.termLabel)}
               </Text>
-              <div className="grid gap-1 border-t border-border pt-3 text-sm">
+              <Box display="grid" spacing="0.5u" border="top" paddingTop="1.5u" textSize="small">
                 <Text tagName="span" tone="subtle" size="inherit">
                   <FormattedMessage {...messages.usageLabel} />
                 </Text>
                 <span>
                   <TermTypeDisplay value={reviewDraft.termType} />
                 </span>
-              </div>
+              </Box>
               <div className="mt-1 grid gap-2">
                 <Button
                   type="button"

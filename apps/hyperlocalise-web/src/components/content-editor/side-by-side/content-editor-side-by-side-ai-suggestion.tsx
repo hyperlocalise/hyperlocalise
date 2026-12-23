@@ -23,6 +23,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Column } from "@/components/ui/layout/column";
@@ -160,14 +161,14 @@ export function ContentEditorSideBySideAiSuggestion({
   if (isLoading && !suggestion && !error) {
     return wrapAiSuggestion(
       null,
-      <div className="rounded-lg bg-muted/50 px-2.5 py-2">
+      <Box borderRadius="medium" background="faint" paddingX="1.25u" paddingY="1u">
         <Row spacing="0.5u" alignY="center" aria-busy>
           <Spinner className="size-3" />
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
           </Text>
         </Row>
-      </div>,
+      </Box>,
       renderToolbar,
     );
   }
@@ -179,7 +180,7 @@ export function ContentEditorSideBySideAiSuggestion({
   if (error) {
     return wrapAiSuggestion(
       null,
-      <div className="rounded-lg bg-muted/50 px-2.5 py-2">
+      <Box borderRadius="medium" background="faint" paddingX="1.25u" paddingY="1u">
         <Columns spacing="0.5u" alignY="center">
           <Column width="fluid">
             <Text size="xsmall" tone="critical" lineClamp={1}>
@@ -194,7 +195,7 @@ export function ContentEditorSideBySideAiSuggestion({
             </Column>
           ) : null}
         </Columns>
-      </div>,
+      </Box>,
       renderToolbar,
     );
   }
@@ -209,7 +210,13 @@ export function ContentEditorSideBySideAiSuggestion({
 
   return wrapAiSuggestion(
     null,
-    <div className="rounded-lg bg-muted/50 px-2.5 py-2" aria-busy={isLoading}>
+    <Box
+      borderRadius="medium"
+      background="faint"
+      paddingX="1.25u"
+      paddingY="1u"
+      aria-busy={isLoading}
+    >
       <Columns spacing="0.5u" alignY="start">
         <Column width="content">
           <UnicornIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
@@ -250,7 +257,7 @@ export function ContentEditorSideBySideAiSuggestion({
           </Row>
         </Column>
       </Columns>
-    </div>,
+    </Box>,
     renderToolbar,
   );
 }

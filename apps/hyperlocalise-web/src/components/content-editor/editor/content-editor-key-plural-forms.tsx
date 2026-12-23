@@ -413,7 +413,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
           onFocus={onFocus}
           onChange={(event) => onChange(event.target.value)}
           className={cn(
-            "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted/50 px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+            "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted-faint px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
             hasError && form.targetText.trim().length === 0 && "bg-destructive-muted/40",
           )}
         />

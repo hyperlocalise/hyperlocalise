@@ -394,9 +394,16 @@ function GuidelineDocumentList({
         </ul>
       </ScrollArea>
       {action ? (
-        <div className="flex justify-end border-t border-border bg-muted/40 px-4 py-3">
+        <Box
+          display="flex"
+          alignX="end"
+          border="top"
+          background="faint"
+          paddingX="2u"
+          paddingY="1.5u"
+        >
           {action}
-        </div>
+        </Box>
       ) : null}
     </GuidelinePanel>
   );
@@ -508,14 +515,21 @@ export function ContentEditorGuidelineSheet({
                   </Box>
                 </ScrollArea>
                 {canEditStyleGuide ? (
-                  <div className="flex justify-end border-t border-border bg-muted/40 px-4 py-3">
+                  <Box
+                    display="flex"
+                    alignX="end"
+                    border="top"
+                    background="faint"
+                    paddingX="2u"
+                    paddingY="1.5u"
+                  >
                     <GuidelineLink
                       href={settingsHref}
                       label={messages.editStyleGuide}
                       onNavigate={close}
                       variant="outline"
                     />
-                  </div>
+                  </Box>
                 ) : null}
               </GuidelinePanel>
             ) : (

@@ -391,7 +391,7 @@ export function TranslationMemoriesPageView({
               <FormattedMessage {...translationMemoriesPageViewMessages.emptyDescriptionCreate} />
             </TypographyP>
             <ol className="grid gap-3 pt-2 text-sm sm:grid-cols-3">
-              <li className="rounded-lg bg-muted/40 p-3">
+              <li className="rounded-lg bg-muted-faint p-3">
                 <strong>
                   1. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreate} />
                 </strong>
@@ -399,7 +399,7 @@ export function TranslationMemoriesPageView({
                   <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreateHint} />
                 </p>
               </li>
-              <li className="rounded-lg bg-muted/40 p-3">
+              <li className="rounded-lg bg-muted-faint p-3">
                 <strong>
                   2. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssign} />
                 </strong>
@@ -407,7 +407,7 @@ export function TranslationMemoriesPageView({
                   <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssignHint} />
                 </p>
               </li>
-              <li className="rounded-lg bg-muted/40 p-3">
+              <li className="rounded-lg bg-muted-faint p-3">
                 <strong>
                   3. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepMaintain} />
                 </strong>

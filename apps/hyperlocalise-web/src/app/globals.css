@@ -182,6 +182,7 @@
   /* `border-input` only. `bg-input/30` fills keep the fainter `--input`. */
   --border-color-input: var(--input-border);
   --color-border: var(--border);
+  --color-border-faint: var(--border-faint);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-solid: var(--destructive-solid);
@@ -195,6 +196,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-muted-opaque: var(--muted-opaque);
+  --color-muted-faint: var(--muted-faint);
   --color-subtle-foreground: var(--subtle-foreground);
   --color-skeleton: var(--skeleton);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -380,6 +382,7 @@ html {
   /* See-through, so it stays visible on the page, cards and popovers alike. */
   --muted: oklch(20.9% 0 0 / 0.05);
   --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
+  --muted-faint: color-mix(in oklab, var(--muted) 40%, transparent);
   --muted-foreground: var(--ds-gray-800);
   --subtle-foreground: var(--ds-gray-700);
   --skeleton: var(--ds-gray-200);
@@ -463,6 +466,7 @@ html {
   --category-8-muted: var(--ds-gray-100);
   --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
+  --border-faint: color-mix(in oklab, var(--border) 60%, transparent);
   --input: var(--ds-gray-alpha-400);
   --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
@@ -615,6 +619,7 @@ html {
   --secondary-foreground: var(--ds-gray-1000);
   --muted: oklch(89.75% 0 0 / 0.05);
   --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
+  --muted-faint: color-mix(in oklab, var(--muted) 40%, transparent);
   --muted-foreground: var(--ds-gray-900);
   --subtle-foreground: var(--ds-gray-800);
   --skeleton: var(--ds-gray-300);
@@ -698,6 +703,7 @@ html {
   --category-8-muted: var(--ds-gray-100);
   --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
+  --border-faint: color-mix(in oklab, var(--border) 60%, transparent);
   --input: var(--ds-gray-alpha-500);
   --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);

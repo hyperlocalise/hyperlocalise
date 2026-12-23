@@ -823,7 +823,7 @@ export function WorkspaceAutomationSanitySettings({
           ) : null}
         </CollapsibleTrigger>
         <CollapsibleContent className="space-y-4 pt-4">
-          <div className="space-y-2 rounded-md border border-border/60 bg-muted/30 p-3">
+          <div className="space-y-2 rounded-md border border-border-faint bg-muted-faint p-3">
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <Text size="small" weight="medium">
                 <FormattedMessage {...connectorSettingsMessages.preview} />

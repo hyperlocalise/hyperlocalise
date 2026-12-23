@@ -129,7 +129,7 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
       return {
         question: item.question,
         answer: (
-          <p className="rounded-lg border-s-2 border-border bg-muted/40 p-3 text-foreground">
+          <p className="rounded-lg border-s-2 border-border bg-muted-faint p-3 text-foreground">
             {item.answer}
           </p>
         ),

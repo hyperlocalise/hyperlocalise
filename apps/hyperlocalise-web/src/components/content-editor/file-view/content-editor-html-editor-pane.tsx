@@ -287,7 +287,7 @@ export function ContentEditorHtmlEditorPane({
     <Box ref={rootRef} display="flex" minHeight="0" flexSize="grow">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
       <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
-        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border/50 bg-background/90 px-4 py-1.5 backdrop-blur">
+        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border-faint bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
           <div className="ms-auto flex items-center gap-1">
             {editable ? (

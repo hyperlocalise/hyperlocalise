@@ -354,7 +354,7 @@ const KeywordScreen = observer(function KeywordScreen({
             {store.showFilters ? (
               <div
                 id="keyword-filters"
-                className="grid gap-3 border-b border-border bg-muted/20 p-4 sm:grid-cols-2"
+                className="grid gap-3 border-b border-border bg-muted-faint p-4 sm:grid-cols-2"
               >
                 {(
                   [
@@ -425,7 +425,17 @@ const KeywordScreen = observer(function KeywordScreen({
               </div>
             ) : null}
             {selectedRows.length ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2">
+              <Box
+                display="flex"
+                flexWrap="wrap"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="1u"
+                border="bottom"
+                background="faint"
+                paddingX="2u"
+                paddingY="1u"
+              >
                 <Text tagName="span" size="xsmall">
                   {t(shared.selectedCount, { count: selectedRows.length })}
                 </Text>
@@ -453,7 +463,7 @@ const KeywordScreen = observer(function KeywordScreen({
                     {t(shared.sendToRanks)}
                   </Button>
                 </Row>
-              </div>
+              </Box>
             ) : null}
             <Table density="comfortable" rowHover>
               <TableHeader background="muted">

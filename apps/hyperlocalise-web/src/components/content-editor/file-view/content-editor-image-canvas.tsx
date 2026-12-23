@@ -57,7 +57,7 @@ export function ImageCanvas({
     sourceRatio && comparisonRatio && Math.abs(sourceRatio - comparisonRatio) > 0.01,
   );
   return (
-    <div className="min-h-72 overflow-auto bg-muted/30 scrollbar-gutter-both p-4 sm:p-6">
+    <div className="min-h-72 overflow-auto bg-muted-faint scrollbar-gutter-both p-4 sm:p-6">
       {failed ? (
         <p role="alert" className="p-6 text-sm text-destructive">
           {intl.formatMessage(messages.imageError)}

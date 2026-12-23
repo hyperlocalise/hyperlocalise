@@ -368,7 +368,7 @@ export function UseTranslationAsSourceDialog({
             {replacing ? (
               <p
                 id={noticeId}
-                className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm"
+                className="rounded-md border border-border bg-muted-faint px-3 py-2 text-sm"
               >
                 {describeDestinationFile(intl, replacing, destination.name)}{" "}
                 <FormattedMessage {...messages.destinationReplaceConsequence} />
@@ -402,7 +402,13 @@ export function UseTranslationAsSourceDialog({
                   />
                 </Text>
                 {sendError.details.missingStrings.length > 0 ? (
-                  <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
+                  <Box
+                    borderRadius="standard"
+                    border="standard"
+                    background="faint"
+                    paddingX="1.5u"
+                    paddingY="1u"
+                  >
                     <List spacing="0.5u" size="small" maxHeight="small">
                       {sendError.details.missingStrings.map((missing) => (
                         <ListItem key={missing.key} title={missing.sourceText}>
@@ -426,7 +432,7 @@ export function UseTranslationAsSourceDialog({
                         </ListItem>
                       ) : null}
                     </List>
-                  </div>
+                  </Box>
                 ) : null}
               </Rows>
             ) : sendError ? (

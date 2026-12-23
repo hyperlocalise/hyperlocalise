@@ -54,30 +54,30 @@ export function ContentEditorVisualEditorFilesSidebar({
           </div>
 
           <dl className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg bg-muted/60 px-2 py-2">
+            <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">
               <dt className="text-2xs text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.translatedCount} />
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-success tabular-nums">
                 {progress.translated}
               </dd>
-            </div>
-            <div className="rounded-lg bg-muted/60 px-2 py-2">
+            </Box>
+            <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">
               <dt className="text-2xs text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.inReviewCount} />
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-warning tabular-nums">
                 {progress.inReview}
               </dd>
-            </div>
-            <div className="rounded-lg bg-muted/60 px-2 py-2">
+            </Box>
+            <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">
               <dt className="text-2xs text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.untranslatedCount} />
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
                 {progress.untranslated}
               </dd>
-            </div>
+            </Box>
           </dl>
         </Box>
       }

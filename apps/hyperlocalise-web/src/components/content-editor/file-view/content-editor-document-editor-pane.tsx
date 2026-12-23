@@ -538,7 +538,7 @@ export function ContentEditorDocumentEditorPane({
     <Box ref={rootRef} display="flex" minHeight="0" flexSize="grow">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
       <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
-        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border/50 bg-background/90 px-4 py-1.5 backdrop-blur">
+        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border-faint bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
           <div className="ms-auto flex items-center gap-1">
             {canTranslate ? (
@@ -673,7 +673,7 @@ export function ContentEditorDocumentEditorPane({
           {splitView ? (
             <section
               className={cn(
-                "mb-8 min-w-0 rounded-xl bg-muted/30 @4xl:mb-0",
+                "mb-8 min-w-0 rounded-xl bg-muted-faint @4xl:mb-0",
                 codeMode ? "py-4" : "py-6",
               )}
               aria-label={intl.formatMessage(contentEditorFileViewMessages.sourceHeading, {
@@ -701,7 +701,7 @@ export function ContentEditorDocumentEditorPane({
                     })}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y bg-muted/20 leading-relaxed"
+                    className="min-h-[40rem] resize-y bg-muted-faint leading-relaxed"
                   />
                 </Box>
               ) : (
@@ -728,7 +728,15 @@ export function ContentEditorDocumentEditorPane({
           >
             {codeMode ? (
               splitView ? (
-                <div className="flex flex-col gap-2 rounded-xl bg-muted/30 px-6 py-4">
+                <Box
+                  display="flex"
+                  flexDirection="column"
+                  spacing="1u"
+                  borderRadius="panel"
+                  background="faint"
+                  paddingX="3u"
+                  paddingY="2u"
+                >
                   <p className="text-xs font-medium tracking-wide text-muted-foreground">
                     {intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                       locale: targetLocale,
@@ -742,7 +750,7 @@ export function ContentEditorDocumentEditorPane({
                     font="mono"
                     className="min-h-[40rem] resize-y leading-relaxed"
                   />
-                </div>
+                </Box>
               ) : (
                 <div className="mx-auto w-full max-w-[46rem] px-6 pb-16">
                   <Textarea

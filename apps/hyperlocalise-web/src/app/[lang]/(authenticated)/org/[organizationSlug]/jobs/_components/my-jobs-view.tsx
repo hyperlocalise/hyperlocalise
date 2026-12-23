@@ -101,7 +101,7 @@ const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
     icon: ClockCounterClockwiseIcon,
     iconClassName: "text-subtle-foreground",
     borderClassName: "border-border",
-    headerClassName: "bg-muted/40 hover:bg-muted/60",
+    headerClassName: "bg-muted-faint hover:bg-muted/60",
     countClassName: "bg-neutral-muted text-neutral",
   },
   completed: {
@@ -406,11 +406,11 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
         <div className="w-[7.5rem] shrink-0" />
       </div>
       {expanded ? (
-        <div className="border-t border-border/60 bg-muted/20">
+        <Box border="top" borderTone="faint" background="faint">
           {item.jobs.map((job) => (
             <RelatedJobChildRow key={job.id} context={context} job={job} />
           ))}
-        </div>
+        </Box>
       ) : null}
     </div>
   );
@@ -507,7 +507,7 @@ function MyJobsSectionCard({
         ) : null}
       </button>
       {collapsed ? null : (
-        <div className="divide-y divide-border/60 border-t border-border/60">
+        <div className="divide-y divide-border-faint border-t border-border-faint">
           {visibleItems.map((item) =>
             item.jobs.length > 1 ? (
               <RelatedJobsRow key={item.key} context={rowContext} item={item} />
@@ -715,7 +715,16 @@ function AvailableJobsCard({
       className="rounded-xl border border-category-2-border bg-card"
       aria-label={intl.formatMessage(messages.availableTitle)}
     >
-      <header className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
+      <Box
+        tagName="header"
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <HandGrabbingIcon className="size-4 text-category-2" aria-hidden />
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.availableTitle} />
@@ -726,8 +735,8 @@ function AvailableJobsCard({
         <span className="ms-auto text-xs text-muted-foreground">
           <FormattedMessage {...messages.availableDescription} />
         </span>
-      </header>
-      <ul className="divide-y divide-border/60">
+      </Box>
+      <ul className="divide-y divide-border-faint">
         {jobs.map((job) => {
           const detailHref = context.buildDetailHref(
             context.organizationSlug,

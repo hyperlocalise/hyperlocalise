@@ -28,7 +28,7 @@ export function ProductHowItWorksNarrativeSection({
   return (
     <section
       aria-labelledby="product-how-it-works-narrative"
-      className="border-t border-border bg-muted/30 px-5 py-20 sm:px-8 lg:px-10 lg:py-24"
+      className="border-t border-border bg-muted-faint px-5 py-20 sm:px-8 lg:px-10 lg:py-24"
     >
       <Box display="flex" flexDirection="column" spacing="3u" centered maxWidth="article">
         <p

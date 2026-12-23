@@ -425,9 +425,15 @@ function ProjectMatchSummary({
   const truncated = paths.length >= SOURCE_UPLOAD_FILE_LIMIT;
   const examples = matched.slice(0, MATCH_EXAMPLE_COUNT);
   return (
-    <div
+    <Box
       aria-live="polite"
-      className="grid gap-1.5 rounded-md border border-border bg-muted/40 px-3 py-2"
+      display="grid"
+      spacing="0.75u"
+      borderRadius="standard"
+      border="standard"
+      background="faint"
+      paddingX="1.5u"
+      paddingY="1u"
     >
       <p
         className={cn(
@@ -461,6 +467,6 @@ function ProjectMatchSummary({
           <FormattedMessage {...messages.matchNone} />
         </Text>
       )}
-    </div>
+    </Box>
   );
 }

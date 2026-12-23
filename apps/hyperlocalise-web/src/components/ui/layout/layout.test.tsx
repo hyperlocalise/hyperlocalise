@@ -148,6 +148,22 @@ describe("layout components", () => {
     }
   });
 
+  it("uses one faint shade for quiet lines and fills", () => {
+    const quiet = renderToStaticMarkup(
+      <Box border="start" borderTone="faint" background="faint" />,
+    );
+    expect(quiet).toContain("border-s");
+    expect(quiet).toContain("border-border-faint");
+    expect(quiet).toContain("bg-muted-faint");
+
+    const standard = renderToStaticMarkup(<Box border="end" />);
+    expect(standard).toContain("border-e border-border");
+    expect(standard).not.toContain("faint");
+    expect(renderToStaticMarkup(<Box border="none" borderTone="faint" />)).not.toContain(
+      "border-border",
+    );
+  });
+
   it("stacks and stretches a Row below its collapse breakpoint", () => {
     const markup = renderToStaticMarkup(
       <Row spacing="0.75u" alignY="center" collapseBelow="medium">

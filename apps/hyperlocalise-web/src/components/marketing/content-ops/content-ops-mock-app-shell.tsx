@@ -189,7 +189,7 @@ function MockEditorGlossaryPanel({
         {terms.map((entry) => (
           <li
             key={entry.term}
-            className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5"
+            className="rounded-lg border border-border-faint bg-muted-faint px-3 py-2.5"
           >
             <Row spacing="1u" alignX="spaceBetween" alignY="start">
               <Text tagName="span" size="small" weight="medium" tone="content">
@@ -243,7 +243,10 @@ function MockEditorIssuesPanel({
     >
       <ul className="space-y-2 p-2">
         {issues.map((issue) => (
-          <li key={issue.id} className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
+          <li
+            key={issue.id}
+            className="rounded-lg border border-border-faint bg-muted-faint px-3 py-2.5"
+          >
             <Row spacing="1u" alignX="spaceBetween" alignY="start">
               <span className="font-mono text-[10px] font-medium text-muted-foreground">
                 {issue.identifier}
@@ -511,7 +514,7 @@ export function ContentOpsMockAppShell({
             </Row>
             <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
               {activeTab === "editor" ? (
-                <span className="hidden items-center gap-1.5 rounded-md border border-border/70 bg-muted/30 px-2 py-1 text-[10px] font-medium text-muted-foreground sm:inline-flex">
+                <span className="hidden items-center gap-1.5 rounded-md border border-border-faint bg-muted-faint px-2 py-1 text-[10px] font-medium text-muted-foreground sm:inline-flex">
                   <FileIcon className="size-3" />
                   hero-section.tsx
                 </span>

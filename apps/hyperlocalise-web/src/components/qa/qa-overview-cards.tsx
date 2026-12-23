@@ -114,7 +114,7 @@ export function QaOverviewTray({
       aria-label={intl.formatMessage(messages.overviewLabel)}
       aria-busy={isLoading || undefined}
       data-tone={needsAction ? "action" : "calm"}
-      className="relative isolate overflow-clip rounded-lg border border-border/60"
+      className="relative isolate overflow-clip rounded-lg border border-border-faint"
     >
       <div
         aria-hidden
@@ -139,7 +139,7 @@ export function QaOverviewTray({
         </div>
       ) : null}
       {!isLoading ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 px-2 py-1.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-faint px-2 py-1.5">
           <Button
             type="button"
             size="xs"
@@ -213,7 +213,7 @@ function QaChartCardFrame({
   return (
     <section
       aria-label={title}
-      className="flex min-w-0 flex-col gap-3 border-s border-t border-border/60 p-4"
+      className="flex min-w-0 flex-col gap-3 border-s border-t border-border-faint p-4"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-xs leading-5 font-medium text-muted-foreground">{title}</h2>

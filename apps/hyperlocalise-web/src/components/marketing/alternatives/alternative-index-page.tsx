@@ -237,7 +237,7 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
           </ul>
         </AlternativeBand>
 
-        <AlternativeBand dots className="bg-muted/30">
+        <AlternativeBand dots className="bg-muted-faint">
           <Rows spacing="6u">
             <SectionIntro
               align="center"

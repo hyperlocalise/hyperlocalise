@@ -22,6 +22,7 @@ import {
 } from "@/components/content-editor/file-view/content-editor-office-convert";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 export function ContentEditorOfficeFilePreview({
   snapshot,
@@ -59,7 +60,7 @@ export function ContentEditorOfficeFilePreview({
           <table className="min-w-full border-collapse text-sm">
             <tbody>
               {rows.map((row, rowIndex) => (
-                <tr key={rowIndex} className="border-b border-border/60">
+                <tr key={rowIndex} className="border-b border-border-faint">
                   {row.map((cell, columnIndex) => (
                     <td key={columnIndex} className="px-3 py-2 align-top">
                       {cell}
@@ -77,9 +78,17 @@ export function ContentEditorOfficeFilePreview({
       return (
         <div className={cn("space-y-3 p-4", className)}>
           {slides.map((slideText, index) => (
-            <article
+            <Box
+              tagName="article"
               key={`${index}-${slideText.slice(0, 24)}`}
-              className="flex flex-col gap-2 rounded-md border border-border/60 bg-card p-4"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+              borderRadius="standard"
+              border="standard"
+              borderTone="faint"
+              background="surface"
+              padding="2u"
             >
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 <FormattedMessage
@@ -88,7 +97,7 @@ export function ContentEditorOfficeFilePreview({
                 />
               </p>
               <p className="whitespace-pre-wrap text-sm leading-relaxed">{slideText}</p>
-            </article>
+            </Box>
           ))}
         </div>
       );

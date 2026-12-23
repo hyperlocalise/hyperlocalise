@@ -387,7 +387,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     onRevealChange: setReveal,
   };
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both p-3 sm:p-6">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both p-3 sm:p-6">
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-4">
         <Row
           spacing="1.5u"
@@ -456,7 +456,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: reduceMotion ? 0 : -24 }}
                   transition={transition}
-                  className="min-w-0 border border-border/60 bg-card shadow-resting"
+                  className="min-w-0 border border-border-faint bg-card shadow-resting"
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
                   <h2 className="border-b px-4 py-3 text-sm font-medium">{originalLabel}</h2>
@@ -472,7 +472,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 key="target"
                 layout={reduceMotion ? false : "position"}
                 transition={transition}
-                className="min-w-0 border border-border/60 bg-card shadow-resting"
+                className="min-w-0 border border-border-faint bg-card shadow-resting"
                 aria-label={intl.formatMessage(
                   displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
                 )}
@@ -543,7 +543,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 </div>
                 <div>
                   {showGenerationCard ? (
-                    <div className="bg-muted/30 p-4 sm:p-6">
+                    <div className="bg-muted-faint p-4 sm:p-6">
                       <ImageGenerationLoadingCard
                         width={sourceSize?.width}
                         height={sourceSize?.height}
@@ -635,8 +635,13 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               </motion.section>
             </AnimatePresence>
           </div>
-          <aside
-            className="min-w-0 border border-border/60 bg-card shadow-resting"
+          <Box
+            tagName="aside"
+            minWidth="0"
+            border="standard"
+            borderTone="faint"
+            background="surface"
+            shadow="resting"
             aria-label={intl.formatMessage(messages.layers)}
           >
             <Box
@@ -783,7 +788,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 </Text>
               ) : null}
             </Box>
-          </aside>
+          </Box>
         </div>
       </div>
       {props.onRegenerate ? (

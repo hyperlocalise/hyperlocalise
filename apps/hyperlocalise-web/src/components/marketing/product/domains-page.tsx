@@ -267,7 +267,18 @@ function LiveSiteSection() {
           </figcaption>
           <div className="relative mx-auto grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
             <div className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/50 px-5 py-4 text-xs">
+              <Box
+                display="flex"
+                flexWrap="wrap"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="1.5u"
+                border="bottom"
+                background="faint"
+                paddingX="2.5u"
+                paddingY="2u"
+                textSize="xsmall"
+              >
                 <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
                   daylight.example.com/{previewLanguages.find((item) => item.id === language)?.path}
                   /journal/a-different-light
@@ -276,7 +287,7 @@ function LiveSiteSection() {
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
                   <FormattedMessage {...messages.liveStatus} />
                 </span>
-              </div>
+              </Box>
               <div className="p-5 sm:p-8">
                 <Box
                   display="flex"

@@ -66,7 +66,7 @@ export function MarketingMockShell({
           className="pointer-events-none object-cover object-center"
         />
       ) : (
-        <div aria-hidden className="absolute inset-0 bg-muted/40" />
+        <div aria-hidden className="absolute inset-0 bg-muted-faint" />
       )}
       {showMesh && isSplit ? (
         <div

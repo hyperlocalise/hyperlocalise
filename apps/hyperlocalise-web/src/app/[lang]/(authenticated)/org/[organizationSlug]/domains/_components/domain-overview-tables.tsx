@@ -75,7 +75,7 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
           <div
             className={cn(
               KEYWORD_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
+              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
             <span>
@@ -115,7 +115,7 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
           <div
             className={cn(
               PAGE_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
+              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
             <span>

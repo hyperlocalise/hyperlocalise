@@ -160,7 +160,7 @@ function WorkflowCard({
   }
 
   return (
-    <div className={cn(BUILD_CARD_CLASS, "bg-muted/40")}>
+    <div className={cn(BUILD_CARD_CLASS, "bg-muted-faint")}>
       <BuildCardBody
         {...body}
         badge={

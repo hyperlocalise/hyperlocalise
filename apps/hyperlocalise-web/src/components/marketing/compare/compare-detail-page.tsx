@@ -164,7 +164,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                   "relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl border p-4",
                   product.highlight
                     ? cn("border-primary-border bg-primary-solid/[0.04]", BRAND_CARD_SHADOW)
-                    : "border-border bg-muted/40",
+                    : "border-border bg-muted-faint",
                 )}
               >
                 {product.highlight ? <BrandTopBar /> : null}
@@ -332,7 +332,7 @@ function ShortAnswerSection({ page, copy }: { page: ComparePage; copy: CompareDe
             {paragraph}
           </p>
         ))}
-        <p className="flex gap-3 rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
+        <p className="flex gap-3 rounded-2xl border border-border bg-muted-faint p-4 text-sm leading-6 text-muted-foreground">
           <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" weight="fill" />
           {copy.biasNote}
         </p>
@@ -358,7 +358,7 @@ function ShortAnswerSection({ page, copy }: { page: ComparePage; copy: CompareDe
           </Row>
           <p className="text-[0.95rem] leading-7 font-medium">{page.hyperlocaliseBestFor}</p>
         </div>
-        <div className="flex flex-col gap-4 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-7">
+        <div className="flex flex-col gap-4 rounded-[1.75rem] border border-border bg-muted-faint p-6 sm:p-7">
           <Row spacing="1.5u" alignY="center">
             <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="md" />
             <Rows spacing="0">
@@ -420,7 +420,7 @@ function PillarCard({
             </div>
           </Row>
 
-          <div className="grid w-full shrink-0 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-muted/30 p-4 text-sm lg:w-72">
+          <div className="grid w-full shrink-0 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-muted-faint p-4 text-sm lg:w-72">
             <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="sm" />
             <SupportBar supports={pillar.rows.map(() => "yes" as const)} />
             <Text tagName="span" weight="semibold" numeric="tabular" tone="positive" size="inherit">
@@ -444,7 +444,7 @@ function PillarCard({
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/40 p-5 sm:p-6">
+          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-muted-faint p-5 sm:p-6">
             <Row spacing="1.25u" alignY="center">
               <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="sm" />
               <Text size="small" weight="semibold" tone="subtle">
@@ -471,7 +471,7 @@ function PillarCard({
           <thead>
             <tr className="text-xs">
               <th
-                className="w-[24%] bg-muted/40 px-6 py-4 text-start font-semibold text-muted-foreground sm:px-8 lg:px-10"
+                className="w-[24%] bg-muted-faint px-6 py-4 text-start font-semibold text-muted-foreground sm:px-8 lg:px-10"
                 scope="col"
               >
                 {copy.capabilityColumn}
@@ -486,7 +486,10 @@ function PillarCard({
                   {COMPARE_BRAND_NAME}
                 </span>
               </th>
-              <th className="w-[38%] bg-muted/40 px-5 py-4 text-start sm:pe-8 lg:pe-10" scope="col">
+              <th
+                className="w-[38%] bg-muted-faint px-5 py-4 text-start sm:pe-8 lg:pe-10"
+                scope="col"
+              >
                 <span className="flex items-center gap-2 text-sm font-semibold">
                   <IntegrationLogoMark
                     logoSrc={page.logoSrc}
@@ -549,7 +552,7 @@ function PillarCard({
 function StrengthsSection({ page, copy }: { page: ComparePage; copy: CompareDetailCopy }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8">
+      <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted-faint p-6 sm:p-8">
         <Row spacing="1.5u" alignY="center">
           <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="md" />
           <h3 className="text-xl font-semibold tracking-[-0.02em]">
@@ -868,7 +871,7 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
         <ShortAnswerSection copy={copy} page={page} />
       </CompareBand>
 
-      <CompareBand className="bg-muted/30" dots id="comparison">
+      <CompareBand className="bg-muted-faint" dots id="comparison">
         <div className="flex flex-col gap-10">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <SectionIntro body={copy.comparisonIntro} title={copy.comparisonHeading} />
@@ -901,7 +904,7 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
       </CompareBand>
 
       {page.togetherSteps.length > 0 ? (
-        <CompareBand className="bg-muted/30">
+        <CompareBand className="bg-muted-faint">
           <TogetherSection copy={copy} integrationHref={integrationHref} page={page} />
         </CompareBand>
       ) : null}
@@ -913,7 +916,7 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
         </Rows>
       </CompareBand>
 
-      <CompareBand className="bg-muted/30">
+      <CompareBand className="bg-muted-faint">
         <Rows spacing="6u">
           <SectionIntro title={copy.considerationsHeading} />
           <CardGrid Icon={LightbulbIcon} items={page.considerations} meshSrc={mesh.accent} />
@@ -928,7 +931,7 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
       </CompareBand>
 
       {page.faqs.length > 0 ? (
-        <CompareBand className="bg-muted/30" dots>
+        <CompareBand className="bg-muted-faint" dots>
           <FaqSection copy={copy} page={page} />
         </CompareBand>
       ) : null}

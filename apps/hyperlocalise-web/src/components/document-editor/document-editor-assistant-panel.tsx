@@ -66,7 +66,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="border-b border-border/60 px-4 py-3 last:border-b-0">
+    <section className="border-b border-border-faint px-4 py-3 last:border-b-0">
       <header className="mb-2 flex min-h-6 items-center justify-between gap-2">
         <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           {title}
@@ -125,7 +125,7 @@ function ConcordanceResults({
   return (
     <ul className="flex flex-col gap-2">
       {matches.map((match) => (
-        <li key={match.id} className="group/tm rounded-lg border border-border/70 p-2.5 text-sm">
+        <li key={match.id} className="group/tm rounded-lg border border-border-faint p-2.5 text-sm">
           <div className="mb-1 flex items-center justify-between gap-2">
             <span
               className={cn(

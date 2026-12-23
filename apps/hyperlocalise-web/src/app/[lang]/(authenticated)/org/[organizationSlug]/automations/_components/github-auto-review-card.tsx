@@ -267,7 +267,7 @@ export function GithubAutoReviewRow({
   return (
     <section
       aria-labelledby="github-auto-review-title"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3 sm:flex-row sm:items-center"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-muted-faint px-4 py-3 sm:flex-row sm:items-center"
     >
       <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1.5u">
         <AutomationIconTile tone="builtIn">

@@ -295,7 +295,7 @@ export function QaMqmErrorForm({
   return (
     <form
       className={cn(
-        "flex w-full max-w-xl flex-col gap-3 rounded-xl border border-border/60 bg-background p-3",
+        "flex w-full max-w-xl flex-col gap-3 rounded-xl border border-border-faint bg-background p-3",
         className,
       )}
       aria-labelledby={`${id}-title`}
@@ -328,7 +328,7 @@ export function QaMqmErrorForm({
               text={targetText}
               selection={ownSelection}
               describedBy={`${id}-hint`}
-              className="rounded-md bg-muted/50 px-3 py-2"
+              className="rounded-md bg-muted-faint px-3 py-2"
             />
           )}
           <Row

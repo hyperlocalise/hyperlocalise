@@ -53,7 +53,15 @@ function MockNav({ active }: { active: SceneId }) {
   );
 
   return (
-    <div className="flex flex-wrap gap-1 border-b border-border/50 px-4 py-2">
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      spacing="0.5u"
+      border="bottom"
+      borderTone="faint"
+      paddingX="2u"
+      paddingY="1u"
+    >
       {tabs.map(([id, message, isActive]) => (
         <span
           key={id}
@@ -65,7 +73,7 @@ function MockNav({ active }: { active: SceneId }) {
           <FormattedMessage {...message} />
         </span>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -94,15 +102,15 @@ export function HyperlabFlagsPanel() {
   );
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box border="bottom" borderTone="faint" paddingX="2u" paddingY="1.5u">
         <Text tagName="div" size="small" weight="semibold" tone="content">
           <FormattedMessage {...hyperlabMockMessages.flagsPanelTitle} />
         </Text>
         <Text tagName="div" size="xsmall" tone="subtle">
           <FormattedMessage {...hyperlabMockMessages.flagsPanelSubtitle} />
         </Text>
-      </div>
+      </Box>
 
       <MockNav active="flags" />
 
@@ -113,7 +121,7 @@ export function HyperlabFlagsPanel() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.08, duration: 0.25 }}
-            className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background/80 px-3 py-2.5"
+            className="flex items-center justify-between gap-3 rounded-lg border border-border-faint bg-background/80 px-3 py-2.5"
           >
             <Text tagName="span" size="xsmall" tone="content">
               {flag.key}
@@ -153,8 +161,17 @@ export function HyperlabExperimentsPanel({ rolloutPercent }: { rolloutPercent: n
   );
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box
+        display="flex"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <div>
           <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...hyperlabMockMessages.experimentsPanelTitle} />
@@ -166,7 +183,7 @@ export function HyperlabExperimentsPanel({ rolloutPercent }: { rolloutPercent: n
         <span className="rounded-full bg-success-muted px-2.5 py-1 text-[10px] font-medium text-success">
           <FormattedMessage {...hyperlabMockMessages.statusActive} />
         </span>
-      </div>
+      </Box>
 
       <MockNav active="experiments" />
 
@@ -204,15 +221,15 @@ export function HyperlabAudiencesPanel({ showEvaluate }: { showEvaluate: boolean
   const intl = useIntl();
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box border="bottom" borderTone="faint" paddingX="2u" paddingY="1.5u">
         <Text tagName="div" size="small" weight="semibold" tone="content">
           <FormattedMessage {...hyperlabMockMessages.audiencesPanelTitle} />
         </Text>
         <Text tagName="div" size="xsmall" tone="subtle">
           <FormattedMessage {...hyperlabMockMessages.audiencesPanelSubtitle} />
         </Text>
-      </div>
+      </Box>
 
       <MockNav active="audiences" />
 
@@ -222,7 +239,7 @@ export function HyperlabAudiencesPanel({ showEvaluate }: { showEvaluate: boolean
             <FormattedMessage {...hyperlabMockMessages.audienceProUsers} />
           </Text>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-            <span className="rounded border border-border/60 bg-background px-1.5 py-0.5">
+            <span className="rounded border border-border-faint bg-background px-1.5 py-0.5">
               {intl.formatMessage(hyperlabMockMessages.criterionAttribute)}
             </span>
             <span>{intl.formatMessage(hyperlabMockMessages.criterionMatch)}</span>
@@ -239,7 +256,7 @@ export function HyperlabAudiencesPanel({ showEvaluate }: { showEvaluate: boolean
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.28 }}
-              className="rounded-lg border border-border/60 bg-muted/30 p-3"
+              className="rounded-lg border border-border-faint bg-muted-faint p-3"
             >
               <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 <FormattedMessage {...hyperlabMockMessages.evaluateTitle} />

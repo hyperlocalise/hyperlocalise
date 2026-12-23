@@ -288,7 +288,7 @@ export function ContentEditorGlossaryConceptCard({
     resolveConceptDisplayTerms(concept);
 
   return (
-    <article className="overflow-hidden rounded-xl bg-muted/40">
+    <Box tagName="article" overflow="hidden" borderRadius="panel" background="faint">
       <button
         type="button"
         className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-start transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -392,6 +392,6 @@ export function ContentEditorGlossaryConceptCard({
           </Link>
         ) : null}
       </div>
-    </article>
+    </Box>
   );
 }

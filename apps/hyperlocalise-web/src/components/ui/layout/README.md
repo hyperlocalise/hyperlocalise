@@ -53,7 +53,8 @@ To stack a row on small screens, set `collapseBelow` to `small`, `medium` or `la
 Use Rows for groups that are always vertical.
 
 Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`rounded-xl`),
-`large` (16px) or `full`. Its `border` is `standard` for all sides, or `top` or `bottom` for one.
+`large` (16px) or `full`. Its `border` is `standard` for all sides, or `top`, `bottom`, `start` or
+`end` for one. For quiet cards and dividers, use `background="faint"` and `borderTone="faint"`.
 
 Inside another flex group, give Row `width="auto"` so it takes only the space it needs.
 Set `minWidth="0"` on Row, Rows or Box when its content should truncate, and

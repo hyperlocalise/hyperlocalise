@@ -379,7 +379,7 @@ function Step({
 function CodeBlock({ snippet }: { snippet: Snippet }) {
   const intl = useIntl();
   return (
-    <figure className="min-w-0 overflow-hidden rounded-lg border bg-muted/40" dir="ltr">
+    <figure className="min-w-0 overflow-hidden rounded-lg border bg-muted-faint" dir="ltr">
       <figcaption className="flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-xs text-muted-foreground">
         {snippet.fileName}
         <CopyButton

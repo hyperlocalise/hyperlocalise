@@ -360,7 +360,15 @@ function AudienceSection() {
             border="standard"
             background="surface"
           >
-            <div className="flex flex-wrap justify-between gap-3 bg-muted/60 p-5 text-sm">
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              background="faint"
+              padding="2.5u"
+              textSize="small"
+            >
               <b>
                 <FormattedMessage {...messages.audienceVisitor} />
               </b>
@@ -388,7 +396,7 @@ function AudienceSection() {
                   <FormattedMessage {...messages.audienceProFrance} />
                 </Button>
               </Row>
-            </div>
+            </Box>
             <div className="p-6 sm:p-8">
               <p className="text-xs font-medium text-primary">
                 <FormattedMessage

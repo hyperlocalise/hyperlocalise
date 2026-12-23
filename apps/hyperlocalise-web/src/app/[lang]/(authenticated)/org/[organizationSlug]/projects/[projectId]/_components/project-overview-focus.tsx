@@ -308,7 +308,7 @@ export function AttentionList({
         );
         if (variant === "mobile") {
           return (
-            <li key={key} className="border-b border-border/50 last:border-b-0">
+            <li key={key} className="border-b border-border-faint last:border-b-0">
               <button
                 type="button"
                 onClick={() => onAction(attentionAction(item))}
@@ -337,7 +337,7 @@ export function AttentionList({
         return (
           <li
             key={key}
-            className="flex items-center gap-3 border-b border-border/50 py-2.5 last:border-b-0"
+            className="flex items-center gap-3 border-b border-border-faint py-2.5 last:border-b-0"
           >
             {icon}
             <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
@@ -866,7 +866,15 @@ function SetupStep({
   action: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-4 border-b border-border/60 py-4">
+    <Box
+      tagName="li"
+      display="flex"
+      alignY="center"
+      spacing="2u"
+      border="bottom"
+      borderTone="faint"
+      paddingY="2u"
+    >
       <span
         className={cn(
           "inline-flex size-5 shrink-0 items-center justify-center [&_svg]:size-5",
@@ -892,7 +900,7 @@ function SetupStep({
         </Text>
       </Box>
       {action}
-    </li>
+    </Box>
   );
 }
 

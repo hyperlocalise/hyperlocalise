@@ -213,7 +213,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
               {languageRule.rules.map((rule, ruleIndex) => (
                 <div
                   key={rule.id}
-                  className="grid gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-[minmax(0,8rem)_1fr_1fr_auto]"
+                  className="grid gap-2 rounded-md bg-muted-faint p-2 sm:grid-cols-[minmax(0,8rem)_1fr_1fr_auto]"
                 >
                   <div>
                     <Label htmlFor={`srx-rule-break-${rule.id}`} className="text-xs">

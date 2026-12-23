@@ -45,7 +45,9 @@ describe("checkExternalTmsProviderHealth", () => {
       displayName: providerKind,
       secretMaterial,
     });
-    const fetchFn = vi.fn(async () => Response.json({ response: { code: "SUCCESS", data: { accessToken: "token" } } }));
+    const fetchFn = vi.fn(async () =>
+      Response.json({ response: { code: "SUCCESS", data: { accessToken: "token" } } }),
+    );
 
     const { health } = await checkExternalTmsProviderHealth({
       organizationId: auth.organization.localOrganizationId,

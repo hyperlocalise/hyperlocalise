@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -561,12 +562,12 @@ export function TmImportAttemptDetail({
               }
             >
               {countItems.map(({ label, value }) => (
-                <div key={label.id} className="rounded-xl bg-muted/50 p-3">
+                <Box key={label.id} borderRadius="panel" background="faint" padding="1.5u">
                   <dt className="text-xs text-muted-foreground">
                     <FormattedMessage {...label} />
                   </dt>
                   <dd className="mt-1 text-xl font-semibold">{intl.formatNumber(value)}</dd>
-                </div>
+                </Box>
               ))}
             </dl>
           ) : (

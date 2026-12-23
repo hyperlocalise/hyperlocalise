@@ -260,7 +260,7 @@ export function ContextCoverageCardView({
                 return (
                   <li
                     key={file.sourcePath ?? ""}
-                    className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-x-3 gap-y-1 border-t border-border/50 py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_8rem_3rem_9rem]"
+                    className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-x-3 gap-y-1 border-t border-border-faint py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_8rem_3rem_9rem]"
                   >
                     <Text tagName="span" lineClamp={1} font="mono" size="small" tone="content">
                       {file.sourcePath ?? intl.formatMessage(messages.noFile)}

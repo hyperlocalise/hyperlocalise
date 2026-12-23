@@ -161,15 +161,23 @@ export function ContentOpsBrandPanel({
 
   return (
     <div className={cn(CONTENT_OPS_MOCK_INNER_CLASSNAME, "lg:grid lg:grid-cols-2")}>
-      <div className="flex min-h-0 max-h-56 flex-col overflow-y-auto border-b border-border/50 lg:max-h-none lg:border-b-0 lg:border-e">
-        <div className="flex flex-col gap-1 border-b border-border/50 px-5 py-4">
+      <div className="flex min-h-0 max-h-56 flex-col overflow-y-auto border-b border-border-faint lg:max-h-none lg:border-b-0 lg:border-e">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="0.5u"
+          border="bottom"
+          borderTone="faint"
+          paddingX="2.5u"
+          paddingY="2u"
+        >
           <div className="text-base font-semibold text-foreground">
             <FormattedMessage {...contentOpsMockStageMessages.brandStyleTitle} />
           </div>
           <Text wrapStyle="pretty" size="xsmall" tone="subtle">
             <FormattedMessage {...contentOpsMockStageMessages.brandStyleSubtitle} />
           </Text>
-        </div>
+        </Box>
 
         <div className="space-y-4 p-4">
           <Row spacing="1u" wrap="wrap" constrainChildren={false}>
@@ -186,7 +194,7 @@ export function ContentOpsBrandPanel({
             ))}
           </Row>
 
-          <div className="space-y-4 rounded-xl border border-border/60 bg-muted/20 p-4">
+          <div className="space-y-4 rounded-xl border border-border-faint bg-muted-faint p-4">
             {guidelineSections.map((section) => (
               <Rows key={section.title} spacing="0.5u">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -199,8 +207,22 @@ export function ContentOpsBrandPanel({
             ))}
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-border/60 bg-background">
-            <div className="flex items-center gap-2 border-b border-border/50 px-3 py-2.5">
+          <Box
+            overflow="hidden"
+            borderRadius="panel"
+            border="standard"
+            borderTone="faint"
+            background="canvas"
+          >
+            <Box
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              border="bottom"
+              borderTone="faint"
+              paddingX="1.5u"
+              paddingY="1.25u"
+            >
               <FileIcon className="size-4 shrink-0 text-primary" />
               <Column alignY="center">
                 <Text lineClamp={1} size="xsmall" weight="medium" tone="content">
@@ -213,13 +235,13 @@ export function ContentOpsBrandPanel({
               <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                 PDF
               </span>
-            </div>
+            </Box>
 
-            <div className="space-y-2 bg-muted/25 p-4">
+            <div className="space-y-2 bg-muted-faint p-4">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 <FormattedMessage {...contentOpsMockStageMessages.brandUploadedGuideLabel} />
               </p>
-              <div className="space-y-2 rounded-lg border border-border/50 bg-background p-3 shadow-resting">
+              <div className="space-y-2 rounded-lg border border-border-faint bg-background p-3 shadow-resting">
                 <div className="h-2 w-2/3 rounded bg-muted" />
                 <div className="h-2 w-full rounded bg-muted" />
                 <div className="h-2 w-5/6 rounded bg-muted" />
@@ -229,7 +251,7 @@ export function ContentOpsBrandPanel({
                 <div className="h-2 w-4/5 rounded bg-muted" />
               </div>
             </div>
-          </div>
+          </Box>
         </div>
       </div>
 
@@ -333,7 +355,7 @@ export function ContentOpsBrandPanel({
                           duration: shouldReduceMotion ? 0 : 0.28,
                           ease: EASE_OUT,
                         }}
-                        className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2"
+                        className="rounded-lg border border-border-faint bg-muted-faint px-3 py-2"
                       >
                         <Tool defaultOpen={toolResolved}>
                           <ToolHeader
@@ -399,7 +421,13 @@ export function ContentOpsBrandPanel({
               startPlayback();
             }}
           >
-            <div className="overflow-hidden rounded-xl border border-border bg-muted/30 shadow-resting">
+            <Box
+              overflow="hidden"
+              borderRadius="panel"
+              border="standard"
+              background="faint"
+              shadow="resting"
+            >
               <Box display="flex" flexWrap="wrap" spacing="0.75u" paddingX="1.5u" paddingTop="1.5u">
                 <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[0.7rem] text-muted-foreground">
                   {MENTION_GLYPH}
@@ -437,7 +465,7 @@ export function ContentOpsBrandPanel({
                   </Button>
                 )}
               </Box>
-            </div>
+            </Box>
           </form>
         </div>
       </div>

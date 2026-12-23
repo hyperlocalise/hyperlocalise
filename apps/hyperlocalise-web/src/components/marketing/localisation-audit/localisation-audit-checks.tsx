@@ -110,7 +110,7 @@ function FindingEvidence({
 
   return (
     <>
-      <p className="min-w-0 rounded-md bg-muted/50 p-3 font-mono text-xs wrap-break-word whitespace-pre-wrap text-muted-foreground">
+      <p className="min-w-0 rounded-md bg-muted-faint p-3 font-mono text-xs wrap-break-word whitespace-pre-wrap text-muted-foreground">
         {clipped ? `${evidence.slice(0, EVIDENCE_PREVIEW_CHARS).trimEnd()}…` : evidence}
       </p>
       {evidence.length > EVIDENCE_PREVIEW_CHARS ? (

@@ -207,7 +207,7 @@ export function VisualWorkflowExecutionsPanel({
               {(selectedRunQuery.data.nodeRuns ?? []).length > 0 ? (
                 <Box overflow="hidden" borderRadius="medium" border="standard">
                   <table className="w-full text-sm">
-                    <thead className="bg-muted/50 text-start text-xs text-muted-foreground">
+                    <thead className="bg-muted-faint text-start text-xs text-muted-foreground">
                       <tr>
                         <th className="px-3 py-2 font-medium">
                           <FormattedMessage {...messages.executionNodeColumn} />

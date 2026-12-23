@@ -369,14 +369,25 @@ function AutomationConcept() {
               className="mx-auto hidden size-4 text-muted-foreground sm:block"
             />
           ) : null}
-          <li className="flex h-full flex-col gap-1 rounded-lg border border-border bg-muted/40 px-4 py-3">
+          <Box
+            tagName="li"
+            display="flex"
+            height="full"
+            flexDirection="column"
+            spacing="0.5u"
+            borderRadius="medium"
+            border="standard"
+            background="faint"
+            paddingX="2u"
+            paddingY="1.5u"
+          >
             <Text tagName="span" size="small" weight="medium" tone="content">
               <FormattedMessage {...part.title} />
             </Text>
             <Text tagName="span" size="xsmall" wrapStyle="pretty" tone="subtle">
               <FormattedMessage {...part.example} />
             </Text>
-          </li>
+          </Box>
         </Fragment>
       ))}
     </ol>

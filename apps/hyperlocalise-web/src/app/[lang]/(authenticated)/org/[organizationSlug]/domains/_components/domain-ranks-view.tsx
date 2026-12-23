@@ -154,7 +154,7 @@ export const DomainRanksView = observer(function DomainRanksView({
           <div
             className={cn(
               RANK_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
+              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
             <span>

@@ -149,7 +149,7 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 px-2",
+        "inline-flex items-center gap-1.5 rounded-md border border-border-faint bg-muted-faint px-2",
         compact ? "h-5" : "h-7 w-full",
       )}
       aria-hidden="true"
@@ -184,7 +184,7 @@ function ConceptListSkeleton() {
           <Skeleton height={9} width={32} />
         </Row>
         <Box overflow="hidden" borderRadius="medium" border="standard">
-          <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted/30 px-3 py-3">
+          <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted-faint px-3 py-3">
             {Array.from({ length: 5 }).map((_, index) => (
               <Skeleton key={index} height={3} width={20} maxWidth="full" />
             ))}
@@ -299,7 +299,7 @@ function TabLink({
 
 function ProjectChip({ project, orgSlug }: { project: GlossaryProjectRecord; orgSlug: string }) {
   const className =
-    "inline-flex h-7 items-center rounded-full border border-border bg-muted/30 px-2.5 text-xs font-medium hover:underline";
+    "inline-flex h-7 items-center rounded-full border border-border bg-muted-faint px-2.5 text-xs font-medium hover:underline";
   return project.externalUrl ? (
     <a href={project.externalUrl} target="_blank" rel="noreferrer" className={className}>
       {project.projectName}

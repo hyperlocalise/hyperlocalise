@@ -173,7 +173,7 @@ function TermMark({ mark }: { mark: string }) {
     <Badge
       variant="outline"
       size="sm"
-      className="min-w-7 justify-center rounded-md border-border/70 bg-muted/35 px-1 py-0 leading-4 text-foreground"
+      className="min-w-7 justify-center rounded-md border-border-faint bg-muted-faint px-1 py-0 leading-4 text-foreground"
       aria-hidden="true"
     >
       {mark}
