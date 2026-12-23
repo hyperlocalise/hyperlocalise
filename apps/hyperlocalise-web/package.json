@@ -32,7 +32,8 @@
     "crowdin:pat-test": "bun --env-file=.env src/lib/providers/adapters/crowdin/run-crowdin-pat-test.ts",
     "translations:backfill-origin": "bun --preload ./scripts/bun-server-only-stub.ts --env-file=.env src/lib/projects/translations/run-backfill-translation-origins.ts",
     "localisation-audit:run": "bun --preload ./scripts/bun-server-only-stub.ts src/lib/localisation-audit/run-localisation-audit.ts",
-    "reporting:summary": "bun --preload ./scripts/bun-server-only-stub.ts --env-file=.env src/lib/reporting/run-reporting-summary.ts"
+    "reporting:summary": "bun --preload ./scripts/bun-server-only-stub.ts --env-file=.env src/lib/reporting/run-reporting-summary.ts",
+    "lara:evaluate-trial": "bun --preload ./scripts/bun-server-only-stub.ts --env-file=.env src/lib/qa/lara-evaluate-trial/run-lara-evaluate-trial.ts"
   },
   "dependencies": {
     "@2toad/profanity": "^3.3.0",
