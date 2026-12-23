@@ -17,14 +17,10 @@ import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { Select, SelectValue } from "@/components/ui/select";
+import { Select, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { defaultProjectIcon, PROJECT_ICON_SWATCHES } from "@/lib/projects/project-icon";
 
-import {
-  WorkspaceFilterField,
-  WorkspaceFilterSelectTrigger,
-  WorkspaceResourceIdentity,
-} from "./workspace-resource-shared";
+import { WorkspaceFilterField, WorkspaceResourceIdentity } from "./workspace-resource-shared";
 
 function renderWithIntl(ui: ReactElement) {
   return render(
@@ -56,9 +52,9 @@ describe("WorkspaceFilterField", () => {
           label="A long status label that can wrap"
           renderControl={(props) => (
             <Select defaultValue="active">
-              <WorkspaceFilterSelectTrigger {...props}>
+              <SelectTrigger {...props}>
                 <SelectValue>Active</SelectValue>
-              </WorkspaceFilterSelectTrigger>
+              </SelectTrigger>
             </Select>
           )}
         />
@@ -86,9 +82,9 @@ describe("WorkspaceFilterField", () => {
           labelId="workspace-sort-label"
           renderControl={(props) => (
             <Select defaultValue="newest">
-              <WorkspaceFilterSelectTrigger {...props} aria-describedby="sort-description">
+              <SelectTrigger {...props} aria-describedby="sort-description">
                 <SelectValue>Newest first</SelectValue>
-              </WorkspaceFilterSelectTrigger>
+              </SelectTrigger>
             </Select>
           )}
         />

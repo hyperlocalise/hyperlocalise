@@ -236,7 +236,7 @@ function ChangeTeamMemberRoleDialog({
               onValueChange={(value) => setRole(value as TeamRole)}
               disabled={isSaving}
             >
-              <SelectTrigger className="border-border bg-muted">
+              <SelectTrigger>
                 <SelectValue>{getTeamRoleLabel(role, intl)}</SelectValue>
               </SelectTrigger>
               <SelectContent>

@@ -135,18 +135,8 @@ export function termTypeMark(value: string) {
   return termTypeMarks[value.trim().toLowerCase() as GlossaryTermType] ?? "VAR";
 }
 
-export const termPropertyTriggerClassName =
+const termPropertyTriggerClassName =
   "h-8 w-[100px] shrink-0 border-transparent bg-transparent px-2.5 text-sm font-normal shadow-none hover:bg-accent-muted focus-visible:bg-accent-muted";
-
-export function statusPickerTriggerClass() {
-  return "h-8 w-[140px] shrink-0 justify-end rounded-md border-transparent bg-transparent px-1.5 shadow-none hover:bg-accent-muted focus-visible:border-ring";
-}
-
-export function statusPickerItemClass(_status: GlossaryTermStatus) {
-  return "rounded-lg px-2 py-1.5 hover:bg-muted! focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!";
-}
-
-export const statusPickerContentClassName = "min-w-44";
 
 function statusClass(status: GlossaryTermStatus) {
   if (status === "preferred") {
@@ -445,7 +435,8 @@ export function GenderPicker({
         aria-label={`${intl.formatMessage(messages.genderLabel)}: ${
           value ? readableEnumLabel(value) : "—"
         }`}
-        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-start")}
+        variant="ghost"
+        size="sm"
       >
         {value ? (
           <GenderMark value={value} />
@@ -456,7 +447,7 @@ export function GenderPicker({
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </SelectTrigger>
-      <SelectContent className="w-72" align="start" alignItemWithTrigger={false}>
+      <SelectContent width="content" align="start" alignItemWithTrigger={false}>
         {genderOptions.map((option) => (
           <SelectItem key={option} value={option} label={readableEnumLabel(option)}>
             <GenderDisplay value={option} />
@@ -485,7 +476,8 @@ export function TermTypePicker({
         aria-label={`${intl.formatMessage(messages.typeLabel)}: ${
           value ? readableEnumLabel(value) : "—"
         }`}
-        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-start")}
+        variant="ghost"
+        size="sm"
       >
         {value ? (
           <TermMark mark={termTypeMark(value)} />
@@ -496,7 +488,7 @@ export function TermTypePicker({
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </SelectTrigger>
-      <SelectContent className="w-72" align="start" alignItemWithTrigger={false}>
+      <SelectContent width="content" align="start" alignItemWithTrigger={false}>
         {termTypeOptions.map((option) => (
           <SelectItem key={option} value={option} label={readableEnumLabel(option)}>
             <span className="flex min-w-0 items-start gap-2 whitespace-normal">
@@ -523,13 +515,11 @@ export function TermStatusPicker({
   value,
   onValueChange,
   disabled = false,
-  className,
   "aria-label": ariaLabel,
 }: {
   value: GlossaryTermStatus;
   onValueChange: (value: GlossaryTermStatus) => void;
   disabled?: boolean;
-  className?: string;
   "aria-label"?: string;
 }) {
   return (
@@ -542,18 +532,14 @@ export function TermStatusPicker({
       }}
       disabled={disabled}
     >
-      <SelectTrigger
-        showIcon={false}
-        className={cn(statusPickerTriggerClass(), className)}
-        aria-label={ariaLabel}
-      >
+      <SelectTrigger showIcon={false} variant="ghost" size="sm" aria-label={ariaLabel}>
         <SelectValue>
           <StatusLabel status={value} />
         </SelectValue>
       </SelectTrigger>
-      <SelectContent className={statusPickerContentClassName}>
+      <SelectContent>
         {statusOptions.map((option) => (
-          <SelectItem key={option} value={option} className={statusPickerItemClass(option)}>
+          <SelectItem key={option} value={option}>
             <StatusLabel status={option} />
           </SelectItem>
         ))}

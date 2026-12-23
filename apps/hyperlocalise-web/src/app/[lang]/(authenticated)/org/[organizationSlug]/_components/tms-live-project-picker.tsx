@@ -24,7 +24,7 @@ import {
 
 import { useTmsLiveProjects } from "../_hooks/use-tms-live-projects";
 import { tmsLiveProjectPickerMessages as messages } from "./tms-live-project-picker.messages";
-import { WorkspaceFilterField, workspaceFilterTriggerClassName } from "./workspace-resource-shared";
+import { WorkspaceFilterField } from "./workspace-resource-shared";
 
 export function TmsLiveProjectPicker({
   organizationSlug,
@@ -62,7 +62,7 @@ export function TmsLiveProjectPicker({
           }
           disabled={disabled || tmsProjectsQuery.isLoading}
         >
-          <SelectTrigger {...controlProps} className={workspaceFilterTriggerClassName}>
+          <SelectTrigger {...controlProps} width="full">
             <SelectValue
               placeholder={
                 tmsProjectsQuery.isLoading

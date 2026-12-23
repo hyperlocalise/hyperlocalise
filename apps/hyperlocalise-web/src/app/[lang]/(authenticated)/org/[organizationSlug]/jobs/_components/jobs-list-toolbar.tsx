@@ -30,13 +30,16 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
 import { SearchField } from "@/components/ui/search-field";
 
-import {
-  WorkspaceFilterField,
-  WorkspaceFilterSelectTrigger,
-} from "../../_components/workspace-resource-shared";
+import { WorkspaceFilterField } from "../../_components/workspace-resource-shared";
 import { getJobsStatusFilterMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import {
   getActiveJobsFilterChips,
@@ -135,11 +138,11 @@ export function JobsListToolbar({
                       onStatusFilterChange((value ?? "all") as JobsListStatusFilter)
                     }
                   >
-                    <WorkspaceFilterSelectTrigger {...controlProps}>
+                    <SelectTrigger width="full" {...controlProps}>
                       <SelectValue>
                         {intl.formatMessage(getJobsStatusFilterMessage(statusFilter))}
                       </SelectValue>
-                    </WorkspaceFilterSelectTrigger>
+                    </SelectTrigger>
                     <SelectContent>
                       {JOBS_LIST_STATUS_FILTERS.map((status) => {
                         const label = intl.formatMessage(getJobsStatusFilterMessage(status));

@@ -48,10 +48,7 @@ import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.message
 import { cn } from "@/lib/primitives/cn";
 
 import { IssueLocalePicker } from "../../../_components/issue-detail/issue-locale-picker";
-import {
-  WorkspaceFilterField,
-  workspaceFilterTriggerClassName,
-} from "../../../_components/workspace-resource-shared";
+import { WorkspaceFilterField } from "../../../_components/workspace-resource-shared";
 import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
 import {
@@ -297,7 +294,6 @@ export function TmEntryListToolbar({
                     allowClear
                     onValueChange={(locale) => onStateChange({ sourceLocale: locale ?? undefined })}
                     aria-label={intl.formatMessage(messages.sourceLocaleLabel)}
-                    triggerClassName={workspaceFilterTriggerClassName}
                   />
                 </WorkspaceFilterField>
                 <WorkspaceFilterField label={intl.formatMessage(messages.targetLocaleLabel)}>
@@ -307,7 +303,6 @@ export function TmEntryListToolbar({
                     allowClear
                     onValueChange={(locale) => onStateChange({ targetLocale: locale ?? undefined })}
                     aria-label={intl.formatMessage(messages.targetLocaleLabel)}
-                    triggerClassName={workspaceFilterTriggerClassName}
                   />
                 </WorkspaceFilterField>
                 <Collapsible defaultOpen={advancedFiltersActive} className="sm:col-span-2">
@@ -335,7 +330,7 @@ export function TmEntryListToolbar({
                           })
                         }
                       >
-                        <SelectTrigger className={workspaceFilterTriggerClassName}>
+                        <SelectTrigger width="full">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -363,7 +358,7 @@ export function TmEntryListToolbar({
                           })
                         }
                       >
-                        <SelectTrigger className={workspaceFilterTriggerClassName}>
+                        <SelectTrigger width="full">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -457,7 +452,7 @@ export function TmEntryListToolbar({
                 >
                   <SelectTrigger
                     size="sm"
-                    className="w-32"
+                    width="2xs"
                     aria-label={intl.formatMessage(messages.sortByLabel)}
                   >
                     <SelectValue />
@@ -479,7 +474,7 @@ export function TmEntryListToolbar({
                 >
                   <SelectTrigger
                     size="sm"
-                    className="w-32"
+                    width="2xs"
                     aria-label={intl.formatMessage(messages.orderLabel)}
                   >
                     <SelectValue />

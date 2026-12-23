@@ -104,7 +104,9 @@ function StatusControl({
     >
       <SelectTrigger
         aria-label={intl.formatMessage(issueDetailPanelMessages.fieldStatus)}
-        className={issuePropertyControlClassName}
+        variant="ghost"
+        size="sm"
+        width="full"
       >
         <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
           <IssueStatusIcon status={status} className="size-3.5" />
@@ -113,14 +115,9 @@ function StatusControl({
           </Text>
         </Row>
       </SelectTrigger>
-      <SelectContent className="min-w-44">
+      <SelectContent>
         {items.map((item) => (
-          <SelectItem
-            key={item.value}
-            value={item.value}
-            label={item.label}
-            className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
-          >
+          <SelectItem key={item.value} value={item.value} label={item.label}>
             <Row tagName="span" spacing="1u" alignY="center" width="auto">
               <IssueStatusIcon status={item.value} className="size-3.5" />
               {item.label}

@@ -795,7 +795,7 @@ const IssueDetailPanelView = observer(
                         disabled={isSaving}
                         appearance="plain"
                         aria-label={intl.formatMessage(messages.fieldType)}
-                        triggerClassName={issuePropertyControlClassName}
+                        variant="ghost"
                       />
                     ) : (
                       <ReadOnlyValue
@@ -825,7 +825,9 @@ const IssueDetailPanelView = observer(
                         >
                           <SelectTrigger
                             aria-label={intl.formatMessage(messages.fieldPriority)}
-                            className={issuePropertyControlClassName}
+                            variant="ghost"
+                            size="sm"
+                            width="full"
                           >
                             {priority ? (
                               <Row
@@ -892,7 +894,7 @@ const IssueDetailPanelView = observer(
                         allowClear
                         disabled={isSaving}
                         size="sm"
-                        triggerClassName={issuePropertyControlClassName}
+                        variant="ghost"
                         aria-label={intl.formatMessage(messages.fieldLocale)}
                         onValueChange={(targetLocale) => {
                           updateIssue.mutate({ targetLocale });

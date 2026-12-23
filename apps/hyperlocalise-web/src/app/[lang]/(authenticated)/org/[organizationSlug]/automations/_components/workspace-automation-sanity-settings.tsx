@@ -972,11 +972,7 @@ export function WorkspaceAutomationSanitySettings({
                   }}
                   disabled={!form.sanityDataset}
                 >
-                  <SelectTrigger
-                    id="sanity-locale-document-type"
-                    width="full"
-                    className="font-mono text-sm"
-                  >
+                  <SelectTrigger id="sanity-locale-document-type" width="full" font="mono">
                     <SelectValue placeholder={DEFAULT_SANITY_LOCALE_CATALOG.documentType}>
                       {localeCatalogFields.documentType}
                     </SelectValue>

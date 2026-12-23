@@ -50,7 +50,6 @@ import { groupByTmsProvider } from "../../_components/tms-resource-groups";
 import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
 import {
   WorkspaceFilterField,
-  workspaceFilterTriggerClassName,
   WorkspacePageShell,
 } from "../../_components/workspace-resource-shared";
 import {
@@ -281,7 +280,7 @@ export function TranslationMemoriesPageView({
                     value={projectFilter}
                     onValueChange={(value) => onProjectFilterChange(value ?? "all")}
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <SelectTrigger width="full">
                       <SelectValue>{selectedProjectName}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -306,7 +305,7 @@ export function TranslationMemoriesPageView({
                     value={providerFilter}
                     onValueChange={(value) => onProviderFilterChange(value ?? "all")}
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <SelectTrigger width="full">
                       <SelectValue>
                         {providerFilter === "all"
                           ? allProvidersLabel
@@ -335,7 +334,7 @@ export function TranslationMemoriesPageView({
                     value={syncFilter}
                     onValueChange={(value) => onSyncFilterChange(value ?? "all")}
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <SelectTrigger width="full">
                       <SelectValue>
                         {syncFilterLabels[syncFilter as keyof typeof syncFilterLabels] ??
                           syncFilter}

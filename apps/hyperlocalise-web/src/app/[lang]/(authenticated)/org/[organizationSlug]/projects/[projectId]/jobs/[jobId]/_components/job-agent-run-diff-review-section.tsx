@@ -469,7 +469,7 @@ export function JobAgentRunDiffReviewSection({
           />
         </div>
         <Select value={localeFilter} onValueChange={(value) => setLocaleFilter(value ?? "all")}>
-          <SelectTrigger className="w-[8rem]">
+          <SelectTrigger width="xs">
             <SelectValue placeholder={intl.formatMessage(messages.localePlaceholder)} />
           </SelectTrigger>
           <SelectContent>
@@ -487,7 +487,7 @@ export function JobAgentRunDiffReviewSection({
           value={reviewFilter}
           onValueChange={(value) => value && setReviewFilter(value as ProposalReviewFilter)}
         >
-          <SelectTrigger className="w-[10rem]">
+          <SelectTrigger width="xs">
             <SelectValue placeholder={intl.formatMessage(messages.reviewStatePlaceholder)} />
           </SelectTrigger>
           <SelectContent>
@@ -514,7 +514,7 @@ export function JobAgentRunDiffReviewSection({
             value && setWarningFilter(value as AgentRunProposalWarningKind | "all")
           }
         >
-          <SelectTrigger className="w-[11rem]">
+          <SelectTrigger width="xs">
             <SelectValue placeholder={intl.formatMessage(messages.warningTypePlaceholder)} />
           </SelectTrigger>
           <SelectContent>

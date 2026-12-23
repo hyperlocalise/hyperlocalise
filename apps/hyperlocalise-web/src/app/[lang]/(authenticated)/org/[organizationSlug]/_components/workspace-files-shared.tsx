@@ -244,12 +244,6 @@ const resourceTypeFilterKeys = ["all", "file", "key"] as const;
 const providerKindFilterKeys = ["all", "crowdin", "smartling", "phrase", "lokalise"] as const;
 const syncStateFilterKeys = ["all", "synced", "pending", "stale", "changed"] as const;
 
-const filesFilterTriggerClassName =
-  "h-9 min-h-9 w-full border-border bg-transparent px-3 text-sm text-foreground data-[size=default]:h-9";
-
-const filesFilterSelectContentClassName =
-  "w-max min-w-[var(--anchor-width)] max-w-[min(16rem,calc(100vw-2rem))]";
-
 function FilesFilterField({
   label,
   className,
@@ -356,12 +350,12 @@ export function WorkspaceFilesFilterBar({
               value={filters.projectId}
               onValueChange={(value) => update({ projectId: value ?? "all" })}
             >
-              <SelectTrigger className={filesFilterTriggerClassName}>
+              <SelectTrigger width="full">
                 <SelectValue>
                   {projectFilterLabel(intl, filters.projectId, projectOptions)}
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent className={filesFilterSelectContentClassName}>
+              <SelectContent width="content">
                 <SelectItem value="all" label={intl.formatMessage(messages.allProjects)}>
                   <FormattedMessage {...messages.allProjects} />
                 </SelectItem>
@@ -383,10 +377,10 @@ export function WorkspaceFilesFilterBar({
             value={filters.origin}
             onValueChange={(value) => update({ origin: value ?? "all" })}
           >
-            <SelectTrigger className={filesFilterTriggerClassName}>
+            <SelectTrigger width="full">
               <SelectValue>{originLabel}</SelectValue>
             </SelectTrigger>
-            <SelectContent className={filesFilterSelectContentClassName}>
+            <SelectContent width="content">
               {originFilterKeys.map((option) => {
                 const label = intl.formatMessage(getOriginFilterMessage(option));
                 return (
@@ -404,10 +398,10 @@ export function WorkspaceFilesFilterBar({
             value={filters.resourceType}
             onValueChange={(value) => update({ resourceType: value ?? "all" })}
           >
-            <SelectTrigger className={filesFilterTriggerClassName}>
+            <SelectTrigger width="full">
               <SelectValue>{resourceTypeLabel}</SelectValue>
             </SelectTrigger>
-            <SelectContent className={filesFilterSelectContentClassName}>
+            <SelectContent width="content">
               {resourceTypeFilterKeys.map((option) => {
                 const label = intl.formatMessage(getResourceTypeFilterMessage(option));
                 return (
@@ -428,10 +422,10 @@ export function WorkspaceFilesFilterBar({
             value={filters.providerKind}
             onValueChange={(value) => update({ providerKind: value ?? "all" })}
           >
-            <SelectTrigger className={filesFilterTriggerClassName}>
+            <SelectTrigger width="full">
               <SelectValue>{providerKindLabel}</SelectValue>
             </SelectTrigger>
-            <SelectContent className={filesFilterSelectContentClassName}>
+            <SelectContent width="content">
               {providerKindFilterKeys.map((option) => {
                 const label = intl.formatMessage(getProviderKindFilterMessage(option));
                 return (
@@ -452,10 +446,10 @@ export function WorkspaceFilesFilterBar({
             value={filters.locale}
             onValueChange={(value) => update({ locale: value ?? "all" })}
           >
-            <SelectTrigger className={filesFilterTriggerClassName}>
+            <SelectTrigger width="full">
               <SelectValue>{localeFilterLabel(intl, filters.locale)}</SelectValue>
             </SelectTrigger>
-            <SelectContent className={filesFilterSelectContentClassName}>
+            <SelectContent width="content">
               <SelectItem value="all" label={intl.formatMessage(messages.allLocales)}>
                 <FormattedMessage {...messages.allLocales} />
               </SelectItem>
@@ -473,10 +467,10 @@ export function WorkspaceFilesFilterBar({
             value={filters.syncState}
             onValueChange={(value) => update({ syncState: value ?? "all" })}
           >
-            <SelectTrigger className={filesFilterTriggerClassName}>
+            <SelectTrigger width="full">
               <SelectValue>{syncStateLabel}</SelectValue>
             </SelectTrigger>
-            <SelectContent className={filesFilterSelectContentClassName}>
+            <SelectContent width="content">
               {syncStateFilterKeys.map((option) => {
                 const label = intl.formatMessage(getSyncStateFilterMessage(option));
                 return (

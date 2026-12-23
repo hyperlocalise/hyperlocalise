@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo } from "react";
+import { type ComponentProps, useMemo } from "react";
 import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +22,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { cn } from "@/lib/primitives/cn";
 
 import { issueTypeLabel, issueTypeValues, type IssueTypeValue } from "./issue-detail-utils";
-
-const DEFAULT_TRIGGER_CLASS_NAME = "h-auto px-2 py-1.5 hover:bg-accent-muted";
 
 const ISSUE_TYPE_DOT_CLASS_NAME: Record<IssueTypeValue, string> = {
   general_question: "bg-category-1-solid",
@@ -51,7 +49,7 @@ export function IssueTypePicker({
   value,
   onValueChange,
   disabled = false,
-  triggerClassName,
+  variant = "outline",
   showIcon = true,
   appearance = "badge",
   "aria-label": ariaLabel,
@@ -59,7 +57,7 @@ export function IssueTypePicker({
   value: IssueTypeValue;
   onValueChange: (value: IssueTypeValue) => void;
   disabled?: boolean;
-  triggerClassName?: string;
+  variant?: ComponentProps<typeof SelectTrigger>["variant"];
   showIcon?: boolean;
   appearance?: "badge" | "plain";
   "aria-label"?: string;
@@ -88,7 +86,9 @@ export function IssueTypePicker({
       <SelectTrigger
         aria-label={ariaLabel}
         showIcon={showIcon}
-        className={cn(DEFAULT_TRIGGER_CLASS_NAME, triggerClassName)}
+        variant={variant}
+        size="sm"
+        width={variant === "ghost" ? "full" : "fit"}
       >
         {appearance === "plain" ? (
           <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">

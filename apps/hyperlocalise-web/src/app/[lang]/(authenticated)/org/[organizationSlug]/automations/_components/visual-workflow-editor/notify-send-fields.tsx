@@ -212,7 +212,7 @@ export function NotifySendFields({
               }
             }}
           >
-            <SelectTrigger id={`${idPrefix}-send-hour`} className="w-40">
+            <SelectTrigger id={`${idPrefix}-send-hour`} width="xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

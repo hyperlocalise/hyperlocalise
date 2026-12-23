@@ -24,7 +24,6 @@ import { Field, FieldLabel, FieldTitle, type FieldWidth } from "@/components/ui/
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { SelectTrigger } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Title, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -196,16 +195,6 @@ export function WorkspaceFilterField({
       )}
     </Field>
   );
-}
-
-export const workspaceFilterTriggerClassName =
-  "h-9 min-h-9 w-full border-border bg-transparent px-3 text-sm data-[size=default]:h-9";
-
-export function WorkspaceFilterSelectTrigger({
-  className,
-  ...props
-}: ComponentProps<typeof SelectTrigger>) {
-  return <SelectTrigger className={cn(workspaceFilterTriggerClassName, className)} {...props} />;
 }
 
 export function toneClass(tone: Tone) {
